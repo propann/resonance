@@ -1,4 +1,22 @@
-# 🎛️ Resonance — Pro Audio Sample Manager, DSP Curator & Hardware Hub
+<p align="center">
+  <img src="assets/banniere.svg" alt="Resonance — ranger, mesurer et préparer ses sons pour OP-1 et EP-133" width="100%">
+</p>
+
+# 🎛️ Resonance — ranger, mesurer et préparer ses sons
+
+Quand on fait de la musique avec des samples, on finit vite avec des milliers de fichiers aux noms illisibles, à des volumes tous différents. Resonance est l'outil que je me suis fait pour y mettre de l'ordre : il **analyse chaque son** (note, tempo, volume perçu), **le renomme selon une convention**, **le range**, et prépare des **kits prêts à charger** dans mes machines OP-1 et EP-133.
+
+C'est une application de bureau (Electron) qui marche sous Windows, macOS et Linux, et dont la bibliothèque est versionnée avec **Git**.
+
+### 🧰 Ce que j'y ai pratiqué
+
+| | |
+|---|---|
+| 🗂️ **Organiser des données en masse** | Une convention de nommage unique ([CONVENTION.md](CONVENTION.md)) et une arborescence de dossiers fixe, appliquées automatiquement |
+| 🖥️ **Scripter pour trois systèmes** | Un lanceur par système (`.cmd` et `.ps1` pour Windows, `.sh` pour Linux et macOS) qui vérifie les prérequis, installe ce qui manque et démarre l'application |
+| 🔐 **Sécurité des fichiers et des secrets** | L'application refuse tout chemin en dehors du dossier choisi, et le jeton GitHub est **chiffré par le coffre du système** (pas en clair) ; un auto-test le vérifie (`npm run test:desktop`) |
+| 📏 **Mesurer** | Volume perçu selon la norme **EBU R128** (-14 LUFS), crêtes, détection des défauts (courant continu, saturation) |
+| ✅ **Tester** | Tests automatiques (Vitest) et un [audit du code](docs/AUDIT-2026-09.md) suivi d'une [feuille de route](docs/ROADMAP.md) |
 
 <div align="center">
 
@@ -8,11 +26,10 @@
 [![TailwindCSS](https://img.shields.io/badge/TailwindCSS-4.1-38B2AC?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![Web Audio API](https://img.shields.io/badge/Web%20Audio-Hardware%20DSP-FF7A00)](https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API)
 [![EBU R128](https://img.shields.io/badge/Loudness-EBU%20R128%20(-14%20LUFS)-00F0FF)](https://tech.ebu.ch/loudness)
-[![Target Repo](https://img.shields.io/badge/GitHub%20Sync-propann%2Faz--sample-A855F7?logo=github&logoColor=white)](https://github.com/propann/az-sample)
 
 **La station de curation, d'analyse acoustique DSP, de fabrication de kits hardware et de synchronisation Git pour sound designers & beatmakers exigeants.**
 
-[📖 Guide Utilisateur (DOCS.md)](./DOCS.md) • [🏷️ Convention de Nommage (CONVENTION.md)](./CONVENTION.md) • [⚡ Dépôt Cible (`propann/az-sample`)](https://github.com/propann/az-sample)
+[📖 Guide Utilisateur (DOCS.md)](./DOCS.md) • [🏷️ Convention de Nommage (CONVENTION.md)](./CONVENTION.md)
 
 [🔎 Audit du code (01/09/2026)](./docs/AUDIT-2026-09.md) • [🗺️ Feuille de route](./docs/ROADMAP.md)
 
