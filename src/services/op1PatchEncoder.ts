@@ -5,8 +5,11 @@ import {
   encodeOp1DrumPatch,
   encodeOp1SamplerPatch,
   drumMarkerToSeconds,
-  OP1_PLAYMODE,
-  OP1_REVERSE,
+  playmodeFromMagic,
+  readOp1PatchMeta,
+  reverseFromMagic,
+  OP1_MAX_DRUM_SEC,
+  OP1_SAMPLE_RATE,
   OP1_VOLUME_UNITY,
   type Op1DrumSliceInput,
 } from './hardware/op1og';
@@ -93,8 +96,8 @@ export async function buildOp1DrumBuffer(
   audioBuffer: AudioBuffer;
   calculatedSlices: Op1DrumSlice[];
 }> {
-  const sampleRate = 44100;
-  const maxSec = options?.maxTotalDurationSec ?? 12.0;
+  const sampleRate = OP1_SAMPLE_RATE;
+  const maxSec = options?.maxTotalDurationSec ?? OP1_MAX_DRUM_SEC;
   const numChannels = options?.useMono ? 1 : 2;
 
   // Filter out active slices
@@ -128,7 +131,7 @@ export async function buildOp1DrumBuffer(
       pitch: 0,
       reverse: false,
       playmode: 0,
-      volume: 8192,
+      volume: OP1_VOLUME_UNITY,
     };
 
     const buf = s.audioBuffer || s.sampleItem?.audioBuffer;
@@ -180,7 +183,7 @@ export async function buildOp1DrumBuffer(
     const srcLen = srcBuf.length;
 
     // Calculate slice gain (volume + optional loudness matching)
-    let gain = (s.volume || 8192) / 8192;
+    let gain = (s.volume || OP1_VOLUME_UNITY) / OP1_VOLUME_UNITY;
     if (options?.loudnessMatch && s.sampleItem?.loudnessGainDb !== undefined) {
       gain *= Math.pow(10, s.sampleItem.loudnessGainDb / 20);
     }
@@ -292,58 +295,9 @@ export async function parseOp1AiffPatch(
   // 1. Decode Audio Buffer via Web Audio
   const audioBuffer = await audioEngine.getAudioContext().decodeAudioData(arrayBuffer.slice(0));
 
-  // 2. Parse AIFF Chunks manually to find 'APPL' op-1 metadata chunk
-  const u8 = new Uint8Array(arrayBuffer);
-  const view = new DataView(arrayBuffer);
-  let offset = 0;
-
-  function readString(len: number): string {
-    let str = '';
-    for (let i = 0; i < len; i++) {
-      str += String.fromCharCode(u8[offset++]);
-    }
-    return str;
-  }
-
-  let op1Json: any = null;
-
-  try {
-    const magic = readString(4);
-    if (magic === 'FORM') {
-      const formSize = view.getUint32(offset, false);
-      offset += 4;
-      const formType = readString(4); // AIFF or AIFC
-
-      while (offset < arrayBuffer.byteLength - 8) {
-        const chunkId = readString(4);
-        const chunkSize = view.getUint32(offset, false);
-        offset += 4;
-
-        if (chunkId === 'APPL') {
-          const appType = readString(4); // 'op-1'
-          if (appType === 'op-1') {
-            const jsonBytes = u8.subarray(offset, offset + chunkSize - 4);
-            const jsonText = new TextDecoder('utf-8').decode(jsonBytes);
-            try {
-              op1Json = JSON.parse(jsonText);
-            } catch (e) {
-              console.warn('Could not parse OP-1 JSON in APPL chunk:', e);
-            }
-          }
-          offset += (chunkSize - 4);
-        } else {
-          offset += chunkSize;
-        }
-
-        // Align to word boundary
-        if (chunkSize % 2 !== 0) {
-          offset++;
-        }
-      }
-    }
-  } catch (e) {
-    console.warn('Error parsing AIFF chunks:', e);
-  }
+  // 2. Le format vit dans la couche materielle : un seul lecteur, une seule regle.
+  const meta = readOp1PatchMeta(arrayBuffer);
+  const op1Json: any = meta.json;
 
   const duration = audioBuffer.duration;
   const slices: Op1DrumSlice[] = [];
@@ -355,8 +309,8 @@ export async function parseOp1AiffPatch(
       const startSec = Math.max(0, Math.min(duration, drumMarkerToSeconds(op1Json.start[i] || 0)));
       const endSec = Math.max(startSec + 0.01, Math.min(duration, drumMarkerToSeconds(op1Json.end[i] || 0)));
 
-      const rawReverse = op1Json.reverse ? op1Json.reverse[i] : OP1_REVERSE.forward;
-      const rawPlaymode = op1Json.playmode ? op1Json.playmode[i] : OP1_PLAYMODE.oneshot;
+      const rawReverse = op1Json.reverse ? op1Json.reverse[i] : undefined;
+      const rawPlaymode = op1Json.playmode ? op1Json.playmode[i] : undefined;
 
       const def = OP1_DEFAULT_CATEGORIES[i] || { suggestedType: 'other', label: `Pad ${i + 1}` };
       slices.push({
@@ -366,9 +320,9 @@ export async function parseOp1AiffPatch(
         startSec,
         endSec,
         pitch: op1Json.pitch ? op1Json.pitch[i] : 0,
-        // tolerate both the magic value (19968) and a legacy 0/1 flag
-        reverse: rawReverse === OP1_REVERSE.reversed || rawReverse === 1,
-        playmode: rawPlaymode === OP1_PLAYMODE.loop || rawPlaymode === 1 ? 1 : 0,
+        // les valeurs magiques (19968, 20480…) se traduisent dans la couche materielle
+        reverse: reverseFromMagic(rawReverse),
+        playmode: playmodeFromMagic(rawPlaymode) === 'loop' ? 1 : 0,
         volume: op1Json.volume ? op1Json.volume[i] : OP1_VOLUME_UNITY,
         color: OP1_KEY_COLORS[i],
       });
@@ -388,7 +342,7 @@ export async function parseOp1AiffPatch(
         pitch: 0,
         reverse: false,
         playmode: 0,
-        volume: 8192,
+        volume: OP1_VOLUME_UNITY,
         color: OP1_KEY_COLORS[i],
       });
     }
@@ -511,7 +465,7 @@ export function autoPopulate24Op1Slots(samples: SampleItem[]): Op1DrumSlice[] {
       pitch: 0,
       reverse: false,
       playmode: def.suggestedType === 'loop' ? 1 : 0,
-      volume: 8192,
+      volume: OP1_VOLUME_UNITY,
       sampleItem: matchedItem,
       audioBuffer: matchedItem?.audioBuffer,
       color: OP1_KEY_COLORS[i],
@@ -556,7 +510,7 @@ export async function batchGenerateOp1Kits(
     const { audioBuffer, calculatedSlices } = await buildOp1DrumBuffer(slots, {
       useMono: options.useMono,
       loudnessMatch: options.loudnessMatch ?? true,
-      maxTotalDurationSec: 12.0,
+      maxTotalDurationSec: OP1_MAX_DRUM_SEC,
     });
 
     const aiffBlob = encodeOp1AiffPatch(audioBuffer, calculatedSlices, kitName);

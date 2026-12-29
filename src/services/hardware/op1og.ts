@@ -308,3 +308,114 @@ export function encodeOp1SamplerPatch(buffer: AudioBuffer, opts: Op1SamplerInput
 
   return writeOp1Aiff(mono, meta);
 }
+
+/**
+ * Decode an 80-bit IEEE 754 extended float, as stored in the AIFF `COMM` chunk.
+ * Counterpart of {@link floatToExtended80}.
+ */
+export function extended80ToFloat(b: Uint8Array, offset = 0): number {
+  const e = (b[offset] << 8) | b[offset + 1];
+  let m = 0;
+  for (let i = 0; i < 8; i++) m = m * 256 + b[offset + 2 + i];
+  if (e === 0 && m === 0) return 0;
+  const sign = e & 0x8000 ? -1 : 1;
+  const exp = (e & 0x7fff) - 16383 - 63;
+  return sign * m * Math.pow(2, exp);
+}
+
+export interface Op1PatchMeta {
+  /** `AIFF` (PCM big-endian) or `AIFC` (with a compression chunk). */
+  formType: string;
+  /** Parsed `APPL` « op-1 » JSON, or null when absent/unreadable. */
+  json: Record<string, unknown> | null;
+  sampleRate: number;
+  channels: number;
+  bits: number;
+  frames: number;
+  durationSec: number;
+  /** 44,1 kHz · 16 bits · mono · chunk APPL « op-1 » present. */
+  conforms: boolean;
+  error?: string;
+}
+
+/**
+ * Reads an OP-1 patch header (AIFF or AIFC) without decoding the audio.
+ *
+ * This is the only place that knows how a patch is laid out: the encoder writes
+ * it, this reads it back, and the app layer (kit builder, parser) never touches
+ * the chunk tree. Before this existed, `op1PatchEncoder.ts` walked the chunks
+ * on its own with a second copy of the rules.
+ */
+export function readOp1PatchMeta(data: ArrayBuffer): Op1PatchMeta {
+  const u8 = new Uint8Array(data);
+  const view = new DataView(data);
+  const meta: Op1PatchMeta = {
+    formType: '',
+    json: null,
+    sampleRate: 0,
+    channels: 0,
+    bits: 0,
+    frames: 0,
+    durationSec: 0,
+    conforms: false,
+  };
+  if (u8.length < 12) {
+    meta.error = 'fichier trop court';
+    return meta;
+  }
+  const tag = (o: number) => String.fromCharCode(u8[o], u8[o + 1], u8[o + 2], u8[o + 3]);
+  if (tag(0) !== 'FORM') {
+    meta.error = 'pas un FORM';
+    return meta;
+  }
+  meta.formType = tag(8);
+
+  let hasAppl = false;
+  let o = 12;
+  while (o + 8 <= u8.length) {
+    const id = tag(o);
+    const size = view.getUint32(o + 4, false);
+    const body = o + 8;
+    if (body + size > u8.length) {
+      meta.error = 'chunk tronque: ' + id;
+      break;
+    }
+    if (id === 'COMM' && size >= 18) {
+      meta.channels = view.getInt16(body, false);
+      meta.frames = view.getUint32(body + 2, false);
+      meta.bits = view.getInt16(body + 6, false);
+      meta.sampleRate = Math.round(extended80ToFloat(u8, body + 8));
+    } else if (id === 'APPL' && size >= 4 && tag(body) === 'op-1') {
+      hasAppl = true;
+      const jsonBytes = u8.subarray(body + 4, body + size);
+      let end = jsonBytes.length;
+      while (end > 0 && jsonBytes[end - 1] === 0) end--; // padding nul du chunk
+      try {
+        meta.json = JSON.parse(new TextDecoder('utf-8').decode(jsonBytes.subarray(0, end)));
+      } catch {
+        meta.error = 'JSON APPL illisible';
+      }
+    }
+    o = body + size + (size % 2);
+  }
+
+  meta.durationSec = meta.sampleRate > 0 ? meta.frames / meta.sampleRate : 0;
+  meta.conforms =
+    meta.sampleRate === OP1_SAMPLE_RATE && meta.bits === 16 && meta.channels === 1 && hasAppl;
+  return meta;
+}
+
+/**
+ * `playmode[]` magic value -> label. Also accepts the legacy `0/1` flag that the
+ * kit builder used before this module owned the vocabulary.
+ */
+export function playmodeFromMagic(value: number | undefined): keyof typeof OP1_PLAYMODE {
+  if (value === OP1_PLAYMODE.loop || value === 1) return 'loop';
+  if (value === OP1_PLAYMODE.gate) return 'gate';
+  return 'oneshot';
+}
+
+/** `reverse[]` magic value -> boolean. Also accepts the legacy `0/1` flag. */
+export function reverseFromMagic(value: number | undefined): boolean {
+  return value === OP1_REVERSE.reversed || value === 1;
+}

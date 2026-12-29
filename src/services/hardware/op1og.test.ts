@@ -12,6 +12,11 @@ import {
   downmixToMono,
   encodeOp1DrumPatch,
   encodeOp1SamplerPatch,
+  floatToExtended80,
+  extended80ToFloat,
+  readOp1PatchMeta,
+  playmodeFromMagic,
+  reverseFromMagic,
   type Op1DrumSliceInput,
 } from './op1og';
 
@@ -173,5 +178,73 @@ describe('op1og — sampler patch', () => {
       await encodeOp1SamplerPatch(buf, { name: 'x', rootMidiNote: 60 }).arrayBuffer()
     );
     expect(bytes.byteLength).toBeLessThan(6.1 * 44100 * 2 + 4096);
+  });
+});
+
+describe('op1og — relecture du format (readOp1PatchMeta)', () => {
+  const mono = fakeBuffer([Float32Array.from({ length: 4410 }, (_, i) => Math.sin(i / 10) * 0.5)]);
+
+  it('relit exactement ce que l encodeur ecrit : en-tete, duree, JSON', async () => {
+    const slices: Op1DrumSliceInput[] = Array.from({ length: 24 }, (_, i) => ({
+      startSec: i * 0.4,
+      endSec: i * 0.4 + 0.3,
+      playmode: i % 3 === 0 ? 'loop' : 'oneshot',
+      reverse: i % 2 === 0,
+      volume: 8192,
+    }));
+    const blob = encodeOp1DrumPatch(mono, slices, 'Kit Relecture');
+    const meta = readOp1PatchMeta(await blob.arrayBuffer());
+
+    expect(meta.error).toBeUndefined();
+    expect(meta.formType).toBe('AIFF');
+    expect(meta.sampleRate).toBe(44100);
+    expect(meta.bits).toBe(16);
+    expect(meta.channels).toBe(1);
+    expect(meta.conforms).toBe(true);
+    expect(meta.durationSec).toBeCloseTo(0.1, 2);
+    expect(meta.json?.type).toBe('drum');
+    expect(meta.json?.name).toBe('Kit Relecture');
+
+    const json = meta.json as any;
+    expect(json.start[3]).toBe(secondsToDrumMarker(1.2));
+    expect(json.playmode[0]).toBe(OP1_PLAYMODE.loop);
+    expect(json.playmode[1]).toBe(OP1_PLAYMODE.oneshot);
+    expect(json.reverse[0]).toBe(OP1_REVERSE.reversed);
+    expect(json.reverse[1]).toBe(OP1_REVERSE.forward);
+  });
+
+  it('relit un patch sampler avec base_freq', async () => {
+    const blob = encodeOp1SamplerPatch(mono, { name: 'Pad Relecture', rootMidiNote: 60 });
+    const meta = readOp1PatchMeta(await blob.arrayBuffer());
+    expect(meta.conforms).toBe(true);
+    expect(meta.json?.type).toBe('sampler');
+    expect((meta.json as any).base_freq).toBeCloseTo(261.6256, 3);
+  });
+
+  it('signale un fichier qui n est pas un FORM', () => {
+    const meta = readOp1PatchMeta(new Uint8Array(12).buffer);
+    expect(meta.conforms).toBe(false);
+    expect(meta.error).toBe('pas un FORM');
+  });
+
+  it('extended80ToFloat inverse floatToExtended80', () => {
+    for (const sr of [44100, 22050, 48000, 8000]) {
+      expect(Math.round(extended80ToFloat(floatToExtended80(sr)))).toBe(sr);
+    }
+  });
+
+  it('playmodeFromMagic accepte les valeurs magiques et l ancien drapeau 0/1', () => {
+    expect(playmodeFromMagic(OP1_PLAYMODE.oneshot)).toBe('oneshot');
+    expect(playmodeFromMagic(OP1_PLAYMODE.gate)).toBe('gate');
+    expect(playmodeFromMagic(OP1_PLAYMODE.loop)).toBe('loop');
+    expect(playmodeFromMagic(1)).toBe('loop');
+    expect(playmodeFromMagic(undefined)).toBe('oneshot');
+  });
+
+  it('reverseFromMagic accepte les valeurs magiques et l ancien drapeau 0/1', () => {
+    expect(reverseFromMagic(OP1_REVERSE.forward)).toBe(false);
+    expect(reverseFromMagic(OP1_REVERSE.reversed)).toBe(true);
+    expect(reverseFromMagic(1)).toBe(true);
+    expect(reverseFromMagic(undefined)).toBe(false);
   });
 });
