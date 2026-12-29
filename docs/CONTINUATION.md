@@ -1,6 +1,6 @@
 # Reprise du travail — Resonance
 
-Dernière mise à jour : **2026-09-05**
+Dernière mise à jour : **2026-12-29**
 
 Ce fichier est le point de reprise versionné : lu depuis le dépôt, il survit à
 tout redémarrage de console (et à un changement de modèle). Vue d'ensemble et
@@ -15,10 +15,10 @@ cd C:\Users\azoth\resonance
 git pull                       # dernier état sur origin/main
 npm ci                         # si node_modules absent
 npx tsc --noEmit && npx eslint . && npx vitest run && npx vite build
-# doit tout passer : 0 erreur, 269 tests
+# doit tout passer : 0 erreur, 286 tests
 ```
 
-- `main` @ `0317b52` (2026-09-05), poussé. Build installé depuis
+- `main` @ `fbf4a0f` (2026-12-29), 2 commits non poussés. Build installé depuis
   `C:\Users\azoth\resonance-release\Resonance-1.0.0-x64.exe`
   (electron-builder avec `-c.directories.output` hors du dépôt : dans le dépôt,
   le rename de `release\win-unpacked.tmp` échoue en EPERM).
@@ -40,7 +40,7 @@ npx tsc --noEmit && npx eslint . && npx vitest run && npx vite build
 
 Application desktop **Electron** (React 19 / Vite 6 / Tailwind 4 / Tone.js).
 Portes de vérification à chaque commit : `tsc --noEmit` · `eslint .` (0 erreur) ·
-`vitest run` (269 tests) · `vite build`.
+`vitest run` (286 tests) · `vite build`.
 
 ### Fait — phases 0 à 5 de la refonte
 
@@ -49,7 +49,7 @@ Portes de vérification à chaque commit : `tsc --noEmit` · `eslint .` (0 erreu
 | Stores zustand | `uiStore`, `libraryStore`, `rackStore`, `sampleTargetStore`, `toastStore`. `App.tsx` 1540 → ~1100 l. Prop-drilling supprimé (Sidebar/Header/AppMenuBar/SampleTable/WaveformCanvas lisent les stores). |
 | Graphe audio | `services/audioGraph.ts` : un seul `AudioContext` + master bus (gain → limiteur → analyser). Tone via `setContext`. |
 | Electron / fs | `desktop/main.cjs` : IPC `fs` jailé sous la racine, dialog picker, config JSON `userData`, PAT via `safeStorage`, watch `chokidar`. `localLibrary.ts` sur chemins absolus (fin File System Access API + IndexedDB). |
-| Rack modulaire | `src/rack/` : kernel `RackModule` (`createNode(ctx: BaseAudioContext)` live **et** offline), 24 modules (8 worklets `public/worklets/`), 10 templates, `RackHostModal` (audition live, bounce offline). Ancien `dspEffectsEngine` supprimé. |
+| Rack modulaire | `src/rack/` : kernel `RackModule` (`createNode(ctx: BaseAudioContext)` live **et** offline), 28 modules (8 worklets `public/worklets/`), 10 templates, `RackHostModal` (audition live, bounce offline). Ancien `dspEffectsEngine` supprimé. |
 | Conventions hardware | `src/services/hardware/op1og.ts` (encodeurs OG OP-1 drum+sampler corrigés — voir `resonance-op1-format` en mémoire) + `ep133.ts` (44,1 kHz / 16-bit / mono ; **46 875 Hz retiré partout**). |
 | Coquille modale | `<Modal>` commun pour les 17 modals. `size="full"` = plein écran sous la barre de menus. |
 | Packaging | `electron-builder` : installeur NSIS + AppImage/deb + dmg. `app.asar` 2,5 Mo (seul `chokidar` en dépendance runtime). `npm run dist:win` / `dist:linux` / `dist:mac`. |

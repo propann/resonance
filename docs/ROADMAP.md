@@ -1,6 +1,6 @@
 # Resonance — état et feuille de route
 
-> Dernière revue : **2026-09-05**. État détaillé et journal des sessions :
+> Dernière revue : **2026-12-29**. État détaillé et journal des sessions :
 > `docs/CONTINUATION.md`. Historique complet : `git log`.
 
 ## Ce que fait l'application
@@ -9,7 +9,7 @@ Une station de gestion de samples en Electron : elle range une bibliothèque
 sur disque, analyse ce qu'on lui donne, l'édite, et fabrique du son.
 
 Portes de vérification à chaque commit :
-`tsc --noEmit` · `eslint .` (0 erreur) · `vitest run` (**207 tests**) · `vite build`.
+`tsc --noEmit` · `eslint .` (0 erreur) · `vitest run` (**286 tests**) · `vite build`.
 
 ## État réel
 
@@ -28,7 +28,7 @@ Portes de vérification à chaque commit :
 - [x] Onde avec zoom, spectre, zones, ligne de volume, fondus, poignées.
 - [x] Découpe par transitoires, calage sur les passages à zéro.
 - [x] Conversion, normalisation EBU R128, presets DSP.
-- [ ] **`WaveformCanvas` (1 935 l) n'a aucun test.** Voir les urgences.
+- [ ] **`WaveformCanvas` (1 927 l) n'a aucun test.** Voir les urgences.
 
 ### Atelier — refondu le 2026-09-04
 
@@ -37,7 +37,7 @@ Portes de vérification à chaque commit :
       recouvraient.
 - [x] Rack modulaire **temps réel** monté en permanence : un paramètre modifié
       s'entend au bloc suivant, sans reconstruire la chaîne.
-- [x] 27 modules DSP, 10 chaînes toutes faites, banc de test des effets.
+- [x] 28 modules DSP, 10 chaînes toutes faites, banc de test des effets.
 - [x] Moteurs **jouables** au clavier PC et au MIDI, un bouton pour basculer.
 - [x] Arpégiateur (5 modes, 1–4 octaves) et séquenceur 16 pas, calés sur
       l'horloge audio.
@@ -84,7 +84,7 @@ Coût : écrire un kit, le copier sur l'OP-1, écouter. Une heure.
 
 ### 2. Mettre `WaveformCanvas` sous test
 
-1 935 lignes, aucun test, et c'est là que va toute la suite : l'onde est
+1 927 lignes, aucun test, et c'est là que va toute la suite : l'onde est
 censée devenir la fenêtre d'édition unique du système. Chaque ajout y est un
 pari. Les maths pures (enveloppes, zones, fondus) sont déjà extraites dans
 `waveform/gainEnvelope.ts` et testées — il faut continuer à sortir la logique
