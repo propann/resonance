@@ -108,7 +108,7 @@ export const Header: React.FC<HeaderProps> = ({
               RESONANCE
             </h1>
             <span className="px-1.5 py-0.5 text-[9px] font-pixel bg-[#00F0FF]/20 text-[#00F0FF] border border-[#00F0FF]/40">
-              PRO DSP
+              DSP PRO
             </span>
           </div>
           <p className="text-[10px] font-pixel text-[#A9A9B2]">
@@ -142,7 +142,7 @@ export const Header: React.FC<HeaderProps> = ({
             title={`Lecture / Pause (barre d'espace) — ${auditionLabel ?? 'sample sélectionné'}`}
           >
             {isPlaying ? <Pause className="w-3 h-3 fill-current" /> : <Play className="w-3 h-3 fill-current" />}
-            <span className="hidden md:inline">{isPlaying ? 'PAUSE' : 'PLAY'}</span>
+            <span className="hidden md:inline">{isPlaying ? 'PAUSE' : 'LECTURE'}</span>
             <span className="text-[7px] opacity-70 hidden lg:inline">[ESPACE]</span>
           </button>
         )}
@@ -300,10 +300,10 @@ export const Header: React.FC<HeaderProps> = ({
           id="open-smart-ingest-btn"
           onClick={() => openModal('smartIngest')}
           className="hidden md:flex items-center gap-1 px-2 py-1 bg-[#00F0FF] text-black font-bold text-[9px] font-pixel hover:bg-[#38BDF8] border-2 border-[#00C8D6] pixel-btn"
-          title="Smart Ingestion DSP"
+          title="Import intelligent : analyse, renommage et rangement automatiques"
         >
           <Sparkles className="w-3 h-3" />
-          <span>INGEST</span>
+          <span>IMPORTER</span>
         </button>}
 
         {/* Convention & Batch Renaming Button */}
@@ -342,7 +342,7 @@ export const Header: React.FC<HeaderProps> = ({
           title="Convertisseur par lot"
         >
           <FileCode2 className="w-3 h-3 text-[#00F0FF]" />
-          <span className="hidden xl:inline">CONVERT</span>
+          <span className="hidden xl:inline">CONVERTIR</span>
         </button>
 
         {/* Documentation Modal Button */}
@@ -354,7 +354,7 @@ export const Header: React.FC<HeaderProps> = ({
             title="Documentation Officielle & Conventions de Nommage (F1)"
           >
             <HelpCircle className="w-3 h-3 text-[#A855F7]" />
-            <span className="hidden sm:inline">DOCS</span>
+            <span className="hidden sm:inline">AIDE</span>
           </button>
         )}
 

@@ -400,7 +400,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </button>
 
               {/* Hierarchical Folder Rendering */}
+              {Math.max(samples.length, physicalSampleCount) === 0 && (
+                <p className="px-2.5 py-3 text-[10px] font-mono leading-relaxed text-[#5A5A68]">
+                  Bibliothèque vide : les dossiers apparaissent au premier import.
+                  <br />
+                  Utilisez IMPORTER, ou CHOISIR UN DOSSIER pour repartir d&apos;un autre dossier.
+                </p>
+              )}
               {rootFolders.map((rootFolder) => {
+                if (Math.max(samples.length, physicalSampleCount) === 0) return null;
                 const isRootSel = filterState.selectedFolderId === rootFolder.id;
                 const isExpanded = !!expandedFolders[rootFolder.id];
                 const childFolders = getChildFolders(rootFolder.id);
@@ -762,7 +770,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </div>
             </div>
             <span className="text-[8px] font-pixel text-[#00F0FF] px-1.5 py-0.5 bg-[#00F0FF]/15 border border-[#00F0FF]/30 rounded">
-              DOCS
+              GUIDE
             </span>
           </button>
         </div>

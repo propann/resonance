@@ -224,7 +224,10 @@ export const SampleTable: React.FC<SampleTableProps> = ({
   return (
     <div id="sample-table-container" className="flex-1 flex flex-col bg-[#0A0A0E] border-2 border-[#1E1E26] overflow-hidden select-none pixel-box">
       {/* Table Top Controls & Info Bar */}
-      <div className="bg-[#0E0E14] border-b border-[#1E1E26] px-3 py-1.5 flex items-center justify-between text-[10px] font-mono text-[#8E8E98]">
+      <div
+        title="Glissez les séparateurs de colonnes pour les redimensionner (double-clic sur un séparateur pour réinitialiser)."
+        className="bg-[#0E0E14] border-b border-[#1E1E26] px-3 py-1.5 flex items-center justify-between text-[10px] font-mono text-[#8E8E98]"
+      >
         <div className="flex items-center gap-3">
           <span className="text-[#00F0FF] font-bold">
             {samples.length} sample{samples.length > 1 ? 's' : ''}
@@ -234,9 +237,6 @@ export const SampleTable: React.FC<SampleTableProps> = ({
               {selectedSampleIds.length} sélectionné{selectedSampleIds.length > 1 ? 's' : ''}
             </span>
           )}
-          <span className="hidden sm:inline text-[#5A5A68]">
-            | Glissez les séparateurs pour redimensionner les colonnes comme un tableur
-          </span>
         </div>
 
         <div className="flex items-center gap-2">
@@ -247,10 +247,11 @@ export const SampleTable: React.FC<SampleTableProps> = ({
                 if (target) openSampleModal('loudness', target);
               }}
               className="px-2 py-0.5 bg-[#00F0FF]/10 hover:bg-[#00F0FF]/25 text-[#00F0FF] border border-[#00F0FF]/40 rounded text-[10px] flex items-center gap-1 transition-colors"
-              title="Ouvrir l'étalon international de normalisation sonore"
+              title="Étalon de mesure du loudness (LUFS). Cliquer pour comparer ou changer d'étalon."
             >
               <ShieldCheck className="w-3 h-3" />
-              <span>ÉTALON ITU-R BS.1770</span>
+              <span className="text-[#8E8E98]">ÉTALON</span>
+              <span className="font-semibold">ITU-R BS.1770</span>
             </button>
           )}
 
