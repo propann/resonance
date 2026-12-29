@@ -16,11 +16,8 @@ const LIBRARY_FOLDERS = [
   '_MANIFEST',
 ];
 
-function resolveInRoot(rel) {
-  const abs = path.resolve(ROOT, rel || '.');
-  if (abs !== ROOT && !abs.startsWith(ROOT + path.sep)) throw new Error('escape: ' + rel);
-  return abs;
-}
+const { makeResolveInRoot } = require('./fsJail.cjs');
+const resolveInRoot = makeResolveInRoot(() => ROOT);
 
 async function run() {
   const results = [];
@@ -31,7 +28,25 @@ async function run() {
     // 1. path jail
     try { resolveInRoot('../evil'); bad('path jail', 'did not throw'); }
     catch { ok('path jail rejects ../'); }
+    try { resolveInRoot('C:/Windows/win.ini'); bad('path jail', 'absolute path accepted'); }
+    catch { ok('path jail rejects absolute paths'); }
     ok('path jail allows nested', resolveInRoot('01_ONE_SHOTS/01_DRUMS'));
+
+    // 1b. un lien sortant place DANS la racine ne doit pas la franchir
+    fsSync.mkdirSync(ROOT, { recursive: true });
+    const lien = resolveInRoot('_lien_sortant');
+    const cible = path.join(require('node:os').tmpdir(), 'resonance-hors-racine');
+    fsSync.mkdirSync(cible, { recursive: true });
+    try { fsSync.rmSync(lien, { recursive: true, force: true }); } catch { /* rien */ }
+    try {
+      fsSync.symlinkSync(cible, lien, 'junction');
+      try { resolveInRoot('_lien_sortant/fichier.txt'); bad('lien sortant', 'accepte'); }
+      catch { ok('lien sortant refuse', path.basename(cible)); }
+    } catch (e) {
+      results.push('  WARN lien sortant non testable — ' + (e && e.message));
+    } finally {
+      try { fsSync.rmSync(lien, { recursive: true, force: true }); } catch { /* rien */ }
+    }
 
     // 2. mkdirp the library structure
     for (const f of LIBRARY_FOLDERS) await fs.mkdir(resolveInRoot(f), { recursive: true });

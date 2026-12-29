@@ -1,0 +1,72 @@
+// Geôle de chemins partagée par le processus principal et son banc d'essai.
+//
+// Le contrôle historique comparait des chaînes : `path.resolve(root, rel)` puis
+// un `startsWith`. Suffisant contre `..` et les chemins absolus, insuffisant
+// contre les liens : une jonction Windows placée DANS le dossier de travail
+// pointait ailleurs, et le préfixe restait valide. Vérifié sur la machine :
+// lecture de `C:\Windows\win.ini` acceptée à travers une jonction.
+//
+// D'où la règle ici : on compare les chemins réels, pas les chaînes.
+
+const fsSync = require('node:fs');
+const path = require('node:path');
+
+const EST_WINDOWS = process.platform === 'win32';
+
+/**
+ * Chemin réel d'un chemin qui peut ne pas exister encore : on remonte au plus
+ * proche ancêtre existant, puis on recolle la fin. Un lien est ainsi résolu
+ * même quand la cible finale est encore à créer (writeFile d'un fichier neuf).
+ */
+function realPathOf(cible) {
+  let courant = cible;
+  const reste = [];
+  for (let garde = 0; garde < 64; garde++) {
+    try {
+      const reel = fsSync.realpathSync.native(courant);
+      return reste.length ? path.resolve(reel, ...reste.reverse()) : reel;
+    } catch (err) {
+      if (!err || (err.code !== 'ENOENT' && err.code !== 'ENOTDIR')) return cible;
+      reste.push(path.basename(courant));
+      const parent = path.dirname(courant);
+      if (parent === courant) return cible;
+      courant = parent;
+    }
+  }
+  return cible;
+}
+
+const normalise = (p) => (EST_WINDOWS ? p.toLowerCase() : p);
+
+/**
+ * Construit la fonction de résolution pour une racine mobile.
+ * @param {() => string | null} lireRacine renvoie la racine courante (ou null)
+ */
+function makeResolveInRoot(lireRacine) {
+  let racineMemorisee = null;
+  let racineReelle = null;
+
+  return function resolveInRoot(rel) {
+    const racineBrute = lireRacine();
+    if (!racineBrute) throw new Error('Aucun dossier de travail sélectionné.');
+    // la racine peut arriver avec des / : on la normalise comme le reste
+    const racine = path.resolve(racineBrute);
+    if (racine !== racineMemorisee) {
+      racineMemorisee = racine;
+      racineReelle = normalise(realPathOf(racine));
+    }
+
+    const abs = path.resolve(racine, rel || '.');
+    if (abs !== racine && !abs.startsWith(racine + path.sep)) {
+      throw new Error('Chemin hors du dossier de travail.');
+    }
+
+    const cible = normalise(realPathOf(abs));
+    if (cible !== racineReelle && !cible.startsWith(racineReelle + path.sep)) {
+      throw new Error('Chemin hors du dossier de travail (lien sortant).');
+    }
+    return abs;
+  };
+}
+
+module.exports = { makeResolveInRoot, realPathOf };

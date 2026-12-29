@@ -1,5 +1,6 @@
 const { app, BrowserWindow, Menu, dialog, ipcMain, safeStorage } = require('electron');
 const path = require('node:path');
+const { makeResolveInRoot } = require('./fsJail.cjs');
 const fs = require('node:fs/promises');
 const fsSync = require('node:fs');
 
@@ -76,14 +77,7 @@ function writeConfig(patch) {
 }
 
 /** Resolve a path relative to the chosen root and refuse anything outside it. */
-function resolveInRoot(rel) {
-  if (!currentRoot) throw new Error('Aucun dossier de travail sélectionné.');
-  const abs = path.resolve(currentRoot, rel || '.');
-  if (abs !== currentRoot && !abs.startsWith(currentRoot + path.sep)) {
-    throw new Error('Chemin hors du dossier de travail.');
-  }
-  return abs;
-}
+const resolveInRoot = makeResolveInRoot(() => currentRoot);
 
 function stopWatch() {
   if (watcher) {
