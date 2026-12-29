@@ -29,6 +29,10 @@ interface SampleTableProps {
   selectedSampleIds: string[];
   onToggleSelectSample: (sampleId: string) => void;
   onSelectAllSamples: (select: boolean) => void;
+  /** Appele depuis l'etat vide quand il n'y a aucun sample a montrer. */
+  onChooseFolder?: () => void;
+  /** Appele depuis l'etat vide pour ouvrir l'import. */
+  onImport?: () => void;
 }
 
 export const SampleTable: React.FC<SampleTableProps> = ({
@@ -42,6 +46,8 @@ export const SampleTable: React.FC<SampleTableProps> = ({
   selectedSampleIds,
   onToggleSelectSample,
   onSelectAllSamples,
+  onChooseFolder,
+  onImport,
 }) => {
   const [playingId, setPlayingId] = useState<string | null>(null);
   const [playbackProgress, setPlaybackProgress] = useState<number>(0);
@@ -407,9 +413,31 @@ export const SampleTable: React.FC<SampleTableProps> = ({
         className="flex-1 overflow-y-auto overflow-x-auto custom-scrollbar"
       >
         {samples.length === 0 ? (
-          <div className="h-64 flex flex-col items-center justify-center text-[#8E8E93] text-xs font-pixel space-y-2">
-            <Disc className="w-8 h-8 text-[#5A5A62] animate-spin" style={{ animationDuration: '6s' }} />
-            <span>AUCUN SAMPLE TROUVÉ</span>
+          <div className="h-64 flex flex-col items-center justify-center gap-3 text-[#8E8E93]">
+            <Disc className="w-8 h-8 text-[#5A5A62]" />
+            <span className="text-xs font-pixel">AUCUN SAMPLE TROUVÉ</span>
+            {(onChooseFolder || onImport) && (
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-1 font-mono text-[10px]">
+                {onChooseFolder && (
+                  <button
+                    type="button"
+                    onClick={onChooseFolder}
+                    className="px-3 py-1.5 border border-[#00F0FF] text-[#00F0FF] hover:bg-[#00F0FF] hover:text-black transition-colors"
+                  >
+                    CHOISIR UN DOSSIER
+                  </button>
+                )}
+                {onImport && (
+                  <button
+                    type="button"
+                    onClick={onImport}
+                    className="px-3 py-1.5 border border-[#33334A] text-[#C7C7CC] hover:border-[#00F0FF] hover:text-[#00F0FF] transition-colors"
+                  >
+                    IMPORTER DES SONS
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         ) : (
           <>

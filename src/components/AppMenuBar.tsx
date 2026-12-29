@@ -62,7 +62,6 @@ export interface AppMenuBarProps {
   onResetZoom?: () => void;
   /** Load a saved rack patch, then show the rack. */
   onLoadPatch?: (patchId: string) => void;
-  samplesCount: number;
 }
 
 export const AppMenuBar: React.FC<AppMenuBarProps> = ({
@@ -92,7 +91,6 @@ export const AppMenuBar: React.FC<AppMenuBarProps> = ({
   onZoomOut,
   onResetZoom,
   onLoadPatch,
-  samplesCount,
 }) => {
   const openModal = useUiStore((state) => state.openModal);
   const patches = usePatchStore((state) => state.patches);
@@ -840,12 +838,6 @@ export const AppMenuBar: React.FC<AppMenuBarProps> = ({
             </div>
           )}
         </div>
-      </div>
-
-      {/* Right status ticker */}
-      <div className="flex items-center gap-3 text-[9px] text-[#6E6E80]">
-        <span>{samplesCount} SAMPLES</span>
-        <span className="text-[#00F0FF]">48kHz / 24-BIT READY</span>
       </div>
     </div>
   );

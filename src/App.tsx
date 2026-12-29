@@ -1014,7 +1014,6 @@ export default function App() {
         activeView={activeView}
         onViewChange={setActiveView}
         onLoadPatch={(patchId) => void handleLoadPatch(patchId)}
-        samplesCount={Math.max(samples.length, diskSampleCount)}
       />
 
       {/* 2. COMPACT HEADER */}
@@ -1127,6 +1126,8 @@ export default function App() {
                 selectedSampleIds={selectedSampleIds}
                 onToggleSelectSample={handleToggleSelectSample}
                 onSelectAllSamples={handleSelectAllSamples}
+                onChooseFolder={chooseLibrary}
+                onImport={() => openModal('smartIngest')}
               />
             </>
           ) : (
