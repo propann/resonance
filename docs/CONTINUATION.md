@@ -18,7 +18,7 @@ npx tsc --noEmit && npx eslint . && npx vitest run && npx vite build
 # doit tout passer : 0 erreur, 286 tests
 ```
 
-- `main` @ `fbf4a0f` (2026-12-29), 2 commits non poussés. Build installé depuis
+- `main` @ `84865b7` (2026-12-29), 5 commits non poussés. Build installé depuis
   `C:\Users\azoth\resonance-release\Resonance-1.0.0-x64.exe`
   (electron-builder avec `-c.directories.output` hors du dépôt : dans le dépôt,
   le rename de `release\win-unpacked.tmp` échoue en EPERM).
@@ -57,6 +57,8 @@ Portes de vérification à chaque commit : `tsc --noEmit` · `eslint .` (0 erreu
 | Fenêtre modale | `Modal size="full"` = plein écran **sous la barre de menus** (top:36 px) — la barre FICHIER/ÉDITION reste visible/utilisable ; clic-fond désactivé. RackHost `xl`→`full`. |
 | Sample restauré | `getLastSampleId`/`setLastSampleId` (clé config `lastSampleId`) : au lancement l'app se replace sur le dernier sample travaillé une fois la bibliothèque chargée. |
 | Modals scopées sample | `App.liveSample()` : rack/dsp/loudness/slicer ré-résolvent leur cible contre `samples` vivant → l'`audioBuffer` décodé en différé atteint bien la modale. |
+| Écran vide | Le tableau ne montre plus un faux chargement : deux actions réelles (`CHOISIR UN DOSSIER`, `IMPORTER DES SONS`), bandeau d'onde ramené à 80 px avec les raccourcis réels, arborescence remplacée par une phrase tant que la bibliothèque est vide. Interface en français (IMPORTER / CONVERTIR / AIDE / GUIDE / LECTURE). |
+| Format OP-1 | Une seule source de vérité (`hardware/op1og.ts`) : `readOp1PatchMeta()` relit ce que l'encodeur écrit, `playmodeFromMagic()`/`reverseFromMagic()` absorbent l'ancien drapeau 0/1. `op1PatchEncoder.ts` ne touche plus à l'arbre de chunks. |
 
 ### Procédure réception → base (vérifiée end-to-end)
 
