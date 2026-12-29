@@ -1,13 +1,5 @@
 import type { ParamValues, RackModuleDef, RackNode } from '../types';
-
-function driveCurve(samples = 2048): Float32Array {
-  const curve = new Float32Array(samples);
-  for (let i = 0; i < samples; i++) {
-    const x = (i / (samples - 1)) * 2 - 1;
-    curve[i] = Math.tanh(x * 2);
-  }
-  return curve;
-}
+import { tanhDriveCurve } from '../curves';
 
 /** Resonant lowpass with drive and an optional cutoff LFO — 303-flavoured. */
 export const acidModule: RackModuleDef = {
@@ -31,7 +23,7 @@ export const acidModule: RackModuleDef = {
     const pre = ctx.createGain();
     const shaper = ctx.createWaveShaper();
     shaper.oversample = '4x';
-    shaper.curve = driveCurve();
+    shaper.curve = tanhDriveCurve();
     const lp = ctx.createBiquadFilter();
     lp.type = 'lowpass';
     const post = ctx.createGain();

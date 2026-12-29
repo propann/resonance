@@ -1,3 +1,4 @@
+import { OP1_VOLUME_UNITY } from '../services/hardware/op1og';
 import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import {
   Play,
@@ -1238,7 +1239,7 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
         pitch: 0,
         reverse: false,
         playmode: 0,
-        volume: 8192,
+        volume: OP1_VOLUME_UNITY,
       })),
       sample.name.replace(/\.[^/.]+$/, '')
     );

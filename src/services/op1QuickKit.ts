@@ -13,7 +13,7 @@
  * something you can still move around rather than a finished file.
  */
 import { buildOp1DrumBuffer, encodeOp1AiffPatch, type Op1DrumSlice } from './op1PatchEncoder';
-import { OP1_MAX_DRUM_SEC, OP1_SAMPLE_RATE } from './hardware/op1og';
+import { OP1_MAX_DRUM_SEC, OP1_SAMPLE_RATE, OP1_VOLUME_UNITY } from './hardware/op1og';
 import type { SliceRegion } from '../types/sample';
 
 /** The OP-1 has twenty-four pads, and no more. */
@@ -82,7 +82,7 @@ export async function buildOp1QuickKit(
     reverse: false,
     playmode: 0,
     // 8192 is the encoder's unity gain, not a maximum.
-    volume: 8192,
+    volume: OP1_VOLUME_UNITY,
     audioBuffer: sound.buffer,
     color: PAD_COLOURS[index % PAD_COLOURS.length],
   }));
@@ -158,7 +158,7 @@ export async function encodeOp1FromWave(
       pitch: 0,
       reverse: false,
       playmode: 0,
-      volume: 8192,
+      volume: OP1_VOLUME_UNITY,
       color: region.color,
     }));
 

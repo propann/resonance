@@ -1,3 +1,4 @@
+import { OP1_VOLUME_UNITY } from '../services/hardware/op1og';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { toast } from '../stores/toastStore';
 import {
@@ -356,7 +357,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
       pitch: 0,
       reverse: false,
       playmode: 0,
-      volume: 8192,
+      volume: OP1_VOLUME_UNITY,
       sampleItem: sample,
       audioBuffer: sample.audioBuffer,
       color: OP1_KEY_COLORS[targetPadIndex],
@@ -464,7 +465,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
       pitch: 0,
       reverse: false,
       playmode: 0,
-      volume: 8192,
+      volume: OP1_VOLUME_UNITY,
       color: OP1_KEY_COLORS[padIdx],
     };
 
@@ -507,7 +508,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
         pitch: 0,
         reverse: false,
         playmode: 0,
-        volume: 8192,
+        volume: OP1_VOLUME_UNITY,
         audioBuffer: buf,
         color: OP1_KEY_COLORS[i],
       });
@@ -1125,7 +1126,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                       <input
                         type="range"
                         min="0"
-                        max="8192"
+                        max={OP1_VOLUME_UNITY}
                         step="64"
                         value={selectedSlice.volume}
                         onChange={(e) => handleUpdateSelectedSlice({ volume: Number(e.target.value) })}

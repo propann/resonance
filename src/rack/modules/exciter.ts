@@ -1,13 +1,5 @@
 import type { ParamValues, RackModuleDef, RackNode } from '../types';
-
-function harmonicCurve(samples = 2048): Float32Array {
-  const curve = new Float32Array(samples);
-  for (let i = 0; i < samples; i++) {
-    const x = (i / (samples - 1)) * 2 - 1;
-    curve[i] = Math.tanh(x * 2);
-  }
-  return curve;
-}
+import { tanhDriveCurve } from '../curves';
 
 /** Adds high-frequency harmonic sparkle: HP -> soft clip -> blend back in. */
 export const exciterModule: RackModuleDef = {
@@ -28,7 +20,7 @@ export const exciterModule: RackModuleDef = {
     const pre = ctx.createGain();
     const shaper = ctx.createWaveShaper();
     shaper.oversample = '2x';
-    shaper.curve = harmonicCurve();
+    shaper.curve = tanhDriveCurve();
     const post = ctx.createGain();
 
     input.connect(output);
