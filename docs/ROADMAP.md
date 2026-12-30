@@ -9,7 +9,7 @@ Une station de gestion de samples en Electron : elle range une bibliothèque
 sur disque, analyse ce qu'on lui donne, l'édite, et fabrique du son.
 
 Portes de vérification à chaque commit :
-`tsc --noEmit` · `eslint .` (0 erreur) · `vitest run` (**286 tests**) · `vite build`.
+`tsc --noEmit` · `eslint .` (0 erreur) · `vitest run` (**307 tests**) · `vite build`.
 
 ## État réel
 

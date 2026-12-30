@@ -57,6 +57,43 @@ export function xToTime(x: number, view: WaveView): number {
 export const clampZoom = (level: number): number =>
   Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, level));
 
+/** Largest meaningful scroll: the zoomed image minus one screen width. */
+export const maxScrollOffset = (view: Pick<WaveView, 'width' | 'zoom'>): number =>
+  Math.max(0, view.width * view.zoom - view.width);
+
+/** Keep a scroll offset inside the zoomed image. */
+export const clampScroll = (
+  scrollOffset: number,
+  view: Pick<WaveView, 'width' | 'zoom'>
+): number => Math.max(0, Math.min(maxScrollOffset(view), scrollOffset));
+
+/** One wheel notch. Small enough to feel continuous, big enough to be useful. */
+export const ZOOM_WHEEL_STEP = 1.25;
+
+/**
+ * Zoom one step while keeping the sound under the pointer where it is.
+ *
+ * Zooming that ignores the pointer always snaps the view back to somewhere
+ * else, which makes the gesture useless on a long sample. The anchor is the
+ * time fraction under `cursorX`; the scroll offset is then recomputed so that
+ * same fraction stays under the same pixel, then clamped to the image.
+ */
+export function zoomAtPoint(
+  view: WaveView,
+  cursorX: number,
+  factor: number
+): { zoom: number; scrollOffset: number } {
+  const zoom = clampZoom(view.zoom * factor);
+  if (view.width <= 0 || view.zoom <= 0) return { zoom, scrollOffset: 0 };
+  const anchor = (view.scrollOffset + cursorX) / (view.width * view.zoom);
+  const next = { width: view.width, zoom };
+  return { zoom, scrollOffset: clampScroll(anchor * view.width * zoom - cursorX, next) };
+}
+
+/** Move the view sideways by `dx` pixels of the zoomed image. */
+export const panBy = (view: WaveView, dx: number): number =>
+  clampScroll(view.scrollOffset + dx, view);
+
 export interface Zone {
   startSec: number;
   endSec: number;

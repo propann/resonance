@@ -53,8 +53,10 @@ import {
   type GainPoint,
 } from './waveform/gainEnvelope';
 import {
-  clampZoom,
   hitTest,
+  panBy,
+  ZOOM_WHEEL_STEP,
+  zoomAtPoint,
   normaliseZone,
   timeToX as timeToXOf,
   xToTime,
@@ -65,6 +67,7 @@ import {
   type WaveView,
 } from './waveform/waveGeometry';
 import { audioBufferToWavBlob } from '../services/audioConverter';
+import { computeWaveColumns, computeWaveViewport } from './waveform/waveEnvelope';
 
 export type { WaveformColorTheme };
 
@@ -462,9 +465,12 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
         const chCenter = chOffset + channelHeight / 2;
         const maxAmp = channelHeight * 0.46;
 
-        const totalVisibleSamples = Math.floor(channelData.length / zoomLevel);
-        const startSample = Math.floor((scrollOffset / (width * zoomLevel)) * channelData.length);
-        const samplesPerPixel = Math.max(1, Math.floor(totalVisibleSamples / width));
+        const { startSample, samplesPerPixel } = computeWaveViewport(
+          channelData.length,
+          zoomLevel,
+          scrollOffset,
+          width
+        );
 
         // Sub-sample peaks for smooth path construction
         const numPoints = Math.ceil(width);
@@ -472,32 +478,15 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
         const bottomPoints: Array<{ x: number; y: number }> = [];
         const rmsPoints: Array<{ x: number; yTop: number; yBottom: number }> = [];
 
-        for (let x = 0; x <= numPoints; x++) {
-          const sampleIndex = startSample + x * samplesPerPixel;
-          if (sampleIndex >= channelData.length) break;
+        for (const col of computeWaveColumns(channelData, startSample, samplesPerPixel, numPoints)) {
+          const yMax = chCenter - col.max * maxAmp;
+          const yMin = chCenter - col.min * maxAmp;
+          const yRmsTop = chCenter - col.rms * maxAmp * 0.85;
+          const yRmsBottom = chCenter + col.rms * maxAmp * 0.85;
 
-          let min = 0;
-          let max = 0;
-          let sumSq = 0;
-          const windowSize = samplesPerPixel * 2;
-
-          for (let s = 0; s < windowSize; s++) {
-            const val = channelData[sampleIndex + s] || 0;
-            if (val < min) min = val;
-            if (val > max) max = val;
-            sumSq += val * val;
-          }
-
-          const rms = Math.sqrt(sumSq / windowSize) || 0;
-
-          const yMax = chCenter - max * maxAmp;
-          const yMin = chCenter - min * maxAmp;
-          const yRmsTop = chCenter - rms * maxAmp * 0.85;
-          const yRmsBottom = chCenter + rms * maxAmp * 0.85;
-
-          topPoints.push({ x, y: yMax });
-          bottomPoints.push({ x, y: yMin });
-          rmsPoints.push({ x, yTop: yRmsTop, yBottom: yRmsBottom });
+          topPoints.push({ x: col.x, y: yMax });
+          bottomPoints.push({ x: col.x, y: yMin });
+          rmsPoints.push({ x: col.x, yTop: yRmsTop, yBottom: yRmsBottom });
         }
 
         if (topPoints.length > 1) {
@@ -790,7 +779,44 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
     setPlaybackOffsetSec(0);
     setCursorSec(null);
     setScrubSec(null);
+    // Un autre sample se lit depuis son début, pas au zoom où l'on était.
+    setZoomLevel(1);
+    setScrollOffset(0);
   }, [sample.id]);
+
+  // Molette : Ctrl/⌘ zoome autour du curseur, Maj fait défiler latéralement.
+  // Écouteur natif (pas `onWheel`) parce que React attache la molette en
+  // passif : `preventDefault` y serait ignoré et la page défilerait aussi.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const onWheel = (event: WheelEvent) => {
+      const width = canvas.clientWidth;
+      if (width <= 0) return;
+      const view = {
+        durationSec: sample.duration || 0,
+        width,
+        zoom: zoomLevel,
+        scrollOffset,
+      };
+      if (event.ctrlKey || event.metaKey) {
+        event.preventDefault();
+        const cursorX = event.clientX - canvas.getBoundingClientRect().left;
+        const next = zoomAtPoint(
+          view,
+          cursorX,
+          event.deltaY < 0 ? ZOOM_WHEEL_STEP : 1 / ZOOM_WHEEL_STEP
+        );
+        setZoomLevel(next.zoom);
+        setScrollOffset(next.scrollOffset);
+      } else if (event.shiftKey) {
+        event.preventDefault();
+        setScrollOffset(panBy(view, event.deltaY));
+      }
+    };
+    canvas.addEventListener('wheel', onWheel, { passive: false });
+    return () => canvas.removeEventListener('wheel', onWheel);
+  }, [sample.duration, zoomLevel, scrollOffset]);
 
   // Suppr / Retour arrière removes the selected envelope point.
   useEffect(() => {
@@ -1284,10 +1310,6 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
 
   // The space bar drives this view's transport while the library is on screen.
   useAudition(zone ? 'Zone sélectionnée' : 'Sample', handlePlayToggle);
-
-  const handleZoom = (delta: number) => {
-    setZoomLevel((prev) => clampZoom(prev + delta));
-  };
 
   // Preset Layer Combinations
   const applyPreset = (preset: 'hd-glow' | 'spectro-combo' | 'multiband-dj' | 'full-lab') => {
@@ -1786,7 +1808,7 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
 
           {/* Hint Overlay */}
           <div className="absolute top-1.5 right-2 bg-[#000000]/80 px-2 py-0.5 border border-[#222232] text-[8px] font-mono text-[#8E8E98] pointer-events-none rounded">
-            ALT-GLISSER : ZONE • CARRÉS DU HAUT : TÊTE DE LECTURE & ZONE • VOLUME : CLIC = POINT, SUPPR = EFFACER • DOUBLE-CLIC : DÉCOUPER
+            ALT-GLISSER : ZONE • CARRÉS DU HAUT : TÊTE DE LECTURE & ZONE • VOLUME : CLIC = POINT, SUPPR = EFFACER • DOUBLE-CLIC : DÉCOUPER • CTRL+MOLETTE : ZOOM • MAJ+MOLETTE : DÉFILER
           </div>
         </div>
 

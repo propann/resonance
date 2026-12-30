@@ -15,16 +15,17 @@ cd C:\Users\azoth\resonance
 git pull                       # dernier état sur origin/main
 npm ci                         # si node_modules absent
 npx tsc --noEmit && npx eslint . && npx vitest run && npx vite build
-# doit tout passer : 0 erreur, 286 tests
+# doit tout passer : 0 erreur, 307 tests
 ```
 
 - `main` @ `84865b7` (2026-12-29), 5 commits non poussés. Build installé depuis
   `C:\Users\azoth\resonance-release\Resonance-1.0.0-x64.exe`
   (electron-builder avec `-c.directories.output` hors du dépôt : dans le dépôt,
   le rename de `release\win-unpacked.tmp` échoue en EPERM).
-- App installée : `%LOCALAPPDATA%\Programs\Resonance\`, connectée à `D:\Son`
-  (**271 000+ fichiers rangés**, ingestion en cours). Config :
-  `%APPDATA%\Resonance\resonance-config.json`.
+- App installée : `%LOCALAPPDATA%\Programs\Resonance\` — exe du 29/12 à 20:07, **sans** le correctif de
+  geôle `fs`. Bibliothèque configurée : `C:\Users\azoth\Music\AZOTHWAVE`
+  (**55 450 sons**, index reconstruit depuis le disque, 0 doublon). Config :
+  `%APPDATA%\Resonance\resonance-config.json` (sauvegarde `.bak-2026-12-29`).
 - Rebuild + réinstall :
   `npx vite build && npx electron-builder --win -c.electronVersion=37.10.3 -c.directories.output=C:/Users/azoth/resonance-release`
   puis lancer le `.exe` avec `/S`. **Depuis un worktree**, `-c.electronVersion`
@@ -40,7 +41,7 @@ npx tsc --noEmit && npx eslint . && npx vitest run && npx vite build
 
 Application desktop **Electron** (React 19 / Vite 6 / Tailwind 4 / Tone.js).
 Portes de vérification à chaque commit : `tsc --noEmit` · `eslint .` (0 erreur) ·
-`vitest run` (286 tests) · `vite build`.
+`vitest run` (307 tests) · `vite build`.
 
 ### Fait — phases 0 à 5 de la refonte
 
@@ -53,7 +54,7 @@ Portes de vérification à chaque commit : `tsc --noEmit` · `eslint .` (0 erreu
 | Conventions hardware | `src/services/hardware/op1og.ts` (encodeurs OG OP-1 drum+sampler corrigés — voir `resonance-op1-format` en mémoire) + `ep133.ts` (44,1 kHz / 16-bit / mono ; **46 875 Hz retiré partout**). |
 | Coquille modale | `<Modal>` commun pour les 17 modals. `size="full"` = plein écran sous la barre de menus. |
 | Packaging | `electron-builder` : installeur NSIS + AppImage/deb + dmg. `app.asar` 2,5 Mo (seul `chokidar` en dépendance runtime). `npm run dist:win` / `dist:linux` / `dist:mac`. |
-| Éditeur d'onde | **Code mort au 2026-12-29** : `components/waveform/RackWaveformStrip.tsx` (281 l) n'est importé par personne. Sa description d'origine — onde source + sortie traitée, poignées de zone, playhead, « Enregistrer sample » — ne correspond donc à aucun écran actuel. À rebrancher ou à supprimer. |
+| Éditeur d'onde | Les calculs sortis du composant sont testés : `components/waveform/waveEnvelope.ts` (fenêtre visible + colonnes min/max/RMS) et `zoomAtPoint`/`panBy`/`clampScroll` dans `waveGeometry.ts` (21 tests). `handleZoom` mort supprimé ; la molette zoome enfin : **Ctrl+molette** autour du curseur, **Maj+molette** pour défiler. `RackWaveformStrip.tsx` (281 l, jamais importé) supprimé. |
 | Fenêtre modale | `Modal size="full"` = plein écran **sous la barre de menus** (top:36 px) — la barre FICHIER/ÉDITION reste visible/utilisable ; clic-fond désactivé. |
 | Sample restauré | `getLastSampleId`/`setLastSampleId` (clé config `lastSampleId`) : au lancement l'app se replace sur le dernier sample travaillé une fois la bibliothèque chargée. |
 | Modals scopées sample | `App.liveSample()` : rack/dsp/loudness/slicer ré-résolvent leur cible contre `samples` vivant → l'`audioBuffer` décodé en différé atteint bien la modale. |
@@ -62,7 +63,7 @@ Portes de vérification à chaque commit : `tsc --noEmit` · `eslint .` (0 erreu
 
 ### Procédure réception → base (vérifiée end-to-end)
 
-Fichiers déposés dans `D:\Son\00_RECEPTION` → scan de fond + auto-transfert →
+Fichiers déposés dans `C:\Users\azoth\Music\AZOTHWAVE\00_RECEPTION` → scan de fond + auto-transfert →
 analyse (type, BPM, clé, LUFS) → **renommage** (convention Splice-Pro
 `AZ_<Type>_<Nom>_<Clé>[_<BPM>]`) → **rangement** dans le bon sous-dossier →
 ajout au `_MANIFEST` → **suppression de la source** dans `00_RECEPTION`.

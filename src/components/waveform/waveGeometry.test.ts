@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  clampScroll,
   clampZoom,
   hitTest,
+  maxScrollOffset,
+  panBy,
+  zoomAtPoint,
+  ZOOM_WHEEL_STEP,
   MAX_ZOOM,
   MIN_ZONE_SEC,
   MIN_ZOOM,
@@ -230,5 +235,51 @@ describe('hitTest — slice markers', () => {
   it('takes the first marker when two overlap', () => {
     const stacked = [{ startSec: 5 }, { startSec: 5.01 }];
     expect(hitTest(400, 100, ctx({ slices: stacked }))).toEqual({ kind: 'slice-marker', index: 0 });
+  });
+});
+
+describe('zoom et défilement à la molette', () => {
+  it('n autorise aucun défilement quand tout le sample tient à l écran', () => {
+    expect(maxScrollOffset({ width: 800, zoom: 1 })).toBe(0);
+    expect(clampScroll(500, { width: 800, zoom: 1 })).toBe(0);
+  });
+
+  it('borne le défilement à l image zoomée', () => {
+    expect(maxScrollOffset({ width: 800, zoom: 2 })).toBe(800);
+    expect(clampScroll(-50, { width: 800, zoom: 2 })).toBe(0);
+    expect(clampScroll(5000, { width: 800, zoom: 2 })).toBe(800);
+  });
+
+  it('garde le son sous le curseur à la même place en zoomant', () => {
+    // Curseur au milieu de l écran, zoom 1 : on est à 5 s sur 10
+    const apres = zoomAtPoint(view, 400, ZOOM_WHEEL_STEP);
+    expect(apres.zoom).toBeCloseTo(1.25, 6);
+    // au zoom 1,25 la fraction 0,5 tombe au pixel 500 ; le défilement compense
+    expect(apres.scrollOffset).toBeCloseTo(0.5 * 800 * 1.25 - 400, 6);
+    const temps = (x: number, v: WaveView) => xToTime(x, v);
+    const avant = temps(400, view);
+    const apresTemps = temps(400, { ...view, ...apres });
+    expect(Math.abs(apresTemps - avant)).toBeLessThan(1e-6);
+  });
+
+  it('ne dépasse jamais le zoom maximal, ni ne descend sous 1:1', () => {
+    let courant: WaveView = { ...view, zoom: MAX_ZOOM };
+    for (let i = 0; i < 10; i++) {
+      courant = { ...courant, ...zoomAtPoint(courant, 400, ZOOM_WHEEL_STEP) };
+    }
+    expect(courant.zoom).toBe(MAX_ZOOM);
+    let sortie: WaveView = { ...view };
+    for (let i = 0; i < 10; i++) {
+      sortie = { ...sortie, ...zoomAtPoint(sortie, 400, 1 / ZOOM_WHEEL_STEP) };
+    }
+    expect(sortie.zoom).toBe(MIN_ZOOM);
+    expect(sortie.scrollOffset).toBe(0);
+  });
+
+  it('défile sans sortir de l image', () => {
+    const zoome: WaveView = { ...view, zoom: 2, scrollOffset: 100 };
+    expect(panBy(zoome, 200)).toBe(300);
+    expect(panBy(zoome, -500)).toBe(0);
+    expect(panBy(zoome, 10000)).toBe(800);
   });
 });
