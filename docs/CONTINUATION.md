@@ -27,10 +27,16 @@ npx tsc --noEmit && npx eslint . && npx vitest run && npx vite build
   (**55 450 sons**, index reconstruit depuis le disque, 0 doublon). Config :
   `%APPDATA%\Resonance\resonance-config.json` (sauvegarde `.bak-2026-12-29`).
 - Rebuild + réinstall :
-  `npx vite build && npx electron-builder --win -c.electronVersion=37.10.3 -c.directories.output=C:/Users/azoth/resonance-release`
-  puis lancer le `.exe` avec `/S`. **Depuis un worktree**, `-c.electronVersion`
-  est obligatoire : sans `node_modules` local, electron-builder ne sait pas
-  résoudre la plage `^37.10.3`.
+
+  ```bash
+  npx vite build
+  npx electron-builder --win -c.electronVersion=37.10.3 -c.directories.output=C:/Users/azoth/resonance-release
+  node tools/verifier-paquet.mjs        # refuse un app.asar incomplet (module desktop/ oublié)
+  ./Resonance-1.0.0-x64.exe /S          # installateur silencieux
+  ```
+
+  **Depuis un worktree**, `-c.electronVersion` est obligatoire : sans `node_modules` local,
+  electron-builder ne sait pas résoudre la plage `^37.10.3`.
 - **Moteurs natifs** : `bash tools/build-engine.sh <plaits|rings|clouds|elements>`.
   Nécessite emsdk (`%LOCALAPPDATA%\emsdk`) — à lancer depuis bash, pas
   PowerShell, qui transforme le stderr d'emcc en erreur.
@@ -53,7 +59,7 @@ Portes de vérification à chaque commit : `tsc --noEmit` · `eslint .` (0 erreu
 | Rack modulaire | `src/rack/` : kernel `RackModule` (`createNode(ctx: BaseAudioContext)` live **et** offline), 28 modules (8 worklets `public/worklets/`), 10 templates, `LayerSynthRackModal` (clé `synthRack` ; audition live, bounce offline). Ancien `dspEffectsEngine` supprimé. |
 | Conventions hardware | `src/services/hardware/op1og.ts` (encodeurs OG OP-1 drum+sampler corrigés — voir `resonance-op1-format` en mémoire) + `ep133.ts` (44,1 kHz / 16-bit / mono ; **46 875 Hz retiré partout**). |
 | Coquille modale | `<Modal>` commun pour les 17 modals. `size="full"` = plein écran sous la barre de menus. |
-| Packaging | `electron-builder` : installeur NSIS + AppImage/deb + dmg. `app.asar` 2,5 Mo (seul `chokidar` en dépendance runtime). `npm run dist:win` / `dist:linux` / `dist:mac`. |
+| Packaging | `electron-builder` : installeur NSIS + AppImage/deb + dmg. `app.asar` 3,5 Mo (seul `chokidar` en dépendance runtime). `npm run dist:win` / `dist:linux` / `dist:mac`. **`build.files` liste chaque module `desktop/` à la main** : le 29/12, `desktop/fsJail.cjs` manquait et l'app installée n'aurait pas démarré — `node tools/verifier-paquet.mjs` relit le `app.asar` après build et refuse un paquet incomplet. |
 | Éditeur d'onde | Les calculs sortis du composant sont testés : `components/waveform/waveEnvelope.ts` (fenêtre visible + colonnes min/max/RMS) et `zoomAtPoint`/`panBy`/`clampScroll` dans `waveGeometry.ts` (21 tests). `handleZoom` mort supprimé ; la molette zoome enfin : **Ctrl+molette** autour du curseur, **Maj+molette** pour défiler. `RackWaveformStrip.tsx` (281 l, jamais importé) supprimé. |
 | Fenêtre modale | `Modal size="full"` = plein écran **sous la barre de menus** (top:36 px) — la barre FICHIER/ÉDITION reste visible/utilisable ; clic-fond désactivé. |
 | Sample restauré | `getLastSampleId`/`setLastSampleId` (clé config `lastSampleId`) : au lancement l'app se replace sur le dernier sample travaillé une fois la bibliothèque chargée. |

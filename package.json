@@ -82,7 +82,8 @@
     "files": [
       "dist/**/*",
       "desktop/main.cjs",
-      "desktop/preload.cjs"
+      "desktop/preload.cjs",
+      "desktop/fsJail.cjs"
     ],
     "win": {
       "target": [
