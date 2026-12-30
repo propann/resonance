@@ -100,7 +100,9 @@ export const Header: React.FC<HeaderProps> = ({
       {/* Brand & Logo */}
       <div className="flex items-center gap-2 shrink-0">
         <div className="w-8 h-8 bg-[#060609] flex items-center justify-center border border-[#00C8D6] rounded pixel-btn overflow-hidden" title="Resonance">
-          <img src="/resonance-logo.png" alt="Resonance" className="w-full h-full object-cover" />
+          {/* Chemin relatif : le paquet charge dist/index.html en file://, où un
+              « /resonance-logo.png » absolu irait chercher C:\resonance-logo.png. */}
+          <img src="./resonance-logo.png" alt="Resonance" className="w-full h-full object-cover" />
         </div>
         <div className="hidden sm:block">
           <div className="flex items-center gap-1.5">

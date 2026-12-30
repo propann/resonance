@@ -39,7 +39,9 @@ const asar = charger('@electron/asar');
 const contenu = asar.listPackage(asarPath).map((p) => p.replace(/\\/g, '/').replace(/^\//, ''));
 const dedans = new Set(contenu);
 
-const lire = (nom) => asar.extractFile(asarPath, nom).toString('utf8');
+// `extractFile` veut les separateurs du systeme, sans slash de tete :
+// 'dist/assets/x.js' echoue sous Windows, 'dist\assets\x.js' passe.
+const lire = (nom) => asar.extractFile(asarPath, nom.split('/').join(path.sep)).toString('utf8');
 
 const problemes = [];
 
@@ -59,10 +61,24 @@ if (dedans.has('desktop/main.cjs')) {
   if (!/fsJail/.test(main)) problemes.push('main.cjs ne charge pas la geôle fs (régression ?)');
 }
 
-// 3. La geôle doit être identique au fichier du dépôt, pas une vieille copie.
+// 3. Aucune ressource du paquet ne doit être appelée par un chemin absolu.
+//    En production l'app charge dist/index.html en file:// : « /logo.png » part
+//    chercher C:\logo.png. C'est arrivé au logo Resonance (30/12).
+const assets = contenu.filter((f) => f.startsWith('dist/'));
+const aLaRacine = new Set(assets.filter((f) => !f.slice(5).includes('/')).map((f) => f.slice(5)));
+for (const fichier of assets.filter((f) => /\.(js|html|css)$/.test(f))) {
+  const texte = lire(fichier);
+  for (const m of texte.matchAll(/["'(]\/([\w.-]+\.(?:png|jpe?g|svg|ico|gif|webp|woff2?|ttf|mp3|wav))["')]/g)) {
+    if (aLaRacine.has(m[1])) {
+      problemes.push(`${fichier} appelle /${m[1]} en absolu : cassé en file:// (mettre ./${m[1]})`);
+    }
+  }
+}
+
+// 4. La geôle doit être identique au fichier du dépôt, pas une vieille copie.
 const jailSource = path.join(process.cwd(), 'desktop', 'fsJail.cjs');
 if (fs.existsSync(jailSource) && dedans.has('desktop/fsJail.cjs')) {
-  const dedansJail = asar.extractFile(asarPath, 'desktop/fsJail.cjs');
+  const dedansJail = asar.extractFile(asarPath, ['desktop', 'fsJail.cjs'].join(path.sep));
   if (Buffer.compare(dedansJail, fs.readFileSync(jailSource)) !== 0) {
     problemes.push('desktop/fsJail.cjs du paquet diffère de celui du dépôt');
   }
