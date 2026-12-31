@@ -1,64 +1,84 @@
-# Direction artistique — Resonance
+# Direction artistique — Resonance SIGNAL LAB
 
-Référentiel pour les deux agents : tout nouveau composant s'y tient. La
-mesure passe par `tools/audit-visuel.mjs` (tailles, contrastes) et
-`tools/audit-couleurs.mjs` (inventaire chromatique de l'écran réel).
+Référentiel opérationnel pour les deux agents. La charte de référence est
+[`DIRECTION-ARTISTIQUE.md`](DIRECTION-ARTISTIQUE.md) (DA-01) et le manuel
+[`DESIGN-SYSTEM-SIGNAL-LAB.md`](DESIGN-SYSTEM-SIGNAL-LAB.md) ; ce fichier
+résume ce qui est **appliqué dans le code** depuis le 2026-12-31 (lots
+UI-01 → UI-06) et la mesure passe par `tools/audit-visuel.mjs` (tailles,
+contrastes) et `tools/audit-couleurs.mjs` (inventaire chromatique réel),
+plus `tools/capture-ecran.mjs` (capture CDP + inventaire DOM).
 
 ## Le style
 
-Station de studio pixel-art sombre : fond quasi-noir, bordures fines,
-accents néon francs, une seule famille typographique. Chaque couleur a un
-rôle — on ne crée pas de nouveau gris.
+**SIGNAL LAB — l'instrument de bureau** : coque ivoire/graphite claire,
+écran de mesure sombre pour le signal, accents bleu/vert/orange à rôle
+fixe. Un outil calme au repos, expressif dès qu'il travaille. Pas de
+halo, pas de dégradé décoratif, pas de police pixel.
+
+## Où sont les couleurs
+
+Toutes dans `src/index.css`, bloc `:root` — **aucun hex dispersé** dans
+les composants. Une couleur nouvelle nécessite un rôle (DS §2). Dans le
+DOM : classes Tailwind shorthand `bg-(--token)`, `text-(--token)`,
+alpha via `/20` (color-mix). Dans un **canvas** : couleurs réelles en
+hex (le contexte 2D ne résout pas `var()`) — reprendre les tokens de
+l'écran de mesure.
+
+## Surfaces (atelier clair)
+
+`--paper #F5F2E9` fond · `--panel #FCFAF4` table/panneaux ·
+`--rail #E9E5DB` navigation/bandeaux · `--hover #EEEAE0` ·
+`--pressed #E2DED3` · `--ink #202321` texte/action primaire ·
+`--text-2 #595D59` secondaire · `--text-inv #FCFAF4` sur graphite ·
+`--line #C8C5BA` séparations · `--control #85877E` contours de contrôle.
+
+## Rôles (jamais interchangeables)
+
+| Rôle | Token | Couleur |
+|---|---|---|
+| Sélection, focus, interaction | `--focus` | `#005CAA` (+ `--sel #DFEDF9` en fond) |
+| Réussi, vérifié | `--success` | `#127044` (+ surface `#E0F2E7`) |
+| Action hardware / kits / édition | `--hw` | `#B84608` (+ surface `#FBE8D9`) |
+| Attention, limite | `--warning` | `#825604` (+ surface `#F6EBD4`) |
+| Erreur, destruction | `--error` | `#A22D2E` (+ surface `#F9E4E2`) |
+
+## Familles de données (DS §2.3) — jamais des couleurs d'état
+
+drum `--drm #155A96` · bass/808 `--bas #694B8B` · mélodique `--mel #3D6D45` ·
+voix `--vox #A14F51` · fx `--fx #8A611E` · loop `--loop #496777` ·
+autre `--aut #5D625C`. Le rôle (kick, snare…) reste au libellé, pas à la
+couleur.
+
+## Écran de mesure (DS §2.2) — l'îlot sombre
+
+`--display-bg #191F21` · texte `#DAE5DF` · axes `#B2C3C0` · grille
+`#394542` / repère fort `#687873` · onde `--display-signal #64D9BC` ·
+playhead/marqueur `#FF9A4D` · sélection `#93C9FF` · danger `#FF9F9F`.
+Les 5 palettes d'onde historiques restent des options isolées à l'analyse ;
+la palette par défaut est **signal-lab** (`waveform/themes.ts`).
 
 ## Typographie
 
-- Une seule famille : **Cascadia Mono** (`font-mono` et `font-pixel` pointent
-  dessus — plus de police pixel illisible depuis le 2026-12-31).
-- Plancher **10px**. Contenu courant 11-12px. Le gras marque l'état actif.
-- Texte courant `#EDEDEE` (blanc cassé), actif `#FFFFFF`, secondaire
-  `#A6A6B5` (labels, boutons inactifs), discret `#8A8A9C` (métadonnées,
-  badges de compteur). Ces quatre-là sont les seuls niveaux de texte.
+- **IBM Plex Sans** (interface) + **IBM Plex Mono** (mesures, libellés
+  techniques) — embarquées dans `src/assets/fonts/` (OFL, licence incluse),
+  fallback Segoe UI / Cascadia Mono.
+- Plancher **10px** (marquage décoratif seul) ; métadonnées 11-12px ;
+  boutons 12px semibold ; `font-pixel` = alias historique de Plex Mono.
+- Chiffres tabulaires (`font-variant-numeric`) pour les valeurs.
 
-## Accents — un accent = un rôle
+## Composants
 
-| Rôle | Couleur |
-|---|---|
-| Action primaire, focus, identité Resonance | cyan `#00F0FF` |
-| Moteurs, synthèse, violet de la page moteurs | violet `#A855F7` |
-| Dossiers, arborescence, avertissements doux | ambre `#FFE600` |
-| Succès, validation, connection | vert `#10B981` / `#34D399` |
-| OP-1, hardware, packs batterie | orange `#FF7A00` |
-| VU-mètres, stéréo | rose `#EC4899` |
-| Danger, suppression | rouge `#FF3366` / `#EF4444` |
+- Primaire : graphite `--ink` plein, texte ivoire, 1px, presse 1px max,
+  transitions 100-150ms. Secondaire : panel + `--control`. Hardware : orange.
+- Sélection table : bande bleue + fond `--sel`, rangée 36px, séparateur 1px.
+- Focus clavier : anneau 2px `--focus`, jamais masqué.
+- Pas de halo (glow), pas d'ombre dure, `prefers-reduced-motion` respecté.
 
-### Identités par type de son (ne pas fusionner)
+## Recette d'un écran nouveau
 
-Les types gardent leur teinte propre, dans les badges et l'arbre :
-kick `#00F0FF` · 808 `#A855F7` · snare `#EF4444` · hihat `#F59E0B` ·
-loop `#10B981` · lead `#3B82F6` · vocal `#EC4899` · fx `#6366F1` ·
-multi `#00F0FF`.
-
-## Fonds
-
-Gamme acceptée de noirs : global `#0A0A0B`, panneaux `#0C0C10` →
-`#141420`, profondeur `#050508`. Ne pas inventer de nouveau noir quand un
-existant fait l'affaire — l'audit compte ~15 noirs distincts à l'écran,
-c'est la tolérance actuelle.
-
-## Formes
-
-- Boutons plats, bordures 1-2px sombres (`pixel-btn`, `pixel-box`), coins
-  carrés — l'esthétique « tactile hardware » du OP-1.
-- Les compteurs vivent en badges bordés de la teinte de leur objet.
-- Les modales : `Modal` partagé (titre, croix `aria-label="Fermer"`,
-  Échap), jamais de chrome maison.
-
-## Historique de la mesure
-
-- 2026-12-31 : plancher 10px (126 remplacements), gris fusionnés en deux
-  rôles (116 occurrences : `#A5A5B5`/`#A9A9B2`/`#9DA3B0` → `#A6A6B5`,
-  `#8A8F9E`/`#8E8E98`/`#5A5A62` → `#8A8A9C`). Avant : 29 couleurs de
-  texte à l'écran dont 7 gris quasi identiques.
-- Règle reprise à chaque évolution d'interface : re-passer
-  `audit-visuel.mjs` (rien sous 9px) et `audit-couleurs.mjs` (pas de
-  nouveau gris sans rôle).
+1. Lire la section DS correspondante avant d'écrire la classe.
+2. Un token existe ? On l'utilise. Sinon : rôle justifié + ajout dans
+   `:root` + mention dans ce fichier.
+3. `npm run typecheck && npm run lint && npm test`, puis capture
+   (`tools/capture-ecran.mjs`) et audits (0 contraste sous AA).
+4. La suite `node tools/tester-complet.mjs` doit rester 39/39.

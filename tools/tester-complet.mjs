@@ -313,7 +313,7 @@ async function main() {
     await sleep(900);
     const boutonActif = await evalJs(`(() => {
       const b = [...document.querySelectorAll('button')].find(x => x.textContent.trim() === '2D MAP');
-      return b ? (b.className || '').includes('bg-[#A855F7]') : false;
+      return b ? (b.className || '').includes('bg-(--bas)') : false;
     })()`);
     if (!boutonActif) throw new Error('la vue 2D ne s\'active pas');
     await openMenuAndClick('AFFICHAGE', 'Vue Bibliothèque');
