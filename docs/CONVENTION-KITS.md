@@ -52,3 +52,25 @@ l'encodeur de patch (`op1PatchEncoder`) — tous passent par
 24 zones, la cohérence avec `ROLE_PADS`, et qu'un kit synthétique atterrit
 zone par zone, 24/24 pads remplis). Aucun kit ne sort sans ses 24 pads remplis
 par zones ; `fabrique --check` le revérifie sur les 50 kits de la gamme.
+
+## Mise à jour 2027-01-01 — familles déclarées + convention = pads de rôles
+
+- **La famille déclarée gagne** : le dossier de la bibliothèque triée
+  (`01_KICKS`, `02_SNARES`, `03_HATS`, `04_CLAPS`, `05_CYMBALS`, `06_PERCS`,
+  `02_BASS_808`, `03_MELODIC`, `04_VOCALS`, `05_FX_TEXTURES`, loops) donne le
+  type du son, et donc sa zone — la mesure acoustique seule classe mal certains
+  one-shots (un charleston « médium bruité », un bongo « grave-médium »).
+  `planOp1Slots` transmet toujours cette famille déclarée à `planKitPlacement`
+  (même quand le buffer est mesuré), et chaque rôle est repioché dans la
+  famille de son propre pad si le choix global dérape (un tom reste une perc
+  sur le pad 12, jamais une deuxième grosse caisse).
+- **La table de convention livrée vaut les pads de rôles** : kick=1, snare=4,
+  clap=6, chat=8, ohat=10, tom=12 dès que le pad est rempli, preuve mesurée sur
+  la tranche de ce pad (`kitConventionFromSlices` et `planKitPlacement` appliquent
+  la même règle — CLI, app et encodeur de patch restent alignés).
+- **Audit kit par kit** : `npx tsx tools/audit-kits-zones.mts <bibliothèque>`
+  (aussi dans l'app : OUTILS → « Auditer les kits un par un ») vérifie pour chaque
+  kit : 24 pads remplis, sources existantes, zone de chaque pad, rôles
+  == pads documentés, pochette. Résultat 2027-01-01 : **50/50 kits de la gamme
+  conformes** (les 4 anciens packs hors gamme CYCDH/MINIMAL/VDX1/VENGE sont
+  listés et purgés au transfert machine).

@@ -1433,3 +1433,24 @@ kits batterie pro, placement par zones — 3 commits poussés fin de session) ;
 ses `git add` larges ont embarqué deux retouches en cours (bénin). Ses
 fichiers : decoupe-loops, audit-boucles, reception-downloads, op1Composite,
 op1KitPlacement, op1QuickKit, fabrique-*, desktop/main.cjs (menu Outils).
+
+## Session 2027-01-01 (matin 2) — kits corrigés et audités un par un (50/50 conformes)
+
+- **Famille déclarée prioritaire** : le dossier trié de la bibliothèque donne le
+  type du son (01_KICKS, 02_SNARES, 03_HATS, 04_CLAPS, 05_CYMBALS, 06_PERCS,
+  02_BASS_808, 03_MELODIC, 04_VOCALS, 05_FX_TEXTURES, loops) → `planOp1Slots`
+  transmet toujours cette famille à `planKitPlacement`, même quand le buffer est
+  mesuré (la mesure seule classe mal certains one-shots : charleston « médium
+  bruité », bongo « grave-médium »). Chaque rôle est repioché dans la famille de
+  son propre pad si le choix global dérape (tom = perc sur pad 12, jamais une
+  2e grosse caisse).
+- **Convention livrée = pads de rôles** (kick=1, snare=4, clap=6, chat=8, ohat=10,
+  tom=12) dès que le pad est rempli, preuve mesurée sur la tranche du pad —
+  même règle dans `planKitPlacement` et `kitConventionFromSlices` (CLI, app,
+  encodeur alignés).
+- **Audit kit par kit** : nouveau `tools/audit-kits-zones.mts` (aussi dans OUTILS :
+  « Auditer les kits un par un ») — 24 pads remplis, sources existentes, zone de
+  chaque pad, rôles == pads documentés, pochette. Résultat : **50/50 kits de la
+  gamme conformes** ; les 4 anciens hors gamme (CYCDH/MINIMAL/VDX1/VENGE) listés,
+  purgés au transfert. Rapport JSON : `RAPPORT-AUDIT-KITS-2027-01-01.json`.
+- Portes : tsc OK · eslint 0 erreur · vitest 347/347 · build OK · selftest 15/15 · fabrique --check 50/50.

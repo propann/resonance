@@ -503,6 +503,11 @@ const TOOLS = {
     script: 'tools/fabrique-pack-batterie.mts',
     args: (root) => [root, '--apply', '--check'],
   },
+  auditKits: {
+    label: 'Auditer les kits un par un (24 pads, zones, rôles, pochettes)',
+    script: 'tools/audit-kits-zones.mts',
+    args: (root) => [root],
+  },
   analyse: {
     label: 'Analyser la machine OP-1 + conventions',
     script: 'tools/analyse-machine-op1.mts',

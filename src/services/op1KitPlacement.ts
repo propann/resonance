@@ -496,29 +496,46 @@ export function planKitPlacement(sounds: PlaceableSound[]): {
         (a.measurement!.dominant || 0) - (b.measurement!.dominant || 0) ||
         a.measurement!.ms - b.measurement!.ms
     )
-    .map((s, index): PadCandidate => ({ pad: index + 1, measurement: s.measurement!, id: s.id }));
-
-  const roles = assignConventionPads(measured);
-  const roleSoundId = new Map<ConventionRole, string>();
-  for (const role of CONVENTION_ROLES) {
-    const pad = roles.rows[role];
-    const candidate = pad ? measured.find((c) => c.pad === pad) : undefined;
-    if (candidate?.id) roleSoundId.set(role, candidate.id);
-  }
-
-  // Role sounds land on their documented pads.
-  const placed = new Set<string>();
-  for (const role of CONVENTION_ROLES) {
-    const soundId = roleSoundId.get(role);
-    const padIndex = ROLE_PADS[role] - 1;
-    if (soundId && !placed.has(soundId)) {
-      pads[padIndex] = soundId;
-      placed.add(soundId);
-    }
-  }
+    .map((s, index): PadCandidate => ({
+      pad: index + 1,
+      measurement: s.measurement!,
+      id: s.id,
+      // The declared family (library folder / type tag) is the musical
+      // intent: it wins over the raw measurement classification.
+      family: s.fallbackFamily ?? classifySound(s.measurement!),
+    }));
 
   const familyOf = (s: PlaceableSound): Op1SoundFamily =>
-    s.measurement ? classifySound(s.measurement) : s.fallbackFamily ?? 'perc';
+    // Declared family first (library folder / type tag), measurement as fallback.
+    s.fallbackFamily ?? (s.measurement ? classifySound(s.measurement) : 'perc');
+
+  // Role sounds land on their documented pads. The global convention picks
+  // each role's best sound; when that sound is not from the role pad's zone
+  // family (a tom landing as a second kick on pad 12), the role re-picks from
+  // its own zone family — a tom is a perc on pad 12 — and only keeps the
+  // global pick when the zone has nothing to offer.
+  const roles = assignConventionPads(measured);
+  const placed = new Set<string>();
+  for (const role of CONVENTION_ROLES) {
+    const padIndex = ROLE_PADS[role] - 1;
+    const zoneFam = PAD_SUGGESTED_FAMILY[padIndex];
+    const globalPad = roles.rows[role];
+    let chosen = globalPad ? measured.find((c) => c.pad === globalPad) : undefined;
+    if (chosen && (chosen.family ?? classifySound(chosen.measurement)) !== zoneFam) {
+      const inZone = measured.filter(
+        (c) => !placed.has(c.id!) && (c.family ?? classifySound(c.measurement)) === zoneFam
+      );
+      if (inZone.length > 0) {
+        const sub = assignConventionPads(inZone).rows[role];
+        const cand = sub ? inZone.find((c) => c.pad === sub) : undefined;
+        if (cand) chosen = cand;
+      }
+    }
+    if (chosen?.id && !placed.has(chosen.id)) {
+      pads[padIndex] = chosen.id;
+      placed.add(chosen.id);
+    }
+  }
 
   // Remaining pads are filled zone by zone — every pad gets a useful, real
   // sound of its own family, best candidate first. Only when a family runs
@@ -567,6 +584,25 @@ export function planKitPlacement(sounds: PlaceableSound[]): {
     }
   });
   const convention = assignConventionPads(finalPads);
+  // The shipped table documents the six sequencer lines as placed: each role
+  // keeps its documented pad (kick=1, snare=4, clap=6, chat=8, ohat=10,
+  // tom=12) whenever that pad is filled — the pads were arranged for exactly
+  // this. Evidence follows the sound that sits on the pad.
+  for (const role of CONVENTION_ROLES) {
+    const padIndex = ROLE_PADS[role] - 1;
+    if (!pads[padIndex]) continue;
+    convention.rows[role] = ROLE_PADS[role];
+    const sound = sounds.find((s) => s.id === pads[padIndex]);
+    if (sound?.measurement) {
+      convention.evidence[role] = {
+        pad: ROLE_PADS[role],
+        dominant: sound.measurement.dominant,
+        ms: Math.round(sound.measurement.ms * 10) / 10,
+        dbfs: Math.round(sound.measurement.dbfs * 100) / 100,
+        high: Math.round((sound.measurement.high || 0) * 10000) / 10000,
+      };
+    }
+  }
   const unmeasured = sounds.filter((s) => !s.measurement).length;
   if (unmeasured > 0) {
     convention.notes.push(

@@ -22,8 +22,10 @@ import {
 
 import {
   assignConventionPads,
+  CONVENTION_ROLES,
   measureSound,
   planKitPlacement,
+  ROLE_PADS,
   type KitConvention,
   type Op1SoundFamily,
   type PadCandidate,
@@ -289,11 +291,14 @@ export function planOp1Slots(samples: SampleItem[]): { slots: Op1DrumSlice[]; co
   let measured = 0;
   const placeable: PlaceableSound[] = samples.map((sample) => {
     const buffer = bufferOf(sample);
+    // The declared type (library folder) always rides along: it is the musical
+    // intent and wins over the raw measurement for zone placement.
+    const declared = familyFromType(sample.type);
     if (buffer && measured < MAX_MEASURED) {
       measured++;
-      return { id: sample.id, measurement: measureAudioBuffer(buffer) };
+      return { id: sample.id, measurement: measureAudioBuffer(buffer), fallbackFamily: declared };
     }
-    return { id: sample.id, fallbackFamily: familyFromType(sample.type) };
+    return { id: sample.id, fallbackFamily: declared };
   });
 
   const { pads, convention } = planKitPlacement(placeable);
@@ -346,7 +351,25 @@ export function kitConventionFromSlices(composite: AudioBuffer, slices: Op1DrumS
     if (end <= start) continue;
     candidates.push({ pad: index + 1, measurement: measureSound(mono.subarray(start, end), rate) });
   }
-  return assignConventionPads(candidates);
+  const convention = assignConventionPads(candidates);
+  // The shipped table documents the six sequencer lines as laid out: each role
+  // keeps its documented pad (ROLE_PADS) whenever that pad carries a slice —
+  // the layout was arranged for exactly this. Evidence is measured on the
+  // role pad's own slice.
+  for (const role of CONVENTION_ROLES) {
+    const padIndex = ROLE_PADS[role] - 1;
+    const candidate = candidates.find((c) => c.pad === padIndex + 1);
+    if (!candidate) continue;
+    convention.rows[role] = ROLE_PADS[role];
+    convention.evidence[role] = {
+      pad: ROLE_PADS[role],
+      dominant: candidate.measurement.dominant,
+      ms: Math.round(candidate.measurement.ms * 10) / 10,
+      dbfs: Math.round(candidate.measurement.dbfs * 100) / 100,
+      high: Math.round((candidate.measurement.high || 0) * 10000) / 10000,
+    };
+  }
+  return convention;
 }
 
 // ===== measureAudioBuffer =====
@@ -365,7 +388,14 @@ function bufferOf(entry: { audioBuffer?: AudioBuffer }): AudioBuffer | undefined
 }
 
 // ===== familyFromType =====
-/** Tag of a sample with no decoded buffer yet — its best guess of a family. */
+/**
+ * Declared type → zone family, aligned with PAD_SUGGESTED_FAMILY in
+ * op1KitPlacement.ts: kick/808/bass → grave, snare → grave-médium,
+ * clap → médium bruité, hihat → aigu court, cymbal → aigu long,
+ * perc → perc, everything melodic (pad/lead/vocal/fx/loop) → aigu long.
+ * The declared type (library folder) is the musical intent and wins over the
+ * raw measurement when both are available.
+ */
 function familyFromType(type: SampleType): Op1SoundFamily {
   switch (type) {
     case 'kick':
@@ -373,13 +403,21 @@ function familyFromType(type: SampleType): Op1SoundFamily {
     case 'bass':
       return 'grave';
     case 'snare':
+      return 'grave-médium';
     case 'clap':
       return 'médium bruité';
     case 'hihat':
-    case 'cymbal':
       return 'aigu court';
+    case 'cymbal':
+      return 'aigu long';
     case 'percussion':
       return 'perc';
+    case 'pad':
+    case 'lead':
+    case 'vocal':
+    case 'fx':
+    case 'loop':
+      return 'aigu long';
     default:
       return 'perc';
   }

@@ -489,6 +489,23 @@ async function listWavs(dir: string): Promise<string[]> {
   return out.sort();
 }
 
+/** Folder of the sorted library → declared sample type (drives zone placement). */
+function typeFromFolder(folder: string): import('../src/types/sample').SampleType {
+  const base = folder.split('/').pop()?.toUpperCase() ?? '';
+  if (base.includes('KICK')) return 'kick';
+  if (base.includes('SNARE')) return 'snare';
+  if (base.includes('HAT')) return 'hihat';
+  if (base.includes('CLAP')) return 'clap';
+  if (base.includes('CYMBAL') || base.includes('CRASH') || base.includes('RIDE')) return 'cymbal';
+  if (base.includes('PERC')) return 'percussion';
+  if (base.includes('808') || base.includes('BASS')) return '808';
+  if (base.includes('VOCAL') || base.includes('VOX')) return 'vocal';
+  if (base.includes('FX') || base.includes('TEXTURE')) return 'fx';
+  if (base.includes('LOOP')) return 'loop';
+  if (base.includes('MELODIC') || base.includes('SYNTH') || base.includes('KEY') || base.includes('CHORD')) return 'pad';
+  return 'other';
+}
+
 /** Charge un son de la bibliothèque comme buffer mono (pour la matérialisation). */
 async function loadSource(root: string, rel: string): Promise<AudioBuffer> {
   const wav = decodeWav(await fsp.readFile(path.join(root, rel)));
@@ -524,7 +541,9 @@ async function buildPack(root: string, def: KitDef): Promise<{ pack: Op1PackFile
         name: path.basename(file, path.extname(file)),
         fileName: path.basename(file),
         originalFileName: path.basename(file),
-        type: 'other',
+        // The library folder is the musical intent (01_KICKS, 02_SNARES…):
+        // it drives the zone placement, ahead of the raw measurement.
+        type: typeFromFolder(folder),
         category: 'one-shot',
         format: 'wav',
         diskPath: rel,
