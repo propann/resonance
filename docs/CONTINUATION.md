@@ -1140,3 +1140,22 @@ déclarés « percussion » et bien dans 06_PERCS).
   native (jamais d'upscale), doc `docs/POCHETTES-KITS.md` + section « Source
   des images (Drive) ».
 - Portes : tsc OK · eslint 0 erreur (65 warnings) · vitest 340/340 · build OK · selftest 15/15.
+
+## Session 2026-12-31 (nuit 2) — maximum de kits depuis la bibliothèque (49 kits)
+
+- Scan de la bibliothèque (57 498 fichiers) par mots-clés de style ; +7 kits
+  avec matière réelle : **AZ_DUB_KIT** (20 pads, dubby/dubwise), **AZ_SYNTHWAVE_KIT**
+  (17 pads, 70s/80s/retro — récupère sa pochette Drive), **AZ_FUNK_KIT** (15),
+  **AZ_ROCK_KIT** (24), **AZ_WORLD_KIT** (22), **AZ_GUITAR_KIT** (23),
+  **AZ_PIANO_KIT** (20). Gamme = **49 kits**, `--apply` : tout conforme.
+- Pochettes : 27/49 couvertes ; 22 ❌ (club, dance, vub, chip, po, sf, vox,
+  trance, metal, toms, brushes, salsa, crackle, orchestral, gospel, glitch,
+  dub, funk, rock, world, guitar, piano) + 4 reçues sans kit (AFRO, DRILL,
+  REGGAE, TRAP — matière insuffisante : reggae=4 one-shots, afro/amapiano=0,
+  phonk/drill/trap≈0, footwork=0).
+- **Machine F: pleine : 42/42 patches** (cap firmware) — les 7 nouveaux kits
+  restent en bibliothèque (produits), à swaper sur la machine sur ordre.
+- Loops : 2 883 drum loops + 16 718 mélodiques non slicés ; l'app a déjà
+  l'AutoSlicer (découpe par transitoires) — campagne de découpe possible vers
+  00_RECEPTION puis tri. 1 kit = 12 s mono 16 bits ≈ 1 Mo.
+- Portes : tsc OK · eslint 0 erreur (65 warnings) · vitest 340/340 · build OK · selftest 15/15.

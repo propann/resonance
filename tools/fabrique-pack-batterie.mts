@@ -86,6 +86,66 @@ const ACOUSTIC_FAMILIES: Array<[folder: string, quota: number]> = [
   ['01_ONE_SHOTS/01_DRUMS/03_HATS', 1],
 ];
 
+/** Familles dub : kicks « dubby » + boucles dub (drum + mélodiques). */
+const DUB_FAMILIES: Array<[folder: string, quota: number]> = [
+  ['01_ONE_SHOTS/01_DRUMS/01_KICKS', 6],
+  ['02_LOOPS/01_DRUM_LOOPS', 6],
+  ['02_LOOPS/02_MELODIC_LOOPS', 8],
+  ['01_ONE_SHOTS/02_BASS_808', 2],
+  ['01_ONE_SHOTS/05_FX_TEXTURES', 2],
+];
+
+/** Familles funk/soul : boucles en tête. */
+const FUNK_FAMILIES: Array<[folder: string, quota: number]> = [
+  ['02_LOOPS/01_DRUM_LOOPS', 6],
+  ['02_LOOPS/02_MELODIC_LOOPS', 6],
+  ['01_ONE_SHOTS/01_DRUMS/01_KICKS', 3],
+  ['01_ONE_SHOTS/01_DRUMS/02_SNARES', 2],
+  ['01_ONE_SHOTS/01_DRUMS/03_HATS', 2],
+  ['01_ONE_SHOTS/01_DRUMS/04_CLAPS', 2],
+  ['01_ONE_SHOTS/01_DRUMS/05_CYMBALS', 2],
+  ['01_ONE_SHOTS/02_BASS_808', 1],
+];
+
+/** Familles rock/punk : grosse caisse + boucles live. */
+const ROCK_FAMILIES: Array<[folder: string, quota: number]> = [
+  ['01_ONE_SHOTS/01_DRUMS/01_KICKS', 6],
+  ['02_LOOPS/01_DRUM_LOOPS', 6],
+  ['02_LOOPS/02_MELODIC_LOOPS', 6],
+  ['01_ONE_SHOTS/01_DRUMS/04_CLAPS', 2],
+  ['01_ONE_SHOTS/01_DRUMS/05_CYMBALS', 2],
+  ['01_ONE_SHOTS/05_FX_TEXTURES', 2],
+];
+
+/** Familles world : boucles ethniques en tête. */
+const WORLD_FAMILIES: Array<[folder: string, quota: number]> = [
+  ['02_LOOPS/01_DRUM_LOOPS', 8],
+  ['02_LOOPS/02_MELODIC_LOOPS', 6],
+  ['01_ONE_SHOTS/01_DRUMS/01_KICKS', 4],
+  ['01_ONE_SHOTS/01_DRUMS/06_PERCS', 2],
+  ['01_ONE_SHOTS/01_DRUMS/05_CYMBALS', 2],
+  ['01_ONE_SHOTS/01_DRUMS/02_SNARES', 2],
+];
+
+/** Familles guitare/riffs : boucles mélodiques en tête. */
+const GUITAR_FAMILIES: Array<[folder: string, quota: number]> = [
+  ['02_LOOPS/02_MELODIC_LOOPS', 12],
+  ['01_ONE_SHOTS/02_BASS_808', 4],
+  ['01_ONE_SHOTS/01_DRUMS/01_KICKS', 2],
+  ['01_ONE_SHOTS/01_DRUMS/06_PERCS', 2],
+  ['01_ONE_SHOTS/03_MELODIC', 2],
+  ['01_ONE_SHOTS/05_FX_TEXTURES', 2],
+];
+
+/** Familles piano/claviers : boucles mélodiques en tête. */
+const PIANO_FAMILIES: Array<[folder: string, quota: number]> = [
+  ['02_LOOPS/02_MELODIC_LOOPS', 14],
+  ['01_ONE_SHOTS/03_MELODIC', 4],
+  ['01_ONE_SHOTS/02_BASS_808', 2],
+  ['01_ONE_SHOTS/01_DRUMS/06_PERCS', 2],
+  ['01_ONE_SHOTS/05_FX_TEXTURES', 2],
+];
+
 const BASS_FAMILIES: Array<[folder: string, quota: number]> = [
   ['01_ONE_SHOTS/01_DRUMS/01_KICKS', 3],
   ['01_ONE_SHOTS/01_DRUMS/02_SNARES', 2],
@@ -278,6 +338,13 @@ const KIT_DEFS: KitDef[] = [
   { name: 'AZ_ORCHESTRAL_KIT', style: 'Orchestral / BO', pack: /(orchestral|cinematic|epic|trailer)/i, families: ORCH_FAMILIES },
   { name: 'AZ_GOSPEL_KIT', style: 'Gospel / chœur', pack: /(gospel|choir|hallelujah)/i, families: GOSPEL_FAMILIES },
   { name: 'AZ_GLITCH_KIT', style: 'IDM / glitch expérimental', pack: /(idm|glitch|experimental|braindance)/i, families: GLITCH_FAMILIES },
+  { name: 'AZ_DUB_KIT', style: 'Dub / steppers', pack: /(dubby|dubwise|dubber|dub.?chords|dub.?drums|dub.?station|king.?tubby|(^|_)dub(?!step))/i, families: DUB_FAMILIES },
+  { name: 'AZ_SYNTHWAVE_KIT', style: 'Synthwave / retrowave 80s', pack: /(80s|70s|retro|synthwave|retrowave|neon)/i, families: ROCK_FAMILIES },
+  { name: 'AZ_FUNK_KIT', style: 'Funk / soul', pack: /(funk|soul)/i, families: FUNK_FAMILIES },
+  { name: 'AZ_ROCK_KIT', style: 'Rock / punk live', pack: /(rock|punk)/i, families: ROCK_FAMILIES },
+  { name: 'AZ_WORLD_KIT', style: 'World (oriental / indien / tribal)', pack: /(world|tabla|darbouka|doumbek|djembe|tribal|oriental|arabic|indian|balkan)/i, families: WORLD_FAMILIES },
+  { name: 'AZ_GUITAR_KIT', style: 'Guitare / riffs', pack: /(guitar|riff)/i, families: GUITAR_FAMILIES },
+  { name: 'AZ_PIANO_KIT', style: 'Piano / claviers', pack: /(piano|rhodes|wurlitzer|organ|keys|clav)/i, families: PIANO_FAMILIES },
   { name: 'AZ_MIX_KIT', style: 'Best-of transversal', pack: null, families: FAMILIES },
 ];
 
