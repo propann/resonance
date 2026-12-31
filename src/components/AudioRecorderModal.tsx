@@ -121,11 +121,12 @@ export const AudioRecorderModal: React.FC<AudioRecorderModalProps> = ({
       animationFrameRef.current = requestAnimationFrame(render);
       analyser.getByteTimeDomainData(dataArray);
 
-      ctx.fillStyle = '#0A0A0B';
+      // Écran de mesure DS 2.2 — couleurs réelles (le canvas ne résout pas var()).
+      ctx.fillStyle = '#191F21';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
       ctx.lineWidth = 2;
-      ctx.strokeStyle = '#00F0FF';
+      ctx.strokeStyle = '#64D9BC';
       ctx.beginPath();
 
       const sliceWidth = (canvas.width * 1.0) / bufferLength;
@@ -236,7 +237,7 @@ export const AudioRecorderModal: React.FC<AudioRecorderModalProps> = ({
       open={isOpen}
       onClose={onClose}
       size="sm"
-      accent="#EF4444"
+      accent='var(--error)'
       icon={<Mic className="h-5 w-5" />}
       title="Enregistreur micro & studio line-in"
       subtitle="Capture directe avec auto-triage et découpe automatique"
@@ -244,11 +245,11 @@ export const AudioRecorderModal: React.FC<AudioRecorderModalProps> = ({
         {/* Body */}
         <div className="space-y-5 text-center">
           {/* Waveform / Live Canvas */}
-          <div className="relative w-full h-32 bg-[#0A0A0B] rounded-lg border border-[#26262B] overflow-hidden flex items-center justify-center">
+          <div className="relative w-full h-32 bg-(--paper) rounded-lg border border-(--line) overflow-hidden flex items-center justify-center">
             <canvas ref={canvasRef} width={400} height={128} className="w-full h-full block" />
             {isRecording && (
-              <div className="absolute top-3 right-3 flex items-center gap-2 bg-[#1C1215] border border-[#EF4444]/50 px-2.5 py-1 rounded-full text-xs font-mono text-[#EF4444]">
-                <span className="w-2 h-2 rounded-full bg-[#EF4444] animate-ping" />
+              <div className="absolute top-3 right-3 flex items-center gap-2 bg-(--panel) border border-(--error)/50 px-2.5 py-1 rounded-full text-xs font-mono text-(--error)">
+                <span className="w-2 h-2 rounded-full bg-(--error) animate-ping" />
                 <span>REC {recordingDuration.toFixed(1)}s</span>
               </div>
             )}
@@ -260,7 +261,7 @@ export const AudioRecorderModal: React.FC<AudioRecorderModalProps> = ({
               <button
                 id="start-recording-btn"
                 onClick={startRecording}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#EF4444] hover:bg-[#DC2626] text-white font-bold text-xs shadow-md transition font-mono active:scale-95"
+                className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-(--error) hover:opacity-90 text-(--text-inv) font-bold text-xs shadow-md transition font-mono active:scale-95"
               >
                 <Mic className="w-4 h-4" />
                 <span>Démarrer l'Enregistrement</span>
@@ -269,7 +270,7 @@ export const AudioRecorderModal: React.FC<AudioRecorderModalProps> = ({
               <button
                 id="stop-recording-btn"
                 onClick={stopRecording}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#F59E0B] hover:bg-[#D97706] text-[#0A0A0B] font-bold text-xs shadow-md transition font-mono active:scale-95 animate-pulse"
+                className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-(--hw) hover:opacity-90 text-(--text-inv) font-bold text-xs shadow-md transition font-mono active:scale-95 animate-pulse"
               >
                 <Square className="w-4 h-4 fill-current" />
                 <span>Arrêter ({recordingDuration.toFixed(1)}s)</span>
@@ -280,7 +281,7 @@ export const AudioRecorderModal: React.FC<AudioRecorderModalProps> = ({
               <button
                 id="preview-recording-btn"
                 onClick={handlePlayPreview}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#18181D] hover:bg-[#222228] text-[#EDEDEE] border border-[#26262B] font-semibold text-xs transition font-mono"
+                className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-(--panel) hover:bg-(--rail) text-(--ink) border border-(--line) font-semibold text-xs transition font-mono"
               >
                 {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
                 <span>Écouter</span>
@@ -290,27 +291,27 @@ export const AudioRecorderModal: React.FC<AudioRecorderModalProps> = ({
 
           {/* Sample Naming */}
           {recordedBuffer && (
-            <div className="text-left space-y-1.5 pt-2 border-t border-[#222226] animate-in fade-in">
-              <label className="block text-xs font-semibold text-[#EDEDEE] font-mono">
+            <div className="text-left space-y-1.5 pt-2 border-t border-(--line) animate-in fade-in">
+              <label className="block text-xs font-semibold text-(--ink) font-mono">
                 Nom du Sample Enregistré
               </label>
               <input
                 type="text"
                 value={sampleName}
                 onChange={(e) => setSampleName(e.target.value)}
-                className="w-full bg-[#111114] border border-[#222226] rounded-lg px-3 py-2 text-xs font-mono text-[#00F0FF] focus:outline-none focus:border-[#00F0FF]"
+                className="w-full bg-(--panel) border border-(--line) rounded-lg px-3 py-2 text-xs font-mono text-(--focus) focus:outline-none focus:border-(--focus)"
               />
             </div>
           )}
         </div>
 
         {/* Footer action */}
-        <div className="mt-6 flex items-center justify-end border-t border-[#222226] pt-4">
+        <div className="mt-6 flex items-center justify-end border-t border-(--line) pt-4">
           <button
             id="save-recording-to-lib-btn"
             onClick={handleSaveToLibrary}
             disabled={!recordedBuffer || isRecording}
-            className="flex items-center gap-2 px-4 py-1.5 rounded-lg bg-[#00F0FF] hover:bg-[#38BDF8] text-[#0A0A0B] font-bold text-xs shadow-md transition disabled:opacity-40 font-mono"
+            className="flex items-center gap-2 px-4 py-1.5 rounded-lg bg-(--focus) hover:opacity-90 text-(--text-inv) font-bold text-xs shadow-md transition disabled:opacity-40 font-mono"
           >
             <Check className="w-4 h-4" />
             <span>Ajouter à la Bibliothèque</span>
