@@ -2,6 +2,12 @@
 
 **Complément de direction artistique, 31/12/2026.** Ce catalogue décrit les futures déclinaisons graphiques de la gamme de packs décrite dans [GAMME-KITS.md](GAMME-KITS.md). Il ne fabrique pas les kits, ne change pas les noms, n'implique pas que tous existent physiquement, ne copie pas les couvertures et n'atteste aucune licence audio. La [charte](DIRECTION-ARTISTIQUE.md) et le [design system](DESIGN-SYSTEM-SIGNAL-LAB.md) régissent l'application ; ce fichier définit l'univers illustratif qui donne de la personnalité à la collection.
 
+### Inventaire existant — ne pas redessiner inutilement
+
+Le [rapport de réception du 31/12 sur main, `4e36c0f`](https://github.com/propann/resonance/blob/4e36c0fa92b339ce53b1a8a0c575a141dcc5f49b/docs/CONTINUATION.md#L1204-L1221) indique **48 pochettes affectées sur 50 kits**, avec deux manques : `AZ_GUITAR_KIT` et `AZ_PIANO_KIT`. AFRO, DRILL et TRAP sont des pochettes orphelines rapportées, pas des motifs à supprimer. Cet état provient du rapport Git, pas d'un inventaire Drive indépendant actualisé.
+
+Les 50 briefs ci-dessous sont une nomenclature et une réserve créative, **pas une commande de remplacement de 50 images**. Avant toute production, vérifier les fichiers existants, leurs identifiants et leur provenance dans la bibliothèque. Si les deux manques sont confirmés, commencer uniquement par GUITAR et PIANO (famille H LIVE), comparer leurs miniatures de 128 px au côté de la collection existante, puis valider les visuels avant intégration. Préserver les couvertures déjà utilisables et les sources ; aucun déplacement, import ou écrasement de fichiers audio n'est nécessaire pour cette tâche.
+
 ## 1. L'univers
 
 Les références d'inspiration fournies associent plans d'ingénierie, cassettes, machines de rythme, vinyle, encodeurs, arcs de mesure, bois et papier. On réinterprète ces ingrédients en **une gamme de disques/boîtes de sons imaginaires** : chaque objet a une personnalité différente, mais provient du même laboratoire.
