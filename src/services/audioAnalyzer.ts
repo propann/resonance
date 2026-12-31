@@ -44,28 +44,24 @@ export function detectPitchAndKey(buffer: AudioBuffer): { pitchHz?: number; keyS
   for (let start = 0; start < maxSamples - windowSize; start += step) {
     let bestR = 0;
     let bestLag = -1;
-    const minLag = Math.floor(sampleRate / 1600); // ~1600 Hz
-    const maxLag = Math.floor(sampleRate / 28);   // ~28 Hz
-
-    for (let lag = minLag; lag < maxLag && lag < windowSize / 2; lag++) {
-      let r = 0;
-      let energy1 = 0;
-      let energy2 = 0;
-
+    const minLag = Math.max(1, Math.floor(sampleRate / 1600));
+    const maxLag = Math.min(Math.floor(sampleRate / 28), windowSize / 2 - 1);
+    const correlations: number[] = [];
+    for (let lag = minLag; lag <= maxLag; lag++) {
+      let r = 0, energy1 = 0, energy2 = 0;
       for (let i = 0; i < windowSize / 2; i += 2) {
         const s1 = channelData[start + i];
         const s2 = channelData[start + i + lag];
-        r += s1 * s2;
-        energy1 += s1 * s1;
-        energy2 += s2 * s2;
+        r += s1 * s2; energy1 += s1 * s1; energy2 += s2 * s2;
       }
-
-      const norm = Math.sqrt(energy1 * energy2) || 0.0001;
-      const normalizedCorrelation = r / norm;
-
-      if (normalizedCorrelation > 0.65 && normalizedCorrelation > bestR) {
-        bestR = normalizedCorrelation;
-        bestLag = lag;
+      correlations.push(energy1 > 1e-8 && energy2 > 1e-8 ? r / Math.sqrt(energy1 * energy2) : 0);
+    }
+    // First sufficiently strong local maximum is the fundamental period;
+    // the global maximum often chooses an integer multiple (subharmonic).
+    for (let i = 1; i < correlations.length - 1; i++) {
+      const r = correlations[i];
+      if (r >= 0.85 && r >= correlations[i - 1] && r >= correlations[i + 1]) {
+        bestR = r; bestLag = minLag + i; break;
       }
     }
 
@@ -139,8 +135,7 @@ export function detectPitchAndKey(buffer: AudioBuffer): { pitchHz?: number; keyS
     if (noteInfo) {
       return {
         pitchHz: Math.round(medianPitch * 10) / 10,
-        keyString: `${noteInfo.note} ${bestMode}`,
-        mode: bestMode,
+        keyString: noteInfo.note, // a single pitch does not establish a major/minor key
         rootNote: noteInfo.note,
         confidence: 0.92,
       };
@@ -159,62 +154,42 @@ export function detectPitchAndKey(buffer: AudioBuffer): { pitchHz?: number; keyS
  * Detect BPM / Tempo using energy peaks & autocorrelation of onset intervals
  */
 export function detectBpm(buffer: AudioBuffer): number | undefined {
-  const channelData = buffer.getChannelData(0);
-  const sampleRate = buffer.sampleRate;
-  const duration = buffer.duration;
-
-  // Only attempt BPM on samples > 1.0s
-  if (duration < 1.0) return undefined;
-
-  // Downsample to 4000 Hz for faster energy envelope calculation
-  const targetRate = 4000;
-  const ratio = Math.max(1, Math.floor(sampleRate / targetRate));
-  const downsampledLength = Math.floor(channelData.length / ratio);
-  const envelope = new Float32Array(downsampledLength);
-
-  // Compute energy envelope
-  for (let i = 0; i < downsampledLength; i++) {
-    let sum = 0;
-    for (let j = 0; j < ratio; j++) {
-      const val = channelData[i * ratio + j] || 0;
-      sum += val * val;
+  // 10 ms RMS blocks suppress the audio-frequency carrier. Require a sequence
+  // of distinct onsets rather than a correlation of the waveform itself.
+  const block = Math.max(1, Math.round(buffer.sampleRate / 100));
+  const count = Math.floor(buffer.length / block);
+  if (count < 100) return undefined;
+  const envelope = new Float32Array(count);
+  let peak = 0;
+  for (let i = 0; i < count; i++) {
+    let energy = 0;
+    for (let c = 0; c < buffer.numberOfChannels; c++) {
+      const data = buffer.getChannelData(c);
+      for (let j = 0; j < block; j++) energy += data[i * block + j] ** 2;
     }
-    envelope[i] = Math.sqrt(sum / ratio);
+    envelope[i] = Math.sqrt(energy / (block * buffer.numberOfChannels));
+    peak = Math.max(peak, envelope[i]);
   }
-
-  // Energy difference (onset strength)
-  const onsets = new Float32Array(downsampledLength);
-  for (let i = 1; i < downsampledLength; i++) {
-    const diff = envelope[i] - envelope[i - 1];
-    onsets[i] = diff > 0 ? diff : 0;
+  if (peak < 1e-5) return undefined;
+  const onsets: number[] = [];
+  for (let i = 1; i < count; i++) {
+    const rise = envelope[i] - envelope[i - 1];
+    if (rise < peak * 0.10 || envelope[i] < peak * 0.15) continue;
+    if (!onsets.length || i - onsets[onsets.length - 1] >= 16) onsets.push(i);
   }
-
-  // Autocorrelation for BPM in range 65 to 180 BPM
-  let maxCorr = 0;
-  let bestBpm = 0;
-
-  for (let bpm = 65; bpm <= 180; bpm += 1) {
-    const intervalSamples = Math.round((60 / bpm) * targetRate);
-    let corr = 0;
-    let count = 0;
-
-    for (let i = 0; i < downsampledLength - intervalSamples * 2; i += 4) {
-      corr += onsets[i] * onsets[i + intervalSamples];
-      count++;
-    }
-
-    const avgCorr = count > 0 ? corr / count : 0;
-    if (avgCorr > maxCorr) {
-      maxCorr = avgCorr;
-      bestBpm = bpm;
-    }
-  }
-
-  if (bestBpm > 0 && maxCorr > 0.00008) {
-    return Math.round(bestBpm);
-  }
-
-  return undefined;
+  // Count a strong onset at the beginning of a tightly trimmed loop.
+  if (envelope[0] > peak * 0.3 && (onsets[0] ?? count) > 16) onsets.unshift(0);
+  if (onsets.length < 4) return undefined;
+  const intervals = onsets.slice(1).map((value, i) => value - onsets[i]);
+  const sorted = [...intervals].sort((a, b) => a - b);
+  const median = sorted[Math.floor(sorted.length / 2)];
+  const close = intervals.filter((value) => Math.abs(value - median) <= median * 0.07);
+  if (close.length / intervals.length < 0.75) return undefined;
+  const interval = close.reduce((sum, value) => sum + value, 0) / close.length;
+  let bpm = 60 * buffer.sampleRate / (interval * block);
+  while (bpm > 180) bpm /= 2;
+  while (bpm < 65) bpm *= 2;
+  return Math.round(bpm);
 }
 
 /**
@@ -322,6 +297,8 @@ export function detectLoopVsOneShot(
   const duration = buffer.duration;
   const lower = (fileName || '').toLowerCase();
 
+  // Explicit one-shot declarations override vendor/pack suffixes that say loop.
+  if (/(?:^|[^a-z])(?:one[ _-]?shot|single[ _-]?hit)(?:$|[^a-z])/i.test(lower)) return { isLoop: false, category: 'one-shot' };
   // Explicit name indicators
   if (lower.includes('loop') || lower.includes('break') || lower.includes('toploop') || lower.includes('melody') || lower.includes('groove') || lower.includes('stem')) {
     const bars = estimateBarCount(duration, bpm);
@@ -353,11 +330,9 @@ export function detectLoopVsOneShot(
     }
   }
 
-  // If long audio (>3.2s) with high sustain ratio -> Loop
-  if (duration >= 2.8 && sustainFactor > 0.15) {
-    const bars = estimateBarCount(duration, bpm);
-    return { isLoop: true, loopBars: bars, estimatedBars: bars, bpm, category: 'loop' };
-  }
+  // Duration or sustain alone cannot establish repeatability (e.g. a pad
+  // or crash tail). Without a declaration or periodic evidence, keep one-shot.
+  void sustainFactor;
 
   return { isLoop: false, category: 'one-shot' };
 }

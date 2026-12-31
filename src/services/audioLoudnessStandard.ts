@@ -20,7 +20,8 @@ export function calculateTruePeakDb(buffer: AudioBuffer): number {
     const data = buffer.getChannelData(c);
     const len = data.length;
 
-    // 4x linear/cubic inter-sample interpolation approximation
+    if (len) maxPeak = Math.max(maxPeak, Math.abs(data[len - 1]));
+    // 4x cubic inter-sample interpolation approximation
     for (let i = 0; i < len - 1; i++) {
       const s0 = i > 0 ? data[i - 1] : data[i];
       const s1 = data[i];
