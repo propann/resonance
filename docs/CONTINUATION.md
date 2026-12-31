@@ -838,3 +838,24 @@ qu'après écriture du fichier de destination **et** du manifeste confirmées.
   conventions réécrits à 14:33 ; `analyse-machine-op1.mts F: --write-conventions` → 14 kits,
   0 non conforme, agrégé `convention-pads.json` à jour (8 kits machine + 6 az_*).
 - Portes : tsc OK · eslint 0 erreur · vitest 340 OK · build OK · selftest 15/15 · CDP live OK.
+
+## Session 2026-12-31 (soir) — alignement exact sur la convention du dépôt Az-OP-1-firmware-
+
+Vérifié contre `PROJETS/OP1/labo-web/docs/CONVENTION-KITS-BATTERIE.md`,
+`docs/CONVENTION-SONS-OP1.md`, `tools/op1padconvention.py` et `data/convention-pads.json` :
+
+- **Schéma `convention-pads.json` identique** champ par champ (does/source/rows/labels/
+  kits[name,file,distinct,rows,evidence,notes]) ; rows `kick,snare,chat,ohat,clap,tom` ;
+  règles de placement reprises 1:1 (kick = grave < 500 Hz le plus court, tom = grave suivant,
+  chat = aigu > 2 500 Hz le plus court, ohat = le plus long, snare/clap = médium 150-2 500 Hz
+  le plus bruité ; ligne vide = 0 + note) ; pads 1-based.
+- **Marqueurs** : aligné sur la convention exacte **2³¹ ticks = 12,0 s** (4057,98119
+  ticks/échantillon à 44 1 kHz) — le snap 8192 (vieux approximation fixe 12.12) est supprimé,
+  `OP1_MARKER_END` = 2³¹−1 = 2147483647. Vérifié sur les vrais .aif de la machine
+  (ex. `1.aif` end[0] = 95 293 573, non multiple de 8192) et sur nos nouveaux fichiers.
+- **Patch .aif** : conforme aux fichiers machine réels (mêmes clés, `drum_version: 2`,
+  volume/playmode/reverse neutres = 8192, APPL `op-1` avant SSND, kits dans `drum/user`
+  en minuscules).
+- 6 packs régénérés + renvoyés sur F: avec les nouveaux marqueurs ; `analyse-machine-op1.mts
+  F: --write-conventions` → 14 kits, 0 non conforme, agrégé à jour.
+- Portes : tsc OK · eslint 0 erreur · vitest 340 OK · build OK · selftest 15/15.

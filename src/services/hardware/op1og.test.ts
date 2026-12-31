@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   OP1_MARKER_END,
-  OP1_MARKER_SNAP,
+  OP1_MARKER_FACTOR,
   OP1_PLAYMODE,
   OP1_REVERSE,
   OP1_MAX_DRUM_SEC,
@@ -54,10 +54,12 @@ describe('op1og — marker math', () => {
     expect(secondsToDrumMarker(OP1_MAX_DRUM_SEC)).toBe(OP1_MARKER_END);
   });
 
-  it('snaps interior markers to a multiple of 8192', () => {
-    for (const sec of [0.1, 0.37, 1.5, 4.2, 8.9, 11.5]) {
-      expect(secondsToDrumMarker(sec) % OP1_MARKER_SNAP).toBe(0);
-    }
+  it('utilise la convention firmware exacte : 2^31 ticks pour 12,0 s', () => {
+    // 1 échantillon = 2^31 / (44100 × 12) = 4057,98119 ticks (CONVENTION-KITS-BATTERIE.md §5)
+    expect(OP1_MARKER_FACTOR).toBeCloseTo(4057.98119, 4);
+    expect(secondsToDrumMarker(1)).toBe(Math.round(44100 * OP1_MARKER_FACTOR));
+    // les vrais .aif machine ne sont PAS alignés sur 8192 : aucun snap
+    expect(secondsToDrumMarker(0.37) % 8192).not.toBe(0);
   });
 
   it('clamps out-of-range times to [0, MARKER_END]', () => {
@@ -65,9 +67,10 @@ describe('op1og — marker math', () => {
     expect(secondsToDrumMarker(99)).toBe(OP1_MARKER_END);
   });
 
-  it('round-trips seconds within snap resolution', () => {
+  it('round-trips seconds within one tick', () => {
     const sec = 3.75;
     const back = drumMarkerToSeconds(secondsToDrumMarker(sec));
+    expect(Math.abs(back - sec)).toBeLessThanOrEqual(1 / (44100 * OP1_MARKER_FACTOR));
     expect(Math.abs(back - sec)).toBeLessThan(0.001);
   });
 });
@@ -122,8 +125,8 @@ describe('op1og — drum patch', () => {
     expect(json.reverse[0]).toBe(OP1_REVERSE.forward);
     expect(json.reverse[3]).toBe(OP1_REVERSE.reversed);
     expect(json.start).toHaveLength(24);
-    expect(json.end.every((m: number) => m % OP1_MARKER_SNAP === 0)).toBe(true);
     expect(json.end.every((m: number) => m <= OP1_MARKER_END)).toBe(true);
+    expect(json.end.every((m: number) => Number.isInteger(m) && m >= 0)).toBe(true);
   });
 
   it('carries the envelope / fx / lfo arrays the firmware expects', async () => {

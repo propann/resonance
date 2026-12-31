@@ -35,7 +35,7 @@ import {
 import {
   drumMarkerToSeconds,
   extended80ToFloat,
-  OP1_MARKER_END,
+  OP1_MARKER_FACTOR,
   OP1_MAX_DRUM_SEC,
   OP1_SAMPLE_RATE,
   readOp1PatchMeta,
@@ -153,7 +153,7 @@ export function analyseKit(file: string, buf: Buffer): KitAnalysis {
         seen.add(key);
         distinct++;
       }
-      timeline += (e - s) / (OP1_SAMPLE_RATE * (OP1_MARKER_END / (OP1_SAMPLE_RATE * OP1_MAX_DRUM_SEC)));
+      timeline += (e - s) / (OP1_SAMPLE_RATE * OP1_MARKER_FACTOR);
       const startSec = drumMarkerToSeconds(s);
       const endSec = drumMarkerToSeconds(e);
       const a = Math.max(0, Math.min(wav.mono.length, Math.floor(startSec * wav.sampleRate)));

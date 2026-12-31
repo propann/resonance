@@ -8,8 +8,11 @@
  *  - Drum patch: AIFF PCM, 16-bit, 44100 Hz, MONO, total <= 12.0 s.
  *    `APPL` chunk carrying `op-1` + JSON, written BEFORE `SSND`.
  *  - `start[]`/`end[]` are 24 integers on a FIXED 12 s timeline (NOT the real
- *    buffer length). End of 12 s === 2147483646. Markers snap to multiples of
- *    8192 (~13-bit resolution).
+ *    buffer length). Convention du dépôt Az-OP-1-firmware-
+ *    (labo-web/docs/CONVENTION-KITS-BATTERIE.md §5) : **2³¹ ticks pour 12,0 s**
+ *    exactement, soit 4057,98119 ticks/échantillon à 44 100 Hz — PAS de trame
+ *    fixe 12.12 (mesuré : les vrais .aif de la machine ne sont pas alignés sur
+ *    8192). 12 s = 2³¹ = 2147483648, qui déborde int32 → clamp à 2147483647.
  *  - `playmode[]` / `reverse[]` are NOT 0/1 — they use the magic values below.
  *  - Sampler patch: <= 6 s, mono, 44100 Hz. JSON has NO `root`, NO `loop_*`,
  *    NO `start`/`end`. Pitch reference is `base_freq` (float Hz).
@@ -21,12 +24,10 @@ export const OP1_SAMPLE_RATE = 44100;
 export const OP1_MAX_DRUM_SEC = 12.0;
 export const OP1_MAX_SAMPLER_SEC = 6.0;
 
-/** Integer value of the end of the 12 s drum timeline. */
-export const OP1_MARKER_END = 2147483646;
-/** Markers are quantised to multiples of this (~13-bit resolution). */
-export const OP1_MARKER_SNAP = 8192;
-/** samples-on-12s-timeline -> marker units:  2147483646 / (44100 * 12) ≈ 4058.06 */
-export const OP1_MARKER_FACTOR = OP1_MARKER_END / (OP1_SAMPLE_RATE * OP1_MAX_DRUM_SEC);
+/** Borne int32 des marqueurs : 12,0 s = 2³¹ ticks = 2147483648, clampé à 2³¹−1. */
+export const OP1_MARKER_END = 2147483647;
+/** samples-on-12s-timeline -> marker units:  2³¹ / (44100 × 12) = 4057,98119 (convention firmware). */
+export const OP1_MARKER_FACTOR = 2 ** 31 / (OP1_SAMPLE_RATE * OP1_MAX_DRUM_SEC);
 
 /** `playmode[]` magic values (NOT 0/1). */
 export const OP1_PLAYMODE = {
@@ -55,11 +56,10 @@ export const OP1_DEFAULT_LFO_PARAMS = [16000, 16000, 16000, 16000, 0, 0, 0, 0];
 export const OP1_DEFAULT_ADSR = [64, 10746, 32767, 10000, 4000, 64, 3276, 0];
 export const OP1_DEFAULT_KNOBS = [0, 0, 32767, 0, 12000, 0, 0, 0];
 
-/** Convert a time in seconds to an OP-1 drum-timeline marker (snapped, clamped). */
+/** Convert a time in seconds to an OP-1 drum-timeline marker (arrondi au tick, clampé). */
 export function secondsToDrumMarker(sec: number): number {
   const raw = sec * OP1_SAMPLE_RATE * OP1_MARKER_FACTOR;
-  const snapped = Math.round(raw / OP1_MARKER_SNAP) * OP1_MARKER_SNAP;
-  return Math.max(0, Math.min(OP1_MARKER_END, Math.round(snapped)));
+  return Math.max(0, Math.min(OP1_MARKER_END, Math.round(raw)));
 }
 
 /** Inverse of {@link secondsToDrumMarker} — read a marker back into seconds. */
