@@ -764,3 +764,29 @@ qu'après écriture du fichier de destination **et** du manifeste confirmées.
   supprimé, tous les raccourcis clavier inchangés.
 - Portes : `tsc --noEmit` OK · `eslint .` 0 erreur (2 erreurs préexistantes sur `tools/fabrique-*.js`
   corrigées au passage) · `vitest run` 327 OK · `vite build` OK · `electron desktop/fs-selftest.cjs` 15/15 OK.
+
+### Session 2026-12-31 (suite 2) — vérification du tri, packs en fichiers de données
+
+- **Vérification du tri** : `tools/verifier-tri.mts` (lecture seule) mesure un échantillon
+  déterministe par famille : `npx tsx tools/verifier-tri.mts "C:\Users\azoth\Music\AZOTHWAVE" [--per-family N] [--family X]`.
+  Résultat 280 sons : true peak ≤ -0,5 dBFS **280/280**, nom conforme AZ_ **280/280**, type reconnu
+  **257/280** (les ratés sont des noms vendeurs trompeurs, ex. percs). LUFS : 100 à -18±1, 179 plafonnés
+  par le plafond de true peak (règle : le plafond gagne — un one-shot très dynamique ne peut pas monter
+  plus haut sans écrêter), 1 sous-gain. **Bug trouvé et corrigé** : le saut des fichiers déjà triés
+  dans `machine-tri.mts` testait `/^AZ_[A-Za-z]+_/` — `AZ_808_…` (chiffres) n'était jamais reconnu, donc
+  re-traité à chaque passe (noms doublés). Regex corrigée en `[A-Za-z0-9]`. Passe réelle lancée sur
+  `01_ONE_SHOTS/02_BASS_808` (jamais trié : 37 % AZ_) : 2 596 sons traités et journalisés, dossier
+  maintenant 100 % AZ_, TP 60/60, type 60/60.
+- **Pack = fichier de données, pas de l'audio** : `src/services/op1Pack.ts` définit le format
+  `.pack.json` (pads 1..24 → source bibliothèque + gain, convention, méta) — 1,7 à 3,6 ko par pack contre
+  ~1 Mo de .aif. `materializePack()` relit les sources, reconstruit le composite 12 s et encode le .aif
+  **au moment du transfert**. `tools/fabrique-pack-batterie.mts` écrit les packs (`--apply`, défaut =
+  données seules ; `--aif` matérialise aussi ; `--check` vérifie en matérialisant ; `--machine F:`
+  matérialise + pousse sur l'OP-1). Les 6 packs AZ_*_KIT sont écrits dans
+  `03_HARDWARE/OP-1_DRUM_PATCHES/*.pack.json`.
+- **App** : onglet « Packs de données » dans la modale kit (liste les .pack.json, « Envoyer sur la
+  machine » par pack = matérialiser + copier via `op1:sendPack`) ; le bouton « Bibliothèque » sauve
+  désormais le `.pack.json` (données) + la convention, pas le .aif. Service `src/services/op1PackTransfer.ts`.
+- `planOp1Slots()` exposé par `op1Composite.ts` (placement + convention en un appel).
+- Portes : tsc OK · eslint 0 erreur · vitest **331** OK · vite build OK · fs-selftest 15/15 OK ·
+  UI vérifiée en CDP (onglet Packs, 6 packs listés, header 3 actions).
