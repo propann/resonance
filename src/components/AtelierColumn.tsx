@@ -36,7 +36,6 @@ import { RackModulePanel } from '../rack/RackModulePanel';
 import { RACK_TEMPLATES } from '../rack/templates';
 import { useLiveRack } from '../rack/useLiveRack';
 import { useRackStore } from '../stores/rackStore';
-import { useUiStore } from '../stores/uiStore';
 import { useAudition } from '../stores/transportStore';
 import { toast } from '../stores/toastStore';
 import {
@@ -199,8 +198,6 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
   const applyTemplate = useRackStore((s) => s.applyTemplate);
   const resetRack = useRackStore((s) => s.reset);
   const importJson = useRackStore((s) => s.importJson);
-
-  const openModal = useUiStore((s) => s.openModal);
 
   const [open, setOpen] = useState<Record<CategoryId, boolean>>(() => {
     try {
@@ -464,11 +461,6 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
                 onClick={() => addModule(d.type)}
               />
             ))}
-            <LeafRow
-              label="Creator — 10 couches"
-              title="Régler les couches, ADSR et enveloppes"
-              onClick={() => openModal('synthRack')}
-            />
 
             {/*
               Compiled firmware, not part of the bundle: Mutable Instruments'

@@ -603,7 +603,6 @@ export async function removeEmptyManagedFolders(_root: LibraryRoot): Promise<num
 // --- manifest & settings (_MANIFEST/*.json) --------------------------------
 
 const MANIFEST_FILE = '_MANIFEST/resonance-library.json';
-const STUDIO_SETTINGS_FILE = '_MANIFEST/resonance-studio-settings.json';
 
 async function readJsonFile(rel: string): Promise<unknown> {
   try {
@@ -780,14 +779,4 @@ export async function getProcessedSourceFingerprints(_root: LibraryRoot): Promis
     if (typeof entry.sourceFingerprint === 'string') fingerprints.add(entry.sourceFingerprint);
   }
   return fingerprints;
-}
-
-export async function readStudioSettings(_root: LibraryRoot): Promise<Record<string, unknown>> {
-  const parsed = await readJsonFile(STUDIO_SETTINGS_FILE);
-  return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {};
-}
-
-export async function writeStudioSettings(_root: LibraryRoot, patch: Record<string, unknown>): Promise<void> {
-  const current = await readStudioSettings(_root);
-  await writeJsonFile(STUDIO_SETTINGS_FILE, { ...current, ...patch, updatedAt: new Date().toISOString() });
 }

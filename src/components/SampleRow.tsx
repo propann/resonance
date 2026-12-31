@@ -1,8 +1,8 @@
 import React from 'react';
-import { Activity, Download, Flame, Pause, Play, Scissors, ShieldCheck, Star, Trash2 } from 'lucide-react';
+import { Download, Pause, Play, Scissors, Star, Trash2 } from 'lucide-react';
 import { SampleItem } from '../types/sample';
 import { MiniWaveform } from './MiniWaveform';
-import { openSampleModal } from '../stores/sampleTargetStore';
+import { openSlicerModal } from '../stores/sampleTargetStore';
 import { ROW_HEIGHT, TYPE_BADGES, type ColumnWidths } from './sampleTableColumns';
 
 interface SampleRowProps {
@@ -197,41 +197,11 @@ export const SampleRow = React.memo(function SampleRow({
         style={{ width: `${colWidths.tools}px`, minWidth: `${colWidths.tools}px` }}
         className="px-2 py-1.5 flex items-center justify-end gap-1 flex-shrink-0"
       >
-        {/* Étalon Loudness Button */}
-        {(
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              openSampleModal('loudness', sample);
-            }}
-            className="p-1 bg-[#10B981]/15 hover:bg-[#10B981]/30 text-[#10B981] border border-[#10B981]/40 pixel-btn"
-            title="Calibrer selon l'Étalon Officiel (ITU-R BS.1770 / EBU R128)"
-          >
-            <ShieldCheck className="w-2.5 h-2.5" />
-          </button>
-        )}
-
-        {/* DSP FX Rack & Pitch Transposer Button */}
-
-        {/* DSP Audio Analysis Button */}
-        {(
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              openSampleModal('dsp', sample);
-            }}
-            className="p-1 bg-[#A855F7]/15 hover:bg-[#A855F7]/30 text-[#A855F7] border border-[#A855F7]/40 pixel-btn"
-            title="DSP Lab"
-          >
-            <Activity className="w-2.5 h-2.5" />
-          </button>
-        )}
-
         {/* Découpe Auto Button */}
         <button
           onClick={(e) => {
             e.stopPropagation();
-            openSampleModal('slicer', sample);
+            openSlicerModal(sample);
           }}
           className="p-1 bg-[#00F0FF]/15 hover:bg-[#00F0FF]/30 text-[#00F0FF] border border-[#00F0FF]/40 pixel-btn"
           title="Découpe"

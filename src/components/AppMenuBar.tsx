@@ -1,53 +1,36 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
-  FileAudio,
   FolderOpen,
-  Upload,
-  FolderUp,
   Download,
-  Scissors,
   Sparkles,
   Sliders,
   Activity,
   Mic,
   FileCode2,
   FolderTree,
-  Repeat,
   Volume2,
   CheckSquare,
   Square,
   HelpCircle,
   Cpu,
   Layers,
-  ZoomIn,
-  ZoomOut,
-  Maximize2,
   RefreshCw,
   Trash2,
   Bookmark,
   Copy,
   Save,
-  Flame,
   BookOpen,
-  ShieldCheck,
 } from 'lucide-react';
 import { useUiStore } from '../stores/uiStore';
 import { usePatchStore } from '../stores/patchStore';
 
 export interface AppMenuBarProps {
-  onImportFiles?: () => void;
-  onImportFolder?: () => void;
   onChooseLibrary?: () => void;
   onProcessReception?: () => void;
   onRefreshLibrary?: () => void;
   onCleanEmptyFolders?: () => void;
   isBackgroundProcessing?: boolean;
   libraryName?: string | null;
-  onImportOp1Patch?: () => void;
-  onOpenDspAnalyzer: () => void;
-  onOpenAutoSlicer?: () => void;
-  onSaveWaveAsOp1?: () => void;
-  onOpenLoudnessStandard?: () => void;
   onOpenEp133Export: () => void;
   onSelectAll?: () => void;
   onDeselectAll?: () => void;
@@ -57,27 +40,17 @@ export interface AppMenuBarProps {
   onToggleAutoLoudness: () => void;
   activeView: 'library' | 'timbre';
   onViewChange: (view: 'library' | 'timbre') => void;
-  onZoomIn?: () => void;
-  onZoomOut?: () => void;
-  onResetZoom?: () => void;
   /** Load a saved rack patch, then show the rack. */
   onLoadPatch?: (patchId: string) => void;
 }
 
 export const AppMenuBar: React.FC<AppMenuBarProps> = ({
-  onImportFiles,
-  onImportFolder,
   onChooseLibrary,
   onProcessReception,
   onRefreshLibrary,
   onCleanEmptyFolders,
   isBackgroundProcessing = false,
   libraryName,
-  onImportOp1Patch,
-  onOpenDspAnalyzer,
-  onOpenAutoSlicer,
-  onSaveWaveAsOp1,
-  onOpenLoudnessStandard,
   onOpenEp133Export,
   onSelectAll,
   onDeselectAll,
@@ -87,9 +60,6 @@ export const AppMenuBar: React.FC<AppMenuBarProps> = ({
   onToggleAutoLoudness,
   activeView,
   onViewChange,
-  onZoomIn,
-  onZoomOut,
-  onResetZoom,
   onLoadPatch,
 }) => {
   const openModal = useUiStore((state) => state.openModal);
@@ -230,32 +200,6 @@ export const AppMenuBar: React.FC<AppMenuBarProps> = ({
                 </button>
               )}
               <div className="h-px bg-[#1E1E2C] my-1" />
-              {onImportFiles && <button
-                onClick={() => {
-                  onImportFiles();
-                  closeMenus();
-                }}
-                className="w-full flex items-center justify-between px-2 py-1.5 text-left text-[#EDEDEE] hover:bg-[#00F0FF] hover:text-black transition"
-              >
-                <div className="flex items-center gap-2">
-                  <Upload className="w-3.5 h-3.5" />
-                  <span>Importer Fichiers Audio...</span>
-                </div>
-                <span className="text-[8px] opacity-60">Ctrl+O</span>
-              </button>}
-              {onImportFolder && <button
-                onClick={() => {
-                  onImportFolder();
-                  closeMenus();
-                }}
-                className="w-full flex items-center justify-between px-2 py-1.5 text-left text-[#EDEDEE] hover:bg-[#00F0FF] hover:text-black transition"
-              >
-                <div className="flex items-center gap-2">
-                  <FolderUp className="w-3.5 h-3.5" />
-                  <span>Choisir le dossier source à analyser...</span>
-                </div>
-                <span className="text-[8px] opacity-60">Ctrl+Shift+O</span>
-              </button>}
               {(
                 <button
                   onClick={() => {
@@ -269,21 +213,6 @@ export const AppMenuBar: React.FC<AppMenuBarProps> = ({
                     <span>Studio Auto-Curateur & Rangement...</span>
                   </div>
                   <span className="text-[8px] bg-[#00F0FF]/20 px-1 text-[#00F0FF]">DSP TRI</span>
-                </button>
-              )}
-              {onImportOp1Patch && (
-                <button
-                  onClick={() => {
-                    onImportOp1Patch();
-                    closeMenus();
-                  }}
-                  className="w-full flex items-center justify-between px-2 py-1.5 text-left text-[#EDEDEE] hover:bg-[#00F0FF] hover:text-black transition"
-                >
-                  <div className="flex items-center gap-2">
-                    <FileAudio className="w-3.5 h-3.5 text-[#FF7A00]" />
-                    <span>Importer Patch OP-1 (.aif)...</span>
-                  </div>
-                  <span className="text-[8px] text-[#FF7A00]">24 PADS</span>
                 </button>
               )}
               <div className="h-px bg-[#1E1E2C] my-1" />
@@ -326,22 +255,6 @@ export const AppMenuBar: React.FC<AppMenuBarProps> = ({
                   <div className="flex items-center gap-2">
                     <Layers className="w-3.5 h-3.5 text-[#FF7A00]" />
                     <span>Studio Kit OP-1 (.aif APPL)...</span>
-                  </div>
-                  <span className="text-[8px] text-[#FF7A00]">OP-1</span>
-                </button>
-              )}
-              {onSaveWaveAsOp1 && (
-                <button
-                  onClick={() => {
-                    onSaveWaveAsOp1();
-                    closeMenus();
-                  }}
-                  title="Réécrit le patch avec les marqueurs là où ils sont maintenant"
-                  className="w-full flex items-center justify-between px-2 py-1.5 text-left text-[#EDEDEE] hover:bg-[#00F0FF] hover:text-black transition"
-                >
-                  <div className="flex items-center gap-2">
-                    <Layers className="w-3.5 h-3.5 text-[#FF7A00]" />
-                    <span>Enregistrer l&apos;onde en patch OP-1</span>
                   </div>
                   <span className="text-[8px] text-[#FF7A00]">OP-1</span>
                 </button>
@@ -481,52 +394,6 @@ export const AppMenuBar: React.FC<AppMenuBarProps> = ({
                 <span>Carte Timbrale 2D (Atlas/XO)</span>
                 <span className="text-[8px]">F2</span>
               </button>
-              <div className="h-px bg-[#1E1E2C] my-1" />
-              {onZoomIn && (
-                <button
-                  onClick={() => {
-                    onZoomIn();
-                    closeMenus();
-                  }}
-                  className="w-full flex items-center justify-between px-2 py-1.5 text-left text-[#EDEDEE] hover:bg-[#00F0FF] hover:text-black transition"
-                >
-                  <div className="flex items-center gap-2">
-                    <ZoomIn className="w-3.5 h-3.5" />
-                    <span>Zoomer Forme d'Onde</span>
-                  </div>
-                  <span className="text-[8px] opacity-60">Ctrl +</span>
-                </button>
-              )}
-              {onZoomOut && (
-                <button
-                  onClick={() => {
-                    onZoomOut();
-                    closeMenus();
-                  }}
-                  className="w-full flex items-center justify-between px-2 py-1.5 text-left text-[#EDEDEE] hover:bg-[#00F0FF] hover:text-black transition"
-                >
-                  <div className="flex items-center gap-2">
-                    <ZoomOut className="w-3.5 h-3.5" />
-                    <span>Dézoomer</span>
-                  </div>
-                  <span className="text-[8px] opacity-60">Ctrl -</span>
-                </button>
-              )}
-              {onResetZoom && (
-                <button
-                  onClick={() => {
-                    onResetZoom();
-                    closeMenus();
-                  }}
-                  className="w-full flex items-center justify-between px-2 py-1.5 text-left text-[#EDEDEE] hover:bg-[#00F0FF] hover:text-black transition"
-                >
-                  <div className="flex items-center gap-2">
-                    <Maximize2 className="w-3.5 h-3.5" />
-                    <span>Réinitialiser Zoom (1x)</span>
-                  </div>
-                  <span className="text-[8px] opacity-60">Ctrl 0</span>
-                </button>
-              )}
             </div>
           )}
         </div>
@@ -562,62 +429,7 @@ export const AppMenuBar: React.FC<AppMenuBarProps> = ({
                   {autoLoudnessLeveling ? 'ACTIF' : 'OFF'}
                 </span>
               </button>
-              {onOpenLoudnessStandard && (
-                <button
-                  onClick={() => {
-                    onOpenLoudnessStandard();
-                    closeMenus();
-                  }}
-                  className="w-full flex items-center justify-between px-2 py-1.5 text-left text-[#EDEDEE] hover:bg-[#00F0FF] hover:text-black transition"
-                >
-                  <div className="flex items-center gap-2">
-                    <ShieldCheck className="w-3.5 h-3.5 text-[#10B981]" />
-                    <span>Étalon Officiel (ITU-R BS.1770 / EBU R128)...</span>
-                  </div>
-                  <span className="text-[8px] text-[#10B981] font-bold">LUFS</span>
-                </button>
-              )}
-              {<button
-                onClick={() => {
-                  openModal('smartIngest');
-                  closeMenus();
-                }}
-                className="w-full flex items-center justify-between px-2 py-1.5 text-left text-[#EDEDEE] hover:bg-[#00F0FF] hover:text-black transition"
-              >
-                <div className="flex items-center gap-2">
-                  <Sparkles className="w-3.5 h-3.5 text-[#00F0FF]" />
-                  <span>Ingestion Intelligente (Auto-Triage)...</span>
-                </div>
-                <span className="text-[8px] opacity-60">Ctrl+I</span>
-              </button>}
-              {onOpenAutoSlicer && (
-                <button
-                  onClick={() => {
-                    onOpenAutoSlicer();
-                    closeMenus();
-                  }}
-                  className="w-full flex items-center justify-between px-2 py-1.5 text-left text-[#EDEDEE] hover:bg-[#00F0FF] hover:text-black transition"
-                >
-                  <div className="flex items-center gap-2">
-                    <Scissors className="w-3.5 h-3.5 text-[#FF7A00]" />
-                    <span>Découpe par transitoires...</span>
-                  </div>
-                  <span className="text-[8px] opacity-60">S</span>
-                </button>
-              )}
-              <button
-                onClick={() => {
-                  onOpenDspAnalyzer();
-                  closeMenus();
-                }}
-                className="w-full flex items-center justify-between px-2 py-1.5 text-left text-[#EDEDEE] hover:bg-[#00F0FF] hover:text-black transition"
-              >
-                <div className="flex items-center gap-2">
-                  <Activity className="w-3.5 h-3.5 text-[#00F0FF]" />
-                  <span>Laboratoire Acoustique DSP...</span>
-                </div>
-                <span className="text-[8px]">F4</span>
-              </button>
+              <div className="h-px bg-[#1E1E2C] my-1" />
               <button
                 onClick={() => {
                   openModal('batchConverter');

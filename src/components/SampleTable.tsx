@@ -2,14 +2,12 @@ import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import {
   ArrowUpDown,
   Disc,
-  ShieldCheck,
   RotateCcw,
 } from 'lucide-react';
 import { SampleItem, FilterState } from '../types/sample';
 import { audioEngine } from '../services/audioEngine';
 import { audioBufferToWavBlob, triggerFileDownload } from '../services/audioConverter';
 import { SampleRow } from './SampleRow';
-import { openSampleModal } from '../stores/sampleTargetStore';
 import {
   DEFAULT_COLUMN_WIDTHS,
   MIN_COLUMN_WIDTHS,
@@ -240,21 +238,6 @@ export const SampleTable: React.FC<SampleTableProps> = ({
         </div>
 
         <div className="flex items-center gap-2">
-          {(
-            <button
-              onClick={() => {
-                const target = samples.find((s) => s.id === selectedSampleId) || samples[0];
-                if (target) openSampleModal('loudness', target);
-              }}
-              className="px-2 py-0.5 bg-[#00F0FF]/10 hover:bg-[#00F0FF]/25 text-[#00F0FF] border border-[#00F0FF]/40 rounded text-[10px] flex items-center gap-1 transition-colors"
-              title="Étalon de mesure du loudness (LUFS). Cliquer pour comparer ou changer d'étalon."
-            >
-              <ShieldCheck className="w-3 h-3" />
-              <span className="text-[#8E8E98]">ÉTALON</span>
-              <span className="font-semibold">ITU-R BS.1770</span>
-            </button>
-          )}
-
           <button
             onClick={handleResetAllCols}
             className="p-1 hover:text-white text-[#8E8E98] hover:bg-[#1E1E28] rounded border border-transparent hover:border-[#333348] transition-colors"

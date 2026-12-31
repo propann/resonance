@@ -42,7 +42,6 @@ import {
   MultiBandSampleData,
 } from '../services/spectrogramGenerator';
 import { AudioVisualizationGuideModal } from './AudioVisualizationGuideModal';
-import { openSampleModal } from '../stores/sampleTargetStore';
 import { useAudition } from '../stores/transportStore';
 import { getWaveformPalette, type WaveformColorTheme } from './waveform/themes';
 import {
@@ -75,7 +74,6 @@ export type { WaveformColorTheme };
 interface WaveformCanvasProps {
   height?: number;
   sample: SampleItem;
-  onSliceClick?: (slice: SliceRegion) => void;
   onNextSample?: () => void;
   onPrevSample?: () => void;
   onUpdateSlices?: (sampleId: string, slices: SliceRegion[]) => void;
@@ -87,7 +85,6 @@ interface WaveformCanvasProps {
 export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
   height,
   sample,
-  onSliceClick,
   onNextSample,
   onPrevSample,
   onUpdateSlices,
@@ -934,7 +931,6 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
 
     if (clickedSlice) {
       setSelectedSlice(clickedSlice);
-      if (onSliceClick) onSliceClick(clickedSlice);
     }
 
     if (e.shiftKey) {
@@ -1615,18 +1611,6 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
             </button>
           )}
 
-          {(
-            <button
-              id="open-dsp-waveform-btn"
-              onClick={() => openSampleModal('dsp', sample)}
-              className="flex items-center gap-1 px-2 py-1 bg-[#A855F7]/15 hover:bg-[#A855F7]/25 text-[#A855F7] border border-[#A855F7]/40 text-[9px] font-mono transition"
-            >
-              <Activity className="w-3 h-3" />
-              <span>DSP LAB</span>
-            </button>
-          )}
-
-
           {/* Guide Popup Button */}
           <button
             onClick={() => setIsGuideOpen(true)}
@@ -1917,7 +1901,6 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
                 id={`slice-pill-${slice.id}`}
                 onClick={() => {
                   setSelectedSlice(slice);
-                  if (onSliceClick) onSliceClick(slice);
                   if (sample.audioBuffer) {
                     audioEngine.play(sample.audioBuffer, sample.id, {
                       startSec: slice.startSec,

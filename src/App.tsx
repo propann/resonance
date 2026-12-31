@@ -6,7 +6,7 @@ import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { useWorkFolder } from './hooks/useWorkFolder';
 import { useUiStore } from './stores/uiStore';
 import { useLibraryStore } from './stores/libraryStore';
-import { useSampleTargetStore, openSampleModal } from './stores/sampleTargetStore';
+import { useSampleTargetStore } from './stores/sampleTargetStore';
 import { useOp1Store } from './stores/op1Store';
 import { activeAudition } from './stores/transportStore';
 import { useDebouncedValue } from './hooks/useDebouncedValue';
@@ -30,19 +30,16 @@ import { AtelierColumn } from './components/AtelierColumn';
 import { TimbreMap } from './components/TimbreMap';
 import { AudioRecorderModal } from './components/AudioRecorderModal';
 import { AutoCuratorModal } from './components/AutoCuratorModal';
-const AudioAnalysisModal = lazy(() => import('./components/AudioAnalysisModal').then((m) => ({ default: m.AudioAnalysisModal })));
 const AutoSlicerModal = lazy(() => import('./components/AutoSlicerModal').then((m) => ({ default: m.AutoSlicerModal })));
 const BatchConverterModal = lazy(() => import('./components/BatchConverterModal').then((m) => ({ default: m.BatchConverterModal })));
 const BatchNamingModal = lazy(() => import('./components/BatchNamingModal').then((m) => ({ default: m.BatchNamingModal })));
 const DocumentationModal = lazy(() => import('./components/DocumentationModal').then((m) => ({ default: m.DocumentationModal })));
 const KeyboardShortcutsModal = lazy(() => import('./components/KeyboardShortcutsModal').then((m) => ({ default: m.KeyboardShortcutsModal })));
-const LoudnessStandardModal = lazy(() => import('./components/LoudnessStandardModal').then((m) => ({ default: m.LoudnessStandardModal })));
 const MarketBenchmarkModal = lazy(() => import('./components/MarketBenchmarkModal').then((m) => ({ default: m.MarketBenchmarkModal })));
 const Op1KitBuilderModal = lazy(() => import('./components/Op1KitBuilderModal').then((m) => ({ default: m.Op1KitBuilderModal })));
 const SmartIngestionModal = lazy(() => import('./components/SmartIngestionModal').then((m) => ({ default: m.SmartIngestionModal })));
 const LibraryDedupeModal = lazy(() => import('./components/LibraryDedupeModal').then((m) => ({ default: m.LibraryDedupeModal })));
 const PatchesModal = lazy(() => import('./components/PatchesModal').then((m) => ({ default: m.PatchesModal })));
-const LayerSynthRackModal = lazy(() => import('./components/LayerSynthRackModal').then((module) => ({ default: module.LayerSynthRackModal })));
 
 /**
  * Mounts a lazily-loaded modal only while it is open, so its chunk is fetched
@@ -52,7 +49,6 @@ const LayerSynthRackModal = lazy(() => import('./components/LayerSynthRackModal'
  */
 const LazyModal: React.FC<{ open: boolean; children: React.ReactNode }> = ({ open, children }) =>
   open ? <Suspense fallback={null}>{children}</Suspense> : null;
-import { LoudnessAuditReport, LoudnessStandardKey } from './services/audioLoudnessStandard';
 import { audioEngine } from './services/audioEngine';
 import {
   calculateAudioMetrics,
@@ -114,11 +110,9 @@ export default function App() {
   const setActiveView = useUiStore((s) => s.setActiveView);
   const toggleView = useUiStore((s) => s.toggleView);
 
-  // Which sample the sample-scoped modals act on (rack / dsp / loudness / slicer).
+  // Which sample the slicer modal acts on.
   const slicerSample = useSampleTargetStore((s) => s.slicer);
-  const sampleForDsp = useSampleTargetStore((s) => s.dsp);
-  const sampleForLoudness = useSampleTargetStore((s) => s.loudness);
-  const setSampleTarget = useSampleTargetStore((s) => s.setTarget);
+  const setSlicerTarget = useSampleTargetStore((s) => s.setSlicerTarget);
 
   const [pendingCurationFiles, setPendingCurationFiles] = useState<Array<File | WorkFolderAudioFile>>([]);
   const [pendingFilesAlreadyArchived, setPendingFilesAlreadyArchived] = useState(false);
@@ -475,7 +469,7 @@ export default function App() {
   // Escape closes whichever modal is open.
   const closeTopModal = useCallback(() => {
     if (slicerSample) {
-      setSampleTarget('slicer', null);
+      setSlicerTarget(null);
       return;
     }
     const openKey = (Object.keys(modals) as Array<keyof typeof modals>).find((k) => modals[k]);
@@ -493,7 +487,6 @@ export default function App() {
     onReactivateWorkFolder: () => void reactivateWorkFolder(),
     onOpenDocumentation: () => openModal('doc'),
     onToggleView: toggleView,
-    onOpenDspForSelected: () => handleOpenDspAnalyzer(),
   });
 
   // All normal imports enter the curator so originals can be archived and
@@ -762,38 +755,6 @@ export default function App() {
     setSamples(updatedSamples);
   };
 
-  const handleUpdateSampleFromDsp = (updatedSample: SampleItem) => {
-    setSamples((prev) =>
-      prev.map((s) => (s.id === updatedSample.id ? updatedSample : s))
-    );
-  };
-
-  // Thin wrappers over the store opener, kept for the internal callers
-  // (keyboard shortcuts, LayerSynth "open effects", etc.).
-  const handleOpenLoudnessStandard = (targetSample?: SampleItem) =>
-    openSampleModal('loudness', targetSample);
-  const handleOpenDspAnalyzer = (targetSample?: SampleItem) => openSampleModal('dsp', targetSample);
-  const handleOpenSlicer = (targetSample?: SampleItem) => openSampleModal('slicer', targetSample);
-
-  const handleApplyLoudnessNormalization = (updatedSample: SampleItem, report: LoudnessAuditReport) => {
-    setSamples((prev) =>
-      prev.map((s) => (s.id === updatedSample.id ? updatedSample : s))
-    );
-    if (updatedSample.audioBuffer) {
-      audioEngine.play(updatedSample.audioBuffer, updatedSample.id, 0);
-    }
-  };
-
-  const handleBatchApplyLoudnessNormalization = (
-    updatedList: SampleItem[],
-    standardKey: LoudnessStandardKey
-  ) => {
-    setSamples((prev) => {
-      const map = new Map(updatedList.map((item) => [item.id, item]));
-      return prev.map((s) => map.get(s.id) || s);
-    });
-  };
-
   /**
    * Write a finished OP-1 patch where the device expects it. The folder is one
    * of the ones the library creates at startup, so it is always there.
@@ -820,38 +781,6 @@ export default function App() {
     } catch (error) {
       console.error('Écriture du patch OP-1 impossible', error);
       toast.error("Le patch OP-1 n'a pas pu être écrit sur le disque.");
-    }
-  };
-
-  /**
-   * Write what is on the wave as an OP-1 patch, with the markers where they
-   * now are. The kit builder writes one as it assembles it, but the markers
-   * can be dragged afterwards; this is how that gets onto the device.
-   */
-  const handleSaveWaveAsOp1 = async () => {
-    const target = selectedSample;
-    if (!target?.audioBuffer) {
-      toast.info("Choisis un sample : c'est l'onde affichée qui devient le patch.");
-      return;
-    }
-    if (!target.slices || target.slices.length === 0) {
-      toast.info('Aucune découpe sur cette onde. Découpe-la, ou pars d’un kit de moteur.');
-      return;
-    }
-    try {
-      const { encodeOp1FromWave } = await import('./services/op1QuickKit');
-      const { aiff, name, pads } = await encodeOp1FromWave(
-        target.audioBuffer,
-        target.slices,
-        target.name
-      );
-      await handleSaveOp1Kit(name, aiff);
-      toast.success(`${pads} pad(s) écrits dans le patch OP-1.`);
-    } catch (error) {
-      console.error('Patch OP-1 depuis l’onde impossible', error);
-      toast.error(
-        error instanceof Error ? error.message : "Le patch OP-1 n'a pas pu être écrit."
-      );
     }
   };
 
@@ -889,24 +818,6 @@ export default function App() {
       console.error('Impossible de sauvegarder le rendu DSP dans la bibliothèque', error);
       toast.error("Le rendu DSP est visible dans l'application mais n'a pas pu être écrit dans le dossier de travail.");
     }
-  };
-
-  const handleCreateSynthSample = (audioBuffer: AudioBuffer, name: string) => {
-    const metrics = calculateAudioMetrics(audioBuffer);
-    const blob = audioBufferToWavBlob(audioBuffer, { bitDepth: 24, normalize: false });
-    const sample: SampleItem = {
-      id: `synth-${Date.now().toString(36)}`,
-      name,
-      originalFileName: `${name}.wav`,
-      format: 'wav', size: blob.size, duration: audioBuffer.duration,
-      sampleRate: audioBuffer.sampleRate, bitDepth: 24, channels: audioBuffer.numberOfChannels,
-      type: 'lead', category: 'one-shot', isLoop: false, genre: 'Universal / Multi-Genre',
-      tags: ['synth', 'layer-rack', 'created'], folderId: 'f-os-melodic', folderPath: '/01_ONE_SHOTS/03_MELODIC',
-      favorite: false, rating: 0, spectralCentroid: metrics.spectralCentroid, dynamicRangeDb: metrics.dynamicRangeDb,
-      peakDb: metrics.peakDb, rmsDb: metrics.rmsDb, lufs: metrics.lufs, loudnessGainDb: metrics.loudnessGainDb,
-      zeroCrossingRate: metrics.zeroCrossingRate, slices: [], blobUrl: URL.createObjectURL(blob), audioBuffer, dateAdded: Date.now(),
-    };
-    void handleSaveProcessedAsNew(sample);
   };
 
   const handleCreateFolder = (name: string, color: string) => {
@@ -1006,8 +917,6 @@ export default function App() {
         onCleanEmptyFolders={libraryRoot ? cleanEmptyFolders : undefined}
         isBackgroundProcessing={isCuratorProcessing}
         libraryName={libraryName}
-        onOpenDspAnalyzer={() => handleOpenDspAnalyzer()}
-        onOpenLoudnessStandard={() => handleOpenLoudnessStandard()}
         onOpenEp133Export={handleExportEp133Pack}
         onSelectAll={() => handleSelectAllSamples(true)}
         onDeselectAll={() => handleSelectAllSamples(false)}
@@ -1030,17 +939,11 @@ export default function App() {
         incomingCount={incomingCount}
         incomingIsPartial={incomingIsPartial}
         failedIncomingCount={failedIncomingCount}
-        onOpenDspAnalyzer={() => handleOpenDspAnalyzer()}
-        onOpenAutoSlicer={() => handleOpenSlicer()}
-        onSaveWaveAsOp1={() => void handleSaveWaveAsOp1()}
-        onAutoOrganizeLibrary={() => void handleAutoOrganizeLibrary()}
         isPlaying={isPlaying}
         onTogglePlayPause={handleTogglePlayPause}
         onPlayNext={handlePlayNext}
         onPlayPrev={handlePlayPrev}
         currentSampleName={selectedSample?.name}
-        autoLoudnessLeveling={autoLoudnessLeveling}
-        onToggleAutoLoudness={handleToggleAutoLoudness}
         samplesCount={Math.max(samples.length, diskSampleCount)}
       />
 
@@ -1165,7 +1068,7 @@ export default function App() {
             onSaveAsNewSample={handleSaveProcessedAsNew}
             onClearSample={() => setSelectedSampleId(null)}
             onSaveOp1Kit={handleSaveOp1Kit}
-            onOpenSlicer={(s) => setSampleTarget('slicer', s)}
+            onOpenSlicer={(s) => setSlicerTarget(s)}
           />
         </aside>
       </div>
@@ -1227,7 +1130,7 @@ export default function App() {
           <AutoSlicerModal
             sample={liveSample(slicerSample)!}
             isOpen
-            onClose={() => setSampleTarget('slicer', null)}
+            onClose={() => setSlicerTarget(null)}
             onUpdateSampleSlices={handleUpdateSampleSlices}
             onExtractSlicesToLibrary={(extracted) => setSamples((prev) => [...extracted, ...prev])}
           />
@@ -1281,8 +1184,6 @@ export default function App() {
           onApplyRename={handleApplyBatchRename}
         />
       </LazyModal>
-
-      {/* Studio DSP Audio Analysis Modal */}
 
       {/* Keyboard Shortcuts Modal */}
       <LazyModal open={modals.shortcuts}>

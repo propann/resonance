@@ -18,7 +18,6 @@ import { useAuditionLabel } from '../stores/transportStore';
 interface HeaderProps {
   searchQuery: string;
   onSearchChange: (q: string) => void;
-  onImportFiles?: (files: FileList | File[]) => void;
   onReactivateWorkFolder?: () => void;
   workFolderName?: string | null;
   workFolderStatus?: 'disconnected' | 'connecting' | 'connected' | 'error';
@@ -26,15 +25,11 @@ interface HeaderProps {
   /** More files wait behind `incomingCount` (the scan is bounded). */
   incomingIsPartial?: boolean;
   failedIncomingCount?: number;
-  onOpenDspAnalyzer?: () => void;
-  onAutoOrganizeLibrary?: () => void;
   isPlaying?: boolean;
   onTogglePlayPause?: () => void;
   onPlayNext?: () => void;
   onPlayPrev?: () => void;
   currentSampleName?: string;
-  autoLoudnessLeveling: boolean;
-  onToggleAutoLoudness: () => void;
   samplesCount: number;
 }
 

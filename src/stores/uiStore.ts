@@ -9,13 +9,10 @@ export type ModalKey =
   | 'benchmark'
   | 'op1Studio'
   | 'batchNaming'
-  | 'dspModal'
-  | 'synthRack'
   | 'shortcuts'
   | 'doc'
   | 'patches'
-  | 'dedupe'
-  | 'loudnessModal';
+  | 'dedupe';
 
 export type WorkspaceView = 'library' | 'timbre';
 
@@ -27,13 +24,10 @@ const ALL_CLOSED: Record<ModalKey, boolean> = {
   benchmark: false,
   op1Studio: false,
   batchNaming: false,
-  dspModal: false,
-  synthRack: false,
   shortcuts: false,
   doc: false,
   patches: false,
   dedupe: false,
-  loudnessModal: false,
 };
 
 interface UiStore {
