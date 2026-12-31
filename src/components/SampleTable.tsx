@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
-  ArrowUpDown,
   Disc,
   RotateCcw,
 } from 'lucide-react';
@@ -8,6 +7,7 @@ import { SampleItem, FilterState } from '../types/sample';
 import { audioEngine } from '../services/audioEngine';
 import { audioBufferToWavBlob, triggerFileDownload } from '../services/audioConverter';
 import { SampleRow } from './SampleRow';
+import { ColumnHeader } from './ColumnHeader';
 import {
   DEFAULT_COLUMN_WIDTHS,
   MIN_COLUMN_WIDTHS,
@@ -272,123 +272,68 @@ export const SampleTable: React.FC<SampleTableProps> = ({
           />
         </div>
 
-        {/* Column 2: Mini Waveform */}
-        <div
-          style={{ width: `${colWidths.wave}px`, minWidth: `${colWidths.wave}px` }}
-          className="relative px-2 py-2 flex items-center flex-shrink-0 border-r border-[#1E1E28]"
-        >
-          <span className="truncate">ONDE</span>
-          <div
-            onMouseDown={(e) => handleStartResize(e, 'wave')}
-            onDoubleClick={() => handleResetColWidth('wave')}
-            className={`absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-[#00F0FF] transition-colors z-10 ${
-              activeResizingCol === 'wave' ? 'bg-[#00F0FF]' : ''
-            }`}
-            title="Double-clic pour réinitialiser"
-          />
-        </div>
+        <ColumnHeader
+          label="ONDE"
+          colKey="wave"
+          width={colWidths.wave}
+          onResizeStart={handleStartResize}
+          onReset={handleResetColWidth}
+          activeResizing={activeResizingCol}
+        />
 
-        {/* Column 3: Name */}
-        <div
-          style={{ width: `${colWidths.name}px`, minWidth: `${colWidths.name}px` }}
-          className="relative px-2 py-2 flex items-center gap-1 cursor-pointer hover:text-[#00F0FF] flex-shrink-0 border-r border-[#1E1E28]"
-          onClick={() => handleSort('name')}
-        >
-          <span className="truncate">NOM DU FICHIER</span>
-          <ArrowUpDown className="w-2.5 h-2.5 flex-shrink-0" />
-          <div
-            onMouseDown={(e) => handleStartResize(e, 'name')}
-            onDoubleClick={() => handleResetColWidth('name')}
-            className={`absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-[#00F0FF] transition-colors z-10 ${
-              activeResizingCol === 'name' ? 'bg-[#00F0FF]' : ''
-            }`}
-            title="Double-clic pour réinitialiser"
-          />
-        </div>
+        <ColumnHeader
+          label="NOM DU FICHIER"
+          colKey="name"
+          width={colWidths.name} onSort={() => handleSort('name')}
+          onResizeStart={handleStartResize}
+          onReset={handleResetColWidth}
+          activeResizing={activeResizingCol}
+        />
 
-        {/* Column 4: Type */}
-        <div
-          style={{ width: `${colWidths.type}px`, minWidth: `${colWidths.type}px` }}
-          className="relative px-2 py-2 flex items-center gap-1 cursor-pointer hover:text-[#00F0FF] flex-shrink-0 border-r border-[#1E1E28]"
-          onClick={() => handleSort('type')}
-        >
-          <span className="truncate">TYPE</span>
-          <ArrowUpDown className="w-2.5 h-2.5 flex-shrink-0" />
-          <div
-            onMouseDown={(e) => handleStartResize(e, 'type')}
-            onDoubleClick={() => handleResetColWidth('type')}
-            className={`absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-[#00F0FF] transition-colors z-10 ${
-              activeResizingCol === 'type' ? 'bg-[#00F0FF]' : ''
-            }`}
-            title="Double-clic pour réinitialiser"
-          />
-        </div>
+        <ColumnHeader
+          label="TYPE"
+          colKey="type"
+          width={colWidths.type} onSort={() => handleSort('type')}
+          onResizeStart={handleStartResize}
+          onReset={handleResetColWidth}
+          activeResizing={activeResizingCol}
+        />
 
-        {/* Column 5: Key / BPM */}
-        <div
-          style={{ width: `${colWidths.key}px`, minWidth: `${colWidths.key}px` }}
-          className="relative px-2 py-2 flex items-center gap-1 cursor-pointer hover:text-[#00F0FF] flex-shrink-0 border-r border-[#1E1E28]"
-          onClick={() => handleSort('key')}
-        >
-          <span className="truncate">KEY/BPM</span>
-          <ArrowUpDown className="w-2.5 h-2.5 flex-shrink-0" />
-          <div
-            onMouseDown={(e) => handleStartResize(e, 'key')}
-            onDoubleClick={() => handleResetColWidth('key')}
-            className={`absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-[#00F0FF] transition-colors z-10 ${
-              activeResizingCol === 'key' ? 'bg-[#00F0FF]' : ''
-            }`}
-            title="Double-clic pour réinitialiser"
-          />
-        </div>
+        <ColumnHeader
+          label="KEY/BPM"
+          colKey="key"
+          width={colWidths.key} onSort={() => handleSort('key')}
+          onResizeStart={handleStartResize}
+          onReset={handleResetColWidth}
+          activeResizing={activeResizingCol}
+        />
 
-        {/* Column 6: Genre */}
-        <div
-          style={{ width: `${colWidths.genre}px`, minWidth: `${colWidths.genre}px` }}
-          className="relative px-2 py-2 flex items-center flex-shrink-0 border-r border-[#1E1E28]"
-        >
-          <span className="truncate">GENRE</span>
-          <div
-            onMouseDown={(e) => handleStartResize(e, 'genre')}
-            onDoubleClick={() => handleResetColWidth('genre')}
-            className={`absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-[#00F0FF] transition-colors z-10 ${
-              activeResizingCol === 'genre' ? 'bg-[#00F0FF]' : ''
-            }`}
-            title="Double-clic pour réinitialiser"
-          />
-        </div>
+        <ColumnHeader
+          label="GENRE"
+          colKey="genre"
+          width={colWidths.genre}
+          onResizeStart={handleStartResize}
+          onReset={handleResetColWidth}
+          activeResizing={activeResizingCol}
+        />
 
-        {/* Column 7: LUFS */}
-        <div
-          style={{ width: `${colWidths.lufs}px`, minWidth: `${colWidths.lufs}px` }}
-          className="relative px-2 py-2 flex items-center flex-shrink-0 border-r border-[#1E1E28]"
-        >
-          <span className="truncate">LUFS / ÉTALON</span>
-          <div
-            onMouseDown={(e) => handleStartResize(e, 'lufs')}
-            onDoubleClick={() => handleResetColWidth('lufs')}
-            className={`absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-[#00F0FF] transition-colors z-10 ${
-              activeResizingCol === 'lufs' ? 'bg-[#00F0FF]' : ''
-            }`}
-            title="Double-clic pour réinitialiser"
-          />
-        </div>
+        <ColumnHeader
+          label="LUFS / ÉTALON"
+          colKey="lufs"
+          width={colWidths.lufs}
+          onResizeStart={handleStartResize}
+          onReset={handleResetColWidth}
+          activeResizing={activeResizingCol}
+        />
 
-        {/* Column 8: Tools */}
-        <div
-          style={{ width: `${colWidths.tools}px`, minWidth: `${colWidths.tools}px` }}
-          className="relative px-2 py-2 flex items-center justify-end pr-2 flex-shrink-0"
-        >
-          <span className="truncate">OUTILS</span>
-          <div
-            onMouseDown={(e) => handleStartResize(e, 'tools')}
-            onDoubleClick={() => handleResetColWidth('tools')}
-            className={`absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-[#00F0FF] transition-colors z-10 ${
-              activeResizingCol === 'tools' ? 'bg-[#00F0FF]' : ''
-            }`}
-            title="Double-clic pour réinitialiser"
-          />
-        </div>
+        <ColumnHeader
+          label="OUTILS"
+          colKey="tools"
+          width={colWidths.tools}
+          onResizeStart={handleStartResize}
+          onReset={handleResetColWidth}
+          activeResizing={activeResizingCol} alignEnd
+        />
       </div>
 
       {/* Table Rows Container — windowed: only the visible rows are mounted */}
