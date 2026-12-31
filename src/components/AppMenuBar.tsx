@@ -200,7 +200,6 @@ export const AppMenuBar: React.FC<AppMenuBarProps> = ({
                 </button>
               )}
               <div className="h-px bg-[#1E1E2C] my-1" />
-              {(
                 <button
                   onClick={() => {
                     openModal('autoCurator');
@@ -214,7 +213,6 @@ export const AppMenuBar: React.FC<AppMenuBarProps> = ({
                   </div>
                   <span className="text-[8px] bg-[#00F0FF]/20 px-1 text-[#00F0FF]">DSP TRI</span>
                 </button>
-              )}
               <div className="h-px bg-[#1E1E2C] my-1" />
               {onExportZip && (
                 <button
@@ -244,7 +242,6 @@ export const AppMenuBar: React.FC<AppMenuBarProps> = ({
                 </div>
                 <span className="text-[8px] text-[#FFE600]">EP-133</span>
               </button>
-              {(
                 <button
                   onClick={() => {
                     openModal('op1Studio');
@@ -258,12 +255,9 @@ export const AppMenuBar: React.FC<AppMenuBarProps> = ({
                   </div>
                   <span className="text-[8px] text-[#FF7A00]">OP-1</span>
                 </button>
-              )}
-              {(
                 <>
                   <div className="h-px bg-[#1E1E2C] my-1" />
                 </>
-              )}
             </div>
           )}
         </div>
@@ -542,7 +536,6 @@ export const AppMenuBar: React.FC<AppMenuBarProps> = ({
           </button>
           {activeMenu === 'hardware' && (
             <div className="absolute left-0 top-full mt-0.5 w-64 bg-[#0D0D14] border-2 border-[#242436] shadow-2xl p-1 space-y-0.5 pixel-box">
-              {(
                 <button
                   onClick={() => {
                     openModal('op1Studio');
@@ -556,7 +549,6 @@ export const AppMenuBar: React.FC<AppMenuBarProps> = ({
                   </div>
                   <span className="text-[8px] text-[#FF7A00]">.AIF</span>
                 </button>
-              )}
               <button
                 onClick={() => {
                   onOpenEp133Export();
@@ -601,7 +593,6 @@ export const AppMenuBar: React.FC<AppMenuBarProps> = ({
           </button>
           {activeMenu === 'help' && (
             <div className="absolute left-0 top-full mt-0.5 w-64 bg-[#0D0D14] border-2 border-[#242436] shadow-2xl p-1 space-y-0.5 pixel-box">
-              {(
                 <button
                   onClick={() => {
                     openModal('doc');
@@ -615,7 +606,6 @@ export const AppMenuBar: React.FC<AppMenuBarProps> = ({
                   </div>
                   <span className="text-[8px] bg-[#00F0FF]/20 px-1 text-[#00F0FF]">F1</span>
                 </button>
-              )}
               <button
                 onClick={() => {
                   openModal('shortcuts');

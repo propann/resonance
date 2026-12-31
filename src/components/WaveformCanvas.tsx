@@ -7,27 +7,15 @@ import {
   Repeat,
   RotateCcw,
   Volume2,
-  ZoomIn,
-  ZoomOut,
   Scissors,
-  Sparkles,
   ChevronLeft,
   ChevronRight,
   Activity,
-  Download,
-  Plus,
-  Trash2,
   Magnet,
   Layers,
   Check,
-  Eye,
   Info,
   Sliders,
-  Palette,
-  Radio,
-  BarChart2,
-  Waves,
-  Flame,
   Copy,
   X,
 } from 'lucide-react';
@@ -43,8 +31,7 @@ import {
 } from '../services/spectrogramGenerator';
 import { AudioVisualizationGuideModal } from './AudioVisualizationGuideModal';
 import { useAudition } from '../stores/transportStore';
-import { getWaveformPalette, type WaveformColorTheme } from './waveform/themes';
-import {
+import { getWaveformPalette, type WaveformColorTheme } from './waveform/themes';import {
   MAX_ENVELOPE_GAIN,
   envelopeGainAt,
   renderRegionChannels,
@@ -67,8 +54,6 @@ import {
 } from './waveform/waveGeometry';
 import { audioBufferToWavBlob } from '../services/audioConverter';
 import { computeWaveColumns, computeWaveViewport } from './waveform/waveEnvelope';
-
-export type { WaveformColorTheme };
 
 
 interface WaveformCanvasProps {

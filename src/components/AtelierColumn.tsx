@@ -31,7 +31,6 @@ import {
 } from 'lucide-react';
 import { SampleItem } from '../types/sample';
 import { listModuleDefs } from '../rack/registry';
-import { registerBuiltinModules } from '../rack/modules';
 import { RackModulePanel } from '../rack/RackModulePanel';
 import { RACK_TEMPLATES } from '../rack/templates';
 import { useLiveRack } from '../rack/useLiveRack';
@@ -54,8 +53,6 @@ import { STEP_COUNT, type ArpMode } from '../services/noteDrivers';
 import type { NativeEngineId } from '../services/engineBridge';
 import { NativeEngineFolder } from './NativeEngineFolder';
 import { buildOp1QuickKit } from '../services/op1QuickKit';
-
-registerBuiltinModules();
 
 type CategoryId = 'engines' | 'effects' | 'arp' | 'seq';
 

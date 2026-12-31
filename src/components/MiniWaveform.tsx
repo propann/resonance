@@ -1,5 +1,4 @@
 import React, { useRef, useEffect, memo } from 'react';
-import { audioEngine } from '../services/audioEngine';
 import { SampleType, SliceRegion } from '../types/sample';
 
 interface MiniWaveformProps {
@@ -12,7 +11,6 @@ interface MiniWaveformProps {
   height?: number;
   slices?: SliceRegion[];
   color?: string;
-  className?: string;
   onClick?: (e: React.MouseEvent) => void;
 }
 
@@ -74,7 +72,6 @@ export const MiniWaveform: React.FC<MiniWaveformProps> = memo(({
   height = 26,
   slices = [],
   color,
-  className = '',
   onClick,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -153,7 +150,7 @@ export const MiniWaveform: React.FC<MiniWaveformProps> = memo(({
     return (
       <div
         style={{ width, height }}
-        className={`bg-[#141418] rounded border border-[#222226] flex items-center justify-center ${className}`}
+        className="bg-[#141418] rounded border border-[#222226] flex items-center justify-center"
       >
         <div className="w-8 h-[2px] bg-[#2A2A32] rounded" />
       </div>
@@ -164,7 +161,7 @@ export const MiniWaveform: React.FC<MiniWaveformProps> = memo(({
     <div
       style={{ width, height }}
       onClick={onClick}
-      className={`relative rounded overflow-hidden bg-[#0A0A0E] border border-[#20222C] hover:border-[#383B4C] transition-colors cursor-pointer shrink-0 ${className}`}
+      className="relative rounded overflow-hidden bg-[#0A0A0E] border border-[#20222C] hover:border-[#383B4C] transition-colors cursor-pointer shrink-0"
       title="Aperçu forme d'onde acoustique"
     >
       <canvas

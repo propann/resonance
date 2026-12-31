@@ -1,9 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import {
   Folder,
-  FolderPlus,
-  Music,
-  Scissors,
   Star,
   Sparkles,
   Zap,
@@ -13,15 +10,12 @@ import {
   ChevronRight,
   ChevronDown,
   Layers,
-  Sliders,
   FolderTree,
-  FileAudio,
   Plus,
-  Flame,
   Wand2,
   BookOpen,
 } from 'lucide-react';
-import { FolderItem, SampleType, FilterState, SampleItem, MusicGenre } from '../types/sample';
+import { FolderItem, SampleType, FilterState, SampleItem } from '../types/sample';
 import { useUiStore } from '../stores/uiStore';
 import { diskPathForFolder, folderMatcher } from '../services/libraryFolders';
 
@@ -300,7 +294,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 Arborescence Pro
               </span>
               <div className="flex items-center gap-1">
-                {(
                   <button
                     onClick={() => openModal('autoCurator')}
                     className="px-1.5 py-0.5 bg-gradient-to-r from-[#00F0FF]/20 to-[#A855F7]/20 hover:from-[#00F0FF]/30 hover:to-[#A855F7]/30 text-[#00F0FF] border border-[#00F0FF]/40 text-[8px] font-pixel flex items-center gap-1 transition pixel-btn font-bold"
@@ -309,7 +302,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <Wand2 className="w-2.5 h-2.5 text-[#00F0FF]" />
                     <span>CURATEUR</span>
                   </button>
-                )}
                 {onAutoOrganizeLibrary && (
                   <button
                     onClick={onAutoOrganizeLibrary}
@@ -606,7 +598,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <span className="text-[9px] font-pixel text-[#EF4444] font-bold">● MIC</span>
               </button>
 
-              {(
                 <button
                   id="open-op1-studio-sidebar-btn"
                   onClick={() => openModal('op1Studio')}
@@ -618,7 +609,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   </div>
                   <span className="text-[8px] font-pixel bg-[#FF7A00]/20 px-1 text-[#FF7A00]">AIFF</span>
                 </button>
-              )}
 
             </div>
           </div>
@@ -755,7 +745,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* Sidebar Footer Documentation & Standards Card */}
-      {(
         <div className="p-2 border-t border-[#1C1C24] bg-[#0A0A0F]">
           <button
             id="sidebar-open-doc-btn"
@@ -774,7 +763,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </span>
           </button>
         </div>
-      )}
     </aside>
   );
 };

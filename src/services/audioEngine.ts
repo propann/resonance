@@ -126,11 +126,6 @@ class AudioEngine {
     this.notify();
   }
 
-  public toggleAutoLoudnessLeveling(): boolean {
-    this.setAutoLoudness(!this.state.autoLoudnessLeveling);
-    return this.state.autoLoudnessLeveling;
-  }
-
   public subscribe(listener: PlaybackListener): () => void {
     this.stateListeners.add(listener);
     listener(this.state);
@@ -274,17 +269,6 @@ class AudioEngine {
     this.notify();
   }
 
-  public resume() {
-    if (this.currentBuffer && this.state.sampleId) {
-      this.play(this.currentBuffer, this.state.sampleId, {
-        startSec: this.pauseOffset,
-        endSec: this.state.loopEnd || this.state.duration,
-        loop: this.state.isLooping,
-        reverse: this.state.isReversed,
-      });
-    }
-  }
-
   public stop(notify = true) {
     if (this.currentSource) {
       try {
@@ -327,55 +311,6 @@ class AudioEngine {
       this.state.currentTime = timeSec;
       this.notify();
     }
-  }
-
-  public setVolume(vol: number) {
-    const clamped = Math.max(0, Math.min(1.5, vol));
-    this.state.volume = clamped;
-    if (this.gainNode && this.ctx) {
-      this.gainNode.gain.setValueAtTime(clamped, this.ctx.currentTime);
-    }
-    this.notify();
-  }
-
-  public setPitch(semitones: number, cents: number = 0) {
-    this.state.pitchSemitones = semitones;
-    this.state.pitchCents = cents;
-    if (this.currentSource && this.ctx) {
-      const totalPitchSemitones = semitones + cents / 100;
-      const pitchRatio = Math.pow(2, totalPitchSemitones / 12);
-      this.currentSource.playbackRate.setValueAtTime(this.state.playbackRate * pitchRatio, this.ctx.currentTime);
-    }
-    this.notify();
-  }
-
-  public setPlaybackRate(rate: number) {
-    const clamped = Math.max(0.25, Math.min(4.0, rate));
-    this.state.playbackRate = clamped;
-    if (this.currentSource && this.ctx) {
-      const totalPitchSemitones = this.state.pitchSemitones + this.state.pitchCents / 100;
-      const pitchRatio = Math.pow(2, totalPitchSemitones / 12);
-      this.currentSource.playbackRate.setValueAtTime(clamped * pitchRatio, this.ctx.currentTime);
-    }
-    this.notify();
-  }
-
-  public setFilter(type: 'allpass' | 'lowpass' | 'highpass', cutoff: number) {
-    this.state.filterType = type;
-    this.state.filterCutoff = cutoff;
-    if (this.filterNode && this.ctx) {
-      this.filterNode.type = type;
-      this.filterNode.frequency.setValueAtTime(cutoff, this.ctx.currentTime);
-    }
-    this.notify();
-  }
-
-  public setPan(pan: number) {
-    this.state.stereoPan = Math.max(-1, Math.min(1, pan));
-    if (this.pannerNode && this.ctx) {
-      this.pannerNode.pan.setValueAtTime(this.state.stereoPan, this.ctx.currentTime);
-    }
-    this.notify();
   }
 
   public toggleLoop(): boolean {

@@ -1,28 +1,19 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { toast } from '../stores/toastStore';
 import {
   FolderUp,
-  FileAudio,
   Sparkles,
-  Zap,
   CheckCircle2,
   AlertCircle,
-  Volume2,
   Play,
   Pause,
   Download,
   Loader2,
-  Sliders,
   FolderTree,
   Check,
   Disc,
   ArrowRight,
-  RefreshCw,
   Folder,
-  Tag,
-  Music,
-  Activity,
-  Layers,
   Wand2,
 } from 'lucide-react';
 import { Modal } from './Modal';
@@ -31,22 +22,13 @@ import { audioEngine } from '../services/audioEngine';
 import { analysisPool, workerCount } from '../services/analysisPool';
 import { analyseOnThisThread, type AnalysisResult } from '../services/analysisWorker';
 import {
-  calculateAudioMetrics,
-  detectPitchAndKey,
-  detectBpm,
-  detectLoopVsOneShot,
-  classifySample,
   classifyGenre,
   assignEp133Slot,
-  detectAutoSlices,
   generateEnrichedTags,
-  extractAcousticFeatures,
-  extractTimbralDescriptors,
 } from '../services/audioAnalyzer';
 import {
   audioBufferToWavBlob,
   exportMultipleWavsAsZip,
-  exportEp133ProjectPack,
   triggerFileDownload,
 } from '../services/audioConverter';
 import {
@@ -66,7 +48,6 @@ import {
   getDirectoryForPath,
   restoreLibraryRoot,
   supportsLocalLibrary,
-  writeUniqueFile,
   writeLibraryManifest,
   getLibraryContentHashes,
   getProcessedSourceFingerprints,
@@ -121,7 +102,6 @@ interface AutoCuratorModalProps {
   initialFiles?: Array<File | WorkFolderAudioFile>;
   initialFilesAlreadyArchived?: boolean;
   onInitialFilesHandled?: () => void;
-  onReceptionFilesArchived?: (files: File[]) => void;
   libraryRoot?: DirectoryHandle | null;
   libraryName?: string | null;
   onLibraryRootChange?: (root: DirectoryHandle) => void;
@@ -152,7 +132,6 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
   initialFiles = [],
   initialFilesAlreadyArchived = false,
   onInitialFilesHandled,
-  onReceptionFilesArchived,
   libraryRoot: connectedLibraryRoot,
   libraryName: connectedLibraryName,
   onLibraryRootChange,
@@ -173,18 +152,13 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
   const [autoNormalizeLufs, setAutoNormalizeLufs] = useState<boolean>(true);
   const [trimSilence, setTrimSilence] = useState<boolean>(true);
   const [namingPreset, setNamingPreset] = useState<NamingConventionPreset>('splice_pro');
-  const [namingPrefix, setNamingPrefix] = useState<string>('AZ');
-  const [folderScheme, setFolderScheme] = useState<'streamlined' | 'detailed'>('detailed');
+  const namingPrefix = 'AZ';
 
   // Currently playing sample in curator
   const [playingId, setPlayingId] = useState<string | null>(null);
-  const [isExportingZip, setIsExportingZip] = useState<boolean>(false);
   const [notification, setNotification] = useState<string | null>(null);
-  const workFolderOnly = true;
   const autoTransferredSignature = useRef<string | null>(null);
 
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const folderInputRef = useRef<HTMLInputElement>(null);
   const [libraryRoot, setLibraryRoot] = useState<DirectoryHandle | null>(null);
   const [libraryName, setLibraryName] = useState<string | null>(null);
 
@@ -225,7 +199,6 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
         .map((item) => item.file!);
       if (pendingOriginals.length > 0) {
         const archivedNames = await archiveIncomingFiles(root, pendingOriginals);
-        onReceptionFilesArchived?.(pendingOriginals);
         setItems((current) => current.map((item) =>
           item.file && pendingOriginals.includes(item.file)
             ? {
@@ -247,7 +220,6 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
   const handleLoadFromLibrary = () => {
     if (librarySamples.length === 0) return;
     const libraryItems: CuratorItem[] = librarySamples.map((s, i) => {
-      const cleanName = cleanRawSampleName(s.name);
       const folderInfo = classifySampleForLibrary(s);
 
       return {
@@ -327,7 +299,6 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
       if (libraryRoot && !alreadyArchived) {
         try {
           const archivedNames = await archiveIncomingFiles(libraryRoot, rawFiles.map(({ file }) => file));
-          onReceptionFilesArchived?.(rawFiles.map(({ file }) => file));
           originalsArchived = true;
           newItems.forEach((item, index) => { item.sourcePath = `00_RECEPTION/${archivedNames[index]}`; });
           setNotification(`${rawFiles.length} original(aux) copié(s) dans 00_RECEPTION.`);
@@ -453,7 +424,7 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
         ).catch(() => analyseOnThisThread(buffer, item.originalName, i + 1));
         analysing.delete(item.id);
 
-        const { metrics, features, pitchKey, loopAnalysis, slices, classification, timbralTags } =
+        const { metrics, pitchKey, loopAnalysis, slices, classification, timbralTags } =
           analysis;
         const detectedBpm = analysis.bpm;
 
@@ -651,7 +622,6 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
     const readyItems = items.filter((it) => it.status === 'ready' && it.sampleItem);
     if (readyItems.length === 0) return;
 
-    setIsExportingZip(true);
     setNotification('Génération du pack ZIP professionnel...');
 
     try {
@@ -673,7 +643,6 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
       console.error('Erreur export ZIP', err);
       toast.error('Erreur lors de la génération du ZIP.');
     } finally {
-      setIsExportingZip(false);
     }
   };
 
@@ -942,24 +911,6 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
 
             {/* Quick Actions */}
             <div className="flex items-center gap-2">
-              {!workFolderOnly && sourceMode === 'upload' && (
-                <>
-                  <button
-                    onClick={() => folderInputRef.current?.click()}
-                    className="px-3 py-1 rounded-lg bg-[#181B26] hover:bg-[#222636] border border-[#2B2F40] text-xs text-[#00F0FF] font-semibold flex items-center gap-1.5 transition"
-                  >
-                    <FolderUp className="w-3.5 h-3.5" />
-                    <span>Choisir le dossier source</span>
-                  </button>
-                  <button
-                    onClick={() => fileInputRef.current?.click()}
-                    className="px-3 py-1 rounded-lg bg-[#181B26] hover:bg-[#222636] border border-[#2B2F40] text-xs text-white font-semibold flex items-center gap-1.5 transition"
-                  >
-                    <FileAudio className="w-3.5 h-3.5" />
-                    <span>+ Fichiers</span>
-                  </button>
-                </>
-              )}
               {items.length > 0 && (
                 <button
                   onClick={() => setItems([])}
@@ -1076,26 +1027,16 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
               </div>
               <div className="space-y-1">
                 <h3 className="text-base font-bold text-white">
-                  Déposez un dossier brut de sons ou puisez dans votre bibliothèque
+                  Les sons arrivent dans le dossier de travail
                 </h3>
                 <p className="text-xs text-[#8E8E9A] max-w-lg mx-auto">
-                  L'intelligence DSP étudie chaque fichier (fréquences, timbre, tonalité, BPM), applique les bons tags enrichis, renomme selon les standards pro et classe chaque son dans les 7 dossiers fondamentaux sans surcharge.
+                  Déposez vos fichiers dans 00_RECEPTION (ou via le bouton IMPORTER) : l'analyse
+                  DSP étudie chaque son — fréquences, timbre, tonalité, BPM — le renomme selon la
+                  convention et le range dans l'arborescence du dossier de travail.
                 </p>
               </div>
 
               <div className="flex items-center gap-3 pt-2">
-                <button
-                  onClick={() => setNotification("Utilisez le dossier de travail connecté, pas un dossier source externe.")}
-                  className="px-4 py-2 rounded-lg bg-[#00F0FF] text-[#0A0A0E] font-bold text-xs hover:bg-[#33F3FF] transition flex items-center gap-2 shadow"
-                >
-                  <FolderUp className="w-4 h-4" /> Sélectionner un Dossier
-                </button>
-                <button
-                  onClick={() => setNotification("Utilisez le dossier de travail connecté, pas une importation de fichiers.")}
-                  className="px-4 py-2 rounded-lg bg-[#181B26] border border-[#2B2F40] text-white text-xs hover:bg-[#222636] transition flex items-center gap-2"
-                >
-                  <FileAudio className="w-4 h-4" /> Sélectionner des Fichiers
-                </button>
                 {librarySamples.length > 0 && (
                   <button
                     onClick={() => {
@@ -1276,24 +1217,6 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
             </div>
           )}
         </div>
-
-        {/* Hidden inputs for folder and files */}
-        <input
-          ref={folderInputRef}
-          type="file"
-          {...({ webkitdirectory: '', directory: '' } as React.InputHTMLAttributes<HTMLInputElement>)}
-          multiple
-          className="hidden"
-          onChange={(e) => e.target.files && handleFilesSelected(e.target.files)}
-        />
-        <input
-          ref={fileInputRef}
-          type="file"
-          multiple
-          accept="audio/*,.wav,.mp3,.aiff,.flac,.ogg"
-          className="hidden"
-          onChange={(e) => e.target.files && handleFilesSelected(e.target.files)}
-        />
 
         {/* Footer */}
         <div className="px-5 py-3 border-t border-[#20222F] bg-[#0E1017] flex items-center justify-between text-xs">

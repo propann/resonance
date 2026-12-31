@@ -61,7 +61,6 @@ import {
   exportEp133ProjectPack,
   exportMultipleWavsAsZip,
 } from './services/audioConverter';
-import { parseOp1AiffPatch } from './services/op1PatchEncoder';
 import {
   autoOrganizeLibrary,
   classifySampleForLibrary,
@@ -194,10 +193,8 @@ export default function App() {
     },
   });
 
-  // Hidden File Inputs for Menu Bar actions
+  // Hidden file input: the IMPORTER button and the FICHIER menu open it.
   const menuFileInputRef = useRef<HTMLInputElement>(null);
-  const menuFolderInputRef = useRef<HTMLInputElement>(null);
-  const menuOp1InputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!selectedSampleId || !libraryRoot) return;
@@ -270,13 +267,6 @@ export default function App() {
           }
         }
 
-        // Genre filter
-        if (filterState.selectedGenre && filterState.selectedGenre !== 'all') {
-          if (s.genre !== filterState.selectedGenre) {
-            return false;
-          }
-        }
-
         // Type
         if (filterState.selectedType !== 'all') {
           if (filterState.selectedType === 'multi-sound') {
@@ -314,16 +304,8 @@ export default function App() {
         switch (filterState.sortField) {
           case 'name':
             return a.name.localeCompare(b.name) * dir;
-          case 'bpm':
-            return ((a.bpm || 0) - (b.bpm || 0)) * dir;
           case 'key':
             return ((a.key || '').localeCompare(b.key || '')) * dir;
-          case 'duration':
-            return (a.duration - b.duration) * dir;
-          case 'size':
-            return (a.size - b.size) * dir;
-          case 'rating':
-            return (a.rating - b.rating) * dir;
           case 'type':
             return a.type.localeCompare(b.type) * dir;
           case 'dateAdded':
@@ -496,65 +478,6 @@ export default function App() {
     if (files.length === 0) return;
     setPendingCurationFiles(files);
     openModal('autoCurator');
-  };
-
-  // Import OP-1 Drum Kit AIFF Patch
-  const handleImportOp1Patch = async (file: File) => {
-    try {
-      const buffer = await file.arrayBuffer();
-      const parsed = await parseOp1AiffPatch(buffer);
-      const audioBuf = parsed.audioBuffer || (await audioEngine.decodeAudioData(buffer));
-
-      const slices: SliceRegion[] = parsed.slices.map((sl, idx) => ({
-        id: sl.id || `slice-${idx}`,
-        index: idx + 1,
-        startSec: sl.startSec,
-        endSec: sl.endSec,
-        label: sl.name || `Pad ${idx + 1}`,
-        color: sl.color || '#00F0FF',
-      }));
-
-      const op1Metrics = calculateAudioMetrics(audioBuf);
-
-      const newSample: SampleItem = {
-        id: `op1-${Date.now()}`,
-        name: file.name.replace(/\.[^/.]+$/, ''),
-        originalFileName: file.name,
-        format: 'aiff',
-        size: file.size,
-        duration: audioBuf.duration,
-        sampleRate: audioBuf.sampleRate,
-        bitDepth: 16,
-        channels: audioBuf.numberOfChannels,
-        type: 'multi-sound',
-        category: 'multi-sound',
-        genre: 'Synthwave / Retro',
-        isLoop: false,
-        tags: ['op-1', 'drumkit', 'multi-stem', 'slices'],
-        folderId: 'f-root-multisound',
-        folderPath: '/03_MULTI_SOUND_KITS',
-        favorite: true,
-        rating: 5,
-        spectralCentroid: op1Metrics.spectralCentroid,
-        dynamicRangeDb: op1Metrics.dynamicRangeDb,
-        peakDb: op1Metrics.peakDb,
-        rmsDb: op1Metrics.rmsDb,
-        zeroCrossingRate: op1Metrics.zeroCrossingRate,
-        lufs: op1Metrics.lufs,
-        loudnessGainDb: 0,
-        slices,
-        audioBuffer: audioBuf,
-        blobUrl: URL.createObjectURL(file),
-        dateAdded: Date.now(),
-        isMultiSound: true,
-      };
-
-      setSamples((prev) => [newSample, ...prev]);
-      setSelectedSampleId(newSample.id);
-      audioEngine.play(audioBuf, newSample.id, 0);
-    } catch (err) {
-      console.error('Erreur importation patch OP-1:', err);
-    }
   };
 
   const handleDragOver = (e: React.DragEvent) => {
@@ -873,28 +796,6 @@ export default function App() {
         }}
         className="hidden"
       />
-      <input
-        ref={menuFolderInputRef}
-        type="file"
-        {...({ webkitdirectory: '', directory: '', multiple: true } as React.InputHTMLAttributes<HTMLInputElement>)}
-        onChange={(e) => {
-          if (e.target.files && e.target.files.length > 0) {
-            handleImportFiles(e.target.files);
-          }
-        }}
-        className="hidden"
-      />
-      <input
-        ref={menuOp1InputRef}
-        type="file"
-        accept=".aif,.aiff"
-        onChange={(e) => {
-          if (e.target.files && e.target.files.length > 0) {
-            handleImportOp1Patch(e.target.files[0]);
-          }
-        }}
-        className="hidden"
-      />
 
       {/* Drag & Drop Fullscreen Overlay */}
       {isDraggingOver && (
@@ -1113,7 +1014,6 @@ export default function App() {
         onQueueResult={({ errors }) => setFailedIncomingCount(errors)}
         autoTransfer
         onApplyCuration={handleApplyCuration}
-        onOpenBatchNaming={() => openModal('batchNaming')}
       />
 
       {/* Market Benchmark Modal */}
@@ -1180,7 +1080,6 @@ export default function App() {
           isOpen={modals.batchNaming}
           onClose={() => closeModal('batchNaming')}
           samples={samples}
-          selectedSampleIds={selectedSampleIds}
           onApplyRename={handleApplyBatchRename}
         />
       </LazyModal>

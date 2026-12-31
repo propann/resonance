@@ -10,12 +10,8 @@ import {
   CheckCircle2,
   Copy,
   Sparkles,
-  ExternalLink,
-  Music,
-  Waves,
   Sliders,
   Layers,
-  Terminal,
 } from 'lucide-react';
 
 interface DocumentationModalProps {

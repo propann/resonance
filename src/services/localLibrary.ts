@@ -470,13 +470,6 @@ export async function listManagedLibraryFiles(_root?: LibraryRoot): Promise<Mana
   return out;
 }
 
-/** Move a library file, creating the destination folder as needed. */
-export async function renameLibraryFile(fromRel: string, toRel: string): Promise<void> {
-  const fs = desktopFS();
-  await fs.mkdirp(dirName(j(toRel)));
-  await fs.rename(j(fromRel), j(toRel));
-}
-
 /**
  * Move a library file into another managed folder, keeping its name unless the
  * destination already holds one: `Kick_01.wav` landing next to an existing
@@ -538,20 +531,6 @@ export async function removeWorkFolderFiles(_root: LibraryRoot, sourcePaths: str
       if (!empty) break;
       await fs.remove(parent).catch(() => undefined);
       parent = dirName(parent);
-    }
-  }
-  return removed;
-}
-
-export async function removeReceptionFiles(_root: LibraryRoot, fileNames: string[]): Promise<number> {
-  const fs = desktopFS();
-  let removed = 0;
-  for (const name of new Set(fileNames)) {
-    try {
-      await fs.remove(j('00_RECEPTION', name));
-      removed++;
-    } catch {
-      /* missing/renamed files are left alone */
     }
   }
   return removed;

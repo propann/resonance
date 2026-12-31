@@ -42,22 +42,6 @@ class AudioGraphService {
     return this.masterInput as GainNode;
   }
 
-  /** Post-limiter analyser, for a master level meter. */
-  getMasterAnalyser(): AnalyserNode {
-    this.getContext();
-    return this.analyser as AnalyserNode;
-  }
-
-  getMasterVolume(): number {
-    return this.masterInput?.gain.value ?? 1;
-  }
-
-  setMasterVolume(value: number): void {
-    const ctx = this.getContext();
-    const clamped = Math.max(0, Math.min(1.5, value));
-    this.masterInput?.gain.setValueAtTime(clamped, ctx.currentTime);
-  }
-
   private buildMasterBus(ctx: AudioContext): void {
     this.masterInput = ctx.createGain();
     this.masterInput.gain.value = 1;
