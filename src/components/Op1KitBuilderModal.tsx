@@ -45,6 +45,7 @@ import {
 import {
   CONVENTION_ROLES,
   CONVENTION_ROLE_LABELS,
+  assignConventionPads,
 } from '../services/op1KitPlacement';
 import { triggerFileDownload } from '../services/audioConverter';
 import { Modal } from './Modal';
@@ -686,8 +687,13 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
   const totalAllocatedSec = compositeBuffer ? compositeBuffer.duration.toFixed(2) : '0.00';
 
   // The kit's strike table, read off the pads as they sit: measured again on
-  // every layout change, so a pad dragged by hand moves its line with it.
-  const kitConvention = useMemo(() => kitConventionFromSlices(slices), [slices]);
+  // The kit's strike table, read off the composite as it ships: measured
+  // again on every layout change, so a pad dragged by hand moves its line
+  // with it. Before the first stitch there is nothing to measure.
+  const kitConvention = useMemo(
+    () => (compositeBuffer ? kitConventionFromSlices(compositeBuffer, slices) : assignConventionPads([])),
+    [compositeBuffer, slices]
+  );
 
   return (
     <Modal

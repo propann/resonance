@@ -118,7 +118,7 @@ export async function buildOp1QuickKit(
   // The sounds stay in the order the engine gave them (a chromatic run), but
   // the kit still ships its table: which pad holds the kick, the snare, the
   // hats — measured, so the sequencer can be set to what is really there.
-  const convention = kitConventionFromSlices(filled);
+  const convention = kitConventionFromSlices(audioBuffer, filled);
 
   return { buffer: audioBuffer, slices, aiff, name, convention };
 }

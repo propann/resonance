@@ -84,6 +84,29 @@ Fait :
   fenêtre d'analyse n'est **pas** arrondie à une puissance de deux — les
   longueurs arbitraires passent par une FFT de Bluestein, sinon le pic
   spectral (argmax) dérive sur les tranches bruitées et la famille avec.
+- **Preuve de la fabrication** (2026-12-31, l'app réelle) :
+  `tools/fabrique-kit-dans-lapp.js` évalué par `eval-in-app.mjs` dans
+  l'Electron vivant — 18 sons réels de la bibliothèque décodés, placement
+  mesuré, composite 12 s cousu, `.aif` de 1,06 Mo + table écrits dans
+  `03_HARDWARE/OP-1_DRUM_PATCHES/AZ_Kit_Mesure_2026-12-31` en **182 ms**.
+  L'outil Python de l'atelier relit le fichier et dérive **la même table 6/6**
+  — avec l'unité corrigée de l'atelier. Deux leçons prises en cours de route :
+  1. La table doit être mesurée sur le **composite cousu** (ce que la machine
+     joue entre les marqueurs), pas sur les sources : le couturier compresse
+     les sons pour tenir dans 12 s, et la compression déplace durées et
+     hauteurs — une table mesurée sur les sources décrivait un kit qui
+     n'existe plus. `kitConventionFromSlices(composite, slices)` prend le
+     composite.
+  2. **L'unité des marqueurs est confirmée** : `CONVENTION-KITS-BATTERIE.md`
+     (§5) de l'atelier documente 2³¹ ticks / 12,0 s et corrige l'ancienne
+     lecture « fixe 12.12 (÷4096) » de −0,93 % ; nos `OP1_MARKER_FACTOR`
+     avaient la bonne constante dès le départ. Vérifié par deux mesures
+     acoustiques indépendantes : l'alignement des attaques aux bornes des kits
+     réels (score 0,89 pour ×12/2³¹ contre 0,51 pour ÷4096), et la relecture
+     6/6 de notre kit par l'atelier. Les constantes restantes
+     (`reverse: 19968`, `playmode: 20480`, `drum_version: 2`) restent à
+     confirmer sur l'appareil — c'est toujours l'urgence nº 1, mais le
+     marqueur, lui, est corroboré.
 - `autoPopulate24Op1Slots` place désormais **par la mesure** (jusqu'à 512
   tampons décodés, repli sur le tag sinon) : les six rôles sur des pads
   documentés (kick 1, snare 4, clap 6, chat 8, ohat 10, tom 12), le reste

@@ -446,18 +446,24 @@ export function measureAudioBuffer(buffer: AudioBuffer): SoundMeasurement {
 
 /**
  * The convention table of a finished kit: one sequencer line, one pad, read
- * off the slices as they sit. Measured slices only — a pad whose sound was
- * never decoded cannot be asserted, and the reference convention never
- * guesses. The slice's own buffer is the sound, so this stays true after the
- * pads have been dragged around by hand.
+ * off the composite as it ships. The workshop measures the audio between the
+ * markers in the file — the stitcher compresses sounds to fit the twelve
+ * seconds, and compression moves durations and pitch, so a table computed
+ * from the source buffers would describe a kit that no longer exists. This
+ * reads the same thing the reference reads: the slice of the composite
+ * between `startSec` and `endSec`, per pad.
  */
-export function kitConventionFromSlices(slices: Op1DrumSlice[]): KitConvention {
-  const candidates = slices
-    .map((slice, index) => {
-      const buffer = slice.audioBuffer || slice.sampleItem?.audioBuffer;
-      return buffer ? { pad: index + 1, measurement: measureAudioBuffer(buffer) } : null;
-    })
-    .filter((entry): entry is { pad: number; measurement: SoundMeasurement } => entry !== null);
+export function kitConventionFromSlices(composite: AudioBuffer, slices: Op1DrumSlice[]): KitConvention {
+  const rate = composite.sampleRate;
+  const mono = composite.getChannelData(0);
+  const candidates: { pad: number; measurement: SoundMeasurement }[] = [];
+  for (let index = 0; index < slices.length && index < 24; index++) {
+    const slice = slices[index];
+    const start = Math.max(0, Math.min(composite.length, Math.floor(slice.startSec * rate)));
+    const end = Math.max(start, Math.min(composite.length, Math.ceil(slice.endSec * rate)));
+    if (end <= start) continue;
+    candidates.push({ pad: index + 1, measurement: measureSound(mono.subarray(start, end), rate) });
+  }
   return assignConventionPads(candidates);
 }
 
@@ -553,7 +559,7 @@ export async function batchGenerateOp1Kits(
     folder.file(`${kitName}.aif`, aiffBlob);
 
     // The kit's table for the sequencer, read off the layout as it ships.
-    const convention = kitConventionFromSlices(calculatedSlices);
+    const convention = kitConventionFromSlices(audioBuffer, calculatedSlices);
 
     manifest.push({
       kitNumber: k + 1,
