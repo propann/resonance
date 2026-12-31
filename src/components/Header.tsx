@@ -205,31 +205,31 @@ export const Header: React.FC<HeaderProps> = ({
         <button
           id="main-import-btn"
           onClick={onImportFiles}
-          className="flex items-center gap-1 px-2.5 py-1 bg-(--focus) text-(--text-inv) font-bold text-[10px] font-pixel hover:opacity-90 border-2 border-(--focus) pixel-btn"
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-(--ink) text-(--text-inv) font-semibold text-xs hover:bg-(--ink-hover) border border-(--ink-pressed) rounded"
           title="Importer des sons : analyse, renommage et rangement automatiques par le curateur"
         >
           <Sparkles className="w-3.5 h-3.5" />
-          <span>IMPORTER</span>
+          <span>Importer</span>
         </button>
 
         <button
           id="main-curate-btn"
           onClick={() => openModal('autoCurator')}
-          className="flex items-center gap-1 px-2.5 py-1 bg-gradient-to-r from-(--focus) to-(--bas) text-(--ink) font-extrabold text-[10px] font-pixel hover:opacity-90 border-2 border-(--focus) pixel-btn shadow-md"
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-(--panel) text-(--ink) font-semibold text-xs hover:bg-(--hover) border border-(--control) rounded"
           title="Ranger la bibliothèque : analyse DSP, convention de nommage, dossiers"
         >
           <Wand2 className="w-3.5 h-3.5" />
-          <span>RANGER</span>
+          <span>Ranger</span>
         </button>
 
         <button
           id="main-pack-batterie-btn"
           onClick={() => openModal('op1Studio')}
-          className="flex items-center gap-1 px-2.5 py-1 bg-(--hw) text-(--text-inv) font-extrabold text-[10px] font-pixel hover:opacity-90 border-2 border-(--hw) pixel-btn shadow-md"
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-(--hw) text-(--text-inv) font-semibold text-xs hover:opacity-90 border border-(--hw-ink) rounded"
           title="Fabriquer un pack batterie OP-1 : 24 pads mesurés, .aif + convention, envoi sur la machine"
         >
           <Drum className="w-3.5 h-3.5" />
-          <span>PACK BATTERIE</span>
+          <span>Pack batterie</span>
         </button>
 
         {/* Offline tools (tri, vérif, fabrique, analyse OP-1) — one entry point */}

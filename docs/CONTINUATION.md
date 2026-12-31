@@ -1183,6 +1183,20 @@ déclarés « percussion » et bien dans 06_PERCS).
   des images (Drive) ».
 - Portes : tsc OK · eslint 0 erreur (65 warnings) · vitest 340/340 · build OK · selftest 15/15.
 
+## Session 2026-12-31 (soir 9) — nettoyage place + tri complet de la bibliothèque + audit rangement
+
+- Nouvel outil OUTILS « Nettoyer » (`reception-downloads.mts --clean-only`) :
+  archives prouvées reçues (.reception-done) déplacées vers
+  `D:\Archives-Sons-Reçues` (**9,6 Go libérés sur C:**), 00_RECEPTION vidée
+  des non-audio (**6 Go**) — C: 97 % → 96 %, 22 Go libres. Fix cross-device
+  (rename C:→D: = EXDEV → copy+rm) et fix parsing des flags.
+- **Tri complet** de la bibliothèque C: (machine-tri --apply, walk complet) :
+  ~19 k fichiers au nom d'origine renommés AZ_* — il reste **0 fichier non-AZ**
+  dans 01_ONE_SHOTS/02_LOOPS (106 039 sons). Manifeste reconstruit.
+- Audit rangement (verifier 280 éch.) : TP ≤ −0,5 dBFS 276/280, type 276/280,
+  nom 279/280, non décodables 0. 50 kits reconstruits conformes, 48/50 pochettes.
+- Portes : tsc OK · eslint 0 erreur · vitest 343/343 · build OK · selftest 15/15.
+
 ## Session 2026-12-31 (soir 8) — campagne de découpe 2 (17 936 slices de plus)
 
 - `decoupe-loops.mts` : ajout de `--skip N` pour reprendre la campagne là où

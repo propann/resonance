@@ -83,7 +83,7 @@ export const DocumentationModal: React.FC<DocumentationModalProps> = ({
           {activeTab === 'overview' && (
             <div className="space-y-6">
               {/* Hero Banner */}
-              <div className="bg-gradient-to-r from-(--sel)/15 via-(--bas)/15 to-transparent border border-(--focus)/30 p-4 rounded-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+              <div className="bg-(--rail) border border-(--line) p-4 rounded-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <Sparkles className="w-4 h-4 text-(--focus)" />

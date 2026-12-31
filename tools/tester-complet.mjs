@@ -414,8 +414,8 @@ async function main() {
   await test('AIDE ▸ Étude Comparative Outils Pro (benchmark)', async () => {
     await ouvrirModale('AIDE', 'Étude Comparative', 'Étude comparative & benchmark', 'benchmark');
   });
-  await test('header ▸ PACK BATTERIE (Studio Drum Kit OP-1)', async () => {
-    await clickText('PACK BATTERIE', { prefix: true, timeout: 20000 });
+  await test('header ▸ Pack batterie (Studio Drum Kit OP-1)', async () => {
+    await clickText('Pack batterie', { prefix: true, timeout: 20000 });
     await waitFor(`document.body.textContent.includes('Studio Drum Kit OP-1')`, { timeout: 60000, label: 'op1Studio' });
     if (!(await toutFermer())) throw new Error('studio OP-1 non refermé');
     if (await modalOuverte('Studio Drum Kit OP-1')) throw new Error('studio OP-1 toujours ouvert');

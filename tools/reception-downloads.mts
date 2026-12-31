@@ -192,10 +192,73 @@ async function countAudio(dir: string): Promise<number> {
   return n;
 }
 
+/**
+ * Nettoyage (gain de place) :
+ *  - les archives de ~/Downloads dont l'extraction est prouvée (listées dans
+ *    .reception-done) sont déplacées vers ARCHIVES_DIR (D: par défaut,
+ *    surchargeable via RESONANCE_ARCHIVES_DIR) ;
+ *  - 00_RECEPTION est vidée de tout ce qui n'est pas un .wav ni un marqueur
+ *    (docs, pochettes d'albums, roms, archives imbriquées déjà extraites…).
+ * rien d'autre n'est touché.
+ */
+async function clean(libRoot: string, downloads: string, reception: string, done: Set<string>): Promise<void> {
+  const archivesDir = process.env.RESONANCE_ARCHIVES_DIR ?? 'D:/Archives-Sons-Reçues';
+  let freed = 0;
+  let moved = 0;
+  for (const name of done) {
+    const src = path.join(downloads, name);
+    try {
+      const st = await fsp.stat(src);
+      if (!st.isFile()) continue;
+      await fsp.mkdir(archivesDir, { recursive: true });
+      let dest = path.join(archivesDir, name);
+      if (fs.existsSync(dest)) dest = path.join(archivesDir, `${path.basename(name, path.extname(name))}_${st.size}${path.extname(name)}`);
+      try {
+        await fsp.rename(src, dest); // même disque
+      } catch {
+        await fsp.copyFile(src, dest); // cross-device (C: -> D:) : copie + suppression
+        await fsp.rm(src);
+      }
+      freed += st.size;
+      moved++;
+    } catch { /* archive déjà déplacée ou verrouillée : on laisse */ }
+  }
+  console.log(`  archives reçues déplacées vers ${archivesDir} : ${moved} (${(freed / 1048576).toFixed(0)} Mo libérés)`);
+
+  let removed = 0;
+  let freedR = 0;
+  const files = await walkFiles(reception);
+  for (const f of files) {
+    const base = path.basename(f);
+    if (base.startsWith('.reception-')) continue;
+    if (/\.wav$/i.test(base)) continue; // un wav en réception sera trié au prochain run
+    try {
+      freedR += (await fsp.stat(f)).size;
+      await fsp.rm(f);
+      removed++;
+    } catch { /* tant pis */ }
+  }
+  // dossiers vides (sauf la racine)
+  async function rmEmpty(dir: string): Promise<void> {
+    for (const e of await fsp.readdir(dir, { withFileTypes: true })) {
+      if (e.isDirectory()) {
+        const p = path.join(dir, e.name);
+        await rmEmpty(p);
+        try {
+          if ((await fsp.readdir(p)).length === 0) await fsp.rmdir(p);
+        } catch { /* non vide */ }
+      }
+    }
+  }
+  await rmEmpty(reception);
+  console.log(`  00_RECEPTION nettoyée : ${removed} fichiers non audio supprimés (${(freedR / 1048576).toFixed(0)} Mo)`);
+}
+
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
-  const libRoot = path.resolve(args[0] ?? '');
-  const downloads = path.resolve(args[1] ?? path.join(os.homedir(), 'Downloads'));
+  const positional = args.filter((a) => !a.startsWith('--'));
+  const libRoot = path.resolve(positional[0] ?? '');
+  const downloads = path.resolve(positional[1] ?? path.join(os.homedir(), 'Downloads'));
   if (!libRoot || !fs.existsSync(libRoot)) {
     console.error('usage: npx tsx tools/reception-downloads.mts <libRoot> [dossierDownloads]');
     process.exit(2);
@@ -221,6 +284,11 @@ async function main(): Promise<void> {
   try {
     done = new Set((await fsp.readFile(donePath, 'utf8')).split('\n').filter(Boolean));
   } catch { /* pas de set */ }
+
+  if (args.includes('--clean-only')) {
+    await clean(libRoot, downloads, reception, done);
+    return;
+  }
 
   const entries = (await fsp.readdir(downloads, { withFileTypes: true }))
     .filter((e) => !e.name.startsWith('.'));
@@ -294,6 +362,7 @@ async function main(): Promise<void> {
   const markerDate = oldestFailedMtime !== null ? new Date(Math.min(oldestFailedMtime - 1000, Date.now())) : new Date();
   await fsp.writeFile(markerPath, markerDate.toISOString(), 'utf8');
   await fsp.writeFile(donePath, [...done].sort().join('\n') + '\n', 'utf8');
+  if (args.includes('--clean')) await clean(libRoot, downloads, reception, done);
   console.log(`terminé : ${extracted} élément(s) reçu(s), ${skipped} ignoré(s), ${conv.ok} converti(s).`);
   console.log(`ensuite : OUTILS → « Trier la bibliothèque » (ou machine-tri.mts <lib> --from 00_RECEPTION --apply).`);
 }

@@ -439,6 +439,11 @@ const TOOLS = {
     script: 'tools/reception-downloads.mts',
     args: (root) => [root],
   },
+  nettoyage: {
+    label: 'Nettoyer (archives reçues → D:, vider la réception)',
+    script: 'tools/reception-downloads.mts',
+    args: (root) => [root, '--clean-only'],
+  },
   decoupe: {
     label: 'Découper les loops batterie en one-shots (00_RECEPTION/LOOP_SLICES)',
     script: 'tools/decoupe-loops.mts',
