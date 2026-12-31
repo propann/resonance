@@ -895,3 +895,15 @@ Décision dans `classifySample` : 1) token déclaré `AZ_` prioritaire, 2) mots-
 jamais la courbe contre un nom. `verifier-tri` : 278/280 type ok (les 2 restants sont
 déclarés « percussion » et bien dans 06_PERCS).
 - Portes : tsc OK · eslint 0 erreur · vitest 343 OK · build OK · selftest 15/15.
+
+## Session 2026-12-31 (dernier) — nettoyage machine + kit acid
+
+- **Anciens packs supprimés de la machine** (ordre explicite) : `F:\archive-kits-avant-convention-…`
+  et `F:\conventions\archive-…` effacés ; `F:\drum\user` ne contient plus que nos kits.
+  Copies PC conservées hors machine (`PROJETS/OP1/machine-f-2026-12-31`, bibliothèque
+  `from-machine-F-2026-12-31`).
+- **Nouveau kit `AZ_ACID_KIT`** (VEC2 Acid Sounds + Drumbrute + VEE2 + industriel/EBM),
+  24 pads — 10 packs au total envoyés sur F: (`--machine F:`), ré-analyse :
+  **10 kits, 0 non conforme**, agrégé `convention-pads.json` = 10 kits az_* (acid :
+  kick=1 snare=4 chat=18 ohat=10 clap=6 tom=5).
+- Portes : tsc OK · eslint 0 erreur · vitest 343 OK · build OK · selftest 15/15.

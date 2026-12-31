@@ -87,6 +87,8 @@ const KIT_DEFS: KitDef[] = [
   { name: 'AZ_MIX_KIT', pack: null, families: FAMILIES },
   // Électro moderne : Vengeance Dirty Electro (VDE) + Electro Essentials (VEE), bien punchées.
   { name: 'AZ_ELECTRO_KIT', pack: /(dirty[_]?electro|_VDE|electro[_]?essent|_VEE|electro)/i, families: FAMILIES },
+  // Acid / techno hard : VEC2 Acid Sounds, Drumbrute, VEE2, industriel/EBM.
+  { name: 'AZ_ACID_KIT', pack: /(acid|_VEC2|drumbrute|VEE2|industrial|ebm)/i, families: FAMILIES },
   // Pocket Operator : le stock PO (PO12…po128) importé dans 03_HARDWARE, 2 sons par modèle.
   {
     name: 'AZ_PO_KIT',
