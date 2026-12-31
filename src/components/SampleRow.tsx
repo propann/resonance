@@ -48,7 +48,7 @@ export const SampleRow = React.memo(function SampleRow({
       style={{ height: `${ROW_HEIGHT}px` }}
       className={`flex items-center text-xs transition select-none cursor-pointer group min-w-max border-b border-(--line) ${
         isSelected
-          ? 'bg-(--sel)/15 border-l-4 border-(--focus)'
+          ? 'bg-(--sel)/15 shadow-[inset_4px_0_0_var(--focus)]'
           : 'hover:bg-(--panel)'
       }`}
     >
@@ -58,6 +58,7 @@ export const SampleRow = React.memo(function SampleRow({
         className="px-2 py-1.5 flex items-center gap-1.5 flex-shrink-0"
       >
         <input
+          aria-label={`Sélectionner ${sample.name}`}
           type="checkbox"
           checked={isChecked}
           onChange={(e) => {
@@ -182,13 +183,17 @@ export const SampleRow = React.memo(function SampleRow({
         style={{ width: `${colWidths.lufs}px`, minWidth: `${colWidths.lufs}px` }}
         className="px-2 py-1.5 font-mono text-[11px] flex-shrink-0 flex items-center gap-1"
       >
-        <div className={sample.lufs && sample.lufs > -10 ? 'text-(--warning)' : 'text-(--ink)'}>
-          {sample.lufs ? `${sample.lufs.toFixed(0)} LUF` : `${(sample.rmsDb || -14).toFixed(0)} dB`}
-        </div>
-        {sample.lufs && Math.abs(sample.lufs - (-14)) <= 1.0 && (
-          <span className="text-[10px] text-(--focus)" title="Conforme Étalon Streaming -14 LUFS">
-            ✓
-          </span>
+        {sample.measurementsAvailable === false ? (
+          <span title="Mesure acoustique indisponible" className="text-(--text-2)">—</span>
+        ) : (
+          <>
+            <div className={Number.isFinite(sample.lufs) && sample.lufs > -10 ? 'text-(--warning)' : 'text-(--ink)'}>
+              {Number.isFinite(sample.lufs) ? `${sample.lufs.toFixed(0)} LUFS` : '—'}
+            </div>
+            {Number.isFinite(sample.lufs) && Math.abs(sample.lufs + 14) <= 1 && (
+              <span className="text-[10px] text-(--focus)" title="Proche de −14 LUFS (mesure, non certification)">✓</span>
+            )}
+          </>
         )}
       </div>
 

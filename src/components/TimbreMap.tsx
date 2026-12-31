@@ -44,15 +44,18 @@ export const TimbreMap: React.FC<TimbreMapProps> = ({
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const [dragStart, setDragStart] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
 
+  const measuredSamples = samples.filter(s => s.measurementsAvailable !== false && Number.isFinite(s.spectralCentroid) && s.spectralCentroid > 0 && Number.isFinite(s.dynamicRangeDb));
+  const unmeasured = samples.length - measuredSamples.length;
+
   // Map coordinates: X = Spectral Centroid (logarithmic scale 50Hz to 12000Hz), Y = Dynamic Range / Peak (0 to 30dB)
   const getSampleCoordinates = (sample: SampleItem, width: number, height: number) => {
     const minFreq = Math.log10(50);
     const maxFreq = Math.log10(12000);
-    const freq = Math.max(50, Math.min(12000, sample.spectralCentroid || 2000));
+    const freq = Math.max(50, Math.min(12000, sample.spectralCentroid));
     const logFreq = Math.log10(freq);
 
     const normX = (logFreq - minFreq) / (maxFreq - minFreq); // 0 to 1
-    const normY = Math.max(0, Math.min(1, (sample.dynamicRangeDb || 10) / 28)); // 0 to 1
+    const normY = Math.max(0, Math.min(1, sample.dynamicRangeDb / 28)); // 0 to 1
 
     const padding = 50;
     const drawWidth = width - padding * 2;
@@ -114,8 +117,8 @@ export const TimbreMap: React.FC<TimbreMapProps> = ({
     // Draw connecting cluster lines for same types
     const filtered =
       activeFilterType === 'all'
-        ? samples
-        : samples.filter((s) => s.type === activeFilterType);
+        ? measuredSamples
+        : measuredSamples.filter((s) => s.type === activeFilterType);
 
     // Draw Samples as Glowing Orbs
     filtered.forEach((sample) => {
@@ -176,8 +179,8 @@ export const TimbreMap: React.FC<TimbreMapProps> = ({
 
     const filtered =
       activeFilterType === 'all'
-        ? samples
-        : samples.filter((s) => s.type === activeFilterType);
+        ? measuredSamples
+        : measuredSamples.filter((s) => s.type === activeFilterType);
 
     let found: SampleItem | null = null;
     for (const sample of filtered) {
@@ -233,13 +236,13 @@ export const TimbreMap: React.FC<TimbreMapProps> = ({
           </div>
           <div>
             <h2 className="text-sm font-bold text-(--ink) flex items-center gap-2">
-              <span>Espace Timbre 2D (Visual Similarity Galaxy)</span>
-              <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
-                {samples.length} Samples
+              <span>Carte timbrale 2D</span>
+              <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-(--sel) text-(--focus) border border-(--focus)/30">
+                {measuredSamples.length} mesurés · {unmeasured} non analysés
               </span>
             </h2>
             <p className="text-[11px] text-(--text-2) font-mono">
-              Survolez les sphères pour écouter instantanément • Regroupement par brillance & dynamique
+              Brillance (Hz) × dynamique (dB) · seules les mesures disponibles sont affichées
             </p>
           </div>
         </div>
@@ -255,7 +258,7 @@ export const TimbreMap: React.FC<TimbreMapProps> = ({
                 onClick={() => setActiveFilterType(t)}
                 className={`px-2 py-1 rounded-lg text-xs font-mono capitalize transition ${
                   isSel
-                    ? 'bg-indigo-600 text-white font-bold shadow-md shadow-indigo-600/30'
+                    ? 'bg-(--focus) text-(--text-inv) font-bold'
                     : 'bg-(--panel) text-(--text-2) hover:text-(--ink) border border-(--control)'
                 }`}
               >
@@ -277,6 +280,7 @@ export const TimbreMap: React.FC<TimbreMapProps> = ({
           className="w-full h-full block"
         />
 
+        {measuredSamples.length === 0 && <p className="absolute inset-x-4 top-1/3 text-center bg-(--panel) p-4 text-(--text-2)" role="status">Aucune mesure acoustique disponible pour cette vue.</p>}
         {/* Hovered Sample Floating Card */}
         {hoveredSample && (
           <div className="absolute top-4 left-4 bg-(--panel)/95 backdrop-blur-md border border-(--control) p-3 rounded-xl shadow-2xl flex items-center gap-3 animate-in fade-in pointer-events-none">

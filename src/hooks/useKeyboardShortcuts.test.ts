@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isTextEntry } from './useKeyboardShortcuts';
+import { isTextEntry, isNativeControlKey } from './useKeyboardShortcuts';
 
 const el = (tag: string, props: Record<string, unknown> = {}) =>
   Object.assign({ tagName: tag, isContentEditable: false }, props) as unknown as EventTarget;
@@ -19,5 +19,16 @@ describe('isTextEntry', () => {
     expect(isTextEntry(el('TEXTAREA'))).toBe(true);
     expect(isTextEntry(el('SELECT'))).toBe(true);
     expect(isTextEntry(el('DIV', { isContentEditable: true }))).toBe(true);
+  });
+});
+
+
+describe('native focused controls', () => {
+  it('preserves arrows on ranges and space on buttons and checkboxes', () => {
+    expect(isNativeControlKey(el('INPUT', { type: 'range' }), 'ArrowDown')).toBe(true);
+    expect(isNativeControlKey(el('INPUT', { type: 'range' }), 'Home')).toBe(true);
+    expect(isNativeControlKey(el('INPUT', { type: 'checkbox' }), 'Space')).toBe(true);
+    expect(isNativeControlKey(el('BUTTON'), 'Space')).toBe(true);
+    expect(isNativeControlKey(el('CANVAS'), 'Space')).toBe(false);
   });
 });

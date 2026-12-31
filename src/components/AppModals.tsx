@@ -1,4 +1,5 @@
 import React, { lazy, Suspense } from 'react';
+import type { SampleAudioResolver } from '../services/sampleAudioResolver';
 import type { SampleItem, SliceRegion } from '../types/sample';
 import type { DirectoryHandle, WorkFolderAudioFile } from '../services/localLibrary';
 import { useUiStore } from '../stores/uiStore';
@@ -28,6 +29,7 @@ const LazyModal: React.FC<{ open: boolean; children: React.ReactNode }> = ({ ope
 export interface AppModalsProps {
   /** The whole library, as the modals see it. */
   samples: SampleItem[];
+  resolveAudio: SampleAudioResolver;
   /** The filtered view, for the converter's "selection or view" rule. */
   filteredSamples: SampleItem[];
   selectedSample: SampleItem | null;
@@ -67,6 +69,7 @@ export interface AppModalsProps {
  */
 export const AppModals: React.FC<AppModalsProps> = ({
   samples,
+  resolveAudio,
   filteredSamples,
   selectedSample,
   selectedSampleIds,
@@ -138,6 +141,7 @@ export const AppModals: React.FC<AppModalsProps> = ({
       {/* Batch Converter Modal */}
       <LazyModal open={modals.batchConverter}>
         <BatchConverterModal
+          resolveAudio={resolveAudio}
           samples={
             selectedSampleIds.length > 0
               ? samples.filter((s) => selectedSampleIds.includes(s.id))
@@ -151,6 +155,7 @@ export const AppModals: React.FC<AppModalsProps> = ({
       {/* OP-1 OG Drum Kit Builder Modal */}
       <LazyModal open={modals.op1Studio}>
         <Op1KitBuilderModal
+          resolveAudio={resolveAudio}
           isOpen={modals.op1Studio}
           onClose={() => closeModal('op1Studio')}
           availableSamples={samples}
@@ -162,6 +167,7 @@ export const AppModals: React.FC<AppModalsProps> = ({
       {/* Engines Page — the native instruments, one plugin-like panel each */}
       <LazyModal open={modals.engines}>
         <EnginesPage
+          resolveAudio={resolveAudio}
           isOpen={modals.engines}
           onClose={() => closeModal('engines')}
           sample={selectedSample}

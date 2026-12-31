@@ -414,7 +414,7 @@ function verifyMaterialized(aif: Buffer, conventionJson: string | null): PackChe
       const table = JSON.parse(conventionJson) as { kits?: Array<{ rows?: Record<string, number> }> };
       conventionRows = table.kits?.[0]?.rows ?? {};
       for (const role of CONVENTION_ROLES) {
-        if (typeof conventionRows[role] !== 'number') problems.push(`convention: ligne "${role}" absente`);
+        if (!Number.isInteger(conventionRows[role]) || conventionRows[role] < 1 || conventionRows[role] > 24) problems.push(`convention: ligne "${role}" absente`);
       }
     } catch {
       problems.push('convention-pads.json illisible');
@@ -714,15 +714,8 @@ async function main(): Promise<void> {
         continue;
       }
 
-      // --apply écrit toujours le pack de données ; la matérialisation (.aif)
-      // n'a lieu que si on écrit un .aif, on pousse sur la machine, ou on vérifie
-      if (APPLY) {
-        await fsp.mkdir(outDir, { recursive: true });
-        await fsp.writeFile(path.join(outDir, packFileName(def.name)), JSON.stringify(pack, null, 2), 'utf8');
-        console.log(`    écrit: ${packFileName(def.name)} (données, ${Buffer.byteLength(JSON.stringify(pack))} o)`);
-      }
-
-      const needAif = (APPLY && WANT_AIF) || !!MACHINE || CHECK;
+      // Never publish a data pack before a real successful materialization.
+      const needAif = APPLY || !!MACHINE || CHECK;
       let check: PackCheck | null = null;
       if (needAif) {
         const mat = await materializePack(pack, (rel) => loadSource(root, rel), nodeCreateBuffer);
@@ -732,13 +725,15 @@ async function main(): Promise<void> {
         console.log(
           `    matérialisé: ${mat.missing.length === 0 ? 'toutes sources ok' : 'sources manquantes: ' + mat.missing.join(', ')}, ${check.info.durationSec.toFixed(2)} s, ${check.info.bytes} o, sha ${check.info.sha256} — ${check.ok ? 'OK' : 'PROBLÈMES'}`
         );
-        if (!check.ok) {
+        if (mat.missing.length || !mat.quality.ready || !check.ok) {
           failures++;
-          for (const p of check.problems) console.log(`    ✘ ${p}`);
+          for (const p of [...check.problems, ...mat.quality.problems]) console.log(`    ✘ ${p}`);
           continue;
         }
 
         if (APPLY) {
+          await fsp.mkdir(outDir, { recursive: true });
+          await fsp.writeFile(path.join(outDir, packFileName(def.name)), JSON.stringify(pack, null, 2), 'utf8');
           await fsp.writeFile(
             path.join(outDir, `${pack.name}.convention-pads.json`),
             packConventionTable(pack, mat.convention, distinctOf(aif)),
@@ -769,6 +764,7 @@ async function main(): Promise<void> {
           const mat = await materializePack(machinePack, (rel) => loadSource(root, rel), nodeCreateBuffer);
           const aif = Buffer.from(await mat.aif.arrayBuffer());
           const conventionJson = packConventionTable(machinePack, mat.convention, distinctOf(aif));
+          if (mat.missing.length || !mat.quality.ready) throw new Error(`Kit incomplet avant envoi: ${mat.quality.problems.join('; ')}`);
           const problems2 = await sendToMachine(MACHINE, machinePack.name, aif, conventionJson);
           if (problems2.length) {
             failures++;
@@ -795,12 +791,12 @@ async function main(): Promise<void> {
         const problems = validatePack(pack);
         const mat = await materializePack(pack, (rel) => loadSource(root, rel), nodeCreateBuffer);
         const aif = Buffer.from(await mat.aif.arrayBuffer());
-        const check = verifyMaterialized(aif, packConventionTable(pack));
+        const check = verifyMaterialized(aif, packConventionTable(pack, mat.convention, distinctOf(aif)));
         console.log(
-          `  ${def.name}: ${problems.length === 0 && check.ok ? 'OK' : 'PROBLÈMES'} — ${pack.pads.length} pads, matérialisé ${check.info.durationSec.toFixed(2)} s, sha ${check.info.sha256}${mat.missing.length ? `, sources manquantes: ${mat.missing.length}` : ''}`
+          `  ${def.name}: ${problems.length === 0 && check.ok && !mat.missing.length && mat.quality.ready ? 'OK' : 'PROBLÈMES'} — ${pack.pads.length} pads, matérialisé ${check.info.durationSec.toFixed(2)} s, sha ${check.info.sha256}${mat.missing.length ? `, sources manquantes: ${mat.missing.length}` : ''}`
         );
-        for (const p of [...problems, ...check.problems]) console.log(`    ✘ ${p}`);
-        if (problems.length || !check.ok) failures++;
+        for (const p of [...problems, ...check.problems, ...mat.quality.problems]) console.log(`    ✘ ${p}`);
+        if (problems.length || !check.ok || mat.missing.length || !mat.quality.ready) failures++;
       } catch (err) {
         failures++;
         console.log(`  ${def.name}: LECTURE IMPOSSIBLE — ${err instanceof Error ? err.message : String(err)}`);

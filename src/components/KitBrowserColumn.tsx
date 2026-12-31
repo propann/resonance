@@ -49,7 +49,7 @@ export const KitBrowserColumn: FC<KitBrowserColumnProps> = ({
   }, [packs, query, desc]);
 
   return (
-    <div className="flex w-72 shrink-0 flex-col border-l border-(--line) bg-(--paper)">
+    <div className="flex w-48 xl:w-72 shrink-0 flex-col border-l border-(--line) bg-(--paper)">
       {/* En-tête : titre, tri, recherche */}
       <div className="space-y-2 border-b border-(--line) p-3">
         <div className="flex items-center justify-between">

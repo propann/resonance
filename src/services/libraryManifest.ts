@@ -73,6 +73,7 @@ export function hydrateManifestEntries(entries: Array<Record<string, unknown>>):
       folderPath: path,
       favorite: false,
       rating: 0,
+      measurementsAvailable: false,
       spectralCentroid: 0,
       dynamicRangeDb: 0,
       peakDb: 0,

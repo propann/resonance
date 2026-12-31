@@ -3,15 +3,18 @@ import { FileCode2, CheckCircle2, RefreshCw, FolderArchive } from 'lucide-react'
 import { SampleItem, BatchConvertSettings } from '../types/sample';
 import { processBatchConvert, triggerFileDownload } from '../services/audioConverter';
 import { Modal } from './Modal';
+import type { SampleAudioResolver } from '../services/sampleAudioResolver';
 
 interface BatchConverterModalProps {
   samples: SampleItem[];
+  resolveAudio: SampleAudioResolver;
   isOpen: boolean;
   onClose: () => void;
 }
 
 export const BatchConverterModal: React.FC<BatchConverterModalProps> = ({
   samples,
+  resolveAudio,
   isOpen,
   onClose,
 }) => {
@@ -35,11 +38,13 @@ export const BatchConverterModal: React.FC<BatchConverterModalProps> = ({
     name: '',
   });
   const [isCompleted, setIsCompleted] = useState<boolean>(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const handleStartConversion = async () => {
     try {
       setIsProcessing(true);
       setIsCompleted(false);
+      setErrorMessage(null);
       setProgress({ current: 0, total: samples.length, name: '' });
 
       const zipBlob = await processBatchConvert(
@@ -47,13 +52,15 @@ export const BatchConverterModal: React.FC<BatchConverterModalProps> = ({
         settings,
         (current, total, name) => {
           setProgress({ current, total, name });
-        }
+        },
+        resolveAudio
       );
 
       triggerFileDownload(zipBlob, `Resonance_Converted_Batch_${Date.now().toString(36)}.zip`);
       setIsCompleted(true);
     } catch (err) {
       console.error('Batch convert error:', err);
+      setErrorMessage(err instanceof Error ? err.message : 'Conversion impossible.');
     } finally {
       setIsProcessing(false);
     }
@@ -66,7 +73,7 @@ export const BatchConverterModal: React.FC<BatchConverterModalProps> = ({
       size="md"
       icon={<FileCode2 className="h-5 w-5" />}
       title="Convertisseur & traitement audio par lot"
-      subtitle="Conversion haute-fidélité, normalisation True Peak et export ZIP"
+      subtitle="Conversion haute-fidélité, normalisation de crête numérique et export ZIP"
       headerRight={
         <span className="rounded border border-(--focus)/30 bg-(--sel)/15 px-2 py-0.5 font-mono text-[10px] text-(--focus)">
           {samples.length} fichiers
@@ -89,7 +96,7 @@ export const BatchConverterModal: React.FC<BatchConverterModalProps> = ({
                 className="w-full bg-(--panel) border border-(--line) rounded-lg px-3 py-2 text-xs font-mono text-(--ink) focus:outline-none focus:border-(--focus)"
               >
                 <option value="wav">WAV (Lossless PCM)</option>
-                <option value="mp3">MP3 / WebM Audio</option>
+                <option value="mp3" disabled>MP3 / WebM (non disponible)</option>
               </select>
             </div>
 
@@ -173,7 +180,7 @@ export const BatchConverterModal: React.FC<BatchConverterModalProps> = ({
                   className="rounded border-(--line) text-(--focus) focus:ring-0 w-4 h-4 bg-(--paper) accent-(--focus) cursor-pointer"
                 />
                 <span className="text-xs font-medium text-(--ink)">
-                  Normalisation True Peak
+                  Normalisation de crête numérique
                 </span>
               </div>
               <span className="text-xs font-mono text-(--focus) font-bold">
@@ -249,6 +256,7 @@ export const BatchConverterModal: React.FC<BatchConverterModalProps> = ({
             </div>
           )}
 
+          {errorMessage && <p role="alert" className="text-(--error) text-sm">Export annulé : {errorMessage}</p>}
           {isCompleted && (
             <div className="bg-(--focus)/15 border border-(--focus)/30 p-3 rounded-lg flex items-center gap-3 text-xs font-mono text-(--focus) animate-in fade-in">
               <CheckCircle2 className="w-4 h-4 text-(--focus) flex-shrink-0" />

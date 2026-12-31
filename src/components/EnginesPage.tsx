@@ -9,7 +9,7 @@
  * engine — a bridged VST, one day — is a bridge matching the EngineBridge
  * contract plus one line there.
  */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Cpu, KeyboardMusic } from 'lucide-react';
 import { Modal } from './Modal';
 import { EngineKeyboard } from './EngineKeyboard';
@@ -24,6 +24,7 @@ import { toast } from '../stores/toastStore';
 import { listPackFiles, packCoverUrl, previewPackFile } from '../services/op1PackTransfer';
 import { KitBrowserColumn } from './KitBrowserColumn';
 import { Play, Search, Music } from 'lucide-react';
+import type { SampleAudioResolver } from '../services/sampleAudioResolver';
 import type { SampleItem } from '../types/sample';
 
 /** Seconds rendered per keypress: long enough to hear the voice settle. */
@@ -42,6 +43,7 @@ interface EnginesPageProps {
   sample: SampleItem | null;
   /** The library, for the sounds column: search, quick listen, pick an input. */
   samples: SampleItem[];
+  resolveAudio: SampleAudioResolver;
   onSaveAsNewSample: (sample: SampleItem) => void;
   onSaveOp1Kit: (name: string, aiff: Blob) => void;
 }
@@ -51,6 +53,7 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
   onClose,
   sample,
   samples,
+  resolveAudio,
   onSaveAsNewSample,
   onSaveOp1Kit,
 }) => {
@@ -67,9 +70,12 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
      table selection stays the default until the user picks here. */
   const [soundQuery, setSoundQuery] = useState('');
   const [pickedSampleId, setPickedSampleId] = useState<string | null>(null);
+  const [loadedSample, setLoadedSample] = useState<SampleItem | null>(null);
+  const sourceRequest = useRef(0);
+  const [loadingSource, setLoadingSource] = useState(false);
   const activeSample = useMemo(
-    () => samples.find((s) => s.id === pickedSampleId) ?? sample,
-    [samples, pickedSampleId, sample]
+    () => loadedSample?.id === pickedSampleId ? loadedSample : samples.find((s) => s.id === pickedSampleId) ?? sample,
+    [samples, pickedSampleId, sample, loadedSample]
   );
 
   /* The kits column: the library's sound kits with their covers. */
@@ -159,7 +165,7 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
   const renderModel = useCallback(
     async (index: number) => {
       if (!bridge) return;
-      if (bridge.process && !activeSample?.audioBuffer) {
+      if (bridge.process && !activeSample) {
         toast.info(`${selected.label} transforme un son : choisis d'abord un sample.`);
         return;
       }
@@ -168,7 +174,7 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
         const modelName = bridge.models?.[index] ?? `modele-${index}`;
         bridge.setParameter(modelParam, index);
         const buffer = bridge.process
-          ? await bridge.process(activeSample!.audioBuffer!)
+          ? await bridge.process((await resolveAudio(activeSample!)).audioBuffer)
           : await (async () => {
               bridge.noteOn((octave + 1) * 12, 110);
               const rendered = await bridge.render(RENDER_SECONDS, 48000);
@@ -192,7 +198,7 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
         setBusy(false);
       }
     },
-    [bridge, modelParam, octave, onSaveAsNewSample, activeSample, selected]
+    [bridge, modelParam, octave, onSaveAsNewSample, activeSample, selected, resolveAudio]
   );
 
   /** Every model of the engine on the OP-1's twenty-four pads. */
@@ -293,7 +299,7 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
       {/* LEFT: the sounds column — search, quick listen, pick the input
           (the drum window's column, same spirit; the engine panel below
           stays untouched). */}
-      <div className="flex w-60 shrink-0 flex-col border-r border-(--line) bg-(--paper)">
+      <div className="flex w-40 xl:w-60 shrink-0 flex-col border-r border-(--line) bg-(--paper)">
         <div className="space-y-2 border-b border-(--line) p-3">
           <span className="flex items-center gap-1.5 font-mono text-xs font-semibold text-(--ink)">
             <Music className="h-3.5 w-3.5 text-(--focus)" />
@@ -316,11 +322,19 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
             return (
               <div
                 key={s.id}
-                onClick={() => {
+                onClick={async () => {
                   setPickedSampleId(s.id);
-                  if (s.audioBuffer) {
-                    audioEngine.play(s.audioBuffer, s.id, { loudnessGainDb: s.loudnessGainDb ?? 0 });
-                  }
+                  setLoadedSample(null);
+                  const request = ++sourceRequest.current;
+                  setLoadingSource(true);
+                  try {
+                    const loaded = await resolveAudio(s);
+                    if (request !== sourceRequest.current) return;
+                    setLoadedSample(loaded);
+                    audioEngine.play(loaded.audioBuffer, loaded.id, { loudnessGainDb: loaded.loudnessGainDb ?? 0 });
+                  } catch (error) {
+                    if (request === sourceRequest.current) toast.error(error instanceof Error ? error.message : 'Lecture impossible.');
+                  } finally { if (request === sourceRequest.current) setLoadingSource(false); }
                 }}
                 className={`group flex cursor-pointer items-center gap-2 rounded-lg border p-1.5 transition-all ${
                   isInput
@@ -349,13 +363,13 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
         </div>
         <div className="border-t border-(--line) bg-(--panel) px-2 py-1.5">
           <p className="truncate font-mono text-[10px] text-(--text-2)" title={activeSample?.name ?? ''}>
-            Entrée : {activeSample ? activeSample.name : 'sélection de la table'}
+            Entrée : {activeSample ? activeSample.name : 'sélection de la table'}{loadingSource ? ' (chargement…)' : ''}
           </p>
         </div>
       </div>
 
       {/* Engine list */}
-      <div className="flex w-56 shrink-0 flex-col border-r border-(--line) bg-(--paper)">
+      <div className="flex w-36 xl:w-56 shrink-0 flex-col border-r border-(--line) bg-(--paper)">
         {ENGINE_SLOTS.map((slot) => {
           const active = slot.id === selected.id;
           const loaded = slot.id === bridge?.id && bridge !== null;
@@ -426,7 +440,7 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
                   <summary className="cursor-pointer select-none font-mono text-[10px] uppercase tracking-widest text-(--text-2)">
                     Réglages
                   </summary>
-                  <div className="grid grid-cols-2 gap-x-6 gap-y-1 py-1 lg:grid-cols-3">
+                  <div className="grid grid-cols-2 gap-x-6 gap-y-1 py-1 xl:grid-cols-3">
                     {paramSpecs.map((spec) => (
                       <label key={spec.key} className="flex items-center gap-1 px-1 text-[10px] text-(--text-2)">
                         <span className="w-16 shrink-0 truncate">{spec.label}</span>
