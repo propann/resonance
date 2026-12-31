@@ -126,6 +126,9 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
   const [showSliceMarkers, setShowSliceMarkers] = useState<boolean>(true);
   const [spectrogramOpacity, setSpectrogramOpacity] = useState<number>(0.65);
   const [colorTheme, setColorTheme] = useState<WaveformColorTheme>('cyber-neon');
+  // Modes, couches et palette se replient derrière un seul bouton : la vue
+  // de lecture reste épurée, la configuration d'affichage est à la demande.
+  const [displayCfgOpen, setDisplayCfgOpen] = useState<boolean>(false);
 
   // Dragging Marker State
   const [draggingSliceIndex, setDraggingSliceIndex] = useState<number | null>(null);
@@ -1592,11 +1595,26 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
             </button>
           )}
 
+          {/* Display configuration — the only door to modes, layers, palette */}
+          <button
+            onClick={() => setDisplayCfgOpen((open) => !open)}
+            className={`flex items-center gap-1 px-2 py-1 text-[9px] font-mono transition border ${
+              displayCfgOpen
+                ? 'bg-[#8E8E98]/20 text-white border-[#8E8E98] font-bold'
+                : 'bg-[#141420] text-[#8E8E98] border-[#242436] hover:text-white'
+            }`}
+            title="Modes d'affichage, couches (spectrogramme, 3-bandes, pitch, VU) et palette de couleurs"
+          >
+            <Sliders className="w-3 h-3" />
+            <span>AFFICHAGE</span>
+            <span className="text-[7px]">{displayCfgOpen ? '▲' : '▼'}</span>
+          </button>
+
           {/* Guide Popup Button */}
           <button
             onClick={() => setIsGuideOpen(true)}
             className="flex items-center gap-1 px-2 py-1 bg-[#00F0FF]/10 hover:bg-[#00F0FF]/20 text-[#00F0FF] border border-[#00F0FF]/30 text-[9px] font-mono transition"
-            title="Lexique et guide explicatif des visualisations audio (Spectrogramme, VU-mètre, etc.)"
+            title="Lexique et guide explicatif des visualisations audio (Spectrogramme, VU-mètre, etc.) — raccourcis de l'onde inclus"
           >
             <Info className="w-3 h-3" />
             <span className="hidden sm:inline">GUIDE VISUEL</span>
@@ -1605,8 +1623,9 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
       </div>
 
       {/* ======================================================== */}
-      {/* 2. LAYER COMBINER & VISUAL PRESET TOOLBAR                */}
+      {/* 2. LAYER COMBINER & VISUAL PRESET TOOLBAR (à la demande) */}
       {/* ======================================================== */}
+      {displayCfgOpen && (
       <div className="flex flex-wrap items-center justify-between gap-1.5 px-2 py-1 bg-[#09090F] border-x border-t border-[#1C1C28] text-[9px] font-mono text-[#8E8E98]">
         {/* Left: Quick Presets */}
         <div className="flex items-center gap-1">
@@ -1721,6 +1740,7 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
           </select>
         </div>
       </div>
+      )}
 
       {/* Success Notification Banner */}
       {extractSuccessMsg && (
@@ -1771,10 +1791,9 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
             </div>
           )}
 
-          {/* Hint Overlay */}
-          <div className="absolute top-1.5 right-2 bg-[#000000]/80 px-2 py-0.5 border border-[#222232] text-[8px] font-mono text-[#8E8E98] pointer-events-none rounded">
-            ALT-GLISSER : ZONE • CARRÉS DU HAUT : TÊTE DE LECTURE & ZONE • VOLUME : CLIC = POINT, SUPPR = EFFACER • DOUBLE-CLIC : DÉCOUPER • CTRL+MOLETTE : ZOOM • MAJ+MOLETTE : DÉFILER
-          </div>
+          {/* Hint overlay : parti dans le Guide visuel (bouton GUIDE VISUEL de
+              la barre) — un bandeau permanent en plein canvas faisait du bruit
+              sur l'onde, et les raccourcis sont listés dans le guide. */}
         </div>
 
         {/* Right: Master Dynamic Stereo VU-Meters & Phase Correlometer */}

@@ -704,6 +704,7 @@ export default function App() {
         onProcessReception={libraryRoot ? processReception : undefined}
         onRefreshLibrary={libraryRoot ? refreshLibrary : undefined}
         onCleanEmptyFolders={libraryRoot ? cleanEmptyFolders : undefined}
+        onAutoOrganizeLibrary={libraryRoot ? handleAutoOrganizeLibrary : undefined}
         isBackgroundProcessing={isCuratorProcessing}
         libraryName={libraryName}
         onOpenEp133Export={handleExportEp133Pack}
@@ -746,7 +747,6 @@ export default function App() {
           samples={samples}
           filterState={filterState}
           onFilterChange={(newF) => setFilterState((prev) => ({ ...prev, ...newF }))}
-          onAutoOrganizeLibrary={handleAutoOrganizeLibrary}
           activeView={activeView}
           onViewChange={setActiveView}
           physicalSampleCount={diskSampleCount}

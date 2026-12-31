@@ -13,6 +13,7 @@ import {
   HelpCircle,
   Layers,
   Mic,
+  ArrowDownUp,
   RefreshCw,
   Save,
   Sliders,
@@ -30,6 +31,8 @@ export interface AppMenuBarProps {
   onProcessReception?: () => void;
   onRefreshLibrary?: () => void;
   onCleanEmptyFolders?: () => void;
+  /** Auto-classer selon l'arborescence d'or — vit ici depuis la simplification. */
+  onAutoOrganizeLibrary?: () => void;
   isBackgroundProcessing?: boolean;
   libraryName?: string | null;
   onOpenEp133Export: () => void;
@@ -143,6 +146,7 @@ export const AppMenuBar: React.FC<AppMenuBarProps> = ({
   onProcessReception,
   onRefreshLibrary,
   onCleanEmptyFolders,
+  onAutoOrganizeLibrary,
   isBackgroundProcessing = false,
   libraryName,
   onOpenEp133Export,
@@ -201,6 +205,9 @@ export const AppMenuBar: React.FC<AppMenuBarProps> = ({
       : []),
     ...(onCleanEmptyFolders
       ? [{ label: 'Supprimer les dossiers vides', icon: Trash2, onClick: onCleanEmptyFolders }]
+      : []),
+    ...(onAutoOrganizeLibrary
+      ? [{ label: 'Auto-classer selon l\'arborescence d\'or...', icon: ArrowDownUp, onClick: onAutoOrganizeLibrary }]
       : []),
     ...(libraryName
       ? [{ label: 'Dédoublonner la bibliothèque...', icon: Copy, onClick: () => openModal('dedupe') }]

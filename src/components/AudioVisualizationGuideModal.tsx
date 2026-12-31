@@ -95,10 +95,24 @@ export const AudioVisualizationGuideModal: React.FC<AudioVisualizationGuideModal
               Le corrélomètre de phase vérifie la compatibilité mono (+1 = mono parfait, 0 = stéréo large équilibrée, -1 = problème d'annulation de phase).
             </p>
           </div>
+          {/* 6. Raccourcis de l'onde */}
+          <div className="p-3 bg-[#07070B] border border-[#10B981]/30 space-y-1">
+            <div className="flex items-center gap-2 text-[#10B981] font-pixel font-bold">
+              <Info className="w-4 h-4" />
+              <span>6. RACCOURCIS DE L'ONDE</span>
+            </div>
+            <ul className="text-[#C0C0D0] text-[11px] space-y-1 list-none">
+              <li><strong className="text-[#00F0FF]">ALT-GLISSER</strong> : sélectionner une zone (écoute, copie en nouveau sample)</li>
+              <li><strong className="text-[#00F0FF]">DOUBLE-CLIC</strong> : découper au point cliqué</li>
+              <li><strong className="text-[#00F0FF]">CARRÉS DU HAUT</strong> : déplacer la tête de lecture et les bornes de zone</li>
+              <li><strong className="text-[#00F0FF]">VOLUME (bouton)</strong> : clic sur la ligne = point, glisser = règle, Suppr = effacer</li>
+              <li><strong className="text-[#00F0FF]">CTRL+MOLETTE</strong> : zoom · <strong className="text-[#00F0FF]">MAJ+MOLETTE</strong> : défiler</li>
+            </ul>
+          </div>
         </div>
 
         <p className="mt-4 border-t border-[#1E1E2C] pt-3 text-[10px] text-[#8E8E98]">
-          Astuce : combinez les calques via les boutons en haut à droite de l'onde.
+          Astuce : les modes et couches se règlent derrière le bouton AFFICHAGE, à droite de l'onde.
         </p>
     </Modal>
   );

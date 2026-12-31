@@ -3,18 +3,13 @@ import {
   Folder,
   Star,
   Sparkles,
-  Zap,
-  Mic,
   Radio,
   ChevronRight,
   ChevronDown,
   Layers,
   FolderTree,
-  Wand2,
-  BookOpen,
 } from 'lucide-react';
 import { FolderItem, SampleType, FilterState, SampleItem } from '../types/sample';
-import { useUiStore } from '../stores/uiStore';
 import { diskPathForFolder, folderMatcher } from '../services/libraryFolders';
 
 interface SidebarProps {
@@ -23,7 +18,6 @@ interface SidebarProps {
   samples: SampleItem[];
   filterState: FilterState;
   onFilterChange: (newFilter: Partial<FilterState>) => void;
-  onAutoOrganizeLibrary?: () => void;
   activeView: 'library' | 'timbre';
   onViewChange: (view: 'library' | 'timbre') => void;
   physicalSampleCount?: number;
@@ -65,13 +59,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
   samples,
   filterState,
   onFilterChange,
-  onAutoOrganizeLibrary,
   activeView,
   onViewChange,
   physicalSampleCount = 0,
   diskFolderCounts = {},
 }) => {
-  const openModal = useUiStore((state) => state.openModal);
   const [sidebarTab, setSidebarTab] = useState<'folders' | 'types' | 'hardware' | 'keys'>('folders');
   /**
    * What a folder's badge shows: the samples loaded in memory that the library
@@ -269,32 +261,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* ======================================================== */}
         {sidebarTab === 'folders' && (
           <div className="space-y-2">
-            {/* Header with Auto-Organize & New Folder Buttons */}
+            {/* Header of the folder explorer.
+                Le curateur et l'auto-tri vivaient ici en doublon : RANGER
+                (header) et FICHIER ▸ Auto-classer font la même chose. */}
             <div className="flex items-center justify-between pb-1 border-b border-[#1E1E26]">
               <span className="text-[10px] font-pixel text-[#FFE600] tracking-wider uppercase flex items-center gap-1.5">
                 <Folder className="w-3.5 h-3.5 text-[#FFE600]" />
                 Arborescence Pro
               </span>
-              <div className="flex items-center gap-1">
-                  <button
-                    onClick={() => openModal('autoCurator')}
-                    className="px-1.5 py-0.5 bg-gradient-to-r from-[#00F0FF]/20 to-[#A855F7]/20 hover:from-[#00F0FF]/30 hover:to-[#A855F7]/30 text-[#00F0FF] border border-[#00F0FF]/40 text-[8px] font-pixel flex items-center gap-1 transition pixel-btn font-bold"
-                    title="Curateur Automatique : puiser, étudier, mettre au format, renommer et ranger"
-                  >
-                    <Wand2 className="w-2.5 h-2.5 text-[#00F0FF]" />
-                    <span>CURATEUR</span>
-                  </button>
-                {onAutoOrganizeLibrary && (
-                  <button
-                    onClick={onAutoOrganizeLibrary}
-                    className="px-1.5 py-0.5 bg-[#00F0FF]/15 hover:bg-[#00F0FF]/25 text-[#00F0FF] border border-[#00F0FF]/40 text-[8px] font-pixel flex items-center gap-1 transition pixel-btn"
-                    title="Auto-classer les sons selon l'arborescence d'or (Splice / Ableton / NI)"
-                  >
-                    <Wand2 className="w-2.5 h-2.5" />
-                    <span>AUTO-TRI</span>
-                  </button>
-                )}
-              </div>
             </div>
 
             {/* Folder Tree List */}
@@ -493,33 +467,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
               })}
             </div>
 
-            {/* Quick Micro / Rec Shortcut */}
-            <div className="pt-3 border-t border-[#1E1E26] space-y-1.5">
-              <button
-                id="open-mic-recorder-sidebar-btn"
-                onClick={() => openModal('recorder')}
-                className="w-full flex items-center justify-between px-2.5 py-1.5 text-xs text-[#EF4444] bg-[#EF4444]/10 hover:bg-[#EF4444]/20 border-2 border-[#EF4444]/30 pixel-btn"
-              >
-                <div className="flex items-center gap-2">
-                  <Mic className="w-3.5 h-3.5 text-[#EF4444]" />
-                  <span className="font-pixel text-[10px]">REC AUDIO LIVE</span>
-                </div>
-                <span className="text-[9px] font-pixel text-[#EF4444] font-bold">● MIC</span>
-              </button>
-
-                <button
-                  id="open-op1-studio-sidebar-btn"
-                  onClick={() => openModal('op1Studio')}
-                  className="w-full flex items-center justify-between px-2.5 py-1.5 text-xs text-[#FF7A00] bg-[#FF7A00]/10 hover:bg-[#FF7A00]/20 border-2 border-[#FF7A00]/30 pixel-btn"
-                >
-                  <div className="flex items-center gap-2">
-                    <Zap className="w-3.5 h-3.5 text-[#FF7A00]" />
-                    <span className="font-pixel text-[10px]">STUDIO OP-1 (24 PADS)</span>
-                  </div>
-                  <span className="text-[8px] font-pixel bg-[#FF7A00]/20 px-1 text-[#FF7A00]">AIFF</span>
-                </button>
-
-            </div>
+            {/* Raccourcis REC / STUDIO OP-1 retirés : l'enregistreur vit dans
+                AUDIO/DSP ▸ Enregistreur, le studio OP-1 dans le bouton
+                PACK BATTERIE du header et HARDWARE ▸ OP-1. */}
           </div>
         )}
 
@@ -653,25 +603,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
         )}
       </div>
 
-      {/* Sidebar Footer Documentation & Standards Card */}
-        <div className="p-2 border-t border-[#1C1C24] bg-[#0A0A0F]">
-          <button
-            id="sidebar-open-doc-btn"
-            onClick={() => openModal('doc')}
-            className="w-full flex items-center justify-between p-2 bg-[#12121A] hover:bg-[#1A1A26] border border-[#2A2A38] hover:border-[#00F0FF]/40 rounded text-left transition group"
-          >
-            <div className="flex items-center gap-2">
-              <BookOpen className="w-3.5 h-3.5 text-[#00F0FF] group-hover:scale-110 transition" />
-              <div>
-                <div className="text-[9px] font-pixel text-white">GUIDE & CONVENTIONS</div>
-                <div className="text-[8px] font-mono text-gray-400">Convention de nommage</div>
-              </div>
-            </div>
-            <span className="text-[8px] font-pixel text-[#00F0FF] px-1.5 py-0.5 bg-[#00F0FF]/15 border border-[#00F0FF]/30 rounded">
-              GUIDE
-            </span>
-          </button>
-        </div>
+      {/* Footer doc retiré : AIDE ▸ Documentation & Conventions ouvre le même
+          guide — un bouton permanent de moins sur l'écran. */}
     </aside>
   );
 };
