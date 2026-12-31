@@ -51,6 +51,7 @@ export async function readPackFile(rel: string): Promise<Op1PackFile> {
 export async function previewPackFile(rel: string): Promise<{
   pack: Op1PackFile;
   composite: AudioBuffer;
+  slices: import('./op1Composite').Op1DrumSlice[];
   missing: string[];
 }> {
   if (!isDesktop()) throw new Error('build navigateur : pas de bibliothèque disque');
@@ -61,7 +62,7 @@ export async function previewPackFile(rel: string): Promise<{
     async (source) => audioEngine.decodeAudioData(await fs.readFile(source)),
     (channels, length, sampleRate) => audioEngine.getAudioContext().createBuffer(channels, length, sampleRate)
   );
-  return { pack, composite: mat.composite, missing: mat.missing };
+  return { pack, composite: mat.composite, slices: mat.slices, missing: mat.missing };
 }
 
 /**

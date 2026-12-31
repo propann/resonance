@@ -69,14 +69,21 @@ describe('buildOp1Composite (pure, buffer factory injected)', () => {
     expect(peak).toBeGreaterThan(0.3);
   });
 
-  it('keeps natural durations when the kit fits the budget', () => {
+  it('fills the whole 12 s budget even when the kit is much shorter', () => {
     const slices = [slice(tone(0.5), 0), slice(tone(0.25), 1)];
-    const { calculatedSlices } = buildOp1Composite(slices, {
+    const { audioBuffer, calculatedSlices } = buildOp1Composite(slices, {
       useMono: true,
       createBuffer: fakeBuffer,
     });
-    expect(calculatedSlices[0].endSec - calculatedSlices[0].startSec).toBeCloseTo(0.5, 6);
-    expect(calculatedSlices[1].endSec - calculatedSlices[1].startSec).toBeCloseTo(0.25, 6);
+    // 2 real sounds + 22 placeholders (0.2 s each) = 5.15 s raw → stretched to 12 s.
+    expect(calculatedSlices[23].endSec).toBeCloseTo(OP1_MAX_DRUM_SEC, 6);
+    const total = calculatedSlices.reduce((a, s) => a + (s.endSec - s.startSec), 0);
+    expect(total).toBeCloseTo(OP1_MAX_DRUM_SEC, 6);
+    expect(audioBuffer.duration).toBeCloseTo(OP1_MAX_DRUM_SEC, 6);
+    // the stretch is proportional: slice 0 is twice as long as slice 1
+    const d0 = calculatedSlices[0].endSec - calculatedSlices[0].startSec;
+    const d1 = calculatedSlices[1].endSec - calculatedSlices[1].startSec;
+    expect(d0).toBeCloseTo(d1 * 2, 6);
   });
 
   it('fills missing pads with the default placeholder and never exceeds 24', () => {

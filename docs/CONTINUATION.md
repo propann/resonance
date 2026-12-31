@@ -907,3 +907,16 @@ déclarés « percussion » et bien dans 06_PERCS).
   **10 kits, 0 non conforme**, agrégé `convention-pads.json` = 10 kits az_* (acid :
   kick=1 snare=4 chat=18 ohat=10 clap=6 tom=5).
 - Portes : tsc OK · eslint 0 erreur · vitest 343 OK · build OK · selftest 15/15.
+
+## Session 2026-12-31 (UI ondes + kits pleine place)
+
+- **Ondes visibles dans la page** : chaque pad du clavier OP-1 affiche la waveform du
+  son posé (MiniWaveform dans la carte pad) ; l'aperçu « Écouter » d'un pack affiche
+  l'onde du composite matérialisé 12 s avec les tranches colorées (vérifié en CDP :
+  canvas 920×56 + label « Onde du pack », lecture « Stop »).
+- **Kits pleine place** : `buildOp1Composite` remplit désormais **toujours toute la
+  timeline 12,00 s** (fenêtres étirées quand le kit est court — l'audio n'est pas
+  touché, comme les kits d'usine rembourrés à 12 s ; placeholders étirés aussi).
+  Les 10 packs régénérés matérialisent tous à exactement 12,00 s et ont été renvoyés sur
+  F: ; ré-analyse : 10 kits, 0 non conforme. Taille max respectée (12 s → ~1,06 Mo par .aif).
+- Portes : tsc OK · eslint 0 erreur · vitest 343 OK · build OK · selftest 15/15 · CDP OK.

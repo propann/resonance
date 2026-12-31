@@ -3,6 +3,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { toast } from '../stores/toastStore';
 import {
   X,
+  Activity,
   Play,
   Pause,
   Download,
@@ -32,7 +33,7 @@ import {
   Square,
   Usb,
 } from 'lucide-react';
-import { SampleItem, SampleType } from '../types/sample';
+import { SampleItem, SampleType, SliceRegion } from '../types/sample';
 import { audioEngine } from '../services/audioEngine';
 import { useAudition } from '../stores/transportStore';
 import {
@@ -116,6 +117,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
   const [packFiles, setPackFiles] = useState<string[]>([]);
   const [sendingPack, setSendingPack] = useState<string | null>(null);
   const [previewingPack, setPreviewingPack] = useState<string | null>(null);
+  const [previewWave, setPreviewWave] = useState<{ name: string; buffer: AudioBuffer; slices: SliceRegion[] } | null>(null);
   const [slices, setSlices] = useState<Op1DrumSlice[]>([]);
   const [selectedPadIndex, setSelectedPadIndex] = useState<number>(0);
   const [compositeBuffer, setCompositeBuffer] = useState<AudioBuffer | null>(null);
@@ -711,12 +713,25 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
     if (previewingPack === rel) {
       audioEngine.stop();
       setPreviewingPack(null);
+      setPreviewWave(null);
       return;
     }
     setPreviewingPack(rel);
     try {
-      const { pack, composite, missing } = await previewPackFile(rel);
+      const { pack, composite, slices, missing } = await previewPackFile(rel);
       audioEngine.play(composite, `preview-${pack.name}`, { loop: false });
+      setPreviewWave({
+        name: pack.name,
+        buffer: composite,
+        slices: slices.map((s, i) => ({
+          id: s.id || `pad-${i}`,
+          index: i,
+          startSec: s.startSec,
+          endSec: s.endSec,
+          label: s.name,
+          color: OP1_KEY_COLORS[i % OP1_KEY_COLORS.length],
+        })),
+      });
       toast.success(
         `Lecture du pack ${pack.name} (${composite.duration.toFixed(1)} s)${missing.length ? ` — ${missing.length} source(s) manquante(s)` : ''}`
       );
@@ -724,9 +739,11 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
       const ms = composite.duration * 1000;
       window.setTimeout(() => {
         setPreviewingPack((cur) => (cur === rel ? null : cur));
+        setPreviewWave((cur) => (cur?.name === pack.name ? null : cur));
       }, ms);
     } catch (error) {
       setPreviewingPack(null);
+      setPreviewWave(null);
       toast.error(error instanceof Error ? error.message : "Le pack n'a pas pu être lu.");
     }
   };
@@ -1247,6 +1264,21 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                           </span>
                         </div>
 
+                        {/* Waveform du son posé sur le pad */}
+                        {(slice.audioBuffer || slice.sampleItem?.audioBuffer) && (
+                          <div className="my-1 rounded-md overflow-hidden bg-[#08090E]/70 border border-[#272A38]/60">
+                            <MiniWaveform
+                              audioBuffer={slice.audioBuffer || slice.sampleItem!.audioBuffer}
+                              sampleId={slice.id}
+                              type={slice.type}
+                              width={112}
+                              height={20}
+                              color={baseColor}
+                              isPlaying={isPlaying}
+                            />
+                          </div>
+                        )}
+
                         {/* Footer: Duration & Pitch */}
                         <div className="flex items-center justify-between text-[9px] font-mono text-[#8A8F9E] border-t border-[#272A38]/50 pt-1">
                           <span>{sliceDuration}s</span>
@@ -1514,6 +1546,28 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                 </button>
               </div>
             </div>
+
+            {previewWave && (
+              <div className="bg-[#08090E] p-4 rounded-2xl border border-[#00F0FF]/30 space-y-2">
+                <div className="flex items-center justify-between text-xs font-mono">
+                  <span className="text-[#00F0FF] flex items-center gap-1.5">
+                    <Activity className="w-3.5 h-3.5" />
+                    Onde du pack « {previewWave.name} » — exactement ce qui sera envoyé (.aif, 12 s)
+                  </span>
+                  <span className="text-[#8A8F9E]">{previewWave.buffer.duration.toFixed(2)} s / 12.00 s</span>
+                </div>
+                <div className="rounded-lg overflow-hidden border border-[#272A38]">
+                  <MiniWaveform
+                    audioBuffer={previewWave.buffer}
+                    sampleId={`preview-${previewWave.name}`}
+                    width={920}
+                    height={56}
+                    slices={previewWave.slices}
+                    color="#00F0FF"
+                  />
+                </div>
+              </div>
+            )}
 
             {packFiles.length === 0 ? (
               <div className="text-xs font-mono text-[#8A8F9E] bg-[#08090E] border border-[#272A38] rounded-2xl p-6">

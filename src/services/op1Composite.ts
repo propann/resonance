@@ -129,8 +129,13 @@ export function buildOp1Composite(
     }
   }
 
-  // If raw duration exceeds 12s, scale or compact slices
-  const scale = totalRawDuration > maxSec ? maxSec / totalRawDuration : 1.0;
+  // Always fill the WHOLE 12 s timeline (the OP-1 drum buffer is a fixed 12 s:
+  // factory kits like bronze/gallium are padded to exactly that). When the raw
+  // sounds are shorter than the budget, the slice windows are stretched — the
+  // audio itself is untouched, a longer window just stays silent after the
+  // sound, exactly like the gaps between slices in the factory kits. When they
+  // are longer, windows are compacted as before.
+  const scale = totalRawDuration > 0 ? maxSec / totalRawDuration : 1.0;
 
   for (let i = 0; i < 24; i++) {
     const s = slices[i] || {
@@ -146,11 +151,15 @@ export function buildOp1Composite(
     };
 
     const buf = s.audioBuffer || s.sampleItem?.audioBuffer;
-    let sliceDuration = 0.2; // default short pad
+    let sliceDuration: number;
 
     if (buf) {
       const naturalDur = Math.min(buf.duration, 3.0);
       sliceDuration = Math.max(0.1, naturalDur * scale);
+    } else {
+      // Empty pad: the placeholder window scales too, so the 24 markers always
+      // span the whole 12 s timeline (like the padded factory kits).
+      sliceDuration = Math.max(0.05, 0.2 * scale);
     }
 
     // Ensure we don't exceed maxSec
