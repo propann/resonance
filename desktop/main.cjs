@@ -375,6 +375,73 @@ ipcMain.handle('op1:sendPack', async (_e, payload) => {
   }
 });
 
+// ---- offline tools, run as background children from the UI ---------------
+// One entry point for the CLI tools: the app runs the very same scripts
+// (tools/*.mts) with node --import tsx, so what runs from the UI is exactly
+// what runs from the terminal. One tool at a time (single-pass rule).
+
+const { spawn } = require('child_process');
+
+const TOOLS = {
+  tri: {
+    label: 'Trier la bibliothèque (hors-ligne)',
+    script: 'tools/machine-tri.mts',
+    args: (root) => [root, '--apply'],
+  },
+  verifier: {
+    label: 'Vérifier le tri (lecture seule)',
+    script: 'tools/verifier-tri.mts',
+    args: (root) => [root],
+  },
+  fabrique: {
+    label: 'Fabriquer + vérifier les packs batterie',
+    script: 'tools/fabrique-pack-batterie.mts',
+    args: (root) => [root, '--apply', '--check'],
+  },
+  analyse: {
+    label: 'Analyser la machine OP-1 + conventions',
+    script: 'tools/analyse-machine-op1.mts',
+    args: (root) => [op1Root || 'F:', '--out', path.join(root, '03_HARDWARE', 'OP-1_DRUM_PATCHES'), '--write-conventions'],
+  },
+};
+const runningTools = new Map(); // id -> child
+
+ipcMain.handle('tools:list', () => Object.entries(TOOLS).map(([id, t]) => ({ id, label: t.label })));
+
+ipcMain.handle('tools:run', (_e, id) => {
+  const t = TOOLS[id];
+  if (!t) return { ok: false, error: 'outil inconnu' };
+  if (runningTools.size > 0) return { ok: false, error: `« ${TOOLS[runningTools.keys().next().value].label} » tourne déjà — un seul outil à la fois.` };
+  const root = currentRoot;
+  if (!root) return { ok: false, error: 'pas de dossier de travail choisi' };
+  if (id === 'analyse' && !op1Root) return { ok: false, error: 'Aucune OP-1 détectée (SHIFT+COM → DISK).' };
+  const repoRoot = path.join(__dirname, '..');
+  // process.execPath is electron here: ELECTRON_RUN_AS_NODE=1 makes it a plain node.
+  const child = spawn(
+    process.execPath,
+    ['--import', 'tsx', path.join(repoRoot, t.script), ...t.args(root)],
+    { cwd: repoRoot, env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } }
+  );
+  runningTools.set(id, child);
+  const send = (line) => { if (mainWindow) mainWindow.webContents.send('tools:output', { id, line }); };
+  child.stdout.on('data', (d) => String(d).split(/\r?\n/).filter(Boolean).forEach(send));
+  child.stderr.on('data', (d) => String(d).split(/\r?\n/).filter(Boolean).forEach(send));
+  child.on('error', (err) => send(`erreur: ${err.message}`));
+  child.on('close', (code) => {
+    runningTools.delete(id);
+    if (mainWindow) mainWindow.webContents.send('tools:done', { id, code });
+  });
+  return { ok: true };
+});
+
+ipcMain.handle('tools:stop', () => {
+  for (const [, child] of runningTools) child.kill();
+  runningTools.clear();
+  return true;
+});
+
+ipcMain.handle('tools:status', () => [...runningTools.keys()]);
+
 // ---- config + secrets ------------------------------------------------------
 
 ipcMain.handle('cfg:get', async (_e, key) => (await readConfig())[key] ?? null);

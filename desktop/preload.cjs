@@ -44,3 +44,12 @@ contextBridge.exposeInMainWorld('resonanceOP1', {
   listPacks: () => ipcRenderer.invoke('op1:listPacks'),
   sendPack: (payload) => ipcRenderer.invoke('op1:sendPack', payload),
 });
+
+contextBridge.exposeInMainWorld('resonanceTools', {
+  list: () => ipcRenderer.invoke('tools:list'),
+  run: (id) => ipcRenderer.invoke('tools:run', id),
+  stop: () => ipcRenderer.invoke('tools:stop'),
+  status: () => ipcRenderer.invoke('tools:status'),
+  onOutput: (cb) => ipcRenderer.on('tools:output', (_e, p) => cb(p)),
+  onDone: (cb) => ipcRenderer.on('tools:done', (_e, p) => cb(p)),
+});

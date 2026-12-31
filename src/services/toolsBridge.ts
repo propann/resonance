@@ -1,0 +1,43 @@
+/**
+ * Pont vers les outils hors-ligne (tools/*.mts) lancés par le process main.
+ * Un seul bouton « OUTILS » dans le header ; ici on ne fait que relayer
+ * list/run/stop + le flux de sortie, rien de plus.
+ */
+
+export interface ToolInfo {
+  id: string;
+  label: string;
+}
+
+export interface ToolOutput {
+  id: string;
+  line: string;
+}
+
+export interface ToolDone {
+  id: string;
+  code: number | null;
+}
+
+interface ToolsBridge {
+  list: () => Promise<ToolInfo[]>;
+  run: (id: string) => Promise<{ ok: boolean; error?: string }>;
+  stop: () => Promise<boolean>;
+  status: () => Promise<string[]>;
+  onOutput: (cb: (p: ToolOutput) => void) => void;
+  onDone: (cb: (p: ToolDone) => void) => void;
+}
+
+declare global {
+  interface Window {
+    resonanceTools?: ToolsBridge;
+  }
+}
+
+export function isToolsAvailable(): boolean {
+  return typeof window !== 'undefined' && !!window.resonanceTools;
+}
+
+export function toolsBridge(): ToolsBridge | null {
+  return (typeof window !== 'undefined' && window.resonanceTools) || null;
+}

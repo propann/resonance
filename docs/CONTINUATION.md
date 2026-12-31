@@ -933,3 +933,19 @@ déclarés « percussion » et bien dans 06_PERCS).
 - **Campagne lancée** : `machine-tri --apply` sur `G:\Mon Drive\Azothwave` (en
   arrière-plan) puis `--rebuild-manifest` — reclassement de tout l'ancien layout plat
   vers la structure canonique. Suivi : nombre de wav déjà dans 01_ONE_SHOTS/02_LOOPS.
+
+## Session 2026-12-31 (UI outils) — les outils hors-ligne accessibles depuis l'interface
+
+- **Un seul bouton « OUTILS »** dans le header (à côté de IMPORTER / RANGER / PACK
+  BATTERIE) → menu compact avec 4 outils, lancés en arrière-plan avec sortie live :
+  Trier la bibliothèque · Vérifier le tri · Fabriquer+vérifier les packs · Analyser
+  la machine OP-1 + conventions.
+- `desktop/main.cjs` : `tools:list/run/stop/status` + événements `tools:output/done`.
+  Les outils sont les **mêmes scripts CLI** (`tools/*.mts`) lancés via
+  `node --import tsx` (spawn avec `ELECTRON_RUN_AS_NODE=1` — process.execPath est
+  electron dans le main) ; un seul outil à la fois (règle du passage unique).
+  `desktop/preload.cjs` expose `window.resonanceTools` ; renderer :
+  `src/services/toolsBridge.ts` + `src/components/ToolsMenu.tsx`.
+- Vérifié en CDP : menu ouvert (4 outils), « Vérifier le tri » lancé depuis l'UI,
+  sortie streamée en direct, fin propre (code 0).
+- Portes : tsc OK · eslint 0 erreur · vitest 343 OK · build OK · selftest 15/15 · CDP OK.

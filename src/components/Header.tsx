@@ -14,6 +14,7 @@ import {
   Usb,
 } from 'lucide-react';
 import { useAuditionLabel } from '../stores/transportStore';
+import { ToolsMenu } from './ToolsMenu';
 
 interface HeaderProps {
   searchQuery: string;
@@ -39,10 +40,10 @@ interface HeaderProps {
 }
 
 /**
- * The header keeps only the three main actions of the studio — IMPORTER,
- * RANGER, PACK BATTERIE — plus the work folder and the transport. Everything
- * else (convertisseur, slicer, analyseur DSP, enregistrement, EP-133, aide…)
- * lives in the application menu bar above, grouped by theme.
+ * The header keeps only the main actions of the studio — IMPORTER,
+ * RANGER, PACK BATTERIE, OUTILS — plus the work folder and the transport.
+ * Everything else (convertisseur, slicer, analyseur DSP, enregistrement,
+ * EP-133, aide…) lives in the application menu bar above, grouped by theme.
  */
 export const Header: React.FC<HeaderProps> = ({
   searchQuery,
@@ -232,6 +233,9 @@ export const Header: React.FC<HeaderProps> = ({
           <Drum className="w-3.5 h-3.5" />
           <span>PACK BATTERIE</span>
         </button>
+
+        {/* Offline tools (tri, vérif, fabrique, analyse OP-1) — one entry point */}
+        <ToolsMenu />
       </div>
     </header>
   );
