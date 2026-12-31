@@ -10,15 +10,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { synthRackEngine } from '../services/synthRackEngine';
 import { clampOctave, DEFAULT_OCTAVE, noteForKey, shouldPlay } from '../services/playableKeys';
-
-/** What the browser exposes for a MIDI port, without pulling in the DOM lib. */
-interface MidiInputLike {
-  name?: string;
-  onmidimessage: ((event: { data: Uint8Array }) => void) | null;
-}
-interface MidiAccessLike {
-  inputs: { values: () => IterableIterator<MidiInputLike> };
-}
+import { useMidiInput } from './useMidiInput';
 
 /** Which keyboard plays the engines. Only one is bound at a time. */
 export type PlayInput = 'pc' | 'midi';
@@ -57,7 +49,6 @@ export function usePlayableEngine(
   const [input, setInput] = useState<PlayInput>('pc');
   const [heldNotes, setHeldNotes] = useState<Set<number>>(new Set());
   const [octave, setOctaveState] = useState(DEFAULT_OCTAVE);
-  const [midiStatus, setMidiStatus] = useState('MIDI non connecté');
 
   // Which note each physical key started, so releasing after an octave change
   // stops the note that was actually sounded.
@@ -129,48 +120,8 @@ export function usePlayableEngine(
     };
   }, [active, input, octave, press, release]);
 
-  // --- the MIDI controller -------------------------------------------------
-  useEffect(() => {
-    if (!active || input !== 'midi') return;
-    if (!('requestMIDIAccess' in navigator)) {
-      setMidiStatus('MIDI indisponible dans cet environnement');
-      return;
-    }
-    let access: MidiAccessLike | undefined;
-    let cancelled = false;
-
-    const connect = async () => {
-      try {
-        const request = (navigator as unknown as {
-          requestMIDIAccess: () => Promise<MidiAccessLike>;
-        }).requestMIDIAccess;
-        access = await request.call(navigator);
-        if (cancelled) return;
-        const inputs = [...access.inputs.values()];
-        setMidiStatus(
-          inputs.length
-            ? `MIDI : ${inputs.map((input) => input.name || 'entrée').join(', ')}`
-            : 'MIDI connecté — aucun clavier détecté'
-        );
-        for (const input of inputs) {
-          input.onmidimessage = (event) => {
-            const [status, note, velocity = 0] = event.data;
-            const command = status & 0xf0;
-            if (command === 0x90 && velocity > 0) press(note, velocity);
-            else if (command === 0x80 || (command === 0x90 && velocity === 0)) release(note);
-          };
-        }
-      } catch {
-        if (!cancelled) setMidiStatus('MIDI refusé ou indisponible');
-      }
-    };
-    void connect();
-
-    return () => {
-      cancelled = true;
-      if (access) for (const input of access.inputs.values()) input.onmidimessage = null;
-    };
-  }, [active, input, press, release]);
+  // --- the MIDI controller ----------------------------------------------
+  const midiStatus = useMidiInput(active && input === 'midi', press, release);
 
   // Everything stops when the section folds away or the app moves on.
   useEffect(() => {

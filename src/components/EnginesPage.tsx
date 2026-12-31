@@ -19,6 +19,7 @@ import { makeRackSample, SYNTH_SAMPLE_BASE } from '../services/rackSamples';
 import { buildOp1QuickKit } from '../services/op1QuickKit';
 import { audioEngine } from '../services/audioEngine';
 import { DEFAULT_OCTAVE } from '../services/playableKeys';
+import { useMidiInput } from '../hooks/useMidiInput';
 import { toast } from '../stores/toastStore';
 import type { SampleItem } from '../types/sample';
 
@@ -206,6 +207,11 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
     [bridge]
   );
 
+  // Any MIDI controller plugged in — the OP-1 over USB, a keyboard — plays
+  // the selected engine while the page is open. The status line names what
+  // was detected, so a silent controller is a visible problem.
+  const midiStatus = useMidiInput(isOpen, pressNote, releaseNote);
+
   return (
     <Modal
       open={isOpen}
@@ -360,6 +366,7 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
                   onRelease={releaseNote}
                   octave={octave}
                   onOctaveChange={setOctave}
+                  midiStatus={midiStatus}
                 />
               </div>
             )}

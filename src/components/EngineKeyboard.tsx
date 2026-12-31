@@ -1,8 +1,12 @@
 /**
- * The physical keyboard of an engine: two octaves of piano keys, played
- * with the mouse or the typing keyboard (the layout from playableKeys —
- * home row is the white keys, the row above holds the black ones, same
- * physical keys on AZERTY and QWERTY).
+ * The physical keyboard of an engine: two octaves of piano keys, played with
+ * the mouse, the typing keyboard (home row = white keys, row above = black
+ * ones, same physical keys on AZERTY and QWERTY) or a MIDI controller —
+ * the OP-1 over its USB cable, or anything else that shows up.
+ *
+ * Drawn with a real piano's proportions: a black key is 58% of a white
+ * key's width and 63% of its length, the front edges are rounded, and the
+ * keys disappear under the burgundy felt strip at the back.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { shouldPlay, noteForKey, MIN_OCTAVE, MAX_OCTAVE } from '../services/playableKeys';
@@ -15,11 +19,21 @@ const KEY_LABELS: Record<string, string> = {
   Digit9: '9', Digit0: '0',
 };
 
-/** One octave of piano: white keys with the black ones sitting between. */
+/** One octave: the white keys, with the semitone each one carries. */
 const WHITE_SEMITONES = [0, 2, 4, 5, 7, 9, 11];
+/** The black key sitting between a white key and its right neighbour. */
 const BLACK_AFTER_WHITE: Record<number, number | undefined> = {
   0: 1, 2: 3, 4: undefined, 5: 6, 7: 8, 9: 10, 11: undefined,
 };
+/** White keys across the two octaves — the unit the black keys divide. */
+const WHITE_COUNT = 14;
+/** Real piano proportions: black key = 58% of a white key's width. */
+const BLACK_WIDTH_RATIO = 0.58;
+/** …and 63% of its length. */
+const BLACK_HEIGHT_RATIO = 0.63;
+/** Visible white key length on screen: h-32 minus the felt padding. */
+const WHITE_KEY_PX = 128 - 7;
+const BLACK_KEY_PX = Math.round(WHITE_KEY_PX * BLACK_HEIGHT_RATIO);
 
 interface EngineKeyboardProps {
   /** Notes currently held, to light the keys up. */
@@ -29,6 +43,8 @@ interface EngineKeyboardProps {
   /** Octave of the leftmost key. */
   octave: number;
   onOctaveChange: (octave: number) => void;
+  /** What the MIDI detection found, shown next to the octave controls. */
+  midiStatus?: string;
 }
 
 /**
@@ -81,6 +97,7 @@ export const EngineKeyboard: React.FC<EngineKeyboardProps> = ({
   onRelease,
   octave,
   onOctaveChange,
+  midiStatus,
 }) => {
   useTypingKeys(onPress, onRelease, octave);
 
@@ -101,18 +118,31 @@ export const EngineKeyboard: React.FC<EngineKeyboardProps> = ({
     [onRelease]
   );
 
-  const octaveDown = () => onOctaveChange(Math.max(MIN_OCTAVE, octave - 1));
-  const octaveUp = () => onOctaveChange(Math.min(MAX_OCTAVE, octave + 1));
+  const keyProps = (note: number) => ({
+    onPointerDown: (e: React.PointerEvent) => {
+      e.preventDefault();
+      (e.target as HTMLElement).releasePointerCapture?.(e.pointerId);
+      pressMouse(note);
+    },
+    onPointerUp: () => releaseMouse(note),
+    onPointerLeave: () => mouseNote === note && releaseMouse(note),
+  });
+
+  /** The typing letter for a note, from the layout it belongs to. */
+  const labelForNote = (note: number, layoutOctave: number) =>
+    KEY_LABELS[
+      Object.keys(KEY_LABELS).find((code) => noteForKey(code, layoutOctave) === note) ?? ''
+    ] ?? '';
 
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="flex items-center justify-between px-1">
-        <span className="font-mono text-[8px] uppercase tracking-widest text-[#55556A]">
-          Clavier — rangée du bas = touches blanches, rangée du haut = noires
+      <div className="flex items-center justify-between gap-3 px-1">
+        <span className="min-w-0 truncate font-mono text-[8px] uppercase tracking-widest text-[#55556A]">
+          Clavier — rangée du bas : touches blanches · rangée du haut : noires {midiStatus ? `· ${midiStatus}` : ''}
         </span>
-        <div className="flex items-center gap-1 font-mono text-[9px] text-[#A5A5B5]">
+        <div className="flex shrink-0 items-center gap-1 font-mono text-[9px] text-[#A5A5B5]">
           <button
-            onClick={octaveDown}
+            onClick={() => onOctaveChange(Math.max(MIN_OCTAVE, octave - 1))}
             disabled={octave <= MIN_OCTAVE}
             className="border border-[#2A2438] px-1.5 hover:border-[#A855F7] disabled:opacity-30"
             title="Octave en dessous"
@@ -121,7 +151,7 @@ export const EngineKeyboard: React.FC<EngineKeyboardProps> = ({
           </button>
           <span className="w-8 text-center font-bold text-[#C4B5FD]">C{octave}</span>
           <button
-            onClick={octaveUp}
+            onClick={() => onOctaveChange(Math.min(MAX_OCTAVE, octave + 1))}
             disabled={octave >= MAX_OCTAVE}
             className="border border-[#2A2438] px-1.5 hover:border-[#A855F7] disabled:opacity-30"
             title="Octave au-dessus"
@@ -131,10 +161,14 @@ export const EngineKeyboard: React.FC<EngineKeyboardProps> = ({
         </div>
       </div>
 
-      {/* Two octaves of keys. White keys flex evenly; black keys sit on top,
-          offset to the boundary between the white keys they divide. */}
-      <div className="relative select-none" style={{ touchAction: 'none' }}>
-        <div className="flex h-24 w-full">
+      {/* The keyboard: keys slide under the burgundy felt at the back, the
+          way they do on the instrument. Pressing a key sinks it. */}
+      <div className="relative select-none rounded-md bg-[#08080C] p-[3px] shadow-[inset_0_2px_8px_rgba(0,0,0,0.9)]" style={{ touchAction: 'none' }}>
+        {/* felt strip */}
+        <div className="absolute inset-x-[3px] top-[3px] z-20 h-[7px] rounded-t-[3px] bg-gradient-to-b from-[#9E1B2E] via-[#6E0F1F] to-[#3B0812] shadow-[0_2px_5px_rgba(0,0,0,0.7)]" />
+
+        {/* white keys */}
+        <div className="flex h-32 pt-[7px]">
           {Array.from({ length: 2 }).flatMap((_, octaveIndex) =>
             WHITE_SEMITONES.map((semitone) => {
               const note = (octave + octaveIndex) * 12 + semitone;
@@ -142,60 +176,49 @@ export const EngineKeyboard: React.FC<EngineKeyboardProps> = ({
               return (
                 <button
                   key={note}
-                  onPointerDown={(e) => {
-                    e.preventDefault();
-                    pressMouse(note);
-                  }}
-                  onPointerUp={() => releaseMouse(note)}
-                  onPointerLeave={() => mouseNote === note && releaseMouse(note)}
-                  className={`relative flex flex-1 items-end justify-center rounded-b-sm border border-[#1E1E28] pb-1 font-mono text-[8px] transition-colors ${
-                    held
-                      ? 'bg-[#A855F7] text-black'
-                      : 'bg-gradient-to-b from-[#E8E8EC] to-[#C9C9D2] text-[#333] hover:from-white'
-                  }`}
+                  {...keyProps(note)}
                   title={`Note ${note}`}
+                  className={`relative flex flex-1 items-end justify-center rounded-b-[4px] border-x border-b pb-1 font-mono text-[8px] transition-[transform,filter] duration-75 ${
+                    held
+                      ? 'translate-y-[2px] border-[#8E7BB8] bg-gradient-to-b from-[#D9CBEA] via-[#C4B0DE] to-[#A88FC9] text-[#2A1F3D] shadow-[0_0_12px_rgba(168,85,247,0.45),inset_0_1px_3px_rgba(0,0,0,0.25)]'
+                      : 'border-[#B9B5AC] bg-gradient-to-b from-[#FBFAF6] via-[#F2F0EA] to-[#DBD7CC] text-[#8A857A] shadow-[inset_0_-3px_5px_rgba(0,0,0,0.12),0_2px_3px_rgba(0,0,0,0.5)] hover:from-[#FFFFFF]'
+                  }`}
                 >
-                  {KEY_LABELS[
-                    Object.keys(KEY_LABELS).find(
-                      (code) => noteForKey(code, octave + octaveIndex) === note
-                    ) ?? ''
-                  ] ?? ''}
+                  {labelForNote(note, octave + octaveIndex)}
                 </button>
               );
             })
           )}
         </div>
-        {/* Black keys, positioned in fractions of the white-key row. */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-[62%]">
+
+        {/* black keys — 58% of a white key's width, 63% of its length */}
+        <div className="pointer-events-none absolute inset-x-[3px] top-[10px]">
           {Array.from({ length: 2 }).flatMap((_, octaveIndex) =>
             WHITE_SEMITONES.flatMap((semitone, whiteIndex) => {
               const black = BLACK_AFTER_WHITE[semitone];
               if (black === undefined) return [];
               const note = (octave + octaveIndex) * 12 + black;
               const held = heldNotes.has(note);
-              // 14 white keys total: each takes 100/14 % of the row.
-              const unit = 100 / 14;
-              const left = (whiteIndex + octaveIndex * 7) * unit;
+              const unit = 100 / WHITE_COUNT;
+              const left = (whiteIndex + 1 + octaveIndex * 7) * unit;
               return (
                 <button
                   key={note}
-                  onPointerDown={(e) => {
-                    e.preventDefault();
-                    pressMouse(note);
-                  }}
-                  onPointerUp={() => releaseMouse(note)}
-                  onPointerLeave={() => mouseNote === note && releaseMouse(note)}
-                  className={`pointer-events-auto absolute top-0 flex h-full items-end justify-center rounded-b-sm border border-black font-mono text-[8px] text-[#888] transition-colors ${
-                    held ? 'bg-[#A855F7] text-black' : 'bg-gradient-to-b from-[#26262E] to-[#0A0A0F] hover:from-[#3A3A46]'
-                  }`}
-                  style={{ left: `${left}%`, width: `${unit}%`, transform: 'translateX(-50%)', zIndex: 2 }}
+                  {...keyProps(note)}
                   title={`Note ${note}`}
+                  className={`pointer-events-auto absolute top-0 flex -translate-x-1/2 items-end justify-center rounded-b-[3px] border border-black/90 font-mono text-[7px] transition-[transform,filter] duration-75 ${
+                    held
+                      ? 'translate-y-[2px] bg-gradient-to-b from-[#6E56A0] via-[#4A3A75] to-[#241B3E] text-[#D8CCF2] shadow-[0_0_12px_rgba(168,85,247,0.5)]'
+                      : 'bg-gradient-to-b from-[#43424E] via-[#232228] to-[#0A0A0E] text-[#6E6A7E] shadow-[0_3px_4px_rgba(0,0,0,0.8),inset_0_1px_1px_rgba(255,255,255,0.14)] hover:from-[#55545F]'
+                  }`}
+                  style={{
+                    left: `${left}%`,
+                    width: `${unit * BLACK_WIDTH_RATIO}%`,
+                    height: `${BLACK_KEY_PX}px`,
+                    zIndex: 10,
+                  }}
                 >
-                  {KEY_LABELS[
-                    Object.keys(KEY_LABELS).find(
-                      (code) => noteForKey(code, octave + octaveIndex) === note
-                    ) ?? ''
-                  ] ?? ''}
+                  {labelForNote(note, octave + octaveIndex)}
                 </button>
               );
             })
