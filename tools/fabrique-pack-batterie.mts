@@ -46,6 +46,7 @@ import {
   type Op1PackFile,
 } from '../src/services/op1Pack';
 import { CONVENTION_ROLES } from '../src/services/op1KitPlacement';
+import { compressPunch, PUNCH_PRESET } from '../src/services/punchCompressor';
 import type { SampleItem } from '../src/types/sample';
 import { asAudioBuffer, decodeWav, downmixMono, type DecodedWav } from './wav-node.mts';
 
@@ -236,7 +237,9 @@ async function buildPack(root: string, def: KitDef): Promise<{ pack: Op1PackFile
         wav = null;
       }
       if (!wav) continue;
-      const mono = downmixMono(wav);
+      // Punch AVANT la mesure : le gain de loudness est calculé sur le son déjà
+      // compressé, comme à la matérialisation (même traitement app + CLI).
+      const mono = compressPunch(downmixMono(wav), wav.sampleRate, PUNCH_PRESET);
       const buffer = asAudioBuffer({ channels: [mono], sampleRate: wav.sampleRate, bitDepth: wav.bitDepth, codec: wav.codec });
       const metrics = calculateAudioMetrics(buffer);
       const loudnessGainDb = Math.max(-MAX_GAIN_DB, Math.min(MAX_GAIN_DB, TARGET_LUFS_ONE_SHOT - metrics.lufs));
@@ -258,7 +261,7 @@ async function buildPack(root: string, def: KitDef): Promise<{ pack: Op1PackFile
   if (items.length < 6) throw new Error(`trop peu de sons pour ${def.name} (${items.length} trouvés, 6 minimum)`);
 
   const { slots, convention } = planOp1Slots(items);
-  const pack = packFromSlices(def.name, slots, convention);
+  const pack = packFromSlices(def.name, slots, convention, PUNCH_PRESET);
   return { pack, sounds: slots.filter((s) => s.sampleItem?.diskPath).map((s) => s.sampleItem!.diskPath!) };
 }
 

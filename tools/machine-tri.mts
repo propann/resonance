@@ -233,6 +233,10 @@ async function main(): Promise<void> {
     // never leaves a half token at the end.
     const cappedName =
       standardName.length > 64 ? standardName.slice(0, 64).replace(/_[^_]*$/, '') : standardName;
+    // Le rangement lit le nom : on lui donne le nom standard (qui déclare le
+    // type retenu par la mesure), sinon le mot vendeur d'origine (« Percussion »)
+    // gagne et le son finit dans 06_PERCS alors qu'il s'appelle AZ_Clap_…
+    sample.name = cappedName;
     const folder = classifySampleForLibrary(sample).folderPath;
     const to = path.join(root, folder, `${cappedName}.wav`);
 

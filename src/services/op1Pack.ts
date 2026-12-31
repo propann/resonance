@@ -22,6 +22,7 @@ import {
   type Op1DrumSlice,
 } from './op1Composite';
 import { CONVENTION_ROLE_LABELS, type KitConvention } from './op1KitPlacement';
+import { compressPunch, PUNCH_PRESET, type PunchSettings } from './punchCompressor';
 import type { SampleItem } from '../types/sample';
 import { OP1_VOLUME_UNITY } from './hardware/op1og';
 
@@ -51,6 +52,8 @@ export interface Op1PackFile {
   target: typeof OP1_PACK_TARGET;
   createdAt: string;
   loudnessTargetLufs: number;
+  /** Traitement « punch » appliqué à chaque source mono à la matérialisation (absent = aucun). */
+  punch?: PunchSettings;
   pads: Op1PackPad[];
   /** Table de convention mesurée à la création (référence ; la matérialisation remesure). */
   convention: KitConvention;
@@ -82,6 +85,7 @@ export function packFromSlices(
   name: string,
   slices: Op1DrumSlice[],
   convention: KitConvention,
+  punch: PunchSettings = PUNCH_PRESET,
   createdAt: string = new Date().toISOString()
 ): Op1PackFile {
   const pads: Op1PackPad[] = [];
@@ -102,6 +106,7 @@ export function packFromSlices(
     target: OP1_PACK_TARGET,
     createdAt,
     loudnessTargetLufs: PACK_TARGET_LUFS_ONE_SHOT,
+    punch,
     pads,
     convention,
   };
@@ -126,6 +131,29 @@ export function validatePack(pack: unknown): string[] {
     if (!isValidPackSource(pad.source)) problems.push(`source invalide au pad ${pad.pad} : ${String(pad.source).slice(0, 60)}`);
   }
   return problems;
+}
+
+/**
+ * Réduit un buffer en mono (moyenne des canaux) et applique le compresseur punch
+ * si demandé. Retourne toujours un buffer mono neuf.
+ */
+export function toMonoPunched(
+  buffer: AudioBuffer,
+  createBuffer: CreateBuffer,
+  punch?: PunchSettings
+): AudioBuffer {
+  const ch0 = buffer.getChannelData(0);
+  const mono = new Float32Array(ch0.length);
+  if (buffer.numberOfChannels > 1) {
+    const ch1 = buffer.getChannelData(1);
+    for (let i = 0; i < mono.length; i++) mono[i] = (ch0[i] + ch1[i]) * 0.5;
+  } else {
+    mono.set(ch0);
+  }
+  const out = punch ? compressPunch(mono, buffer.sampleRate, punch) : mono;
+  const buf = createBuffer(1, out.length, buffer.sampleRate);
+  buf.getChannelData(0).set(out);
+  return buf;
 }
 
 export interface MaterializedPack {
@@ -165,6 +193,9 @@ export async function materializePack(
       missing.push(pad.source);
       continue;
     }
+    // Mono + punch : le son qui part sur la machine est déjà traité, et le
+    // traitement est le même dans l'app (aperçu) et dans les outils Node (envoi).
+    buffer = toMonoPunched(buffer, createBuffer, pack.punch);
     const def = OP1_DEFAULT_CATEGORIES[pad.pad - 1];
     slices[pad.pad - 1] = {
       id: `pad-${pad.pad}`,

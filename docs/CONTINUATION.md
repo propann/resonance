@@ -814,3 +814,27 @@ qu'après écriture du fichier de destination **et** du manifeste confirmées.
 - `packConventionTable()` gagne le champ `distinct` (format plugin). Envoi machine en minuscules
   (CLI + app) pour un dossier uniforme.
 - Portes : tsc OK · eslint 0 erreur · vitest 331 OK · build OK · selftest 15/15 · CDP live OK.
+
+## Session 2026-12-31 (après-midi) — punch + aperçu des packs + re-rangement bibliothèque
+
+- **Compresseur « punch »** : `src/services/punchCompressor.ts` (pur, déterministe, mono) —
+  feed-forward à détection de crête, lookahead 5 ms, knee 6 dB, attaque 3 ms / release 180 ms,
+  plafond dur -0,5 dBFS. Préréglage `PUNCH_PRESET` (seuil -18 dBFS, ratio 6). Tests
+  `punchCompressor.test.ts` (6 tests : courbe de GR, niveau attendu, plafond sur transitoire,
+  silence, déterminisme, lookahead).
+- **Punch câblé dans les packs** : `Op1PackFile.punch?` ; `packFromSlices(..., PUNCH_PRESET)` le
+  stocke ; `materializePack` réduit chaque source en mono (`toMonoPunched`) et compresse si
+  `punch` est présent → **app et CLI produisent exactement le même audio**. Dans
+  `fabrique-pack-batterie.mts`, le punch est appliqué AVANT la mesure LUFS (le `gainDb` est
+  calculé sur le son déjà compressé).
+- **Aperçu dans l'app** : `previewPackFile()` (`op1PackTransfer.ts`) matérialise un pack en
+  mémoire sans l'envoyer ; onglet Packs → bouton **Écouter** par pack (joue le composite 12 s
+  via `audioEngine`, état « Stop » pendant la lecture). Vérifié en CDP : 6 packs listés, bouton
+  Écouter → Stop, OP-1 F:\ détectée (14 kits).
+- **Re-rangement bibliothèque** : `sort-library.mts --apply` rejoué à fond — 57 498 parcourus,
+  99,8 % déjà au bon endroit, 0 déplacement restant, 0 échec. `verifier-tri.mts` (280 échantillonnés) :
+  TP ≤ -0,5 dBFS 280/280, type OK 270/280 (était 257), nom OK 279/280, 0 non décodable.
+- **Packs régénérés avec punch** et renvoyés sur F: (`--machine F:`) : 6 `az_*_kit.aif` +
+  conventions réécrits à 14:33 ; `analyse-machine-op1.mts F: --write-conventions` → 14 kits,
+  0 non conforme, agrégé `convention-pads.json` à jour (8 kits machine + 6 az_*).
+- Portes : tsc OK · eslint 0 erreur · vitest 340 OK · build OK · selftest 15/15 · CDP live OK.

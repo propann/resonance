@@ -44,6 +44,27 @@ export async function readPackFile(rel: string): Promise<Op1PackFile> {
 }
 
 /**
+ * Matérialise un pack **en mémoire**, sans l'envoyer, pour l'écouter dans
+ * l'app avant de le pousser sur la machine. Le composite rendu est
+ * exactement celui qui serait encodé dans le .aif (mêmes sources, même punch).
+ */
+export async function previewPackFile(rel: string): Promise<{
+  pack: Op1PackFile;
+  composite: AudioBuffer;
+  missing: string[];
+}> {
+  if (!isDesktop()) throw new Error('build navigateur : pas de bibliothèque disque');
+  const pack = await readPackFile(rel);
+  const fs = desktopFS();
+  const mat = await materializePack(
+    pack,
+    async (source) => audioEngine.decodeAudioData(await fs.readFile(source)),
+    (channels, length, sampleRate) => audioEngine.getAudioContext().createBuffer(channels, length, sampleRate)
+  );
+  return { pack, composite: mat.composite, missing: mat.missing };
+}
+
+/**
  * Matérialise un pack et l'envoie sur la machine détectée.
  * Retourne le détail ; lève une erreur si aucune OP-1 n'est connectée.
  */

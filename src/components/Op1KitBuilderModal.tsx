@@ -29,6 +29,7 @@ import {
   FileCode2,
   Send,
   Save,
+  Square,
   Usb,
 } from 'lucide-react';
 import { SampleItem, SampleType } from '../types/sample';
@@ -55,7 +56,7 @@ import { desktopFS, isDesktop } from '../services/desktopBridge';
 import { op1Bridge } from '../services/op1Machine';
 import { useOp1Store } from '../stores/op1Store';
 import { packFileName, packFromSlices } from '../services/op1Pack';
-import { listPackFiles, sendPackFileToMachine } from '../services/op1PackTransfer';
+import { listPackFiles, previewPackFile, sendPackFileToMachine } from '../services/op1PackTransfer';
 import { Modal } from './Modal';
 import {
   calculateAudioMetrics,
@@ -114,6 +115,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
   const [isSending, setIsSending] = useState<boolean>(false);
   const [packFiles, setPackFiles] = useState<string[]>([]);
   const [sendingPack, setSendingPack] = useState<string | null>(null);
+  const [previewingPack, setPreviewingPack] = useState<string | null>(null);
   const [slices, setSlices] = useState<Op1DrumSlice[]>([]);
   const [selectedPadIndex, setSelectedPadIndex] = useState<number>(0);
   const [compositeBuffer, setCompositeBuffer] = useState<AudioBuffer | null>(null);
@@ -700,6 +702,32 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
       toast.error(error instanceof Error ? error.message : "Le pack n'a pas pu être envoyé.");
     } finally {
       setSendingPack(null);
+    }
+  };
+
+  // Écoute un pack de données dans l'app : on matérialise le composite 12 s
+  // (mêmes sources, même punch que le .aif envoyé) et on le joue tel quel.
+  const handlePreviewPack = async (rel: string) => {
+    if (previewingPack === rel) {
+      audioEngine.stop();
+      setPreviewingPack(null);
+      return;
+    }
+    setPreviewingPack(rel);
+    try {
+      const { pack, composite, missing } = await previewPackFile(rel);
+      audioEngine.play(composite, `preview-${pack.name}`, { loop: false });
+      toast.success(
+        `Lecture du pack ${pack.name} (${composite.duration.toFixed(1)} s)${missing.length ? ` — ${missing.length} source(s) manquante(s)` : ''}`
+      );
+      // arrêt à la fin du composite
+      const ms = composite.duration * 1000;
+      window.setTimeout(() => {
+        setPreviewingPack((cur) => (cur === rel ? null : cur));
+      }, ms);
+    } catch (error) {
+      setPreviewingPack(null);
+      toast.error(error instanceof Error ? error.message : "Le pack n'a pas pu être lu.");
     }
   };
 
@@ -1502,6 +1530,15 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                         <div className="text-xs font-mono text-white truncate">{name}</div>
                         <div className="text-[10px] font-mono text-[#8A8F9E] truncate">{rel}</div>
                       </div>
+                      <button
+                        disabled={sendingPack !== null || previewingPack !== null}
+                        onClick={() => void handlePreviewPack(rel)}
+                        className="shrink-0 px-3 py-1.5 rounded-lg bg-[#00F0FF]/10 hover:bg-[#00F0FF]/25 text-[#00F0FF] border border-[#00F0FF]/30 font-mono font-bold text-[10px] flex items-center gap-1.5 transition-all disabled:opacity-50"
+                        title="Matérialiser ce pack en mémoire et l'écouter ici, avant l'envoi (même son que le .aif)"
+                      >
+                        {previewingPack === rel ? <Square className="w-3 h-3" /> : <Play className="w-3 h-3 fill-current" />}
+                        {previewingPack === rel ? 'Stop' : 'Écouter'}
+                      </button>
                       <button
                         disabled={sendingPack !== null || op1Status !== 'connected'}
                         onClick={() => void handleSendPackFile(rel)}
