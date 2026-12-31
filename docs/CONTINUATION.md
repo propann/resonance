@@ -1183,6 +1183,18 @@ déclarés « percussion » et bien dans 06_PERCS).
   des images (Drive) ».
 - Portes : tsc OK · eslint 0 erreur (65 warnings) · vitest 340/340 · build OK · selftest 15/15.
 
+## Session 2026-12-31 (soir 7) — découpe intelligente des loops en one-shots
+
+- Nouvel outil `tools/decoupe-loops.mts` (OUTILS : « Découper les loops batterie
+  en one-shots ») : BPM détecté → grille de temps, sinon onsets d'énergie
+  (RMS) ; slices de [onset−10 ms, onset suivant[, 40 ms min, 24 max/loop,
+  loops > 30 s ignorés. Sortie 24-bit WAV dans `00_RECEPTION/LOOP_SLICES/`.
+- Fix : dossiers de slices préfixés `loop_` (le tri ignore les dossiers `AZ_*`,
+  déjà conventionnés) — 800 loops découpés, **8 906 slices triés et rangés**
+  dans 01_ONE_SHOTS. Campagne suivante : relancer sans --limit.
+- 50 kits reconstruits conformes avec les one-shots de loops.
+- Portes : tsc OK · eslint 0 erreur · vitest 343/343 · build OK · selftest 15/15.
+
 ## Session 2026-12-31 (soir 6) — audit chaîne réception→tri→reconnaissance→format + réparation WAV
 
 - Audit des 32 WAV non décodables restants : 31 AIFF + 19 ADPCM 4-bit (RIFF

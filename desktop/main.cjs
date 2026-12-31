@@ -439,6 +439,11 @@ const TOOLS = {
     script: 'tools/reception-downloads.mts',
     args: (root) => [root],
   },
+  decoupe: {
+    label: 'Découper les loops batterie en one-shots (00_RECEPTION/LOOP_SLICES)',
+    script: 'tools/decoupe-loops.mts',
+    args: (root) => [root, '--apply', '--limit', '800'],
+  },
   verifier: {
     label: 'Vérifier le tri (lecture seule)',
     script: 'tools/verifier-tri.mts',
