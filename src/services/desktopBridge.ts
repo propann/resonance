@@ -45,20 +45,11 @@ export interface DesktopFS {
   onChange(cb: () => void): () => void;
   getSetting(key: string): Promise<unknown>;
   setSetting(key: string, value: unknown): Promise<boolean>;
-  getSecret(key: string): Promise<string | null>;
-  setSecret(key: string, value: string | null): Promise<boolean>;
-}
-
-interface DesktopInfo {
-  platform: string;
-  version: string;
-  nativeEngines: boolean;
 }
 
 declare global {
   interface Window {
     resonanceFS?: DesktopFS;
-    resonanceDesktop?: DesktopInfo;
   }
 }
 
@@ -71,6 +62,3 @@ export function desktopFS(): DesktopFS {
   if (!window.resonanceFS) throw new Error('Resonance desktop bridge indisponible (build navigateur).');
   return window.resonanceFS;
 }
-
-export const desktopInfo = (): DesktopInfo | undefined =>
-  typeof window !== 'undefined' ? window.resonanceDesktop : undefined;
