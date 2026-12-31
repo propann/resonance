@@ -4,6 +4,11 @@
 **Concept : SIGNAL LAB — l'instrument de bureau.**  
 Périmètre : Resonance (gestionnaire de samples, atelier DSP, moteurs, kits hardware et bibliothèque de packs). Base auditée : [`bd25a1d`](https://github.com/propann/resonance/tree/bd25a1ddcbaa577c744bf77854a7278e20726072). Ce document est une charte de conception, pas une livraison de fonctionnalités. Aucun changement de code, de données audio, de fonctionnement matériel ou de marque légale n'est prescrit pour ce lot documentaire.
 
+### Compléments opératoires
+
+- [Manuel du design system SIGNAL LAB](DESIGN-SYSTEM-SIGNAL-LAB.md) : couleurs détaillées, composants et états, dimensions, animation du signal et des interactions, critères de maquettes et de recette.
+- [Catalogue graphique AZ et illustrations](DA-POCHETTES-AZ.md) : dix familles de couleurs, briefs individuels des 50 kits, gabarits, listes de dessins et règles de production.
+
 ## 1. Intention
 
 Resonance doit évoquer une station de travail audio de précision que l'on aurait envie de laisser ouverte toute la journée : un instrument de laboratoire lumineux, composé de panneaux sérigraphiés, d'un écran de mesure et de commandes mécaniques lisibles. Un outil professionnel, pas un site e-commerce, pas une console cyberpunk, pas un émulateur de l'OP-1. L'identité propre de Resonance doit être reconnaissable quel que soit le matériel de destination.
