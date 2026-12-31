@@ -920,3 +920,16 @@ déclarés « percussion » et bien dans 06_PERCS).
   Les 10 packs régénérés matérialisent tous à exactement 12,00 s et ont été renvoyés sur
   F: ; ré-analyse : 10 kits, 0 non conforme. Taille max respectée (12 s → ~1,06 Mo par .aif).
 - Portes : tsc OK · eslint 0 erreur · vitest 343 OK · build OK · selftest 15/15 · CDP OK.
+
+## Session 2026-12-31 (campagne de tri général)
+
+- Recensement de tous les dossiers de sons : `C:\Users\azoth\Music\AZOTHWAVE`
+  (57 498 sons, déjà triés, manifeste = disque, verifier TP 280/280), `D:\Resonance-Library`
+  (2 sons, déjà propres), `D:\_DOUBLONS-SONS` (14 153 — quarantaine de doublons, laissée telle
+  quelle à dessein), `G:\Mon Drive\Azothwave` (69 393 sons dans l'ancien layout plat).
+- `machine-tri.mts` : SKIP_DIRS complété — `08_PACKS_64MB`, `90_Doublons_A_Verifier`,
+  `_DOUBLONS-SONS`, `00_SAMPLES_A_RANGER`, `04_Pocket_Operator` (conteneurs structurés
+  à dessein, pas des dossiers de sons à trier).
+- **Campagne lancée** : `machine-tri --apply` sur `G:\Mon Drive\Azothwave` (en
+  arrière-plan) puis `--rebuild-manifest` — reclassement de tout l'ancien layout plat
+  vers la structure canonique. Suivi : nombre de wav déjà dans 01_ONE_SHOTS/02_LOOPS.

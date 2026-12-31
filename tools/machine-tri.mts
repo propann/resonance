@@ -46,7 +46,20 @@ const CEILING_TRUE_PEAK_DB = -0.5;
 /** Never swing a file by more than this, whatever it measures. */
 const MAX_GAIN_DB = 12;
 
-const SKIP_DIRS = new Set(['_MANIFEST', '03_HARDWARE', '90_ARCHIVES_ET_INFOS', '99_Documentation', 'tools', 'node_modules']);
+const SKIP_DIRS = new Set([
+  '_MANIFEST',
+  '03_HARDWARE',
+  '90_ARCHIVES_ET_INFOS',
+  '99_Documentation',
+  'tools',
+  'node_modules',
+  // Conteneurs déjà structurés à dessein, pas des dossiers de sons à trier :
+  '08_PACKS_64MB', // packs 64 Mo par style (EP-133)
+  '90_Doublons_A_Verifier',
+  '_DOUBLONS-SONS',
+  '00_SAMPLES_A_RANGER', // inbox vide
+  '04_Pocket_Operator', // ressource machine (comme 03_HARDWARE)
+]);
 
 
 
