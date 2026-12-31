@@ -1163,6 +1163,24 @@ déclarés « percussion » et bien dans 06_PERCS).
   des images (Drive) ».
 - Portes : tsc OK · eslint 0 erreur (65 warnings) · vitest 340/340 · build OK · selftest 15/15.
 
+## Session 2026-12-31 (soir 4) — outils GAMMA : ffmpeg branché dans la réception + fix WAV extensible
+
+- **ffmpeg localisé** : `<libRoot>/tools/ffmpeg-local/ffmpeg-9.0-essentials_build/bin/ffmpeg.exe`
+  (résolution aussi via `FFMPEG_BIN` ou le PATH). `reception-downloads.mts` convertit
+  désormais tout le son non-WAV (mp3/flac/ogg/m4a…) en **WAV 24-bit PCM** (taux source
+  conservé, pool de 8), source supprimée seulement après conversion vérifiée ;
+  extraction des **archives imbriquées** (profondeur 3) en prime. Idempotent.
+- **Fix codec** `tools/wav-node.mts` : `decodeWav` accepte WAVE_FORMAT_EXTENSIBLE
+  (0xFFFE, SubFormat GUID) — ffmpeg écrit les WAV 24-bit dans ce format, le tri
+  les rejetait avant (« codec non PCM »). +3 tests (`wavNodeCodec.test.ts`).
+- Résultat : **1 870 mp3 → WAV convertis (0 échec)**, 22 archives imbriquées extraites,
+  tri de 1 870 sons (1 701 tonalités reconnues, 810 BPM de boucles) → ~85 SFX combat
+  (laser/skratch/boom/sirènes) et voix en plus dans la bibliothèque ; 50 kits
+  reconstruits conformes. 66 fichiers non décodables restent en 00_RECEPTION.
+- `Drum Samples.zip` (2,1 Go) et `Ivy Audio Piano 162.zip` (6,1 Go) toujours verrouillés
+  (sync Drive en cours) → repris auto au prochain run de réception.
+- Portes : tsc OK · eslint 0 erreur (65 warnings) · vitest 343/343 · build OK · selftest 15/15.
+
 ## Session 2026-12-31 (soir 3) — réception des nouveaux téléchargements
 
 - Nouvel outil `tools/reception-downloads.mts` (OUTILS : « Réceptionner les

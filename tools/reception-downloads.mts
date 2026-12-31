@@ -8,8 +8,13 @@
  * - Traite uniquement ce qui est arrivé depuis le dernier passage (marqueur
  *   `00_RECEPTION/.reception-last-run`) : archives .zip/.rar/.7z + dossiers
  *   contenant des sons.
- * - Extraction via 7z (zip + rar + 7z). Un archive verrouillé ou illisible
- *   (téléchargement encore en cours) est signalé et ignoré, retraité au run suivant.
+ * - Extraction via 7z (zip + rar + 7z), y compris les archives imbriquées
+ *   (profondeur 3). Un archive verrouillé ou illisible (téléchargement encore
+ *   en cours) est signalé et ignoré, retraité au run suivant.
+ * - Conversion ffmpeg (binaire local `<libRoot>/tools/ffmpeg-local/`, sinon
+ *   PATH, surchargeable via FFMPEG_BIN) : tout le son non-WAV (mp3/flac/ogg/…)
+ *   est converti en WAV 24-bit PCM, taux de la source conservé ; la source
+ *   n'est supprimée qu'après conversion vérifiée.
  * - Idempotent : une destination déjà remplie n'est pas ré-extraite.
  * - Ensuite : `machine-tri.mts <lib> --from 00_RECEPTION --apply` range tout.
  */
@@ -17,9 +22,10 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 
 const AUDIO_RE = /\.(wav|aif|aiff|flac)$/i;
+const CONVERTIBLE_RE = /\.(mp3|flac|ogg|oga|opus|m4a|aac|wma)$/i; // -> WAV via ffmpeg
 const ARCHIVE_RE = /\.(zip|rar|7z)$/i;
 const MARKER = '.reception-last-run';
 
@@ -31,6 +37,104 @@ function find7z(): string {
     '7z',
   ].filter(Boolean);
   return candidates.find((c) => c === '7z' || fs.existsSync(c)) ?? '7z';
+}
+
+/** ffmpeg local de la bibliothèque (tools/ffmpeg-local/...), sinon PATH. */
+function findFfmpeg(libRoot: string): string {
+  if (process.env.FFMPEG_BIN && fs.existsSync(process.env.FFMPEG_BIN)) return process.env.FFMPEG_BIN;
+  const base = path.join(libRoot, 'tools', 'ffmpeg-local');
+  if (fs.existsSync(base)) {
+    const stack = [base];
+    while (stack.length) {
+      const dir = stack.pop()!;
+      for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+        const p = path.join(dir, e.name);
+        if (e.isDirectory()) stack.push(p);
+        else if (e.isFile() && /^ffmpeg\.exe$/i.test(e.name)) return p;
+      }
+    }
+  }
+  return 'ffmpeg';
+}
+
+async function walkFiles(dir: string): Promise<string[]> {
+  const out: string[] = [];
+  const stack = [dir];
+  while (stack.length) {
+    const d = stack.pop()!;
+    let entries;
+    try { entries = await fsp.readdir(d, { withFileTypes: true }); } catch { continue; }
+    for (const e of entries) {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) stack.push(p);
+      else if (e.isFile()) out.push(p);
+    }
+  }
+  return out;
+}
+
+/** Extrait les archives imbriquées (profondeur max), en place dans la réception. */
+async function extractNested(dir: string, sevenZip: string, depth: number): Promise<number> {
+  if (depth <= 0) return 0;
+  const files = await walkFiles(dir);
+  let n = 0;
+  for (const a of files) {
+    if (!ARCHIVE_RE.test(a)) continue;
+    const dest = path.join(path.dirname(a), path.basename(a).replace(ARCHIVE_RE, '') + '__x');
+    if (fs.existsSync(dest) && fs.readdirSync(dest).length > 0) continue;
+    const r = spawnSync(sevenZip, ['x', '-y', `-o${dest}`, a], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+    if (r.status === 0) {
+      n++;
+      n += await extractNested(dest, sevenZip, depth - 1);
+    }
+  }
+  return n;
+}
+
+function runFfmpeg(ffmpeg: string, args: string[]): Promise<number> {
+  return new Promise((resolve) => {
+    const c = spawn(ffmpeg, args);
+    c.on('error', () => resolve(1));
+    c.on('close', (code) => resolve(code ?? 1));
+  });
+}
+
+async function pPool<T>(items: T[], limit: number, fn: (t: T) => Promise<void>): Promise<void> {
+  const q = [...items];
+  await Promise.all(
+    Array.from({ length: Math.max(1, Math.min(limit, q.length)) }, async () => {
+      while (q.length) await fn(q.shift()!);
+    })
+  );
+}
+
+/**
+ * Convertit tout le son non-WAV de la réception en WAV 24-bit PCM (taux
+ * d'échantillonnage de la source conservé — jamais de rééchantillonnage),
+ * via ffmpeg. La source n'est supprimée qu'après conversion réussie et
+ * vérification (fichier relu, > 44 octets).
+ */
+async function convertAudio(dir: string, ffmpeg: string): Promise<{ ok: number; ko: number }> {
+  const files = await walkFiles(dir);
+  const todo = files.filter((f) => CONVERTIBLE_RE.test(f) && !fs.existsSync(f.replace(CONVERTIBLE_RE, '.wav')));
+  let ok = 0;
+  let ko = 0;
+  await pPool(todo, 8, async (src) => {
+    const out = src.replace(CONVERTIBLE_RE, '.wav');
+    const code = await runFfmpeg(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-y', '-i', src, '-vn', '-c:a', 'pcm_s24le', '-f', 'wav', out]);
+    let good = code === 0;
+    if (good) {
+      try { good = fs.statSync(out).size > 44; } catch { good = false; }
+    }
+    if (good) {
+      await fsp.rm(src).catch(() => {});
+      ok++;
+    } else {
+      ko++;
+      console.log(`  ⚠ conversion échouée : ${path.relative(dir, src)}`);
+    }
+  });
+  return { ok, ko };
 }
 
 async function countAudio(dir: string): Promise<number> {
@@ -116,8 +220,16 @@ async function main(): Promise<void> {
       skipped++;
     }
   }
+  // Post-traitement de TOUTE la réception (idempotent) : archives imbriquées,
+  // puis conversion ffmpeg de tout le son non-WAV en WAV 24-bit PCM.
+  const nested = await extractNested(reception, sevenZip, 3);
+  if (nested) console.log(`  archives imbriquées extraites : ${nested}`);
+  const ffmpeg = findFfmpeg(libRoot);
+  const conv = await convertAudio(reception, ffmpeg);
+  console.log(`  conversion ffmpeg -> WAV 24-bit : ${conv.ok} ok, ${conv.ko} échec(s) (${path.basename(ffmpeg)})`);
+
   await fsp.writeFile(markerPath, new Date().toISOString(), 'utf8');
-  console.log(`terminé : ${extracted} élément(s) reçu(s), ${skipped} ignoré(s).`);
+  console.log(`terminé : ${extracted} élément(s) reçu(s), ${skipped} ignoré(s), ${conv.ok} converti(s).`);
   console.log(`ensuite : OUTILS → « Trier la bibliothèque » (ou machine-tri.mts <lib> --from 00_RECEPTION --apply).`);
 }
 

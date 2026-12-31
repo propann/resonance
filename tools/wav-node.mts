@@ -40,6 +40,12 @@ export function decodeWav(buf: Buffer): DecodedWav | null {
     const size = buf.readUInt32LE(pos + 4);
     if (tag === 'fmt ' && pos + 8 + 16 <= buf.length) {
       codec = buf.readUInt16LE(pos + 8);
+      // WAVE_FORMAT_EXTENSIBLE (0xFFFE) : le vrai codec est dans le SubFormat
+      // (GUID, 2 premiers octets) — 1 = PCM, 3 = float. Écrit par ffmpeg pour
+      // le 24-bit, par exemple.
+      if (codec === 0xfffe && size >= 40 && pos + 8 + 40 <= buf.length) {
+        codec = buf.readUInt16LE(pos + 8 + 24);
+      }
       channels = buf.readUInt16LE(pos + 10);
       rate = buf.readUInt32LE(pos + 12);
       bits = buf.readUInt16LE(pos + 22);
