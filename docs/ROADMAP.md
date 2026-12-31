@@ -1,17 +1,35 @@
 # Resonance — état et feuille de route
 
-> Dernière revue : **2026-12-29**. État détaillé et journal des sessions :
-> `docs/CONTINUATION.md`. Historique complet : `git log`.
+> Dernière revue : **2026-12-31**. État détaillé et journal des sessions :
+> `docs/CONTINUATION.md`. Audit complet de l'interface :
+> `docs/AUDIT-2026-12-31.md`. Historique complet : `git log`.
 
 ## Ce que fait l'application
 
-Une station de gestion de samples en Electron : elle range une bibliothèque
-sur disque, analyse ce qu'on lui donne, l'édite, et fabrique du son.
+Une station de gestion de samples en Electron : on lui donne deux dossiers
+(là où les sons arrivent, là où ils sont rangés), elle analyse ce qu'on lui
+donne, le renomme selon la convention, le range toute seule, l'édite, et
+fabrique des packs prêts pour OP-1 et EP-133. Les sons ne quittent pas la
+machine.
 
 Portes de vérification à chaque commit :
-`tsc --noEmit` · `eslint .` (0 erreur) · `vitest run` (**307 tests**) · `vite build`.
+`tsc --noEmit` · `eslint .` (0 erreur) · `vitest run` (**338 tests**) · `vite build`.
 
 ## État réel
+
+### Interface — simplifiée le 2026-12-31
+
+- [x] Fenêtre principale conservée : arborescence + onde/métriques + table.
+- [x] Une seule porte d'entrée pour la bibliothèque : le curateur (bouton
+      IMPORTER, dépôt dans `00_RECEPTION`, slicer — tous passent par lui).
+- [x] Fenêtres fantômes retirées (DSP Lab, Étalon LUFS, Creator), 6 900
+      lignes de code mort purgées au total — détail dans
+      `docs/AUDIT-2026-12-31.md`.
+- [x] Pilotage honnête : l'arpégiateur et le séquenceur entraînent le rack,
+      le VU montre la vraie sortie, la suppression supprime, les étiquettes
+      de raccourcis correspondent aux gestionnaires réels.
+- [x] Découpes sûres : `AppModals`, `AppMenuBar` data-driven,
+      `sampleFilter` (service pur), `libraryManifest`, `Splitter`.
 
 ### Bibliothèque et rangement — solide
 
@@ -28,7 +46,7 @@ Portes de vérification à chaque commit :
 - [x] Onde avec zoom, spectre, zones, ligne de volume, fondus, poignées.
 - [x] Découpe par transitoires, calage sur les passages à zéro.
 - [x] Conversion, normalisation EBU R128, presets DSP.
-- [ ] **`WaveformCanvas` (1 927 l) n'a aucun test.** Voir les urgences.
+- [ ] **`WaveformCanvas` (1 871 l) n'a aucun test.** Voir les urgences.
 
 ### Atelier — refondu le 2026-09-04
 
@@ -94,20 +112,40 @@ Coût : écrire un kit, le copier sur l'OP-1, écouter. Une heure.
 
 ### 2. Mettre `WaveformCanvas` sous test
 
-1 927 lignes, aucun test, et c'est là que va toute la suite : l'onde est
+1 871 lignes, aucun test, et c'est là que va toute la suite : l'onde est
 censée devenir la fenêtre d'édition unique du système. Chaque ajout y est un
 pari. Les maths pures (enveloppes, zones, fondus) sont déjà extraites dans
 `waveform/gainEnvelope.ts` et testées — il faut continuer à sortir la logique
-du composant plutôt que d'essayer de tester le rendu.
+du composant plutôt que d'essayer de tester le rendu. Découpe recommandée
+dans `docs/AUDIT-2026-12-31.md` §9 : calques de dessin purs, gestes souris en
+hook, `WaveformToolbar`/`WaveformVu`/`SlicePads` en composants.
 
-### 3. Relier le kit rapide au studio OP-1
+### 3. Finir le ménage de l'atelier
+
+Le chantier interface a sorti les services purs et les montages de modales ;
+reste le même travail dans les gros composants, par ordre d'urgence (détails
+et chiffrage dans `docs/AUDIT-2026-12-31.md` §9) :
+
+- **Patches rack ×3** : l'atelier garde son système local alors que
+  `patchStore` + `PatchesModal` existent — router l'atelier sur le store.
+- **`curatorPipeline`** : sortir la pipeline du composant vers un service.
+- **`Op1KitBuilder`** : sous-composants (table des pads, jauge, compression).
+- **`ColumnHeader`** : 8 blocs d'en-tête identiques dans `SampleTable`.
+- **`makeRackSample`** : 3 constructeurs quasi identiques dans
+  `AtelierColumn`.
+- **dry/wet ×9** : le motif se répète dans 9 modules du rack —
+  `_shared.ts`.
+- Perf : le spectrogramme entier est redessiné à ~60 fps pendant la lecture
+  alors que seule la tête bouge.
+
+### 4. Relier le kit rapide au studio OP-1
 
 Ils s'ignorent. Le kit rapide pose 24 pads dans l'ordre avec des réglages par
 défaut ; le studio sait glisser, réordonner et régler chaque pad — mais on ne
 peut pas passer de l'un à l'autre. C'est la moitié manquante de « on déplace
 simplement le patch pour superposer ».
 
-### 4. Paralléliser l'ingestion
+### 5. Paralléliser l'ingestion
 
 ~51 fichiers/min, mono-thread dans le rendu. Des Web Workers diviseraient le
 temps par 4 à 8. Reporté volontairement le 2026-09-04 : la justesse du tri
@@ -124,8 +162,22 @@ d'abord.
   du rack se chargent au démarrage. C'est le prix du temps réel permanent.
 - **Dexed** : pas compilé. JUCE est une autre affaire que Plaits. Le contrat
   `EngineBridge` le nomme déjà, la place est prête.
-- **157 warnings eslint**, 0 erreur. Concentrés dans `AutoCuratorModal` (20),
-  `synthRackEngine` (18), `WaveformCanvas` (17), `App` (15).
+- **65 warnings eslint**, 0 erreur (157 avant le chantier interface).
+  Concentrés dans `synthRackEngine` (19), `op1PatchEncoder` (12),
+  `WaveformCanvas` (5), `AutoCuratorModal` (5), `App` (5).
+
+## Roadmap produit
+
+- **VST** : permettre aux musiciens d'utiliser leurs instruments virtuels
+  (plugins VST) pour créer de nouveaux sons destinés à la OP-1. Décision du
+  2026-12-31 : roadmap, pas le chantier en cours. Les moteurs natifs
+  (`EngineBridge`) et le rack temps réel sont le point d'entrée naturel.
+- **Agents IA** : les services (analyse, rangement, fabrication de packs)
+  sont des modules purs pilotables headless — un agent IA futur a de quoi
+  travailler facilement avec l'outil sans toucher à l'interface. Garder
+  cette propriété : toute nouvelle logique va dans un service, pas dans un
+  composant.
+- **Moteur Dexed** : contrat prêt, compilation JUCE restante.
 
 ## Règle produit
 

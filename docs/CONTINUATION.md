@@ -1,6 +1,6 @@
 # Reprise du travail — Resonance
 
-Dernière mise à jour : **2026-12-29**
+Dernière mise à jour : **2026-12-31**
 
 Ce fichier est le point de reprise versionné : lu depuis le dépôt, il survit à
 tout redémarrage de console (et à un changement de modèle). Vue d'ensemble et
@@ -11,11 +11,11 @@ automatiquement chaque session).
 ## Reprise immédiate
 
 ```bash
-cd C:\Users\azoth\resonance
+cd C:\Users\azoth\PROJETS\resonance
 git pull                       # dernier état sur origin/main
 npm ci                         # si node_modules absent
 npx tsc --noEmit && npx eslint . && npx vitest run && npx vite build
-# doit tout passer : 0 erreur, 324 tests
+# doit tout passer : 0 erreur, 338 tests
 ```
 
 - `main` @ `84865b7` (2026-12-29), 5 commits non poussés. Build installé depuis
@@ -47,7 +47,57 @@ npx tsc --noEmit && npx eslint . && npx vitest run && npx vite build
 
 Application desktop **Electron** (React 19 / Vite 6 / Tailwind 4 / Tone.js).
 Portes de vérification à chaque commit : `tsc --noEmit` · `eslint .` (0 erreur) ·
-`vitest run` (324 tests) · `vite build`.
+`vitest run` (338 tests) · `vite build`.
+
+### Session 2026-12-31 (interface) — simplification, code mort, doc alignée
+
+Chantier parallèle au tri des sons (fichiers du tri non touchés). Branche
+`interface-simplification` : 6 commits de code (53 fichiers, **+1 070 /
+−6 905 lignes**) + ce commit de documentation. Audit complet :
+`docs/AUDIT-2026-12-31.md`.
+
+- **Fenêtres fantômes retirées** : DSP Lab, Étalon LUFS, Creator
+  (−2 193 l.) ; `audioLoudnessStandard` réduit à `calculateTruePeakDb`
+  (utilisé par `tools/machine-tri.mts`).
+- **Purge du code mort** (−521 l.) : 7 méthodes `audioEngine`, `tempoSync`,
+  `waveform/families.ts`, types et imports morts ; `'dexed'` gardé (roadmap).
+- **IPC morts, deps, polices, CSS** (−2 258 l.) : `secret:*`,
+  `op1:rescan`, `op1:listPacks`, `resonanceDesktop` retirés du shell ;
+  8 devDependencies supprimées, `package-lock` régénéré, **`bun.lock`
+  supprimé** (npm est le gestionnaire réel) ; index.css 154→72 l.
+- **Ingestion : une seule porte d'entrée** (−591 l.) :
+  `SmartIngestionModal` supprimée ; IMPORTER, le dépôt dans
+  `00_RECEPTION` et le slicer passent tous par le curateur. Le sélecteur
+  « MP3 » mensonger du convertisseur devient « Cible de l'export »
+  (Studio / EP-133).
+- **Pilotage honnête** : l'arpégiateur et le séquenceur entraînent
+  maintenant le rack (`live.noteOn/noteOff` dans `useNoteDrivers.fire()`) ;
+  VU mono véridique ; **suppression réelle** des fichiers
+  (`deleteLibrarySamples`) ; la prise de l'enregistreur est écrite sur
+  disque ; filtre Tonalité par note raciale (`rootNoteOf`) ; étiquettes de
+  raccourcis régénérées depuis le hook réel ; cache mini-ondes borné ;
+  option **Mono (économie de place)** exposée dans le studio OP-1.
+- **Découpes sûres** : `AppModals` (tous les montages de modales),
+  `AppMenuBar` réécrit data-driven (640→448 l.), `sampleFilter`
+  (logique filtre/tri en service pur + `rootNoteOf`), `libraryManifest`
+  (`hydrateManifestEntries`), `Splitter` (3 poignées → 1 composant).
+  `App.tsx` 1 400 → 889 l.
+- **Doc alignée sur l'état réel** : README et DOCS réécrits (la sync Git
+  vers `az-sample` n'existe plus depuis 2026-09 ; le « 100% client-side
+  navigateur » était faux — c'est Electron ; arborescence réelle
+  `00_RECEPTION`/`01_ONE_SHOTS`/`02_LOOPS`/`03_HARDWARE`/`_MANIFEST`) ;
+  ROADMAP mis à jour (338 tests, 65 warnings, urgences de l'atelier,
+  **VST et agents IA au roadmap**) ; audit complet du chantier dans
+  `docs/AUDIT-2026-12-31.md` ; bannière « historique » sur
+  `docs/AUDIT-2026-09.md`.
+- **Règle pour la suite** : toute nouvelle logique va dans un service pur
+  pilotable headless (les composants ne font que du montage) — c'est ce
+  qui permettra à un agent IA de travailler avec l'outil.
+
+Reste (urgence après ce chantier, voir `docs/AUDIT-2026-12-31.md` §9) :
+WaveformCanvas 1 871 l. à découper en calques, `curatorPipeline` en
+service, patches rack ×3 à fusionner vers `patchStore`, sous-composants
+Op1KitBuilder, `ColumnHeader`, `makeRackSample`, dry/wet ×9 modules.
 
 ### Session 2026-12-31 (suite) — la machine à trier, et les kits sur la vraie machine
 
