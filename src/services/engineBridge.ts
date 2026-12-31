@@ -63,17 +63,21 @@ export interface EngineBridge {
  *
  * The engines live in `public/`, so they are copied into the build untouched
  * and served as plain files. Vite refuses to resolve such a file from source
- * code — even behind `@vite-ignore`, it recognises the path and stops the dev
- * server with "should not be imported from source code". Going through
- * `new Function` leaves nothing for it to recognise: the specifier only exists
- * at runtime, which is exactly the point of an engine loaded on demand.
+ * code when it can recognise the specifier. The URL is assembled at runtime
+ * (nothing literal to match) and the import carries `@vite-ignore`, so the
+ * bundler leaves it alone — and no `new Function` is needed, which keeps the
+ * Content-Security-Policy free of 'unsafe-eval'.
  */
-const importAtRuntime = new Function('url', 'return import(url)') as (
-  url: string
-) => Promise<Record<string, unknown>>;
+const importAtRuntime = (url: string): Promise<Record<string, unknown>> =>
+  import(/* @vite-ignore */ url);
 
 export async function loadEngineBridge(id: NativeEngineId): Promise<EngineBridge> {
-  const moduleUrl = `/engines/${id}/bridge.js`;
+  // Root-relative ("/engines/…") breaks in production: a file:// page
+  // resolves it against the drive root (file:///C:/engines/…), not the
+  // folder the app lives in. Resolving against the page keeps dev
+  // (http://localhost:3000/engines/…) and the built app
+  // (…/dist/engines/…) both pointing at the shipped bridges.
+  const moduleUrl = new URL(['engines', id, 'bridge.js'].join('/'), document.baseURI).href;
   try {
     const module = await importAtRuntime(moduleUrl) as { createEngineBridge?: () => Promise<EngineBridge> | EngineBridge };
     if (!module.createEngineBridge) throw new Error(`Bridge invalide pour ${id}`);
