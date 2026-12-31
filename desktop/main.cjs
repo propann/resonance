@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, dialog, ipcMain, safeStorage } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain } = require('electron');
 const path = require('node:path');
 const { makeResolveInRoot, makeResolveInDevice } = require('./fsJail.cjs');
 const fs = require('node:fs/promises');
@@ -20,7 +20,7 @@ const CONFIG_PATH = () => path.join(app.getPath('userData'), 'resonance-config.j
  * Read the config. A missing file is a normal first run ({}). A parse/read
  * failure falls back to the last-known-good backup so a transient error never
  * makes a caller think the config is empty (which a later merge-write would
- * then persist, wiping libraryRoot / secrets).
+ * then persist, wiping libraryRoot).
  */
 async function readConfig() {
   for (const candidate of [CONFIG_PATH(), CONFIG_PATH() + '.bak']) {
@@ -34,7 +34,7 @@ async function readConfig() {
   return {};
 }
 
-// All writes go through one queue so concurrent secret:set / fs:setRoot calls
+// All writes go through one queue so concurrent cfg:set / fs:setRoot calls
 // can't read-modify-write over each other.
 let configWriteQueue = Promise.resolve();
 function writeConfig(patch) {
@@ -360,8 +360,6 @@ async function detectOp1() {
 }
 
 ipcMain.handle('op1:detect', async () => detectOp1());
-ipcMain.handle('op1:rescan', async () => detectOp1());
-ipcMain.handle('op1:listPacks', async () => ({ root: op1Root, packs: await op1PacksOnDevice() }));
 
 /** Sanitize a file name coming from the renderer: basename only, small charset. */
 function safeDeviceFileName(name) {
@@ -469,39 +467,11 @@ ipcMain.handle('tools:stop', () => {
 
 ipcMain.handle('tools:status', () => [...runningTools.keys()]);
 
-// ---- config + secrets ------------------------------------------------------
+// ---- config ----------------------------------------------------------------
 
 ipcMain.handle('cfg:get', async (_e, key) => (await readConfig())[key] ?? null);
 ipcMain.handle('cfg:set', async (_e, key, value) => {
   await writeConfig({ [key]: value });
-  return true;
-});
-
-ipcMain.handle('secret:get', async (_e, key) => {
-  const cfg = await readConfig();
-  const stored = cfg.secrets?.[key];
-  if (!stored) return null;
-  if (stored.enc && safeStorage.isEncryptionAvailable()) {
-    try {
-      return safeStorage.decryptString(Buffer.from(stored.value, 'base64'));
-    } catch {
-      return null;
-    }
-  }
-  return stored.enc ? null : stored.value;
-});
-
-ipcMain.handle('secret:set', async (_e, key, value) => {
-  const cfg = await readConfig();
-  const secrets = { ...(cfg.secrets || {}) };
-  if (!value) {
-    delete secrets[key];
-  } else if (safeStorage.isEncryptionAvailable()) {
-    secrets[key] = { enc: true, value: safeStorage.encryptString(value).toString('base64') };
-  } else {
-    secrets[key] = { enc: false, value };
-  }
-  await writeConfig({ secrets });
   return true;
 });
 

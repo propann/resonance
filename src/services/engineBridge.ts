@@ -1,10 +1,11 @@
 export type NativeEngineId =
-  | 'dexed'
   | 'mutable-plaits'
-  | 'mutable-braids'
   | 'mutable-clouds'
   | 'mutable-rings'
-  | 'mutable-elements';
+  | 'mutable-elements'
+  /** Prévu (ROADMAP « Moteurs natifs ») : pas encore compilé, aucun dossier
+   * dans public/engines/ — le chargement échouera tant qu'il n'existe pas. */
+  | 'dexed';
 
 /** One knob: what to call it, what it spans, and where it starts. */
 export interface EngineParamSpec {

@@ -7,27 +7,15 @@ import {
   Repeat,
   RotateCcw,
   Volume2,
-  ZoomIn,
-  ZoomOut,
   Scissors,
-  Sparkles,
   ChevronLeft,
   ChevronRight,
   Activity,
-  Download,
-  Plus,
-  Trash2,
   Magnet,
   Layers,
   Check,
-  Eye,
   Info,
   Sliders,
-  Palette,
-  Radio,
-  BarChart2,
-  Waves,
-  Flame,
   Copy,
   X,
 } from 'lucide-react';
@@ -42,10 +30,8 @@ import {
   MultiBandSampleData,
 } from '../services/spectrogramGenerator';
 import { AudioVisualizationGuideModal } from './AudioVisualizationGuideModal';
-import { openSampleModal } from '../stores/sampleTargetStore';
 import { useAudition } from '../stores/transportStore';
-import { getWaveformPalette, type WaveformColorTheme } from './waveform/themes';
-import {
+import { getWaveformPalette, type WaveformColorTheme } from './waveform/themes';import {
   MAX_ENVELOPE_GAIN,
   envelopeGainAt,
   renderRegionChannels,
@@ -69,13 +55,10 @@ import {
 import { audioBufferToWavBlob } from '../services/audioConverter';
 import { computeWaveColumns, computeWaveViewport } from './waveform/waveEnvelope';
 
-export type { WaveformColorTheme };
-
 
 interface WaveformCanvasProps {
   height?: number;
   sample: SampleItem;
-  onSliceClick?: (slice: SliceRegion) => void;
   onNextSample?: () => void;
   onPrevSample?: () => void;
   onUpdateSlices?: (sampleId: string, slices: SliceRegion[]) => void;
@@ -87,7 +70,6 @@ interface WaveformCanvasProps {
 export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
   height,
   sample,
-  onSliceClick,
   onNextSample,
   onPrevSample,
   onUpdateSlices,
@@ -151,8 +133,6 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
 
   // Live Meter Levels (Peak & RMS in dB)
   const [liveMeterL, setLiveMeterL] = useState<{ peakDb: number; rmsDb: number }>({ peakDb: -60, rmsDb: -60 });
-  const [liveMeterR, setLiveMeterR] = useState<{ peakDb: number; rmsDb: number }>({ peakDb: -60, rmsDb: -60 });
-  const [phaseCorrelation, setPhaseCorrelation] = useState<number>(1.0);
 
   // Subscribe to audio engine updates
   useEffect(() => {
@@ -175,8 +155,6 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
       const rmsDb = 20 * Math.log10(Math.max(1e-4, rms));
 
       setLiveMeterL({ peakDb, rmsDb });
-      setLiveMeterR({ peakDb: peakDb * 0.98, rmsDb: rmsDb * 0.97 }); // slight variation
-      setPhaseCorrelation(0.85 + Math.random() * 0.12);
     });
 
     return () => {
@@ -934,7 +912,6 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
 
     if (clickedSlice) {
       setSelectedSlice(clickedSlice);
-      if (onSliceClick) onSliceClick(clickedSlice);
     }
 
     if (e.shiftKey) {
@@ -1615,18 +1592,6 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
             </button>
           )}
 
-          {(
-            <button
-              id="open-dsp-waveform-btn"
-              onClick={() => openSampleModal('dsp', sample)}
-              className="flex items-center gap-1 px-2 py-1 bg-[#A855F7]/15 hover:bg-[#A855F7]/25 text-[#A855F7] border border-[#A855F7]/40 text-[9px] font-mono transition"
-            >
-              <Activity className="w-3 h-3" />
-              <span>DSP LAB</span>
-            </button>
-          )}
-
-
           {/* Guide Popup Button */}
           <button
             onClick={() => setIsGuideOpen(true)}
@@ -1819,11 +1784,11 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
               VU-MÈTRE
             </div>
 
-            {/* Dual Peak & RMS Meter Bars (L and R) */}
+            {/* Peak & RMS meter — the engine's summed output, measured honestly. */}
             <div className="flex-1 flex justify-center gap-2.5 py-1">
               {/* Channel Left */}
               <div className="flex flex-col items-center">
-                <span className="text-[7px] font-mono text-[#38BDF8] font-bold mb-0.5">L</span>
+                <span className="text-[7px] font-mono text-[#38BDF8] font-bold mb-0.5">OUT</span>
                 <div className="flex-1 w-2.5 bg-[#050508] border border-[#1E1E2A] rounded-sm overflow-hidden flex flex-col justify-end p-0.5">
                   <div
                     className="w-full transition-all duration-75"
@@ -1854,48 +1819,6 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
                 <span>-24</span>
                 <span>-48</span>
               </div>
-
-              {/* Channel Right */}
-              <div className="flex flex-col items-center">
-                <span className="text-[7px] font-mono text-[#A855F7] font-bold mb-0.5">R</span>
-                <div className="flex-1 w-2.5 bg-[#050508] border border-[#1E1E2A] rounded-sm overflow-hidden flex flex-col justify-end p-0.5">
-                  <div
-                    className="w-full transition-all duration-75"
-                    style={{
-                      height: `${Math.max(4, Math.min(100, (liveMeterR.peakDb + 60) * 1.66))}%`,
-                      backgroundColor:
-                        liveMeterR.peakDb > -1
-                          ? '#EF4444'
-                          : liveMeterR.peakDb > -6
-                          ? '#F59E0B'
-                          : liveMeterR.peakDb > -18
-                          ? '#A855F7'
-                          : '#10B981',
-                      boxShadow: isPlaying ? '0 0 6px rgba(168, 85, 247, 0.6)' : 'none',
-                    }}
-                  />
-                </div>
-                <span className="text-[6px] font-mono text-[#8E8E98] mt-0.5">
-                  {isPlaying ? `${liveMeterR.peakDb.toFixed(0)}` : '-∞'}
-                </span>
-              </div>
-            </div>
-
-            {/* Stereo Phase Correlation */}
-            <div className="border-t border-[#1C1C26] pt-1 text-center">
-              <div className="text-[7px] font-mono text-[#8E8E98] mb-0.5">PHASE</div>
-              <div className="w-full h-1.5 bg-[#050508] border border-[#1E1E2A] rounded-sm relative overflow-hidden">
-                <div
-                  className="absolute top-0 bottom-0 w-2 bg-[#10B981] transition-all"
-                  style={{
-                    left: `${Math.max(0, Math.min(85, ((phaseCorrelation + 1) / 2) * 100))}%`,
-                  }}
-                />
-              </div>
-              <div className="flex justify-between text-[6px] font-mono text-[#555566] px-0.5 mt-0.5">
-                <span>-1</span>
-                <span className="text-[#10B981]">+1</span>
-              </div>
             </div>
           </div>
         )}
@@ -1917,7 +1840,6 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
                 id={`slice-pill-${slice.id}`}
                 onClick={() => {
                   setSelectedSlice(slice);
-                  if (onSliceClick) onSliceClick(slice);
                   if (sample.audioBuffer) {
                     audioEngine.play(sample.audioBuffer, sample.id, {
                       startSec: slice.startSec,

@@ -21,12 +21,10 @@ export {
   autoPopulate24Op1Slots,
   encodeOp1AiffPatch,
   kitConventionFromSlices,
-  measureAudioBuffer,
 } from './op1Composite';
 
 import {
   encodeOp1DrumPatch,
-  encodeOp1SamplerPatch,
   drumMarkerToSeconds,
   playmodeFromMagic,
   readOp1PatchMeta,
@@ -50,15 +48,6 @@ import {
 import JSZip from 'jszip';
 
 
-export interface Op1KitConfig {
-  name: string;
-  octave?: number;
-  slices: Op1DrumSlice[]; // Exactly 24 entries (keys 0 to 23: C1 to B2)
-  useMono?: boolean;
-  loudnessMatch?: boolean;
-  targetLufs?: number;
-  trimSilence?: boolean;
-}
 
 
 
@@ -94,30 +83,6 @@ export async function buildOp1DrumBuffer(
 }
 
 
-/**
- * Encodes an OG OP-1 sampler patch (.aif). The OG sampler format has NO
- * `root` / `loop_*` / `start` / `end` — pitch is `base_freq`. The legacy
- * `loop*` options are accepted for call-site compatibility but ignored.
- */
-export function encodeOp1SynthPatch(
-  buffer: AudioBuffer,
-  options: {
-    name: string;
-    rootMidiNote: number; // 60 = C4
-    loopEnabled?: boolean;
-    loopStartSec?: number;
-    loopEndSec?: number;
-  }
-): Blob {
-  return encodeOp1SamplerPatch(buffer, {
-    name: options.name,
-    rootMidiNote: options.rootMidiNote,
-  });
-}
-
-/**
- * Parses an OP-1 Drum Kit AIFF patch (.aif) and extracts embedded 24-pad APPL JSON timestamps & metadata
- */
 export async function parseOp1AiffPatch(
   data: ArrayBuffer | Blob | File
 ): Promise<{

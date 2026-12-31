@@ -19,7 +19,8 @@ import { ToolsMenu } from './ToolsMenu';
 interface HeaderProps {
   searchQuery: string;
   onSearchChange: (q: string) => void;
-  onImportFiles?: (files: FileList | File[]) => void;
+  /** Opens the system file picker; chosen files go through the curator. */
+  onImportFiles: () => void;
   onReactivateWorkFolder?: () => void;
   workFolderName?: string | null;
   workFolderStatus?: 'disconnected' | 'connecting' | 'connected' | 'error';
@@ -27,15 +28,11 @@ interface HeaderProps {
   /** More files wait behind `incomingCount` (the scan is bounded). */
   incomingIsPartial?: boolean;
   failedIncomingCount?: number;
-  onOpenDspAnalyzer?: () => void;
-  onAutoOrganizeLibrary?: () => void;
   isPlaying?: boolean;
   onTogglePlayPause?: () => void;
   onPlayNext?: () => void;
   onPlayPrev?: () => void;
   currentSampleName?: string;
-  autoLoudnessLeveling: boolean;
-  onToggleAutoLoudness: () => void;
   samplesCount: number;
 }
 
@@ -48,6 +45,7 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({
   searchQuery,
   onSearchChange,
+  onImportFiles,
   onReactivateWorkFolder,
   workFolderName,
   workFolderStatus = 'disconnected',
@@ -206,9 +204,9 @@ export const Header: React.FC<HeaderProps> = ({
         {/* The three main actions */}
         <button
           id="main-import-btn"
-          onClick={() => openModal('smartIngest')}
+          onClick={onImportFiles}
           className="flex items-center gap-1 px-2.5 py-1 bg-[#00F0FF] text-black font-bold text-[9px] font-pixel hover:bg-[#38BDF8] border-2 border-[#00C8D6] pixel-btn"
-          title="Importer des sons : analyse, renommage et rangement automatiques (Ctrl+K)"
+          title="Importer des sons : analyse, renommage et rangement automatiques par le curateur"
         >
           <Sparkles className="w-3.5 h-3.5" />
           <span>IMPORTER</span>
@@ -218,7 +216,7 @@ export const Header: React.FC<HeaderProps> = ({
           id="main-curate-btn"
           onClick={() => openModal('autoCurator')}
           className="flex items-center gap-1 px-2.5 py-1 bg-gradient-to-r from-[#00F0FF] to-[#A855F7] text-black font-extrabold text-[9px] font-pixel hover:opacity-90 border-2 border-[#00C8D6] pixel-btn shadow-md"
-          title="Ranger la bibliothèque : analyse DSP, convention de nommage, dossiers (Ctrl+Shift+O)"
+          title="Ranger la bibliothèque : analyse DSP, convention de nommage, dossiers"
         >
           <Wand2 className="w-3.5 h-3.5" />
           <span>RANGER</span>
@@ -228,7 +226,7 @@ export const Header: React.FC<HeaderProps> = ({
           id="main-pack-batterie-btn"
           onClick={() => openModal('op1Studio')}
           className="flex items-center gap-1 px-2.5 py-1 bg-[#FF7A00] text-black font-extrabold text-[9px] font-pixel hover:bg-[#FF9A3C] border-2 border-[#CC6200] pixel-btn shadow-md"
-          title="Fabriquer un pack batterie OP-1 : 24 pads mesurés, .aif + convention, envoi sur la machine (Ctrl+G)"
+          title="Fabriquer un pack batterie OP-1 : 24 pads mesurés, .aif + convention, envoi sur la machine"
         >
           <Drum className="w-3.5 h-3.5" />
           <span>PACK BATTERIE</span>

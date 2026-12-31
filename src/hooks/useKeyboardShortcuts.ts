@@ -13,13 +13,10 @@ export interface KeyboardShortcutHandlers {
   onOpenBatchNaming: () => void;
   /** Ctrl/Cmd + I */
   onReactivateWorkFolder: () => void;
-  /** Ctrl/Cmd + E — caller decides what "selected" means */
   /** F1 */
   onOpenDocumentation: () => void;
   /** F2 */
   onToggleView: () => void;
-  /** F4 */
-  onOpenDspForSelected: () => void;
   /** Escape — close the top-most open modal */
   onCloseTopModal: () => void;
 }
@@ -87,9 +84,6 @@ export function useKeyboardShortcuts(handlers: KeyboardShortcutHandlers): void {
       } else if (e.code === 'F2') {
         e.preventDefault();
         h.onToggleView();
-      } else if (e.code === 'F4') {
-        e.preventDefault();
-        h.onOpenDspForSelected();
       }
     };
 

@@ -77,6 +77,8 @@ const BASS_FAMILIES: Array<[folder: string, quota: number]> = [
 
 interface KitDef {
   name: string;
+  /** Style affiché dans la gamme et la liste des pochettes. */
+  style: string;
   pack: RegExp | null;
   families: Array<[folder: string, quota: number]>;
 }
@@ -153,39 +155,39 @@ const CHIP_FAMILIES: Array<[folder: string, quota: number]> = [
 // sélection par style/série). Variantes là où la matière sonore le permet.
 const KIT_DEFS: KitDef[] = [
   // --- Trap / 808 / hip-hop ---
-  { name: 'AZ_808_KIT', pack: /(^|_)808|trap|drill/i, families: FAMILIES },
-  { name: 'AZ_HIPHOP_KIT', pack: /(hip.?hop|boom.?bap|_VTS)/i, families: FAMILIES },
-  { name: 'AZ_LOFI_KIT', pack: /(lofi|lo.?fi|chill)/i, families: FAMILIES },
+  { name: 'AZ_808_KIT', style: 'Trap / 808', pack: /(^|_)808|trap|drill/i, families: FAMILIES },
+  { name: 'AZ_HIPHOP_KIT', style: 'Hip-hop boom-bap', pack: /(hip.?hop|boom.?bap|_VTS)/i, families: FAMILIES },
+  { name: 'AZ_LOFI_KIT', style: 'Lo-fi', pack: /(lofi|lo.?fi|chill)/i, families: FAMILIES },
   // --- House / tech house / disco ---
-  { name: 'AZ_HOUSE_KIT', pack: /(_VEH1|house)/i, families: FAMILIES },
-  { name: 'AZ_HOUSE2_KIT', pack: /(_VEH2|_VEH3|disco house)/i, families: FAMILIES },
-  { name: 'AZ_TECH_HOUSE_KIT', pack: /(_VMH|tech.?house|minimal)/i, families: FAMILIES },
-  { name: 'AZ_DISCO_KIT', pack: /(disco|funk|soul)/i, families: FAMILIES },
-  { name: 'AZ_FUTURE_HOUSE_KIT', pack: /(VFH|future.?house)/i, families: GARAGE_FAMILIES },
+  { name: 'AZ_HOUSE_KIT', style: 'House', pack: /(_VEH1|house)/i, families: FAMILIES },
+  { name: 'AZ_HOUSE2_KIT', style: 'House (variante)', pack: /(_VEH2|_VEH3|disco house)/i, families: FAMILIES },
+  { name: 'AZ_TECH_HOUSE_KIT', style: 'Tech house / minimal', pack: /(_VMH|tech.?house|minimal)/i, families: FAMILIES },
+  { name: 'AZ_DISCO_KIT', style: 'Disco / funk', pack: /(disco|funk|soul)/i, families: FAMILIES },
+  { name: 'AZ_FUTURE_HOUSE_KIT', style: 'Future house', pack: /(VFH|future.?house)/i, families: GARAGE_FAMILIES },
   // --- Électro / techno (grosse matière : variantes par série) ---
-  { name: 'AZ_ELECTRO_KIT', pack: /(electro|_VDE)/i, families: FAMILIES },
-  { name: 'AZ_ELECTRO_CLUB_KIT', pack: /(_VEE|electro.?essent)/i, families: FAMILIES },
-  { name: 'AZ_TECHNO_KIT', pack: /(_VEC1|_VEC2|techno|rave)/i, families: FAMILIES },
-  { name: 'AZ_TECHNO2_KIT', pack: /(_VEC3|_VEC4|hardtek|schranz)/i, families: FAMILIES },
-  { name: 'AZ_ACID_KIT', pack: /(acid|_VEC2|drumbrute)/i, families: FAMILIES },
-  { name: 'AZ_INDUSTRIAL_KIT', pack: /(industrial|_EBM|_VFX|noise|distort)/i, families: FAMILIES },
+  { name: 'AZ_ELECTRO_KIT', style: 'Électro', pack: /(electro|_VDE)/i, families: FAMILIES },
+  { name: 'AZ_ELECTRO_CLUB_KIT', style: 'Électro club', pack: /(_VEE|electro.?essent)/i, families: FAMILIES },
+  { name: 'AZ_TECHNO_KIT', style: 'Techno', pack: /(_VEC1|_VEC2|techno|rave)/i, families: FAMILIES },
+  { name: 'AZ_TECHNO2_KIT', style: 'Hard techno', pack: /(_VEC3|_VEC4|hardtek|schranz)/i, families: FAMILIES },
+  { name: 'AZ_ACID_KIT', style: 'Acid', pack: /(acid|_VEC2|drumbrute)/i, families: FAMILIES },
+  { name: 'AZ_INDUSTRIAL_KIT', style: 'Industriel / EBM', pack: /(industrial|_EBM|_VFX|noise|distort)/i, families: FAMILIES },
   // --- Bass / dubstep moderne / dnb / breaks ---
-  { name: 'AZ_BASS_KIT', pack: /(^|_)(bass|sub|low)/i, families: BASS_FAMILIES },
-  { name: 'AZ_SUB_KIT', pack: /(^|_)sub(_|$)|VUB/i, families: BASS_FAMILIES },
-  { name: 'AZ_DUBSTEP_KIT', pack: /(dubstep|_VDUB|brostep|riddim)/i, families: FAMILIES },
-  { name: 'AZ_DNB_KIT', pack: /(jungle|dnb|drum.?n.?bass|break|amen)/i, families: BREAKS_FAMILIES },
+  { name: 'AZ_BASS_KIT', style: 'Bass / 808 tenus', pack: /(^|_)(bass|sub|low)/i, families: BASS_FAMILIES },
+  { name: 'AZ_SUB_KIT', style: 'Sub bass', pack: /(^|_)sub(_|$)|VUB/i, families: BASS_FAMILIES },
+  { name: 'AZ_DUBSTEP_KIT', style: 'Dubstep moderne', pack: /(dubstep|_VDUB|brostep|riddim)/i, families: FAMILIES },
+  { name: 'AZ_DNB_KIT', style: 'Drum’n’bass / breaks', pack: /(jungle|dnb|drum.?n.?bass|break|amen)/i, families: BREAKS_FAMILIES },
   // --- Dub / reggae / latin / garage ---
-  { name: 'AZ_AMBIENT_KIT', pack: /(atmo|ambient|cinematic|drone|pad|texture)/i, families: TEXTURES_FAMILIES },
-  { name: 'AZ_LATIN_KIT', pack: /(latin|moomba|dembow|reggaeton|dancehall)/i, families: LATIN_FAMILIES },
-  { name: 'AZ_GARAGE_KIT', pack: /(garage|2.?step|uk.?garage|bassline|swing|shuffle)/i, families: GARAGE_FAMILIES },
+  { name: 'AZ_AMBIENT_KIT', style: 'Ambient / cinématique', pack: /(atmo|ambient|cinematic|drone|pad|texture)/i, families: TEXTURES_FAMILIES },
+  { name: 'AZ_LATIN_KIT', style: 'Latin', pack: /(latin|moomba|dembow|reggaeton|dancehall)/i, families: LATIN_FAMILIES },
+  { name: 'AZ_GARAGE_KIT', style: 'Garage / 2-step', pack: /(garage|2.?step|uk.?garage|bassline|swing|shuffle)/i, families: GARAGE_FAMILIES },
   // --- Club / dance / vub ---
-  { name: 'AZ_CLUB_KIT', pack: /(_VES|club.?sounds)/i, families: FAMILIES },
-  { name: 'AZ_DANCE_KIT', pack: /(_VTD|VTDS|total.?dance|_VVE)/i, families: FAMILIES },
-  { name: 'AZ_VUB_KIT', pack: /(VUB|_VFO|VFOB)/i, families: FAMILIES },
+  { name: 'AZ_CLUB_KIT', style: 'Club', pack: /(_VES|club.?sounds)/i, families: FAMILIES },
+  { name: 'AZ_DANCE_KIT', style: 'Dance / 90s', pack: /(_VTD|VTDS|total.?dance|_VVE)/i, families: FAMILIES },
+  { name: 'AZ_VUB_KIT', style: 'UK garage / VUB', pack: /(VUB|_VFO|VFOB)/i, families: FAMILIES },
   // --- 8-bit / Pocket Operator / arcade ---
-  { name: 'AZ_CHIP_KIT', pack: /(gameboy|chiptune|8bit|chip|bleep|blip)/i, families: CHIP_FAMILIES },
+  { name: 'AZ_CHIP_KIT', style: '8-bit / chiptune', pack: /(gameboy|chiptune|8bit|chip|bleep|blip)/i, families: CHIP_FAMILIES },
   {
-    name: 'AZ_PO_KIT',
+    name: 'AZ_PO_KIT', style: 'Pocket Operator',
     pack: null,
     families: [
       ['03_HARDWARE/Pocket_Operator/PO12', 2],
@@ -203,7 +205,7 @@ const KIT_DEFS: KitDef[] = [
     ],
   },
   {
-    name: 'AZ_SF_KIT',
+    name: 'AZ_SF_KIT', style: 'Arcade / versus',
     pack: /(streetfight|arcade|gameboy|game|8bit|chiptune|bleep|blip|laser|zap|robot|punch|swing|whoosh|alarm|hit)/i,
     families: [
       ['01_ONE_SHOTS/01_DRUMS/01_KICKS', 3],
@@ -215,10 +217,20 @@ const KIT_DEFS: KitDef[] = [
     ],
   },
   // --- Voix / FX / jazz / transversal ---
-  { name: 'AZ_VOX_KIT', pack: /(vocal|vox|chant|chop)/i, families: VOX_FAMILIES },
-  { name: 'AZ_FX_KIT', pack: /(riser|sweep|impact|downlifter|texture|atmo)/i, families: FX_FAMILIES },
-  { name: 'AZ_JAZZ_KIT', pack: /(jazz|acoustic|brush|ride|live.?drum)/i, families: FAMILIES },
-  { name: 'AZ_MIX_KIT', pack: null, families: FAMILIES },
+  { name: 'AZ_VOX_KIT', style: 'Vocal chops', pack: /(vocal|vox|chant|chop)/i, families: VOX_FAMILIES },
+  { name: 'AZ_FX_KIT', style: 'FX / design sonore', pack: /(riser|sweep|impact|downlifter|texture|atmo)/i, families: FX_FAMILIES },
+  { name: 'AZ_JAZZ_KIT', style: 'Jazz acoustique', pack: /(jazz|acoustic|brush|ride|live.?drum)/i, families: FAMILIES },
+  // --- Horizons supplémentaires ---
+  { name: 'AZ_TRANCE_KIT', style: 'Trance / psytrance', pack: /(trance|psytrance|uplifting)/i, families: FAMILIES },
+  { name: 'AZ_METAL_KIT', style: 'Metal', pack: /(metal|double.?pedal|blast|heavy)/i, families: FAMILIES },
+  { name: 'AZ_TOMS_KIT', style: 'Percussions monde (toms/congas)', pack: /(toms|conga|bongo|djembe|timbale)/i, families: FAMILIES },
+  { name: 'AZ_BRUSHES_KIT', style: 'Jazz brushes / rim', pack: /(rim|stick|brush)/i, families: FAMILIES },
+  { name: 'AZ_SALSA_KIT', style: 'Salsa / latin dance', pack: /(cumbia|salsa|bossa|samba|zouk|kuduro|soca|dancehall)/i, families: LATIN_FAMILIES },
+  { name: 'AZ_CRACKLE_KIT', style: 'Vinyle / crackle', pack: /(vinyl|crackle|tape.?hiss)/i, families: FAMILIES },
+  { name: 'AZ_ORCHESTRAL_KIT', style: 'Orchestral / BO', pack: /(orchestral|cinematic|epic|trailer)/i, families: FX_FAMILIES },
+  { name: 'AZ_GOSPEL_KIT', style: 'Gospel / chœur', pack: /(gospel|choir|hallelujah)/i, families: VOX_FAMILIES },
+  { name: 'AZ_GLITCH_KIT', style: 'IDM / glitch expérimental', pack: /(idm|glitch|experimental|braindance)/i, families: CHIP_FAMILIES },
+  { name: 'AZ_MIX_KIT', style: 'Best-of transversal', pack: null, families: FAMILIES },
 ];
 
 // ---- vérification --------------------------------------------------------------

@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { toast } from './stores/toastStore';
 import { Toaster } from './components/Toaster';
 import { useResizablePanels } from './hooks/useResizablePanels';
@@ -6,21 +6,21 @@ import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts';
 import { useWorkFolder } from './hooks/useWorkFolder';
 import { useUiStore } from './stores/uiStore';
 import { useLibraryStore } from './stores/libraryStore';
-import { useSampleTargetStore, openSampleModal } from './stores/sampleTargetStore';
+import { useSampleTargetStore } from './stores/sampleTargetStore';
 import { useOp1Store } from './stores/op1Store';
 import { activeAudition } from './stores/transportStore';
 import { useDebouncedValue } from './hooks/useDebouncedValue';
-import { sampleMatchesQuery } from './services/sampleSearchIndex';
 import { sortLibrary } from './services/librarySorter';
+import { hydrateManifestEntries } from './services/libraryManifest';
+import { filterAndSortSamples } from './services/sampleFilter';
 import {
   cacheBlobUrl,
   cacheBuffer,
   getCachedBlobUrl,
   getCachedBuffer,
 } from './services/audioBufferCache';
-import { folderIdForPath, folderMatcher } from './services/libraryFolders';
 import { usePatchStore } from './stores/patchStore';
-import { SampleItem, FolderItem, SliceRegion } from './types/sample';
+import { SampleItem, SliceRegion } from './types/sample';
 import { AppMenuBar } from './components/AppMenuBar';
 import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
@@ -28,31 +28,8 @@ import { SampleTable } from './components/SampleTable';
 import { WaveformCanvas } from './components/WaveformCanvas';
 import { AtelierColumn } from './components/AtelierColumn';
 import { TimbreMap } from './components/TimbreMap';
-import { AudioRecorderModal } from './components/AudioRecorderModal';
-import { AutoCuratorModal } from './components/AutoCuratorModal';
-const AudioAnalysisModal = lazy(() => import('./components/AudioAnalysisModal').then((m) => ({ default: m.AudioAnalysisModal })));
-const AutoSlicerModal = lazy(() => import('./components/AutoSlicerModal').then((m) => ({ default: m.AutoSlicerModal })));
-const BatchConverterModal = lazy(() => import('./components/BatchConverterModal').then((m) => ({ default: m.BatchConverterModal })));
-const BatchNamingModal = lazy(() => import('./components/BatchNamingModal').then((m) => ({ default: m.BatchNamingModal })));
-const DocumentationModal = lazy(() => import('./components/DocumentationModal').then((m) => ({ default: m.DocumentationModal })));
-const KeyboardShortcutsModal = lazy(() => import('./components/KeyboardShortcutsModal').then((m) => ({ default: m.KeyboardShortcutsModal })));
-const LoudnessStandardModal = lazy(() => import('./components/LoudnessStandardModal').then((m) => ({ default: m.LoudnessStandardModal })));
-const MarketBenchmarkModal = lazy(() => import('./components/MarketBenchmarkModal').then((m) => ({ default: m.MarketBenchmarkModal })));
-const Op1KitBuilderModal = lazy(() => import('./components/Op1KitBuilderModal').then((m) => ({ default: m.Op1KitBuilderModal })));
-const SmartIngestionModal = lazy(() => import('./components/SmartIngestionModal').then((m) => ({ default: m.SmartIngestionModal })));
-const LibraryDedupeModal = lazy(() => import('./components/LibraryDedupeModal').then((m) => ({ default: m.LibraryDedupeModal })));
-const PatchesModal = lazy(() => import('./components/PatchesModal').then((m) => ({ default: m.PatchesModal })));
-const LayerSynthRackModal = lazy(() => import('./components/LayerSynthRackModal').then((module) => ({ default: module.LayerSynthRackModal })));
-
-/**
- * Mounts a lazily-loaded modal only while it is open, so its chunk is fetched
- * on first use instead of at startup. Modals that must keep working while
- * closed (the auto-curator's background transfer, the recorder's mic
- * teardown) stay eagerly imported.
- */
-const LazyModal: React.FC<{ open: boolean; children: React.ReactNode }> = ({ open, children }) =>
-  open ? <Suspense fallback={null}>{children}</Suspense> : null;
-import { LoudnessAuditReport, LoudnessStandardKey } from './services/audioLoudnessStandard';
+import { Splitter } from './components/Splitter';
+import { AppModals } from './components/AppModals';
 import { audioEngine } from './services/audioEngine';
 import {
   calculateAudioMetrics,
@@ -65,7 +42,6 @@ import {
   exportEp133ProjectPack,
   exportMultipleWavsAsZip,
 } from './services/audioConverter';
-import { parseOp1AiffPatch } from './services/op1PatchEncoder';
 import {
   autoOrganizeLibrary,
   classifySampleForLibrary,
@@ -74,6 +50,7 @@ import {
   getDirectoryForPath,
   writeUniqueFile,
   writeLibraryManifest,
+  deleteLibrarySamples,
   readLibraryAudioFile,
   getLastSampleId,
   setLastSampleId,
@@ -84,7 +61,6 @@ export default function App() {
   const samples = useLibraryStore((s) => s.samples);
   const setSamples = useLibraryStore((s) => s.setSamples);
   const folders = useLibraryStore((s) => s.folders);
-  const setFolders = useLibraryStore((s) => s.setFolders);
   const selectedSampleId = useLibraryStore((s) => s.selectedSampleId);
   const setSelectedSampleId = useLibraryStore((s) => s.setSelectedSampleId);
   const selectedSampleIds = useLibraryStore((s) => s.selectedSampleIds);
@@ -114,11 +90,9 @@ export default function App() {
   const setActiveView = useUiStore((s) => s.setActiveView);
   const toggleView = useUiStore((s) => s.toggleView);
 
-  // Which sample the sample-scoped modals act on (rack / dsp / loudness / slicer).
+  // Which sample the slicer modal acts on.
   const slicerSample = useSampleTargetStore((s) => s.slicer);
-  const sampleForDsp = useSampleTargetStore((s) => s.dsp);
-  const sampleForLoudness = useSampleTargetStore((s) => s.loudness);
-  const setSampleTarget = useSampleTargetStore((s) => s.setTarget);
+  const setSlicerTarget = useSampleTargetStore((s) => s.setSlicerTarget);
 
   const [pendingCurationFiles, setPendingCurationFiles] = useState<Array<File | WorkFolderAudioFile>>([]);
   const [pendingFilesAlreadyArchived, setPendingFilesAlreadyArchived] = useState(false);
@@ -135,37 +109,7 @@ export default function App() {
   );
 
   const hydrateManifestSamples = (entries: Array<Record<string, unknown>>) => {
-    const allowedTypes = new Set(['kick', 'snare', 'hihat', 'clap', 'cymbal', 'percussion', 'bass', '808', 'lead', 'pad', 'vocal', 'fx', 'loop', 'multi-sound', 'other']);
-    const allowedCategories = new Set(['one-shot', 'loop', 'multi-sound']);
-    const allowedGenres = new Set(['Hip-Hop / BoomBap', 'Trap / Drill', 'House / EDM', 'Techno', 'Techno / Industrial', 'Lo-Fi / Chillhop', 'Synthwave / Retro', 'Drum & Bass', 'Drum & Bass / Jungle', 'Afrobeat / Dancehall', 'Ambient / Cinematic', 'Pop / R&B', 'Acoustic / Rock', 'Universal / Multi-Genre']);
-    const hydrated: SampleItem[] = entries.map((entry, index) => {
-      const type = typeof entry.type === 'string' && allowedTypes.has(entry.type) ? entry.type as SampleItem['type'] : 'other';
-      const category = typeof entry.category === 'string' && allowedCategories.has(entry.category) ? entry.category as SampleItem['category'] : 'one-shot';
-      const path = typeof entry.path === 'string' ? entry.path : '/01_ONE_SHOTS/05_FX_TEXTURES';
-      const fileName = typeof entry.fileName === 'string' ? entry.fileName : typeof entry.name === 'string' ? entry.name : `sample-${index}`;
-      return {
-        id: `disk-${path}-${fileName}`,
-        name: typeof entry.name === 'string' ? entry.name : fileName,
-        originalFileName: typeof entry.originalName === 'string' ? entry.originalName : fileName,
-        format: entry.format === 'op-1-aiff' ? 'aiff' : 'wav',
-        size: 0, duration: typeof entry.duration === 'number' ? entry.duration : 0,
-        sampleRate: typeof entry.sampleRate === 'number' ? entry.sampleRate : 48000,
-        bitDepth: typeof entry.bitDepth === 'number' ? entry.bitDepth : 24, channels: 2,
-        bpm: typeof entry.bpm === 'number' ? entry.bpm : undefined,
-        key: typeof entry.key === 'string' ? entry.key : undefined,
-        type, category, isLoop: category === 'loop', genre: allowedGenres.has(entry.genre as string) ? entry.genre as SampleItem['genre'] : 'Universal / Multi-Genre',
-        tags: Array.isArray(entry.tags) ? entry.tags.filter((tag): tag is string => typeof tag === 'string') : [],
-        // Where the file sits on disk is the truth. Re-guessing the folder
-        // from the name would file a "...kick..." found in 06_PERCS under
-        // kicks, and the sidebar count would stop matching the list.
-        folderId:
-          folderIdForPath(path) ??
-          classifySampleForLibrary({ type, category, isLoop: category === 'loop', name: fileName, originalFileName: fileName } as SampleItem).folderId,
-        folderPath: path, favorite: false, rating: 0,
-        spectralCentroid: 0, dynamicRangeDb: 0, peakDb: 0, rmsDb: 0, lufs: 0, loudnessGainDb: 0, zeroCrossingRate: 0,
-        slices: [], blobUrl: '', dateAdded: 0, diskPath: `${path.replace(/^\//, '')}/${fileName}`,
-      };
-    });
+    const hydrated = hydrateManifestEntries(entries);
     setSamples((previous) => {
       const byId = new Map(previous.map((sample) => [sample.id, sample]));
       hydrated.forEach((sample) => { if (!byId.has(sample.id)) byId.set(sample.id, sample); });
@@ -200,10 +144,8 @@ export default function App() {
     },
   });
 
-  // Hidden File Inputs for Menu Bar actions
+  // Hidden file input: the IMPORTER button and the FICHIER menu open it.
   const menuFileInputRef = useRef<HTMLInputElement>(null);
-  const menuFolderInputRef = useRef<HTMLInputElement>(null);
-  const menuOp1InputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!selectedSampleId || !libraryRoot) return;
@@ -252,92 +194,10 @@ export default function App() {
   // The typed query drives the input; the filter waits for it to settle.
   const searchQuery = useDebouncedValue(filterState.searchQuery, 200);
 
-  const filteredSamples = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
-    // Same test the sidebar counts with: a parent folder shows what is filed
-    // below it, so picking 01_DRUMS lists the kicks, snares and hats.
-    const inSelectedFolder = folderMatcher(filterState.selectedFolderId, folders);
-    return samples
-      .filter((s) => {
-        // Search query, against a per-sample text built once
-        if (query && !sampleMatchesQuery(s, query)) return false;
-
-        // Folder
-        if (!inSelectedFolder(s)) return false;
-
-        // Category (One-Shot vs Loop vs Multi-Sound)
-        if (filterState.selectedCategory && filterState.selectedCategory !== 'all') {
-          if (filterState.selectedCategory === 'one-shot') {
-            if (s.isLoop || s.category === 'loop' || s.type === 'loop') return false;
-          } else if (filterState.selectedCategory === 'loop') {
-            if (!s.isLoop && s.category !== 'loop' && s.type !== 'loop') return false;
-          } else if (filterState.selectedCategory === 'multi-sound') {
-            if (!s.isMultiSound && s.type !== 'multi-sound') return false;
-          }
-        }
-
-        // Genre filter
-        if (filterState.selectedGenre && filterState.selectedGenre !== 'all') {
-          if (s.genre !== filterState.selectedGenre) {
-            return false;
-          }
-        }
-
-        // Type
-        if (filterState.selectedType !== 'all') {
-          if (filterState.selectedType === 'multi-sound') {
-            if (!s.isMultiSound && s.type !== 'multi-sound') return false;
-          } else if (filterState.selectedType === 'snare') {
-            if (s.type !== 'snare' && s.type !== 'clap') return false;
-          } else if (filterState.selectedType === 'hihat') {
-            if (s.type !== 'hihat' && s.type !== 'cymbal') return false;
-          } else if (filterState.selectedType === 'loop') {
-            if (!s.isLoop && s.type !== 'loop' && s.category !== 'loop') return false;
-          } else if (s.type !== filterState.selectedType) {
-            return false;
-          }
-        }
-
-        // Key
-        if (filterState.selectedKey !== 'all' && s.key !== filterState.selectedKey) {
-          return false;
-        }
-
-        // BPM range (if sample has bpm)
-        if (s.bpm && (s.bpm < filterState.minBpm || s.bpm > filterState.maxBpm)) {
-          return false;
-        }
-
-        // Favorites
-        if (filterState.favoritesOnly && !s.favorite) {
-          return false;
-        }
-
-        return true;
-      })
-      .sort((a, b) => {
-        const dir = filterState.sortDirection === 'asc' ? 1 : -1;
-        switch (filterState.sortField) {
-          case 'name':
-            return a.name.localeCompare(b.name) * dir;
-          case 'bpm':
-            return ((a.bpm || 0) - (b.bpm || 0)) * dir;
-          case 'key':
-            return ((a.key || '').localeCompare(b.key || '')) * dir;
-          case 'duration':
-            return (a.duration - b.duration) * dir;
-          case 'size':
-            return (a.size - b.size) * dir;
-          case 'rating':
-            return (a.rating - b.rating) * dir;
-          case 'type':
-            return a.type.localeCompare(b.type) * dir;
-          case 'dateAdded':
-          default:
-            return (a.dateAdded - b.dateAdded) * dir;
-        }
-      });
-  }, [samples, folders, filterState, searchQuery]);
+  const filteredSamples = useMemo(
+    () => filterAndSortSamples(samples, folders, filterState, searchQuery),
+    [samples, folders, filterState, searchQuery]
+  );
 
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
 
@@ -475,7 +335,7 @@ export default function App() {
   // Escape closes whichever modal is open.
   const closeTopModal = useCallback(() => {
     if (slicerSample) {
-      setSampleTarget('slicer', null);
+      setSlicerTarget(null);
       return;
     }
     const openKey = (Object.keys(modals) as Array<keyof typeof modals>).find((k) => modals[k]);
@@ -493,7 +353,6 @@ export default function App() {
     onReactivateWorkFolder: () => void reactivateWorkFolder(),
     onOpenDocumentation: () => openModal('doc'),
     onToggleView: toggleView,
-    onOpenDspForSelected: () => handleOpenDspAnalyzer(),
   });
 
   // All normal imports enter the curator so originals can be archived and
@@ -503,65 +362,6 @@ export default function App() {
     if (files.length === 0) return;
     setPendingCurationFiles(files);
     openModal('autoCurator');
-  };
-
-  // Import OP-1 Drum Kit AIFF Patch
-  const handleImportOp1Patch = async (file: File) => {
-    try {
-      const buffer = await file.arrayBuffer();
-      const parsed = await parseOp1AiffPatch(buffer);
-      const audioBuf = parsed.audioBuffer || (await audioEngine.decodeAudioData(buffer));
-
-      const slices: SliceRegion[] = parsed.slices.map((sl, idx) => ({
-        id: sl.id || `slice-${idx}`,
-        index: idx + 1,
-        startSec: sl.startSec,
-        endSec: sl.endSec,
-        label: sl.name || `Pad ${idx + 1}`,
-        color: sl.color || '#00F0FF',
-      }));
-
-      const op1Metrics = calculateAudioMetrics(audioBuf);
-
-      const newSample: SampleItem = {
-        id: `op1-${Date.now()}`,
-        name: file.name.replace(/\.[^/.]+$/, ''),
-        originalFileName: file.name,
-        format: 'aiff',
-        size: file.size,
-        duration: audioBuf.duration,
-        sampleRate: audioBuf.sampleRate,
-        bitDepth: 16,
-        channels: audioBuf.numberOfChannels,
-        type: 'multi-sound',
-        category: 'multi-sound',
-        genre: 'Synthwave / Retro',
-        isLoop: false,
-        tags: ['op-1', 'drumkit', 'multi-stem', 'slices'],
-        folderId: 'f-root-multisound',
-        folderPath: '/03_MULTI_SOUND_KITS',
-        favorite: true,
-        rating: 5,
-        spectralCentroid: op1Metrics.spectralCentroid,
-        dynamicRangeDb: op1Metrics.dynamicRangeDb,
-        peakDb: op1Metrics.peakDb,
-        rmsDb: op1Metrics.rmsDb,
-        zeroCrossingRate: op1Metrics.zeroCrossingRate,
-        lufs: op1Metrics.lufs,
-        loudnessGainDb: 0,
-        slices,
-        audioBuffer: audioBuf,
-        blobUrl: URL.createObjectURL(file),
-        dateAdded: Date.now(),
-        isMultiSound: true,
-      };
-
-      setSamples((prev) => [newSample, ...prev]);
-      setSelectedSampleId(newSample.id);
-      audioEngine.play(audioBuf, newSample.id, 0);
-    } catch (err) {
-      console.error('Erreur importation patch OP-1:', err);
-    }
   };
 
   const handleDragOver = (e: React.DragEvent) => {
@@ -586,17 +386,39 @@ export default function App() {
     );
   };
 
-  const handleDeleteSample = (sampleId: string) => {
-    setSamples((prev) => prev.filter((s) => s.id !== sampleId));
-    if (selectedSampleId === sampleId) {
-      setSelectedSampleId(null);
+  /**
+   * Deleting used to be a memory-only trick: the sound came back at the next
+   * manifest hydrate. It now removes the file and its manifest entry — the
+   * same contract as the de-duplication tool — after an explicit confirm.
+   */
+  const deleteSamplesFromLibrary = async (ids: string[]) => {
+    if (ids.length === 0) return;
+    const label = ids.length === 1 ? 'ce son' : `${ids.length} sons`;
+    if (!window.confirm(`Supprimer ${label} du dossier de travail ? Les fichiers seront perdus.`)) {
+      return;
+    }
+    const doomed = useLibraryStore.getState().samples.filter((s) => ids.includes(s.id));
+    const diskPaths = doomed.map((s) => s.diskPath).filter((p): p is string => !!p);
+    setSamples((prev) => prev.filter((s) => !ids.includes(s.id)));
+    setSelectedSampleIds((prev) => prev.filter((id) => !ids.includes(id)));
+    if (selectedSampleId && ids.includes(selectedSampleId)) setSelectedSampleId(null);
+    if (!libraryRoot || diskPaths.length === 0) return;
+    try {
+      await deleteLibrarySamples(libraryRoot, diskPaths);
+      await refreshLibrary();
+    } catch (error) {
+      console.error('Suppression impossible', error);
+      toast.error("Le fichier n'a pas pu être supprimé du dossier de travail.");
+      await refreshLibrary();
     }
   };
 
+  const handleDeleteSample = (sampleId: string) => {
+    void deleteSamplesFromLibrary([sampleId]);
+  };
+
   const handleDeleteSelectedSamples = () => {
-    if (selectedSampleIds.length === 0) return;
-    setSamples((prev) => prev.filter((s) => !selectedSampleIds.includes(s.id)));
-    setSelectedSampleIds([]);
+    void deleteSamplesFromLibrary(selectedSampleIds);
   };
 
   /**
@@ -762,38 +584,6 @@ export default function App() {
     setSamples(updatedSamples);
   };
 
-  const handleUpdateSampleFromDsp = (updatedSample: SampleItem) => {
-    setSamples((prev) =>
-      prev.map((s) => (s.id === updatedSample.id ? updatedSample : s))
-    );
-  };
-
-  // Thin wrappers over the store opener, kept for the internal callers
-  // (keyboard shortcuts, LayerSynth "open effects", etc.).
-  const handleOpenLoudnessStandard = (targetSample?: SampleItem) =>
-    openSampleModal('loudness', targetSample);
-  const handleOpenDspAnalyzer = (targetSample?: SampleItem) => openSampleModal('dsp', targetSample);
-  const handleOpenSlicer = (targetSample?: SampleItem) => openSampleModal('slicer', targetSample);
-
-  const handleApplyLoudnessNormalization = (updatedSample: SampleItem, report: LoudnessAuditReport) => {
-    setSamples((prev) =>
-      prev.map((s) => (s.id === updatedSample.id ? updatedSample : s))
-    );
-    if (updatedSample.audioBuffer) {
-      audioEngine.play(updatedSample.audioBuffer, updatedSample.id, 0);
-    }
-  };
-
-  const handleBatchApplyLoudnessNormalization = (
-    updatedList: SampleItem[],
-    standardKey: LoudnessStandardKey
-  ) => {
-    setSamples((prev) => {
-      const map = new Map(updatedList.map((item) => [item.id, item]));
-      return prev.map((s) => map.get(s.id) || s);
-    });
-  };
-
   /**
    * Write a finished OP-1 patch where the device expects it. The folder is one
    * of the ones the library creates at startup, so it is always there.
@@ -820,38 +610,6 @@ export default function App() {
     } catch (error) {
       console.error('Écriture du patch OP-1 impossible', error);
       toast.error("Le patch OP-1 n'a pas pu être écrit sur le disque.");
-    }
-  };
-
-  /**
-   * Write what is on the wave as an OP-1 patch, with the markers where they
-   * now are. The kit builder writes one as it assembles it, but the markers
-   * can be dragged afterwards; this is how that gets onto the device.
-   */
-  const handleSaveWaveAsOp1 = async () => {
-    const target = selectedSample;
-    if (!target?.audioBuffer) {
-      toast.info("Choisis un sample : c'est l'onde affichée qui devient le patch.");
-      return;
-    }
-    if (!target.slices || target.slices.length === 0) {
-      toast.info('Aucune découpe sur cette onde. Découpe-la, ou pars d’un kit de moteur.');
-      return;
-    }
-    try {
-      const { encodeOp1FromWave } = await import('./services/op1QuickKit');
-      const { aiff, name, pads } = await encodeOp1FromWave(
-        target.audioBuffer,
-        target.slices,
-        target.name
-      );
-      await handleSaveOp1Kit(name, aiff);
-      toast.success(`${pads} pad(s) écrits dans le patch OP-1.`);
-    } catch (error) {
-      console.error('Patch OP-1 depuis l’onde impossible', error);
-      toast.error(
-        error instanceof Error ? error.message : "Le patch OP-1 n'a pas pu être écrit."
-      );
     }
   };
 
@@ -891,42 +649,6 @@ export default function App() {
     }
   };
 
-  const handleCreateSynthSample = (audioBuffer: AudioBuffer, name: string) => {
-    const metrics = calculateAudioMetrics(audioBuffer);
-    const blob = audioBufferToWavBlob(audioBuffer, { bitDepth: 24, normalize: false });
-    const sample: SampleItem = {
-      id: `synth-${Date.now().toString(36)}`,
-      name,
-      originalFileName: `${name}.wav`,
-      format: 'wav', size: blob.size, duration: audioBuffer.duration,
-      sampleRate: audioBuffer.sampleRate, bitDepth: 24, channels: audioBuffer.numberOfChannels,
-      type: 'lead', category: 'one-shot', isLoop: false, genre: 'Universal / Multi-Genre',
-      tags: ['synth', 'layer-rack', 'created'], folderId: 'f-os-melodic', folderPath: '/01_ONE_SHOTS/03_MELODIC',
-      favorite: false, rating: 0, spectralCentroid: metrics.spectralCentroid, dynamicRangeDb: metrics.dynamicRangeDb,
-      peakDb: metrics.peakDb, rmsDb: metrics.rmsDb, lufs: metrics.lufs, loudnessGainDb: metrics.loudnessGainDb,
-      zeroCrossingRate: metrics.zeroCrossingRate, slices: [], blobUrl: URL.createObjectURL(blob), audioBuffer, dateAdded: Date.now(),
-    };
-    void handleSaveProcessedAsNew(sample);
-  };
-
-  const handleCreateFolder = (name: string, color: string) => {
-    const newF: FolderItem = {
-      id: `folder-${Date.now().toString(36)}`,
-      name,
-      path: `/${name}`,
-      color,
-      count: 0,
-    };
-    setFolders((prev) => [...prev, newF]);
-  };
-
-  const handleDeleteFolder = (folderId: string) => {
-    setFolders((prev) => prev.filter((f) => f.id !== folderId));
-    if (filterState.selectedFolderId === folderId) {
-      setFilterState((prev) => ({ ...prev, selectedFolderId: null }));
-    }
-  };
-
   const handleToggleSelectSample = (sampleId: string) => {
     setSelectedSampleIds((prev) =>
       prev.includes(sampleId) ? prev.filter((id) => id !== sampleId) : [...prev, sampleId]
@@ -962,28 +684,6 @@ export default function App() {
         }}
         className="hidden"
       />
-      <input
-        ref={menuFolderInputRef}
-        type="file"
-        {...({ webkitdirectory: '', directory: '', multiple: true } as React.InputHTMLAttributes<HTMLInputElement>)}
-        onChange={(e) => {
-          if (e.target.files && e.target.files.length > 0) {
-            handleImportFiles(e.target.files);
-          }
-        }}
-        className="hidden"
-      />
-      <input
-        ref={menuOp1InputRef}
-        type="file"
-        accept=".aif,.aiff"
-        onChange={(e) => {
-          if (e.target.files && e.target.files.length > 0) {
-            handleImportOp1Patch(e.target.files[0]);
-          }
-        }}
-        className="hidden"
-      />
 
       {/* Drag & Drop Fullscreen Overlay */}
       {isDraggingOver && (
@@ -1006,8 +706,6 @@ export default function App() {
         onCleanEmptyFolders={libraryRoot ? cleanEmptyFolders : undefined}
         isBackgroundProcessing={isCuratorProcessing}
         libraryName={libraryName}
-        onOpenDspAnalyzer={() => handleOpenDspAnalyzer()}
-        onOpenLoudnessStandard={() => handleOpenLoudnessStandard()}
         onOpenEp133Export={handleExportEp133Pack}
         onSelectAll={() => handleSelectAllSamples(true)}
         onDeselectAll={() => handleSelectAllSamples(false)}
@@ -1030,17 +728,12 @@ export default function App() {
         incomingCount={incomingCount}
         incomingIsPartial={incomingIsPartial}
         failedIncomingCount={failedIncomingCount}
-        onOpenDspAnalyzer={() => handleOpenDspAnalyzer()}
-        onOpenAutoSlicer={() => handleOpenSlicer()}
-        onSaveWaveAsOp1={() => void handleSaveWaveAsOp1()}
-        onAutoOrganizeLibrary={() => void handleAutoOrganizeLibrary()}
+        onImportFiles={() => menuFileInputRef.current?.click()}
         isPlaying={isPlaying}
         onTogglePlayPause={handleTogglePlayPause}
         onPlayNext={handlePlayNext}
         onPlayPrev={handlePlayPrev}
         currentSampleName={selectedSample?.name}
-        autoLoudnessLeveling={autoLoudnessLeveling}
-        onToggleAutoLoudness={handleToggleAutoLoudness}
         samplesCount={Math.max(samples.length, diskSampleCount)}
       />
 
@@ -1053,8 +746,6 @@ export default function App() {
           samples={samples}
           filterState={filterState}
           onFilterChange={(newF) => setFilterState((prev) => ({ ...prev, ...newF }))}
-          onCreateFolder={handleCreateFolder}
-          onDeleteFolder={handleDeleteFolder}
           onAutoOrganizeLibrary={handleAutoOrganizeLibrary}
           activeView={activeView}
           onViewChange={setActiveView}
@@ -1063,15 +754,12 @@ export default function App() {
         />
 
         {/* Vertical Splitter Handle (Resize Sidebar Width with Mouse Drag) */}
-        <div
-          onMouseDown={startSidebarResize}
-          className={`w-2 hover:w-2.5 bg-[#141420] hover:bg-[#00F0FF] cursor-col-resize flex-shrink-0 transition-colors z-20 flex items-center justify-center group select-none ${
-            isResizingSidebar ? 'bg-[#00F0FF] shadow-[0_0_10px_rgba(0,240,255,0.5)]' : ''
-          }`}
+        <Splitter
+          orientation="vertical"
+          onResizeStart={startSidebarResize}
+          isResizing={isResizingSidebar}
           title="Glisser pour redimensionner la barre latérale"
-        >
-          <div className="w-0.5 h-6 bg-[#33334A] group-hover:bg-black rounded-full" />
-        </div>
+        />
 
         {/* Center Content Pane */}
         <main className="flex-1 flex flex-col p-2.5 overflow-hidden gap-2 bg-[#060609] min-w-0">
@@ -1111,15 +799,12 @@ export default function App() {
               )}
 
               {/* Horizontal Splitter Handle (Resize Waveform Height with Mouse Drag) */}
-              <div
-                onMouseDown={startWaveformResize}
-                className={`h-2 hover:h-2.5 bg-[#141420] hover:bg-[#00F0FF] cursor-row-resize flex-shrink-0 transition-colors z-10 flex items-center justify-center group select-none rounded ${
-                  isResizingWaveform ? 'bg-[#00F0FF] shadow-[0_0_10px_rgba(0,240,255,0.5)]' : ''
-                }`}
+              <Splitter
+                orientation="horizontal"
+                onResizeStart={startWaveformResize}
+                isResizing={isResizingWaveform}
                 title="Glisser pour redimensionner la hauteur de la forme d'onde"
-              >
-                <div className="h-0.5 w-8 bg-[#33334A] group-hover:bg-black rounded-full" />
-              </div>
+              />
 
               {/* Spreadsheet Resizable Sample Table */}
               <SampleTable
@@ -1134,7 +819,7 @@ export default function App() {
                 onToggleSelectSample={handleToggleSelectSample}
                 onSelectAllSamples={handleSelectAllSamples}
                 onChooseFolder={chooseLibrary}
-                onImport={() => openModal('smartIngest')}
+                onImport={() => menuFileInputRef.current?.click()}
               />
             </>
           ) : (
@@ -1148,15 +833,12 @@ export default function App() {
         </main>
 
         {/* Vertical splitter for the workshop column */}
-        <div
-          onMouseDown={startAtelierResize}
-          className={`w-2 hover:w-2.5 bg-[#141420] hover:bg-[#00F0FF] cursor-col-resize flex-shrink-0 transition-colors z-10 flex items-center justify-center group select-none ${
-            isResizingAtelier ? 'bg-[#00F0FF] shadow-[0_0_10px_rgba(0,240,255,0.5)]' : ''
-          }`}
+        <Splitter
+          orientation="vertical"
+          onResizeStart={startAtelierResize}
+          isResizing={isResizingAtelier}
           title="Glisser pour redimensionner l'atelier"
-        >
-          <div className="w-0.5 h-6 bg-[#33334A] group-hover:bg-black rounded-full" />
-        </div>
+        />
 
         {/* Workshop column: effects, engines, patches, slicing, OP-1 kit */}
         <aside style={{ width: atelierWidth }} className="flex-shrink-0 overflow-hidden">
@@ -1165,161 +847,41 @@ export default function App() {
             onSaveAsNewSample={handleSaveProcessedAsNew}
             onClearSample={() => setSelectedSampleId(null)}
             onSaveOp1Kit={handleSaveOp1Kit}
-            onOpenSlicer={(s) => setSampleTarget('slicer', s)}
+            onOpenSlicer={(s) => setSlicerTarget(s)}
           />
         </aside>
       </div>
 
-      {/* Smart Ingestion Magic Drop Modal */}
-      <LazyModal open={modals.smartIngest}>
-        <SmartIngestionModal
-          isOpen={modals.smartIngest}
-          onClose={() => closeModal('smartIngest')}
-          onImportComplete={(newImportedSamples) => {
-            setSamples((prev) => [...newImportedSamples, ...prev]);
-            if (newImportedSamples.length > 0) {
-              setSelectedSampleId(newImportedSamples[0].id);
-              if (newImportedSamples[0].audioBuffer) {
-                audioEngine.play(
-                  newImportedSamples[0].audioBuffer,
-                  newImportedSamples[0].id,
-                  newImportedSamples[0].loudnessGainDb
-                );
-              }
-            }
-          }}
-        />
-      </LazyModal>
-
-      {/* Auto-Curator Studio DSP Pipeline Modal */}
-      <AutoCuratorModal
-        isOpen={modals.autoCurator}
-        onClose={() => closeModal('autoCurator')}
-        librarySamples={samples}
-        initialFiles={pendingCurationFiles}
-        initialFilesAlreadyArchived={pendingFilesAlreadyArchived}
+      <AppModals
+        samples={samples}
+        filteredSamples={filteredSamples}
+        selectedSample={selectedSample}
+        selectedSampleIds={selectedSampleIds}
+        liveSample={liveSample}
+        slicerSample={slicerSample}
+        setSlicerTarget={setSlicerTarget}
+        libraryRoot={libraryRoot}
+        libraryName={libraryName}
+        adoptExternalRoot={adoptExternalRoot}
+        refreshLibrary={refreshLibrary}
+        pendingCurationFiles={pendingCurationFiles}
+        pendingFilesAlreadyArchived={pendingFilesAlreadyArchived}
         onInitialFilesHandled={() => {
           setPendingCurationFiles([]);
           setPendingFilesAlreadyArchived(false);
         }}
-        libraryRoot={libraryRoot}
-        libraryName={libraryName}
-        onLibraryRootChange={adoptExternalRoot}
-        onLibraryChanged={() => void refreshLibrary()}
         onProcessingChange={setIsCuratorProcessing}
         onQueueResult={({ errors }) => setFailedIncomingCount(errors)}
-        autoTransfer
         onApplyCuration={handleApplyCuration}
-        onOpenBatchNaming={() => openModal('batchNaming')}
-      />
-
-      {/* Market Benchmark Modal */}
-      <LazyModal open={modals.benchmark}>
-        <MarketBenchmarkModal
-          isOpen={modals.benchmark}
-          onClose={() => closeModal('benchmark')}
-        />
-      </LazyModal>
-
-      {/* Slicer Modal */}
-      <LazyModal open={!!slicerSample}>
-        {slicerSample && (
-          <AutoSlicerModal
-            sample={liveSample(slicerSample)!}
-            isOpen
-            onClose={() => setSampleTarget('slicer', null)}
-            onUpdateSampleSlices={handleUpdateSampleSlices}
-            onExtractSlicesToLibrary={(extracted) => setSamples((prev) => [...extracted, ...prev])}
-          />
-        )}
-      </LazyModal>
-
-      {/* Batch Converter Modal */}
-      <LazyModal open={modals.batchConverter}>
-        <BatchConverterModal
-          samples={
-            selectedSampleIds.length > 0
-              ? samples.filter((s) => selectedSampleIds.includes(s.id))
-              : filteredSamples
-          }
-          isOpen={modals.batchConverter}
-          onClose={() => closeModal('batchConverter')}
-        />
-      </LazyModal>
-
-      {/* OP-1 OG Drum Kit Builder Modal */}
-      <LazyModal open={modals.op1Studio}>
-        <Op1KitBuilderModal
-          isOpen={modals.op1Studio}
-          onClose={() => closeModal('op1Studio')}
-          availableSamples={samples}
-          currentSelectedSample={selectedSample}
-          onImportNewSamples={(newS) => {
-            setSamples((prev) => [...newS, ...prev]);
-            if (newS.length > 0) setSelectedSampleId(newS[0].id);
-          }}
-        />
-      </LazyModal>
-
-      {/* Audio Recorder Modal */}
-      <AudioRecorderModal
-        isOpen={modals.recorder}
-        onClose={() => closeModal('recorder')}
-        onSaveRecordedSample={(newS) => {
-          setSamples((prev) => [newS, ...prev]);
-          setSelectedSampleId(newS.id);
+        onUpdateSampleSlices={handleUpdateSampleSlices}
+        onExtractSlicesToLibrary={(extracted) => setSamples((prev) => [...extracted, ...prev])}
+        onImportNewSamples={(newS) => {
+          setSamples((prev) => [...newS, ...prev]);
+          if (newS.length > 0) setSelectedSampleId(newS[0].id);
         }}
+        onSaveRecordedSample={(newS) => void handleSaveProcessedAsNew(newS)}
+        onApplyBatchRename={handleApplyBatchRename}
       />
-
-      {/* Professional Batch Naming & Organization Modal */}
-      <LazyModal open={modals.batchNaming}>
-        <BatchNamingModal
-          isOpen={modals.batchNaming}
-          onClose={() => closeModal('batchNaming')}
-          samples={samples}
-          selectedSampleIds={selectedSampleIds}
-          onApplyRename={handleApplyBatchRename}
-        />
-      </LazyModal>
-
-      {/* Studio DSP Audio Analysis Modal */}
-
-      {/* Keyboard Shortcuts Modal */}
-      <LazyModal open={modals.shortcuts}>
-        <KeyboardShortcutsModal
-          isOpen={modals.shortcuts}
-          onClose={() => closeModal('shortcuts')}
-        />
-      </LazyModal>
-
-      {/* Documentation & Naming Conventions Modal */}
-      <LazyModal open={modals.doc}>
-        <DocumentationModal
-          isOpen={modals.doc}
-          onClose={() => closeModal('doc')}
-          onOpenAutoCurator={() => {
-            closeModal('doc');
-            openModal('autoCurator');
-          }}
-        />
-      </LazyModal>
-
-      <LazyModal open={modals.dedupe}>
-        <LibraryDedupeModal
-          isOpen={modals.dedupe}
-          onClose={() => closeModal('dedupe')}
-          libraryRoot={libraryRoot}
-          onLibraryChanged={() => void refreshLibrary()}
-        />
-      </LazyModal>
-
-      <LazyModal open={modals.patches}>
-        <PatchesModal
-          isOpen={modals.patches}
-          onClose={() => closeModal('patches')}
-          onOpenRack={() => closeModal('patches')}
-        />
-      </LazyModal>
 
       <Toaster />
     </div>

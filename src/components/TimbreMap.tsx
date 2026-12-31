@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Sparkles, ZoomIn, ZoomOut, Maximize2, Filter, Volume2, Info } from 'lucide-react';
+import { Sparkles, ZoomIn, ZoomOut } from 'lucide-react';
 import { SampleItem, SampleType } from '../types/sample';
 import { audioEngine } from '../services/audioEngine';
 

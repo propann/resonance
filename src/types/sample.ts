@@ -42,7 +42,6 @@ export interface SliceRegion {
   endSec: number;
   label: string;
   color: string;
-  detectedKey?: string;
   detectedBpm?: number;
   detectedType?: SampleType;
 }
@@ -83,7 +82,6 @@ export interface SampleItem {
   blobUrl: string;
   audioBuffer?: AudioBuffer;
   dateAdded: number;
-  colorTag?: string;
   isMultiSound?: boolean;
   ep133Slot?: number; // 1 - 999
   /** Relative file path inside the connected working folder, when loaded from manifest. */
@@ -105,16 +103,11 @@ export interface FilterState {
   selectedFolderId: string | null;
   selectedType: SampleType | 'all';
   selectedCategory: SampleCategory | 'all';
-  selectedGenre: MusicGenre | 'all';
   selectedKey: string | 'all';
   minBpm: number;
   maxBpm: number;
-  minDuration: number;
-  maxDuration: number;
   favoritesOnly: boolean;
-  hasSlicesOnly: boolean;
-  selectedTags: string[];
-  sortField: 'name' | 'dateAdded' | 'bpm' | 'key' | 'duration' | 'size' | 'rating' | 'type' | 'lufs' | 'genre';
+  sortField: 'name' | 'dateAdded' | 'key' | 'type';
   sortDirection: 'asc' | 'desc';
 }
 
@@ -134,17 +127,5 @@ export interface BatchConvertSettings {
   fileNamePattern: string; // e.g. "{ep133_slot}_{name}_{key}_{bpm}bpm_{type}"
   ep133StartingSlot: number; // 1 to 999
   splitByCategories: boolean; // Create /Kicks, /Snares, /Loops subfolders in ZIP
-}
-
-export interface BatchJob {
-  id: string;
-  sampleId: string;
-  sampleName: string;
-  status: 'pending' | 'processing' | 'completed' | 'error';
-  progress: number;
-  errorMessage?: string;
-  resultBlobUrl?: string;
-  resultFileName?: string;
-  resultSize?: number;
 }
 

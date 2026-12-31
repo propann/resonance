@@ -470,13 +470,6 @@ export async function listManagedLibraryFiles(_root?: LibraryRoot): Promise<Mana
   return out;
 }
 
-/** Move a library file, creating the destination folder as needed. */
-export async function renameLibraryFile(fromRel: string, toRel: string): Promise<void> {
-  const fs = desktopFS();
-  await fs.mkdirp(dirName(j(toRel)));
-  await fs.rename(j(fromRel), j(toRel));
-}
-
 /**
  * Move a library file into another managed folder, keeping its name unless the
  * destination already holds one: `Kick_01.wav` landing next to an existing
@@ -543,18 +536,24 @@ export async function removeWorkFolderFiles(_root: LibraryRoot, sourcePaths: str
   return removed;
 }
 
-export async function removeReceptionFiles(_root: LibraryRoot, fileNames: string[]): Promise<number> {
-  const fs = desktopFS();
-  let removed = 0;
-  for (const name of new Set(fileNames)) {
-    try {
-      await fs.remove(j('00_RECEPTION', name));
-      removed++;
-    } catch {
-      /* missing/renamed files are left alone */
-    }
-  }
-  return removed;
+/**
+ * Remove samples from the work folder and prune their manifest entries — the
+ * same contract the de-duplication tool applies to the copies it drops.
+ */
+export async function deleteLibrarySamples(
+  root: LibraryRoot,
+  relPaths: string[]
+): Promise<{ removedFiles: number; prunedEntries: number }> {
+  if (relPaths.length === 0) return { removedFiles: 0, prunedEntries: 0 };
+  const removedFiles = await removeWorkFolderFiles(root, [...new Set(relPaths)]);
+
+  const manifest = await readLibraryManifest(root);
+  const doomed = new Set(relPaths);
+  const kept = manifest.filter((entry) => !doomed.has(`${String(entry.path ?? '').replace(/^\//, '')}/${String(entry.fileName ?? entry.name ?? '')}`));
+  const prunedEntries = manifest.length - kept.length;
+  if (prunedEntries > 0) await replaceLibraryManifest(root, kept);
+
+  return { removedFiles, prunedEntries };
 }
 
 /**
@@ -603,7 +602,6 @@ export async function removeEmptyManagedFolders(_root: LibraryRoot): Promise<num
 // --- manifest & settings (_MANIFEST/*.json) --------------------------------
 
 const MANIFEST_FILE = '_MANIFEST/resonance-library.json';
-const STUDIO_SETTINGS_FILE = '_MANIFEST/resonance-studio-settings.json';
 
 async function readJsonFile(rel: string): Promise<unknown> {
   try {
@@ -780,14 +778,4 @@ export async function getProcessedSourceFingerprints(_root: LibraryRoot): Promis
     if (typeof entry.sourceFingerprint === 'string') fingerprints.add(entry.sourceFingerprint);
   }
   return fingerprints;
-}
-
-export async function readStudioSettings(_root: LibraryRoot): Promise<Record<string, unknown>> {
-  const parsed = await readJsonFile(STUDIO_SETTINGS_FILE);
-  return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {};
-}
-
-export async function writeStudioSettings(_root: LibraryRoot, patch: Record<string, unknown>): Promise<void> {
-  const current = await readStudioSettings(_root);
-  await writeJsonFile(STUDIO_SETTINGS_FILE, { ...current, ...patch, updatedAt: new Date().toISOString() });
 }

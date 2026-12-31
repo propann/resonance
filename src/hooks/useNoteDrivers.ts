@@ -44,11 +44,20 @@ export interface NoteDrivers {
   setBpm: (bpm: number) => void;
 }
 
+/** A second engine driven by the clocks, besides the synth layers. */
+export interface NoteDriverTarget {
+  noteOn: (note: number, velocity: number) => void;
+  noteOff: (note: number) => void;
+}
+
 /**
  * @param heldNotes what the keyboards are holding; the arpeggiator walks these.
  * @param root the note the sequencer's offsets are measured from.
+ * @param rack the live rack's note gate: the arpeggiator and the sequencer
+ *        drive it too, so what they play is the chain the atelier shows —
+ *        not only the synth layers behind the playable engines.
  */
-export function useNoteDrivers(heldNotes: Set<number>, root: number): NoteDrivers {
+export function useNoteDrivers(heldNotes: Set<number>, root: number, rack?: NoteDriverTarget): NoteDrivers {
   const [arpOn, setArpOn] = useState(false);
   const [arpMode, setArpMode] = useState<ArpMode>('up');
   const [arpOctaves, setArpOctaves] = useState(1);
@@ -69,6 +78,8 @@ export function useNoteDrivers(heldNotes: Set<number>, root: number): NoteDriver
   // Read inside the timer without restarting it on every change.
   const state = useRef({ heldNotes, root, arpOn, arpMode, arpOctaves, seqOn, pattern, bpm });
   state.current = { heldNotes, root, arpOn, arpMode, arpOctaves, seqOn, pattern, bpm };
+  const rackRef = useRef(rack);
+  rackRef.current = rack;
 
   const running = arpOn || seqOn;
 
@@ -86,8 +97,16 @@ export function useNoteDrivers(heldNotes: Set<number>, root: number): NoteDriver
     /** Notes this driver started, so it releases exactly those. */
     const sounding = new Set<number>();
 
+    const noteOn = (note: number, velocity: number) => {
+      synthRackEngine.noteOn(note, velocity);
+      rackRef.current?.noteOn(note, velocity);
+    };
+    const noteOff = (note: number) => {
+      synthRackEngine.noteOff(note);
+      rackRef.current?.noteOff(note);
+    };
     const releaseAll = () => {
-      for (const note of sounding) synthRackEngine.noteOff(note);
+      for (const note of sounding) noteOff(note);
       sounding.clear();
     };
 
@@ -102,13 +121,13 @@ export function useNoteDrivers(heldNotes: Set<number>, root: number): NoteDriver
         const order = arpOrder([...s.heldNotes], s.arpMode, s.arpOctaves);
         if (s.arpMode === 'chord') {
           for (const note of order) {
-            synthRackEngine.noteOn(note, 100);
+            noteOn(note, 100);
             sounding.add(note);
           }
         } else {
           const note = arpNoteAt(order, index, s.arpMode);
           if (note !== undefined) {
-            synthRackEngine.noteOn(note, 100);
+            noteOn(note, 100);
             sounding.add(note);
           }
         }
@@ -118,7 +137,7 @@ export function useNoteDrivers(heldNotes: Set<number>, root: number): NoteDriver
         const step = s.pattern[wrapStep(index)];
         const note = stepNote(step, s.root);
         if (note !== undefined && step) {
-          synthRackEngine.noteOn(note, stepVelocity(step));
+          noteOn(note, stepVelocity(step));
           sounding.add(note);
         }
         setCurrentStep(wrapStep(index));

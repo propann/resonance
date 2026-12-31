@@ -4,36 +4,28 @@ import { create } from 'zustand';
 export type ModalKey =
   | 'batchConverter'
   | 'recorder'
-  | 'smartIngest'
   | 'autoCurator'
   | 'benchmark'
   | 'op1Studio'
   | 'batchNaming'
-  | 'dspModal'
-  | 'synthRack'
   | 'shortcuts'
   | 'doc'
   | 'patches'
-  | 'dedupe'
-  | 'loudnessModal';
+  | 'dedupe';
 
 export type WorkspaceView = 'library' | 'timbre';
 
 const ALL_CLOSED: Record<ModalKey, boolean> = {
   batchConverter: false,
   recorder: false,
-  smartIngest: false,
   autoCurator: false,
   benchmark: false,
   op1Studio: false,
   batchNaming: false,
-  dspModal: false,
-  synthRack: false,
   shortcuts: false,
   doc: false,
   patches: false,
   dedupe: false,
-  loudnessModal: false,
 };
 
 interface UiStore {

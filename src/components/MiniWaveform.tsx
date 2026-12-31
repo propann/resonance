@@ -1,5 +1,4 @@
 import React, { useRef, useEffect, memo } from 'react';
-import { audioEngine } from '../services/audioEngine';
 import { SampleType, SliceRegion } from '../types/sample';
 
 interface MiniWaveformProps {
@@ -12,16 +11,23 @@ interface MiniWaveformProps {
   height?: number;
   slices?: SliceRegion[];
   color?: string;
-  className?: string;
   onClick?: (e: React.MouseEvent) => void;
 }
 
-// Peak cache to prevent recalculating on every render
+// Peak cache to prevent recalculating on every render. Bounded: on a
+// 200 000-sound library an unbounded Map would keep growing forever.
+const PEAKS_CACHE_LIMIT = 512;
 const PEAKS_CACHE = new Map<string, Float32Array>();
 
 function getPeaks(buffer: AudioBuffer, numBars: number, cacheKey?: string): Float32Array {
-  if (cacheKey && PEAKS_CACHE.has(`${cacheKey}-${numBars}`)) {
-    return PEAKS_CACHE.get(`${cacheKey}-${numBars}`)!;
+  const key = cacheKey ? `${cacheKey}-${numBars}` : null;
+  if (key && PEAKS_CACHE.has(key)) {
+    // Refresh recency: the Map keeps insertion order, so re-inserting makes
+    // this entry the last candidate for eviction.
+    const cached = PEAKS_CACHE.get(key)!;
+    PEAKS_CACHE.delete(key);
+    PEAKS_CACHE.set(key, cached);
+    return cached;
   }
 
   const channelData = buffer.getChannelData(0);
@@ -39,8 +45,12 @@ function getPeaks(buffer: AudioBuffer, numBars: number, cacheKey?: string): Floa
     peaks[i] = max;
   }
 
-  if (cacheKey) {
-    PEAKS_CACHE.set(`${cacheKey}-${numBars}`, peaks);
+  if (key) {
+    if (PEAKS_CACHE.size >= PEAKS_CACHE_LIMIT) {
+      const oldest = PEAKS_CACHE.keys().next().value;
+      if (oldest !== undefined) PEAKS_CACHE.delete(oldest);
+    }
+    PEAKS_CACHE.set(key, peaks);
   }
 
   return peaks;
@@ -74,7 +84,6 @@ export const MiniWaveform: React.FC<MiniWaveformProps> = memo(({
   height = 26,
   slices = [],
   color,
-  className = '',
   onClick,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -153,7 +162,7 @@ export const MiniWaveform: React.FC<MiniWaveformProps> = memo(({
     return (
       <div
         style={{ width, height }}
-        className={`bg-[#141418] rounded border border-[#222226] flex items-center justify-center ${className}`}
+        className="bg-[#141418] rounded border border-[#222226] flex items-center justify-center"
       >
         <div className="w-8 h-[2px] bg-[#2A2A32] rounded" />
       </div>
@@ -164,7 +173,7 @@ export const MiniWaveform: React.FC<MiniWaveformProps> = memo(({
     <div
       style={{ width, height }}
       onClick={onClick}
-      className={`relative rounded overflow-hidden bg-[#0A0A0E] border border-[#20222C] hover:border-[#383B4C] transition-colors cursor-pointer shrink-0 ${className}`}
+      className="relative rounded overflow-hidden bg-[#0A0A0E] border border-[#20222C] hover:border-[#383B4C] transition-colors cursor-pointer shrink-0"
       title="Aperçu forme d'onde acoustique"
     >
       <canvas

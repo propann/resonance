@@ -1,8 +1,4 @@
-import { SampleItem, FolderItem } from '../types/sample';
-import { audioEngine } from '../services/audioEngine';
-import { audioBufferToWavBlob } from '../services/audioConverter';
-import { calculateAudioMetrics, detectAutoSlices } from '../services/audioAnalyzer';
-import { classifySampleForLibrary } from '../services/proFolderOrganizer';
+import { FolderItem } from '../types/sample';
 
 // This is the exact hierarchy created in the working folder. Keeping a single
 // definition here prevents the UI from advertising folders that do not exist.
@@ -28,7 +24,3 @@ export const DEFAULT_FOLDERS: FolderItem[] = [
   { id: 'f-root-hardware', name: '03_HARDWARE', path: '/03_HARDWARE', color: '#FF7A00', icon: 'Cpu', count: 0 },
   { id: 'f-op1-patches', name: 'OP-1_DRUM_PATCHES', path: '/03_HARDWARE/OP-1_DRUM_PATCHES', color: '#FF7A00', icon: 'Disc', count: 0, parentId: 'f-root-hardware' },
 ];
-
-/**
- * Procedurally synthesizes high-quality audio buffers for the starter library
- */

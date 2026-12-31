@@ -1,11 +1,5 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
-contextBridge.exposeInMainWorld('resonanceDesktop', {
-  platform: process.platform,
-  version: process.versions.electron,
-  nativeEngines: false,
-});
-
 contextBridge.exposeInMainWorld('resonanceFS', {
   // working folder — all fs.* paths are relative to the chosen root and jailed to it
   pickRoot: () => ipcRenderer.invoke('fs:pickRoot'),
@@ -32,8 +26,6 @@ contextBridge.exposeInMainWorld('resonanceFS', {
 
   getSetting: (key) => ipcRenderer.invoke('cfg:get', key),
   setSetting: (key, value) => ipcRenderer.invoke('cfg:set', key, value),
-  getSecret: (key) => ipcRenderer.invoke('secret:get', key),
-  setSecret: (key, value) => ipcRenderer.invoke('secret:set', key, value),
 });
 
 // OP-1 machine bridge: detect the connected OP-1 disk and push packs onto it.
@@ -41,8 +33,6 @@ contextBridge.exposeInMainWorld('resonanceFS', {
 // (enforced main-side by the device path jail).
 contextBridge.exposeInMainWorld('resonanceOP1', {
   detect: () => ipcRenderer.invoke('op1:detect'),
-  rescan: () => ipcRenderer.invoke('op1:rescan'),
-  listPacks: () => ipcRenderer.invoke('op1:listPacks'),
   sendPack: (payload) => ipcRenderer.invoke('op1:sendPack', payload),
 });
 

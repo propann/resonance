@@ -8,8 +8,6 @@ import {
   NamingConventionPreset,
   DEFAULT_NAMING_CONFIG,
   batchRenameSamples,
-  generateStandardSampleName,
-  getStandardFolderPath,
 } from '../services/sampleNamingConvention';
 import { exportMultipleWavsAsZip, triggerFileDownload } from '../services/audioConverter';
 
@@ -17,7 +15,6 @@ interface BatchNamingModalProps {
   isOpen: boolean;
   onClose: () => void;
   samples: SampleItem[];
-  selectedSampleIds?: string[];
   onApplyRename: (updatedSamples: SampleItem[]) => void;
 }
 
@@ -25,22 +22,13 @@ export const BatchNamingModal: React.FC<BatchNamingModalProps> = ({
   isOpen,
   onClose,
   samples,
-  selectedSampleIds,
   onApplyRename,
 }) => {
   const [config, setConfig] = useState<NamingConventionConfig>({
     ...DEFAULT_NAMING_CONFIG,
   });
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [isExportingZip, setIsExportingZip] = useState<boolean>(false);
-
-  // Initialize all selected by default
-  React.useEffect(() => {
-    if (isOpen) {
-      setSelectedIds(samples.map((s) => s.id));
-    }
-  }, [isOpen, samples]);
 
   // Compute live diff list
   const { updatedSamples, diffList } = useMemo(() => {
