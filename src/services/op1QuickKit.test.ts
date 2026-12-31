@@ -16,6 +16,11 @@ vi.mock('./op1PatchEncoder', () => ({
     })),
   })),
   encodeOp1AiffPatch: vi.fn(() => new Blob(['FORM'], { type: 'audio/aiff' })),
+  kitConventionFromSlices: vi.fn(() => ({
+    rows: { kick: 0, snare: 0, chat: 0, ohat: 0, clap: 0, tom: 0 },
+    evidence: {},
+    notes: [],
+  })),
 }));
 
 const sound = (label: string, duration = 0.5) => ({

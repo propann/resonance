@@ -15,7 +15,7 @@ cd C:\Users\azoth\resonance
 git pull                       # dernier état sur origin/main
 npm ci                         # si node_modules absent
 npx tsc --noEmit && npx eslint . && npx vitest run && npx vite build
-# doit tout passer : 0 erreur, 307 tests
+# doit tout passer : 0 erreur, 324 tests
 ```
 
 - `main` @ `84865b7` (2026-12-29), 5 commits non poussés. Build installé depuis
@@ -47,7 +47,60 @@ npx tsc --noEmit && npx eslint . && npx vitest run && npx vite build
 
 Application desktop **Electron** (React 19 / Vite 6 / Tailwind 4 / Tone.js).
 Portes de vérification à chaque commit : `tsc --noEmit` · `eslint .` (0 erreur) ·
-`vitest run` (307 tests) · `vite build`.
+`vitest run` (324 tests) · `vite build`.
+
+### Session 2026-12-31 — le placement mesuré des kits OP-1
+
+La fabrication de kits reposait sur les tags de noms de fichiers : le
+« Rangement Auto » versait les `kick` taggés sur les pads 1-3, les `snare` sur
+4-5, dans l'ordre de `OP1_DEFAULT_CATEGORIES` — sans jamais écouter les sons.
+Or l'atelier firmware (`propann/Az-OP-1-firmware-`, dossier
+`PROJETS/OP1/labo-web`) a **mesuré** où sont les sons dans les kits réels :
+369 tranches sur 19 kits de l'appareil, et une convention d'attribution par
+rôle (kick = grave le plus court ≤ 450 ms, sinon le plus grave ; tom = grave
+suivant ; charlestons = aigus le plus court / le plus long ; caisse claire =
+milieu 150-2 500 Hz le plus bruité ; clap = le suivant). Conclusion de
+l'étude : **aucune place n'est universelle**, donc un kit se joue par sa table
+« une ligne du séquenceur = un pad ».
+
+Fait :
+
+- `services/op1KitPlacement.ts` : portage fidèle des deux outils Python
+  (`op1drumstudy.py` — mesure par FFT : dominante, centre spectral en bandes
+  de tiers d'octave, parts < 150 Hz / > 6 kHz, durée ; familles grave /
+  grave-médium / médium bruité / aigu court / aigu long / perc / silence ;
+  `op1padconvention.py` — attribution des six rôles, replis en cascade, 0 +
+  note quand un rôle n'a pas de candidat). Seule différence assumée : fenêtre
+  FFT en puissance de deux (64…16 384) là où NumPy prenne n'importe quelle
+  taille.
+- **Preuve du portage** : `tools/check-convention-port.ts` rejoue la table des
+  19 kits réels depuis les mesures brutes de l'appareil → **114/114 lignes
+  identiques** à la table publiée (`data/convention-pads.json` de l'atelier).
+  La mesure elle-même est prouvée tranche par tranche :
+  `python tools/dump-convention-fixtures.py <kits.aif…>` (appelle
+  `op1drumstudy.py` de l'atelier) puis `npx tsx tools/check-measure-port.ts` →
+  **16/16 tranches identiques** (dominante, centroïde, parts basse/haute,
+  dBFS — écart maximal nul) sur boombap1/boombap2. Détail technique : la
+  fenêtre d'analyse n'est **pas** arrondie à une puissance de deux — les
+  longueurs arbitraires passent par une FFT de Bluestein, sinon le pic
+  spectral (argmax) dérive sur les tranches bruitées et la famille avec.
+- `autoPopulate24Op1Slots` place désormais **par la mesure** (jusqu'à 512
+  tampons décodés, repli sur le tag sinon) : les six rôles sur des pads
+  documentés (kick 1, snare 4, clap 6, chat 8, ohat 10, tom 12), le reste
+  coule du grave à l'aigu sur les pads libres.
+- Le studio OP-1 affiche la table du kit (six lignes, pad + preuve
+  dominante/durée, cliquables), recalculée à chaque déplacement de pad — et
+  l'exporte en `convention-pads.json` (format de l'atelier) ; le kit rapide et
+  le pack batch embarquent la table chacun.
+- Tests : 17 nouveaux (`op1KitPlacement.test.ts`), miroir des tests Python de
+  référence (six pads distincts, 0 + note, tom ≠ kick, kit vide explicite,
+  fixtures synthétiques 90 Hz / 9 kHz du self-test de l'atelier).
+  **324 tests verts.**
+
+Reste : l'urgence nº 1 de la feuille de route (vérifier un patch sur l'OP-1
+réel) vaut maintenant double : le placement mesuré ne dit rien de plus tant
+que la machine n'a pas confirmé qu'elle lit nos marqueurs.
+
 
 ### Fait — phases 0 à 5 de la refonte
 

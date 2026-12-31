@@ -12,7 +12,8 @@
  * editor already knows how to draw and drag, so the kit lands on the wave as
  * something you can still move around rather than a finished file.
  */
-import { buildOp1DrumBuffer, encodeOp1AiffPatch, type Op1DrumSlice } from './op1PatchEncoder';
+import { buildOp1DrumBuffer, encodeOp1AiffPatch, kitConventionFromSlices, type Op1DrumSlice } from './op1PatchEncoder';
+import type { KitConvention } from './op1KitPlacement';
 import { OP1_MAX_DRUM_SEC, OP1_SAMPLE_RATE, OP1_VOLUME_UNITY } from './hardware/op1og';
 import type { SliceRegion } from '../types/sample';
 
@@ -34,6 +35,8 @@ export interface Op1QuickKit {
   aiff: Blob;
   /** File-safe kit name, without extension. */
   name: string;
+  /** The kit's strike table: one sequencer line, one pad, read off the built kit. */
+  convention: KitConvention;
 }
 
 /** Pads cycle through these so neighbours are told apart at a glance. */
@@ -112,7 +115,12 @@ export async function buildOp1QuickKit(
     color: slice.color || PAD_COLOURS[index % PAD_COLOURS.length],
   }));
 
-  return { buffer: audioBuffer, slices, aiff, name };
+  // The sounds stay in the order the engine gave them (a chromatic run), but
+  // the kit still ships its table: which pad holds the kick, the snare, the
+  // hats — measured, so the sequencer can be set to what is really there.
+  const convention = kitConventionFromSlices(filled);
+
+  return { buffer: audioBuffer, slices, aiff, name, convention };
 }
 
 

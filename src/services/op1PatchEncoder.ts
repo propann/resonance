@@ -13,6 +13,17 @@ import {
   OP1_VOLUME_UNITY,
   type Op1DrumSliceInput,
 } from './hardware/op1og';
+import {
+  CONVENTION_ROLES,
+  CONVENTION_ROLE_LABELS,
+  assignConventionPads,
+  measureSound,
+  planKitPlacement,
+  type KitConvention,
+  type Op1SoundFamily,
+  type PlaceableSound,
+  type SoundMeasurement,
+} from './op1KitPlacement';
 import JSZip from 'jszip';
 
 export interface Op1DrumSlice {
@@ -400,79 +411,99 @@ export async function extractSlicesToWavBlobs(
   return results;
 }
 
+/** Tag of a sample with no decoded buffer yet — its best guess of a family. */
+function familyFromType(type: SampleType): Op1SoundFamily {
+  switch (type) {
+    case 'kick':
+    case '808':
+    case 'bass':
+      return 'grave';
+    case 'snare':
+    case 'clap':
+      return 'médium bruité';
+    case 'hihat':
+    case 'cymbal':
+      return 'aigu court';
+    case 'percussion':
+      return 'perc';
+    default:
+      return 'perc';
+  }
+}
+
+/** How many sounds the auto-placement will measure before stopping. */
+const MAX_MEASURED = 512;
+
+/** The buffer behind a slice or sample, if it was ever decoded. */
+function bufferOf(entry: { audioBuffer?: AudioBuffer }): AudioBuffer | undefined {
+  return entry.audioBuffer;
+}
+
+/** Measure one decoded buffer the way the firmware workshop measures a slice. */
+export function measureAudioBuffer(buffer: AudioBuffer): SoundMeasurement {
+  return measureSound(buffer.getChannelData(0), buffer.sampleRate);
+}
+
 /**
- * Automatically sorts an arbitrary pool of samples into 24 optimal OP-1 drum slots based on acoustic profiling & drum taxonomy.
+ * The convention table of a finished kit: one sequencer line, one pad, read
+ * off the slices as they sit. Measured slices only — a pad whose sound was
+ * never decoded cannot be asserted, and the reference convention never
+ * guesses. The slice's own buffer is the sound, so this stays true after the
+ * pads have been dragged around by hand.
+ */
+export function kitConventionFromSlices(slices: Op1DrumSlice[]): KitConvention {
+  const candidates = slices
+    .map((slice, index) => {
+      const buffer = slice.audioBuffer || slice.sampleItem?.audioBuffer;
+      return buffer ? { pad: index + 1, measurement: measureAudioBuffer(buffer) } : null;
+    })
+    .filter((entry): entry is { pad: number; measurement: SoundMeasurement } => entry !== null);
+  return assignConventionPads(candidates);
+}
+
+/**
+ * Automatically sorts an arbitrary pool of samples into 24 OP-1 drum slots.
+ *
+ * The placement is measured, not guessed from file names: every sound with a
+ * decoded buffer is measured (dominant frequency, duration, noise share) and
+ * the six convention roles — kick, snare, closed hat, open hat, clap, tom —
+ * land on their documented pads, chosen the way the firmware workshop's
+ * study of real kits does it. Sounds without a decoded buffer keep their type
+ * tag as a family guess and flow after the measured ones. Use
+ * {@link kitConventionFromSlices} on the result to get the kit's table.
  */
 export function autoPopulate24Op1Slots(samples: SampleItem[]): Op1DrumSlice[] {
-  const slots: Op1DrumSlice[] = [];
-
-  // Categorize available samples
-  const kicks = samples.filter((s) => s.type === 'kick');
-  const snares = samples.filter((s) => s.type === 'snare');
-  const claps = samples.filter((s) => s.type === 'clap');
-  const hihats = samples.filter((s) => s.type === 'hihat' || s.type === 'cymbal');
-  const percs = samples.filter((s) => s.type === 'percussion' || s.type === 'other');
-  const basses = samples.filter((s) => s.type === '808' || s.type === 'bass');
-  const pads = samples.filter((s) => s.type === 'pad');
-  const leads = samples.filter((s) => s.type === 'lead');
-  const vocals = samples.filter((s) => s.type === 'vocal');
-  const fx = samples.filter((s) => s.type === 'fx');
-  const loops = samples.filter((s) => s.isLoop || s.category === 'loop');
-
-  const pool = [...samples];
-
-  function pickBest(candidates: SampleItem[], fallbackPool: SampleItem[]): SampleItem | undefined {
-    if (candidates.length > 0) {
-      const item = candidates.shift();
-      if (item) {
-        const pIdx = pool.findIndex((x) => x.id === item.id);
-        if (pIdx >= 0) pool.splice(pIdx, 1);
-        return item;
-      }
+  let measured = 0;
+  const placeable: PlaceableSound[] = samples.map((sample) => {
+    const buffer = bufferOf(sample);
+    if (buffer && measured < MAX_MEASURED) {
+      measured++;
+      return { id: sample.id, measurement: measureAudioBuffer(buffer) };
     }
-    if (fallbackPool.length > 0) {
-      return fallbackPool.shift();
-    }
-    return undefined;
-  }
+    return { id: sample.id, fallbackFamily: familyFromType(sample.type) };
+  });
 
-  for (let i = 0; i < 24; i++) {
-    const def = OP1_DEFAULT_CATEGORIES[i];
-    let matchedItem: SampleItem | undefined;
+  const { pads } = planKitPlacement(placeable);
+  const byId = new Map(samples.map((sample) => [sample.id, sample]));
 
-    if (def.suggestedType === 'kick') matchedItem = pickBest(kicks, pool);
-    else if (def.suggestedType === 'snare') matchedItem = pickBest(snares, pool);
-    else if (def.suggestedType === 'clap') matchedItem = pickBest(claps, pool);
-    else if (def.suggestedType === 'hihat') matchedItem = pickBest(hihats, pool);
-    else if (def.suggestedType === 'percussion') matchedItem = pickBest(percs, pool);
-    else if (def.suggestedType === '808' || def.suggestedType === 'bass') matchedItem = pickBest(basses, pool);
-    else if (def.suggestedType === 'pad') matchedItem = pickBest(pads, pool);
-    else if (def.suggestedType === 'lead') matchedItem = pickBest(leads, pool);
-    else if (def.suggestedType === 'vocal') matchedItem = pickBest(vocals, pool);
-    else if (def.suggestedType === 'fx') matchedItem = pickBest(fx, pool);
-    else if (def.suggestedType === 'loop') matchedItem = pickBest(loops, pool);
-
-    if (!matchedItem && pool.length > 0) {
-      matchedItem = pool.shift();
-    }
-
-    slots.push({
-      id: `op1-pad-${i}`,
-      name: matchedItem ? matchedItem.name : def.label,
-      type: matchedItem ? matchedItem.type : def.suggestedType,
+  return pads.map((soundId, index) => {
+    const def = OP1_DEFAULT_CATEGORIES[index];
+    const item = soundId ? byId.get(soundId) : undefined;
+    return {
+      id: `op1-pad-${index}`,
+      name: item ? item.name : def.label,
+      type: item ? item.type : def.suggestedType,
       startSec: 0,
       endSec: 0,
       pitch: 0,
       reverse: false,
       playmode: def.suggestedType === 'loop' ? 1 : 0,
       volume: OP1_VOLUME_UNITY,
-      sampleItem: matchedItem,
-      audioBuffer: matchedItem?.audioBuffer,
-      color: OP1_KEY_COLORS[i],
-    });
-  }
-
-  return slots;
+      sampleItem: item,
+      audioBuffer: item?.audioBuffer,
+      color: OP1_KEY_COLORS[index],
+    };
+  });
 }
 
 /**
@@ -494,7 +525,12 @@ export async function batchGenerateOp1Kits(
   const kitCount = options.kitsCount || Math.max(1, Math.ceil(samples.length / 24));
   const samplesPerKit = 24;
 
-  const manifest: Array<{ kitNumber: number; fileName: string; sounds: string[] }> = [];
+  const manifest: Array<{
+    kitNumber: number;
+    fileName: string;
+    sounds: string[];
+    convention?: KitConvention;
+  }> = [];
 
   for (let k = 0; k < kitCount; k++) {
     const kitSliceSamples = samples.slice(k * samplesPerKit, (k + 1) * samplesPerKit);
@@ -516,10 +552,14 @@ export async function batchGenerateOp1Kits(
     const aiffBlob = encodeOp1AiffPatch(audioBuffer, calculatedSlices, kitName);
     folder.file(`${kitName}.aif`, aiffBlob);
 
+    // The kit's table for the sequencer, read off the layout as it ships.
+    const convention = kitConventionFromSlices(calculatedSlices);
+
     manifest.push({
       kitNumber: k + 1,
       fileName: `${kitName}.aif`,
       sounds: calculatedSlices.map((s, idx) => `${OP1_KEY_NAMES[idx]}: ${s.name} (${s.type})`),
+      convention,
     });
 
     if (onProgress) {
@@ -553,6 +593,27 @@ ${m.sounds.map((s) => `- ${s}`).join('\n')}
 
   folder.file('README_OP1_INSTALLATION.txt', readmeContent);
   folder.file('op1_drum_manifest.json', JSON.stringify(manifest, null, 2));
+
+  // The strike convention of every kit in the pack, in the shape the firmware
+  // workshop publishes (`data/convention-pads.json` of Az-OP-1-firmware-):
+  // one sequencer line, one pad, per kit, with the measurement that chose it.
+  const conventionTable = {
+    does: 'convention de frappe du séquenceur rythmes : une ligne = un pad, par kit',
+    source:
+      'mesures Resonance (portage de tools/op1drumstudy.py du dépôt Az-OP-1-firmware-) sur les pads de chaque kit',
+    rows: [...CONVENTION_ROLES],
+    labels: CONVENTION_ROLE_LABELS,
+    kits: manifest
+      .filter((entry) => entry.convention)
+      .map((entry) => ({
+        name: entry.fileName.replace(/\.aif$/, ''),
+        file: entry.fileName,
+        rows: entry.convention!.rows,
+        evidence: entry.convention!.evidence,
+        notes: entry.convention!.notes,
+      })),
+  };
+  folder.file('convention-pads.json', JSON.stringify(conventionTable, null, 2));
 
   return await zip.generateAsync({ type: 'blob' });
 }

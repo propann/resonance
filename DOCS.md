@@ -160,6 +160,8 @@ Accessible via le bouton **`SLICER`** sur n'importe quel sample ou boucle :
 - **Budget Hardware Strict :** 12.0 secondes cumulées.
 - **Balisage Binaire :** Génération instantanée du fichier `.aif` avec le chunk `op-1 drum snapshot`.
 - **Assignation 24 touches :** Clavier virtuel pour tester les déclenchements avant transfert USB.
+- **Placement mesuré :** Le rangement automatique mesure chaque son (fréquence dominante, durée, part de bruit) et pose les six rôles de la convention sur des pads documentés — kick 1, snare 4, clap 6, charleston fermé 8, ouvert 10, tom 12 — le reste coule du grave à l'aigu. La mesure et les seuils sont le portage de l'étude des kits réels du dépôt `Az-OP-1-firmware-`.
+- **Convention du kit :** une ligne du séquenceur = un pad, par kit. Le studio affiche la table (avec la preuve de mesure de chaque ligne) et l'exporte en `convention-pads.json` ; le pack batch l'embarque dans son manifeste. Une ligne sans candidat reste à 0 et se signale — jamais de son placé au hasard.
 
 ### Teenage Engineering EP-133 K.O. II :
 - Numérotation séquentielle des pads (`sound_001.wav` à `sound_099.wav`).

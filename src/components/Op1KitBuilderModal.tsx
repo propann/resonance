@@ -40,7 +40,12 @@ import {
   buildOp1DrumBuffer,
   encodeOp1AiffPatch,
   batchGenerateOp1Kits,
+  kitConventionFromSlices,
 } from '../services/op1PatchEncoder';
+import {
+  CONVENTION_ROLES,
+  CONVENTION_ROLE_LABELS,
+} from '../services/op1KitPlacement';
 import { triggerFileDownload } from '../services/audioConverter';
 import { Modal } from './Modal';
 import {
@@ -617,6 +622,30 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
     triggerFileDownload(blob, `${safeName}.aif`);
   };
 
+  // Export the kit's strike table, in the shape the firmware workshop
+  // publishes (data/convention-pads.json): one sequencer line, one pad.
+  const handleExportConvention = () => {
+    const table = {
+      does: 'convention de frappe du séquenceur rythmes : une ligne = un pad, par kit',
+      source:
+        'mesures Resonance (portage de tools/op1drumstudy.py du dépôt Az-OP-1-firmware-) sur les pads du kit',
+      rows: [...CONVENTION_ROLES],
+      labels: CONVENTION_ROLE_LABELS,
+      kits: [
+        {
+          name: kitName,
+          file: `${kitName.replace(/[^a-zA-Z0-9_-]/g, '_')}.aif`,
+          rows: kitConvention.rows,
+          evidence: kitConvention.evidence,
+          notes: kitConvention.notes,
+        },
+      ],
+    };
+    const blob = new Blob([JSON.stringify(table, null, 2)], { type: 'application/json' });
+    triggerFileDownload(blob, `${kitName.replace(/[^a-zA-Z0-9_-]/g, '_')}.convention-pads.json`);
+    toast.info('Table du kit exportée : une ligne du séquenceur = un pad.');
+  };
+
   // Batch Export multiple OP-1 Kits into a ZIP
   const handleBatchExportZip = async () => {
     setIsBatchExporting(true);
@@ -655,6 +684,10 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
 
   const selectedSlice = slices[selectedPadIndex];
   const totalAllocatedSec = compositeBuffer ? compositeBuffer.duration.toFixed(2) : '0.00';
+
+  // The kit's strike table, read off the pads as they sit: measured again on
+  // every layout change, so a pad dragged by hand moves its line with it.
+  const kitConvention = useMemo(() => kitConventionFromSlices(slices), [slices]);
 
   return (
     <Modal
@@ -886,7 +919,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                   <button
                     onClick={handleAutoArrange}
                     className="px-3 py-1.5 rounded-lg bg-gradient-to-r from-[#00F0FF]/20 to-[#00F0FF]/10 hover:from-[#00F0FF]/30 hover:to-[#00F0FF]/20 border border-[#00F0FF]/40 text-xs font-mono text-[#00F0FF] flex items-center gap-1.5 transition-all"
-                    title="Range automatiquement 24 samples selon leur profil acoustique (Kicks en bas, Snares, Hats, Leads)"
+                    title="Mesure chaque sample (fréquence dominante, durée, bruit) et range les 6 rôles de la convention sur leurs pads : kick 1, snare 4, clap 6, charleston fermé 8, ouvert 10, tom 12 — le reste du grave à l'aigu"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
                     Rangement Auto I.A.
@@ -1071,6 +1104,60 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                     );
                   })}
                 </div>
+              </div>
+
+              {/* Strike Convention: one sequencer line, one pad — measured on the layout */}
+              <div className="bg-[#08090E] p-3 rounded-xl border border-[#272A38] space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-mono text-[#8A8F9E] uppercase tracking-wider flex items-center gap-1.5">
+                    <Zap className="w-3 h-3 text-[#00F0FF]" />
+                    Convention du kit — une ligne du séquenceur = un pad (mesuré)
+                  </span>
+                  <button
+                    onClick={handleExportConvention}
+                    className="px-2.5 py-1 rounded bg-[#181B28] hover:bg-[#222638] border border-[#272A38] text-[10px] font-mono text-[#8A8F9E] hover:text-white transition-all"
+                    title="Télécharge la table du kit au format convention-pads.json (dépôt Az-OP-1-firmware-)"
+                  >
+                    convention-pads.json
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5">
+                  {CONVENTION_ROLES.map((role) => {
+                    const pad = kitConvention.rows[role];
+                    const proof = kitConvention.evidence[role];
+                    return (
+                      <div
+                        key={role}
+                        onClick={() => pad > 0 && setSelectedPadIndex(pad - 1)}
+                        className={`p-2 rounded-lg border text-left transition-all ${
+                          pad > 0
+                            ? 'bg-[#12141F] border-[#272A38] hover:border-[#00F0FF]/50 cursor-pointer'
+                            : 'bg-[#0C0E15] border-dashed border-[#272A38] opacity-70'
+                        }`}
+                        title={
+                          proof
+                            ? `Pad ${proof.pad} — dominante ${proof.dominant} Hz, ${Math.round(proof.ms)} ms, ${proof.dbfs} dBFS`
+                            : 'Aucun son mesuré ne remplit cette ligne'
+                        }
+                      >
+                        <p className="text-[9px] font-mono uppercase text-[#7A7F92] truncate">
+                          {CONVENTION_ROLE_LABELS[role]}
+                        </p>
+                        <p className="text-xs font-bold font-mono text-white mt-0.5">
+                          {pad > 0 ? `Pad ${pad}` : '—'}
+                        </p>
+                        <p className="text-[9px] font-mono text-[#00F0FF] truncate">
+                          {proof ? `${proof.dominant} Hz · ${Math.round(proof.ms)} ms` : 'non réglé'}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+                {kitConvention.notes.length > 0 && (
+                  <p className="text-[9px] font-mono text-[#F59E0B]">
+                    {kitConvention.notes.join(' · ')}
+                  </p>
+                )}
               </div>
 
               {/* Individual Pad Fine-Tuning Deck */}

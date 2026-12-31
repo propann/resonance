@@ -63,6 +63,16 @@ de son dossier. Ajouter un moteur : un shim C, un `case` dans
 - [x] **Kit OP-1 en un clic** depuis un moteur : composite 12 s, 24 pads,
       marqueurs déplaçables sur l'onde, `.aif` écrit dans
       `03_HARDWARE/OP-1_DRUM_PATCHES`.
+- [x] **Placement des sons mesuré** (2026-12-31) : portage de la convention du
+      dépôt `Az-OP-1-firmware-` (`tools/op1drumstudy.py`,
+      `tools/op1padconvention.py`). Le rangement automatique mesure chaque son
+      (fréquence dominante, durée, part de bruit — FFT maison, mêmes seuils)
+      et pose les six rôles sur des pads documentés : kick 1, snare 4, clap 6,
+      charleston fermé 8, ouvert 10, tom 12 ; le reste coule du grave à
+      l'aigu. Chaque kit embarque sa table `une ligne du séquenceur = un pad`
+      (affichée dans le studio, exportable en `convention-pads.json`, dans le
+      manifest du pack). **Le portage rend les 114 lignes des 19 kits réels**
+      (`tools/check-convention-port.ts` contre les mesures de l'appareil).
 - [x] Réenregistrement du patch après déplacement des marqueurs.
 - [x] Studio OP-1 manuel : glisser-déposer sur les pads, réordonnancement,
       pitch / reverse / playmode / volume par pad.
