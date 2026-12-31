@@ -18,6 +18,8 @@ import { useAuditionLabel } from '../stores/transportStore';
 interface HeaderProps {
   searchQuery: string;
   onSearchChange: (q: string) => void;
+  /** Opens the system file picker; chosen files go through the curator. */
+  onImportFiles: () => void;
   onReactivateWorkFolder?: () => void;
   workFolderName?: string | null;
   workFolderStatus?: 'disconnected' | 'connecting' | 'connected' | 'error';
@@ -42,6 +44,7 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({
   searchQuery,
   onSearchChange,
+  onImportFiles,
   onReactivateWorkFolder,
   workFolderName,
   workFolderStatus = 'disconnected',
@@ -200,9 +203,9 @@ export const Header: React.FC<HeaderProps> = ({
         {/* The three main actions */}
         <button
           id="main-import-btn"
-          onClick={() => openModal('smartIngest')}
+          onClick={onImportFiles}
           className="flex items-center gap-1 px-2.5 py-1 bg-[#00F0FF] text-black font-bold text-[9px] font-pixel hover:bg-[#38BDF8] border-2 border-[#00C8D6] pixel-btn"
-          title="Importer des sons : analyse, renommage et rangement automatiques (Ctrl+K)"
+          title="Importer des sons : analyse, renommage et rangement automatiques par le curateur"
         >
           <Sparkles className="w-3.5 h-3.5" />
           <span>IMPORTER</span>

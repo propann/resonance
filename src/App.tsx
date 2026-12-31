@@ -37,7 +37,6 @@ const DocumentationModal = lazy(() => import('./components/DocumentationModal').
 const KeyboardShortcutsModal = lazy(() => import('./components/KeyboardShortcutsModal').then((m) => ({ default: m.KeyboardShortcutsModal })));
 const MarketBenchmarkModal = lazy(() => import('./components/MarketBenchmarkModal').then((m) => ({ default: m.MarketBenchmarkModal })));
 const Op1KitBuilderModal = lazy(() => import('./components/Op1KitBuilderModal').then((m) => ({ default: m.Op1KitBuilderModal })));
-const SmartIngestionModal = lazy(() => import('./components/SmartIngestionModal').then((m) => ({ default: m.SmartIngestionModal })));
 const LibraryDedupeModal = lazy(() => import('./components/LibraryDedupeModal').then((m) => ({ default: m.LibraryDedupeModal })));
 const PatchesModal = lazy(() => import('./components/PatchesModal').then((m) => ({ default: m.PatchesModal })));
 
@@ -840,6 +839,7 @@ export default function App() {
         incomingCount={incomingCount}
         incomingIsPartial={incomingIsPartial}
         failedIncomingCount={failedIncomingCount}
+        onImportFiles={() => menuFileInputRef.current?.click()}
         isPlaying={isPlaying}
         onTogglePlayPause={handleTogglePlayPause}
         onPlayNext={handlePlayNext}
@@ -938,7 +938,7 @@ export default function App() {
                 onToggleSelectSample={handleToggleSelectSample}
                 onSelectAllSamples={handleSelectAllSamples}
                 onChooseFolder={chooseLibrary}
-                onImport={() => openModal('smartIngest')}
+                onImport={() => menuFileInputRef.current?.click()}
               />
             </>
           ) : (
@@ -973,27 +973,6 @@ export default function App() {
           />
         </aside>
       </div>
-
-      {/* Smart Ingestion Magic Drop Modal */}
-      <LazyModal open={modals.smartIngest}>
-        <SmartIngestionModal
-          isOpen={modals.smartIngest}
-          onClose={() => closeModal('smartIngest')}
-          onImportComplete={(newImportedSamples) => {
-            setSamples((prev) => [...newImportedSamples, ...prev]);
-            if (newImportedSamples.length > 0) {
-              setSelectedSampleId(newImportedSamples[0].id);
-              if (newImportedSamples[0].audioBuffer) {
-                audioEngine.play(
-                  newImportedSamples[0].audioBuffer,
-                  newImportedSamples[0].id,
-                  newImportedSamples[0].loudnessGainDb
-                );
-              }
-            }
-          }}
-        />
-      </LazyModal>
 
       {/* Auto-Curator Studio DSP Pipeline Modal */}
       <AutoCuratorModal

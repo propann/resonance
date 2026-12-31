@@ -4,7 +4,6 @@ import { create } from 'zustand';
 export type ModalKey =
   | 'batchConverter'
   | 'recorder'
-  | 'smartIngest'
   | 'autoCurator'
   | 'benchmark'
   | 'op1Studio'
@@ -19,7 +18,6 @@ export type WorkspaceView = 'library' | 'timbre';
 const ALL_CLOSED: Record<ModalKey, boolean> = {
   batchConverter: false,
   recorder: false,
-  smartIngest: false,
   autoCurator: false,
   benchmark: false,
   op1Studio: false,
