@@ -47,7 +47,36 @@ npx tsc --noEmit && npx eslint . && npx vitest run && npx vite build
 
 Application desktop **Electron** (React 19 / Vite 6 / Tailwind 4 / Tone.js).
 Portes de vérification à chaque commit : `tsc --noEmit` · `eslint .` (0 erreur) ·
-`vitest run` (338 tests) · `vite build`.
+`vitest run` (340 tests après le merge du tri) · `vite build`.
+
+### Session 2026-12-31 (atelier + vérification réelle) — moteurs natifs réparés dans le build
+
+Après la fusion du chantier interface, l'application a été **vérifiée
+lancée** (Electron + build de production, pilotée via CDP) : boot sans
+erreur, AZOTHWAVE reconnecté, OP-1 détectée (40 packs), 47 584 samples
+dans la table, recherche filtrante exacte, F1/Échap. Puis deuxième vague
+de découpes (branche `interface-atelier`, 5 commits) :
+
+- **`rack/modules/_shared.ts`** : `disposeNodes`/`stopNodes`/`wetDry` —
+  le câblage répété des 27 modules du rack (+84/−286 l.).
+- **`ColumnHeader`** : les 7 en-têtes de colonnes copies-collées de
+  `SampleTable` deviennent un composant.
+- **`makeRackSample`** + **patches sur le store commun** : les 3
+  producteurs de sons partagent un constructeur ; l'atelier lit
+  `patchStore` — atelier, menu PATCHS et fenêtre voient les mêmes
+  patches.
+- **CSP + moteurs natifs** (le find de la session) : aucune CSP était
+  posée (avertissement Electron à chaque lancement) — CSP meta dans
+  `index.html`, sans `'unsafe-eval'`. Et surtout : **les moteurs natifs
+  ne chargeaient qu'en dev** — en production `/engines/…` résolvait
+  contre `file:///C:/engines/…` (racine du disque). Le chargeur passe
+  par une URL assemblée à l'exécution + `@vite-ignore` + résolution
+  contre `document.baseURI`, sans `new Function`. **Vérifié en
+  direct** : Plaits cliqué dans MOTEURS → bridge chargé, WASM compilé,
+  modèles listés, zéro erreur. Reste à confirmer dans l'app packagée
+  (app.asar), jamais servie pour de vrai.
+- Leçon : la vérification en conditions réelles (lancer, cliquer,
+  écouter) trouve ce que tsc/eslint/vitest ne montreront jamais.
 
 ### Session 2026-12-31 (interface) — simplification, code mort, doc alignée
 
