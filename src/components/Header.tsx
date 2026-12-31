@@ -117,7 +117,7 @@ export const Header: React.FC<HeaderProps> = ({
           >
             {isPlaying ? <Pause className="w-3 h-3 fill-current" /> : <Play className="w-3 h-3 fill-current" />}
             <span className="hidden md:inline">{isPlaying ? 'PAUSE' : 'LECTURE'}</span>
-            <span className="text-[9px] opacity-70 hidden lg:inline">[ESPACE]</span>
+            <span className="text-[10px] opacity-70 hidden lg:inline">[ESPACE]</span>
           </button>
         )}
 

@@ -46,7 +46,7 @@ export const SampleRow = React.memo(function SampleRow({
       id={`sample-row-${sample.id}`}
       onClick={() => onSelectSample(sample)}
       style={{ height: `${ROW_HEIGHT}px` }}
-      className={`flex items-center text-xs transition select-none cursor-pointer group min-w-max border-b-2 border-(--line) ${
+      className={`flex items-center text-xs transition select-none cursor-pointer group min-w-max border-b border-(--line) ${
         isSelected
           ? 'bg-(--sel)/15 border-l-4 border-(--focus)'
           : 'hover:bg-(--panel)'
@@ -119,7 +119,7 @@ export const SampleRow = React.memo(function SampleRow({
           />
         </button>
 
-        <span className="font-pixel text-[10px] text-(--ink) truncate group-hover:text-(--focus) transition">
+        <span className="font-mono text-[11px] font-medium text-(--ink) truncate group-hover:text-(--focus) transition">
           {sample.name}
         </span>
 
@@ -155,7 +155,7 @@ export const SampleRow = React.memo(function SampleRow({
       {/* 5. Musical Key & BPM */}
       <div
         style={{ width: `${colWidths.key}px`, minWidth: `${colWidths.key}px` }}
-        className="px-2 py-1.5 font-pixel flex flex-col gap-0.5 text-[10px] flex-shrink-0"
+        className="px-2 py-1.5 font-mono flex flex-col gap-0.5 text-[11px] flex-shrink-0"
       >
         {sample.key ? (
           <span className="text-(--warning)">
@@ -172,7 +172,7 @@ export const SampleRow = React.memo(function SampleRow({
       {/* 6. Genre */}
       <div
         style={{ width: `${colWidths.genre}px`, minWidth: `${colWidths.genre}px` }}
-        className="px-2 py-1.5 truncate text-[10px] font-pixel text-(--text-2) flex-shrink-0"
+        className="px-2 py-1.5 truncate text-[11px] font-mono text-(--text-2) flex-shrink-0"
       >
         <span>{sample.genre?.split('/')[0] || 'Universal'}</span>
       </div>
@@ -180,7 +180,7 @@ export const SampleRow = React.memo(function SampleRow({
       {/* 7. Loudness LUFS & Étalon Status */}
       <div
         style={{ width: `${colWidths.lufs}px`, minWidth: `${colWidths.lufs}px` }}
-        className="px-2 py-1.5 font-pixel text-[10px] flex-shrink-0 flex items-center gap-1"
+        className="px-2 py-1.5 font-mono text-[11px] flex-shrink-0 flex items-center gap-1"
       >
         <div className={sample.lufs && sample.lufs > -10 ? 'text-(--warning)' : 'text-(--ink)'}>
           {sample.lufs ? `${sample.lufs.toFixed(0)} LUF` : `${(sample.rmsDb || -14).toFixed(0)} dB`}

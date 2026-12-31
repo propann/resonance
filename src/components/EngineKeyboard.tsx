@@ -206,7 +206,7 @@ export const EngineKeyboard: React.FC<EngineKeyboardProps> = ({
                   key={note}
                   {...keyProps(note)}
                   title={`Note ${note}`}
-                  className={`pointer-events-auto absolute top-0 flex -translate-x-1/2 items-end justify-center rounded-b-[3px] border border-black/90 font-mono text-[9px] transition-[transform,filter] duration-75 ${
+                  className={`pointer-events-auto absolute top-0 flex -translate-x-1/2 items-end justify-center rounded-b-[3px] border border-black/90 font-mono text-[10px] transition-[transform,filter] duration-75 ${
                     held
                       ? 'translate-y-[2px] bg-gradient-to-b from-[#6E56A0] via-[#4A3A75] to-[#241B3E] text-[#D8CCF2] shadow-[0_0_12px_rgba(168,85,247,0.5)]'
                       : 'bg-gradient-to-b from-[#43424E] via-[#232228] to-[#0A0A0E] text-[#6E6A7E] shadow-[0_3px_4px_rgba(0,0,0,0.8),inset_0_1px_1px_rgba(255,255,255,0.14)] hover:from-[#55545F]'

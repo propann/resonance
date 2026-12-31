@@ -1605,7 +1605,7 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
           >
             <Sliders className="w-3 h-3" />
             <span>AFFICHAGE</span>
-            <span className="text-[9px]">{displayCfgOpen ? '▲' : '▼'}</span>
+            <span className="text-[10px]">{displayCfgOpen ? '▲' : '▼'}</span>
           </button>
 
           {/* Guide Popup Button */}
@@ -1806,7 +1806,7 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
             <div className="flex-1 flex justify-center gap-2.5 py-1">
               {/* Channel Left */}
               <div className="flex flex-col items-center">
-                <span className="text-[9px] font-mono text-(--display-selection) font-bold mb-0.5">OUT</span>
+                <span className="text-[10px] font-mono text-(--display-selection) font-bold mb-0.5">OUT</span>
                 <div className="flex-1 w-2.5 bg-(--display-bg) border border-[#191F21] rounded-sm overflow-hidden flex flex-col justify-end p-0.5">
                   <div
                     className="w-full transition-all duration-75"
@@ -1824,13 +1824,13 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
                     }}
                   />
                 </div>
-                <span className="text-[9px] font-mono text-(--display-muted) mt-0.5">
+                <span className="text-[10px] font-mono text-(--display-muted) mt-0.5">
                   {isPlaying ? `${liveMeterL.peakDb.toFixed(0)}` : '-∞'}
                 </span>
               </div>
 
               {/* dB Scale Labels */}
-              <div className="flex flex-col justify-between py-1 text-[9px] font-mono text-(--display-muted) text-center">
+              <div className="flex flex-col justify-between py-1 text-[10px] font-mono text-(--display-muted) text-center">
                 <span className="text-(--display-danger)">0</span>
                 <span>-6</span>
                 <span>-12</span>
