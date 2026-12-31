@@ -78,17 +78,31 @@ interface KitDef {
   families: Array<[folder: string, quota: number]>;
 }
 
+/** Familles pour un kit "chip/8-bit" : beaucoup de FX/mélodies bleepées, peu de fûts. */
+const CHIP_FAMILIES: Array<[folder: string, quota: number]> = [
+  ['01_ONE_SHOTS/01_DRUMS/01_KICKS', 2],
+  ['01_ONE_SHOTS/01_DRUMS/06_PERCS', 4],
+  ['01_ONE_SHOTS/01_DRUMS/03_HATS', 2],
+  ['01_ONE_SHOTS/01_DRUMS/05_CYMBALS', 1],
+  ['01_ONE_SHOTS/05_FX_TEXTURES', 8],
+  ['01_ONE_SHOTS/03_MELODIC', 7],
+];
+
+// La gamme : un kit par style, cohérent de l'un à l'autre (mêmes familles de pads,
+// sélection par style). Ce sont les futurs produits — on remplace les kits "vendor".
 const KIT_DEFS: KitDef[] = [
-  { name: 'AZ_808_KIT', pack: /(^|_)808/i, families: FAMILIES },
-  { name: 'AZ_VENGE_KIT', pack: /(VDX1|Electroshock|Essential_Club|VEC)/i, families: FAMILIES },
-  { name: 'AZ_CYCDH_KIT', pack: /CYCdh/i, families: FAMILIES },
-  { name: 'AZ_VDX1_KIT', pack: /VDX1/i, families: FAMILIES },
+  { name: 'AZ_808_KIT', pack: /(^|_)808|trap|drill/i, families: FAMILIES },
+  { name: 'AZ_HOUSE_KIT', pack: /house|disco|_VEH/i, families: FAMILIES },
+  { name: 'AZ_MINIMAL_KIT', pack: /minimal|_VMH/i, families: FAMILIES },
+  { name: 'AZ_ELECTRO_KIT', pack: /(dirty[_]?electro|_VDE|electro[_]?essent|_VEE|electro)/i, families: FAMILIES },
+  { name: 'AZ_ACID_KIT', pack: /(acid|_VEC2|drumbrute|VEE2|industrial|ebm)/i, families: FAMILIES },
+  { name: 'AZ_TECHNO_KIT', pack: /(techno|rave|_VEC|hardtek|schranz)/i, families: FAMILIES },
+  { name: 'AZ_DNB_KIT', pack: /(jungle|dnb|drum.?n.?bass|break|_VDUB|dubstep)/i, families: FAMILIES },
+  { name: 'AZ_HIPHOP_KIT', pack: /(hip.?hop|boom.?bap|lofi|lo.?fi|_VTS)/i, families: FAMILIES },
+  { name: 'AZ_INDUSTRIAL_KIT', pack: /(industrial|_EBM|_VFX|noise|distort)/i, families: FAMILIES },
+  { name: 'AZ_CHIP_KIT', pack: /(gameboy|chiptune|8bit|chip|bleep|blip)/i, families: CHIP_FAMILIES },
   { name: 'AZ_BASS_KIT', pack: /(^|_)(bass|sub|808|low)/i, families: BASS_FAMILIES },
   { name: 'AZ_MIX_KIT', pack: null, families: FAMILIES },
-  // Électro moderne : Vengeance Dirty Electro (VDE) + Electro Essentials (VEE), bien punchées.
-  { name: 'AZ_ELECTRO_KIT', pack: /(dirty[_]?electro|_VDE|electro[_]?essent|_VEE|electro)/i, families: FAMILIES },
-  // Acid / techno hard : VEC2 Acid Sounds, Drumbrute, VEE2, industriel/EBM.
-  { name: 'AZ_ACID_KIT', pack: /(acid|_VEC2|drumbrute|VEE2|industrial|ebm)/i, families: FAMILIES },
   // Pocket Operator : le stock PO (PO12…po128) importé dans 03_HARDWARE, 2 sons par modèle.
   {
     name: 'AZ_PO_KIT',

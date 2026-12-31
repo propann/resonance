@@ -949,3 +949,16 @@ déclarés « percussion » et bien dans 06_PERCS).
 - Vérifié en CDP : menu ouvert (4 outils), « Vérifier le tri » lancé depuis l'UI,
   sortie streamée en direct, fin propre (code 0).
 - Portes : tsc OK · eslint 0 erreur · vitest 343 OK · build OK · selftest 15/15 · CDP OK.
+
+## Session 2026-12-31 (gamme de kits) — 14 kits cohérents par style sur la machine
+
+- **Gamme redessinée** dans `fabrique-pack-batterie.mts` : un kit par style, mêmes
+  familles de pads partout (cohérence horizontale) — 808/trap, house, minimal, electro,
+  acid, techno, dnb/jungle, hip-hop/lo-fi, industriel/EBM, chip/8-bit, PO, SF/arcade,
+  bass, mix. Les kits « vendor » (VENGE/CYCDH/VDX1) sont remplacés et retirés de F:.
+- 14 packs `--apply` + `--check` OK, tous matérialisés **12,00 s pleins** (timeline
+  2³¹ ticks exploitée à fond), punch appliqué, envoyés sur F: (`--machine F:`).
+- Machine : `F:\drum\user` = exactement les 14 `az_*_kit.aif` ; ré-analyse :
+  **14 kits, 0 non conforme**, `conventions/convention-pads.json` agrégé = les 14 kits
+  avec rows mesurées (chip/po : chat/ohat = 0 signalé en note, par convention).
+- Portes : tsc OK · eslint 0 erreur · vitest 343 OK · build OK · selftest 15/15.
