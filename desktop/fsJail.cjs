@@ -41,14 +41,15 @@ const normalise = (p) => (EST_WINDOWS ? p.toLowerCase() : p);
 /**
  * Construit la fonction de résolution pour une racine mobile.
  * @param {() => string | null} lireRacine renvoie la racine courante (ou null)
+ * @param {string} label nom de la racine dans les messages d'erreur
  */
-function makeResolveInRoot(lireRacine) {
+function makeJail(lireRacine, label = 'dossier de travail') {
   let racineMemorisee = null;
   let racineReelle = null;
 
   return function resolveInRoot(rel) {
     const racineBrute = lireRacine();
-    if (!racineBrute) throw new Error('Aucun dossier de travail sélectionné.');
+    if (!racineBrute) throw new Error(`Aucun(e) ${label} sélectionné(e).`);
     // la racine peut arriver avec des / : on la normalise comme le reste
     const racine = path.resolve(racineBrute);
     if (racine !== racineMemorisee) {
@@ -58,15 +59,19 @@ function makeResolveInRoot(lireRacine) {
 
     const abs = path.resolve(racine, rel || '.');
     if (abs !== racine && !abs.startsWith(racine + path.sep)) {
-      throw new Error('Chemin hors du dossier de travail.');
+      throw new Error(`Chemin hors du ${label}.`);
     }
 
     const cible = normalise(realPathOf(abs));
     if (cible !== racineReelle && !cible.startsWith(racineReelle + path.sep)) {
-      throw new Error('Chemin hors du dossier de travail (lien sortant).');
+      throw new Error(`Chemin hors du ${label} (lien sortant).`);
     }
     return abs;
   };
 }
 
-module.exports = { makeResolveInRoot, realPathOf };
+const makeResolveInRoot = (lireRacine) => makeJail(lireRacine, 'dossier de travail');
+/** Geôle pour la racine d'un périphérique détecté (ex. le disque de l'OP-1). */
+const makeResolveInDevice = (lireRacine) => makeJail(lireRacine, 'périphérique');
+
+module.exports = { makeResolveInRoot, makeResolveInDevice, makeJail, realPathOf };

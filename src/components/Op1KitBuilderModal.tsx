@@ -27,6 +27,9 @@ import {
   Plus,
   CheckCircle2,
   FileCode2,
+  Send,
+  Save,
+  Usb,
 } from 'lucide-react';
 import { SampleItem, SampleType } from '../types/sample';
 import { audioEngine } from '../services/audioEngine';
@@ -48,6 +51,9 @@ import {
   assignConventionPads,
 } from '../services/op1KitPlacement';
 import { triggerFileDownload } from '../services/audioConverter';
+import { desktopFS, isDesktop } from '../services/desktopBridge';
+import { op1Bridge } from '../services/op1Machine';
+import { useOp1Store } from '../stores/op1Store';
 import { Modal } from './Modal';
 import {
   calculateAudioMetrics,
@@ -100,6 +106,10 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
   onImportNewSamples,
 }) => {
   const [kitName, setKitName] = useState<string>('Resonance_OP1_Kit');
+  const op1Status = useOp1Store((st) => st.status);
+  const op1Root = useOp1Store((st) => st.root);
+  const op1Packs = useOp1Store((st) => st.packs);
+  const [isSending, setIsSending] = useState<boolean>(false);
   const [slices, setSlices] = useState<Op1DrumSlice[]>([]);
   const [selectedPadIndex, setSelectedPadIndex] = useState<number>(0);
   const [compositeBuffer, setCompositeBuffer] = useState<AudioBuffer | null>(null);
@@ -615,6 +625,92 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
     setTimeout(() => setStatusMessage(null), 3500);
   };
 
+  // The kit's strike table in the shape the firmware workshop publishes:
+  // one sequencer line = one pad, measured on the layout as it ships.
+  const conventionTableJson = () =>
+    JSON.stringify(
+      {
+        does: 'convention de frappe du séquenceur rythmes : une ligne = un pad, par kit',
+        source:
+          'mesures Resonance (portage de tools/op1drumstudy.py du dépôt Az-OP-1-firmware-) sur les pads du kit',
+        rows: [...CONVENTION_ROLES],
+        labels: CONVENTION_ROLE_LABELS,
+        kits: [
+          {
+            name: kitName,
+            file: `${kitName.replace(/[^a-zA-Z0-9_-]/g, '_')}.aif`,
+            rows: kitConvention.rows,
+            evidence: kitConvention.evidence,
+            notes: kitConvention.notes,
+          },
+        ],
+      },
+      null,
+      2
+    );
+
+  const safeKitName = () => kitName.replace(/[^a-zA-Z0-9_-]/g, '_');
+
+  // Write the finished pack into the library (03_HARDWARE/OP-1_DRUM_PATCHES),
+  // .aif + convention table, through the desktop fs bridge.
+  const handleSaveToLibrary = async () => {
+    if (!compositeBuffer) return;
+    if (!isDesktop()) {
+      toast.error('Enregistrement bibliothèque : réservé au build desktop.');
+      return;
+    }
+    try {
+      const blob = encodeOp1AiffPatch(compositeBuffer, slices, safeKitName());
+      const dir = '03_HARDWARE/OP-1_DRUM_PATCHES';
+      await desktopFS().mkdirp(dir);
+      await desktopFS().writeFile(`${dir}/${safeKitName()}.aif`, await blob.arrayBuffer());
+      await desktopFS().writeFile(
+        `${dir}/${safeKitName()}.convention-pads.json`,
+        new TextEncoder().encode(conventionTableJson())
+      );
+      toast.success(`Pack enregistré : 03_HARDWARE/OP-1_DRUM_PATCHES/${safeKitName()}.aif (+ convention-pads.json)`);
+    } catch (error) {
+      console.error('Écriture du pack impossible', error);
+      toast.error("Le pack n'a pas pu être écrit dans la bibliothèque.");
+    }
+  };
+
+  // Push the finished pack onto the connected OP-1 (drum/user + conventions/).
+  const handleSendToMachine = async () => {
+    if (!compositeBuffer) return;
+    setIsSending(true);
+    try {
+    const bridge = op1Bridge();
+    if (!bridge) {
+      toast.error('Envoi machine : réservé au build desktop.');
+      return;
+    }
+    const status = await useOp1Store.getState().refresh();
+    if (!status.root) {
+      toast.error('Aucune OP-1 détectée. Mode disque sur la machine (SHIFT+COM → DISK), puis réessayer.');
+      return;
+    }
+    const blob = encodeOp1AiffPatch(compositeBuffer, slices, safeKitName());
+    const result = await bridge.sendPack({
+      fileName: `${safeKitName()}.aif`,
+      aif: await blob.arrayBuffer(),
+      conventionName: `${safeKitName()}.convention-pads.json`,
+      conventionJson: conventionTableJson(),
+    });
+    if (!result.ok) {
+      toast.error(`Envoi OP-1 refusé : ${result.error ?? 'erreur inconnue'}`);
+      return;
+    }
+    if (result.packs) useOp1Store.setState({ packs: result.packs, status: 'connected', root: status.root });
+    toast.success(`Pack envoyé sur l'OP-1 (${status.root}): drum/user/${safeKitName()}.aif + conventions/`);
+  } catch (error) {
+    console.error('Envoi OP-1 impossible', error);
+    toast.error("Le pack n'a pas pu être copié sur la machine.");
+  } finally {
+    setIsSending(false);
+  }
+};
+
   // Export current kit as official OP-1 AIFF patch
   const handleExportAiff = () => {
     if (!compositeBuffer) return;
@@ -626,24 +722,8 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
   // Export the kit's strike table, in the shape the firmware workshop
   // publishes (data/convention-pads.json): one sequencer line, one pad.
   const handleExportConvention = () => {
-    const table = {
-      does: 'convention de frappe du séquenceur rythmes : une ligne = un pad, par kit',
-      source:
-        'mesures Resonance (portage de tools/op1drumstudy.py du dépôt Az-OP-1-firmware-) sur les pads du kit',
-      rows: [...CONVENTION_ROLES],
-      labels: CONVENTION_ROLE_LABELS,
-      kits: [
-        {
-          name: kitName,
-          file: `${kitName.replace(/[^a-zA-Z0-9_-]/g, '_')}.aif`,
-          rows: kitConvention.rows,
-          evidence: kitConvention.evidence,
-          notes: kitConvention.notes,
-        },
-      ],
-    };
-    const blob = new Blob([JSON.stringify(table, null, 2)], { type: 'application/json' });
-    triggerFileDownload(blob, `${kitName.replace(/[^a-zA-Z0-9_-]/g, '_')}.convention-pads.json`);
+    const blob = new Blob([conventionTableJson()], { type: 'application/json' });
+    triggerFileDownload(blob, `${safeKitName()}.convention-pads.json`);
     toast.info('Table du kit exportée : une ligne du séquenceur = un pad.');
   };
 
@@ -1381,6 +1461,15 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
               Moteur Audio OP-1 Prêt
             </span>
+            <span
+              className={`flex items-center gap-1.5 ${op1Status === 'connected' ? 'text-[#10B981]' : 'text-[#8A8F9E]'}`}
+              title={op1Status === 'connected'
+                ? `OP-1 détectée : ${op1Root} — ${op1Packs.length} pack(s) dans drum/user (${op1Packs.slice(0, 4).join(', ')}${op1Packs.length > 4 ? ', …' : ''})`
+                : 'OP-1 non détectée — brancher la machine en mode disque (SHIFT+COM → DISK)'}
+            >
+              <Usb className="w-3.5 h-3.5" />
+              {op1Status === 'connected' ? `OP-1 connectée (${op1Root}) · ${op1Packs.length} pack(s)` : 'OP-1 non détectée'}
+            </span>
           </div>
 
           <div className="flex items-center gap-3">
@@ -1389,6 +1478,28 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
               className="px-4 py-2 rounded-lg text-xs font-mono text-[#8A8F9E] hover:text-white hover:bg-[#272A38] transition-colors"
             >
               Fermer
+            </button>
+
+            <button
+              disabled={isCompiling || !compositeBuffer || !isDesktop()}
+              onClick={() => void handleSaveToLibrary()}
+              className="px-4 py-2.5 rounded-lg bg-[#A855F7]/20 hover:bg-[#A855F7]/40 text-[#C084FC] border border-[#A855F7]/40 font-mono font-bold text-xs flex items-center gap-2 transition-all disabled:opacity-50"
+              title="Écrire le pack dans la bibliothèque : 03_HARDWARE/OP-1_DRUM_PATCHES (.aif + convention-pads.json)"
+            >
+              <Save className="w-4 h-4" />
+              Bibliothèque
+            </button>
+
+            <button
+              disabled={isCompiling || !compositeBuffer || isSending || op1Status !== 'connected'}
+              onClick={() => void handleSendToMachine()}
+              className="px-4 py-2.5 rounded-lg bg-[#10B981]/20 hover:bg-[#10B981]/40 text-[#34D399] border border-[#10B981]/40 font-mono font-bold text-xs flex items-center gap-2 transition-all disabled:opacity-50"
+              title={op1Status === 'connected'
+                ? `Copier le pack sur l'OP-1 (${op1Root}): drum/user + conventions/`
+                : 'OP-1 non détectée : brancher la machine en mode disque (SHIFT+COM → DISK)'}
+            >
+              <Send className="w-4 h-4" />
+              {isSending ? 'Envoi…' : 'Envoyer sur la machine'}
             </button>
 
             <button

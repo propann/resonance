@@ -16,7 +16,7 @@ const LIBRARY_FOLDERS = [
   '_MANIFEST',
 ];
 
-const { makeResolveInRoot } = require('./fsJail.cjs');
+const { makeResolveInRoot, makeResolveInDevice } = require('./fsJail.cjs');
 const resolveInRoot = makeResolveInRoot(() => ROOT);
 
 async function run() {
@@ -47,6 +47,20 @@ async function run() {
     } finally {
       try { fsSync.rmSync(lien, { recursive: true, force: true }); } catch { /* rien */ }
     }
+
+    // 1c. device jail (OP-1 disk): a fake OP-1 root is jailed the same way
+    const OP1 = process.env.SELFTEST_OP1_ROOT || path.join(require('node:os').tmpdir(), 'resonance-fake-op1');
+    fsSync.mkdirSync(path.join(OP1, 'drum', 'user'), { recursive: true });
+    fsSync.mkdirSync(path.join(OP1, 'synth'), { recursive: true });
+    const resolveInOp1 = makeResolveInDevice(() => OP1);
+    try { resolveInOp1('../evil.aif'); bad('device jail', 'did not throw'); }
+    catch { ok('device jail rejects ../'); }
+    try { resolveInOp1('C:/Windows/win.ini'); bad('device jail', 'absolute accepted'); }
+    catch { ok('device jail rejects absolute paths'); }
+    try { resolveInOp1('synth/../drum/user/x.aif'); ok('device jail allows drum/user', resolveInOp1('drum/user/x.aif')); }
+    catch (e) { bad('device jail allows drum/user', e && e.message); }
+    try { resolveInOp1('tape/evil.aif'); ok('device jail allows tape (read zone)', ''); }
+    catch (e) { results.push('  WARN device jail tape — ' + (e && e.message)); }
 
     // 2. mkdirp the library structure
     for (const f of LIBRARY_FOLDERS) await fs.mkdir(resolveInRoot(f), { recursive: true });

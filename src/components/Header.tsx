@@ -1,29 +1,19 @@
-import React, { useRef, useState, useEffect } from 'react';
+import React from 'react';
 import { useUiStore } from '../stores/uiStore';
+import { useOp1Store } from '../stores/op1Store';
 import {
   Search,
-  Upload,
-  FolderUp,
   FolderOpen,
-  Mic,
-  FileCode2,
-  Sparkles,
-  HelpCircle,
-  Volume2,
-  Activity,
-  Sliders,
-  FolderTree,
-  Flame,
   Play,
   Pause,
-  Scissors,
   SkipBack,
   SkipForward,
+  Sparkles,
   Wand2,
-  Repeat,
+  Drum,
+  Usb,
 } from 'lucide-react';
 import { useAuditionLabel } from '../stores/transportStore';
-import { audioEngine } from '../services/audioEngine';
 
 interface HeaderProps {
   searchQuery: string;
@@ -48,52 +38,35 @@ interface HeaderProps {
   samplesCount: number;
 }
 
+/**
+ * The header keeps only the three main actions of the studio — IMPORTER,
+ * RANGER, PACK BATTERIE — plus the work folder and the transport. Everything
+ * else (convertisseur, slicer, analyseur DSP, enregistrement, EP-133, aide…)
+ * lives in the application menu bar above, grouped by theme.
+ */
 export const Header: React.FC<HeaderProps> = ({
   searchQuery,
   onSearchChange,
-  onImportFiles,
   onReactivateWorkFolder,
   workFolderName,
   workFolderStatus = 'disconnected',
   incomingCount = 0,
   incomingIsPartial = false,
   failedIncomingCount = 0,
-  onOpenDspAnalyzer,
-  onAutoOrganizeLibrary,
   isPlaying = false,
   onTogglePlayPause,
   onPlayNext,
   onPlayPrev,
   currentSampleName,
-  autoLoudnessLeveling,
-  onToggleAutoLoudness,
   samplesCount,
 }) => {
   const openModal = useUiStore((state) => state.openModal);
   // What the space bar would play right now (the page's own audition).
   const auditionLabel = useAuditionLabel();
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const folderInputRef = useRef<HTMLInputElement>(null);
-  const [peakMeterLevel, setPeakMeterLevel] = useState<number>(0);
-
-  // Subscribe to analyser for master VU meter
-  useEffect(() => {
-    const unsub = audioEngine.subscribeAnalyser((timeData) => {
-      let max = 0;
-      for (let i = 0; i < timeData.length; i++) {
-        const val = Math.abs(timeData[i] - 128) / 128;
-        if (val > max) max = val;
-      }
-      setPeakMeterLevel(max);
-    });
-    return () => unsub();
-  }, []);
-
-  const handleFileInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files.length > 0) {
-      onImportFiles?.(e.target.files);
-    }
-  };
+  // OP-1 hardware presence, polled by the store.
+  const op1Status = useOp1Store((s) => s.status);
+  const op1Root = useOp1Store((s) => s.root);
+  const op1Packs = useOp1Store((s) => s.packs);
 
   return (
     <header id="app-header" className="min-h-14 bg-[#0E0E14] border-b-2 border-[#1E1E26] px-3 sm:px-4 flex items-center justify-between select-none z-30 pixel-box gap-2">
@@ -183,66 +156,29 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
       </div>
 
-      {/* Right Controls & Import Actions */}
-      <div className="flex items-center gap-1 shrink-0">
-        {/* Real-time LED Segment VU Meter */}
-        <div className="hidden 2xl:flex items-center gap-1.5 bg-[#060609] px-2 py-1 border border-[#242432]">
-          <Activity className="w-3 h-3 text-[#00F0FF]" />
-          <div className="flex items-center gap-0.5 w-10 h-2 bg-[#121218] p-0.5">
-            <div
-              className={`h-full transition-all duration-75 ${
-                peakMeterLevel > 0.85
-                  ? 'bg-[#FF3366]'
-                  : peakMeterLevel > 0.6
-                  ? 'bg-[#FFE600]'
-                  : 'bg-[#00F0FF]'
-              }`}
-              style={{ width: `${Math.min(100, peakMeterLevel * 100)}%` }}
-            />
-          </div>
-          <span className="text-[8px] font-pixel text-[#8E8E93] w-7 text-right">
-            {peakMeterLevel > 0 ? `${(20 * Math.log10(Math.max(0.001, peakMeterLevel))).toFixed(0)}dB` : '-inf'}
-          </span>
-        </div>
-
-        {/* Hidden File / Folder Inputs */}
-        {onImportFiles && <input
-          ref={fileInputRef}
-          type="file"
-          multiple
-          accept="audio/*,.wav,.mp3,.ogg,.flac,.aiff,.webm,.m4a"
-          onChange={handleFileInputChange}
-          className="hidden"
-        />}
-        {onImportFiles && <input
-          ref={folderInputRef}
-          type="file"
-          {...({ webkitdirectory: '', directory: '', multiple: true } as React.InputHTMLAttributes<HTMLInputElement>)}
-          onChange={handleFileInputChange}
-          className="hidden"
-        />}
-
-        {/* Import Files Button */}
-        {onImportFiles && <button
-          id="import-files-btn"
-          onClick={() => fileInputRef.current?.click()}
-          className="flex items-center gap-1 px-2 py-1 bg-[#14141C] hover:bg-[#1E1E28] text-[#EDEDEE] border-2 border-[#242432] text-[9px] font-pixel pixel-btn"
-          title="Importer des fichiers audio (Ctrl+O)"
+      {/* Right side: work folder, OP-1 machine, and the three main actions */}
+      <div className="flex items-center gap-1.5 shrink-0">
+        {/* OP-1 machine presence chip (click = rescan) */}
+        <button
+          id="op1-machine-chip"
+          onClick={() => void useOp1Store.getState().refresh()}
+          className={`flex items-center gap-1 px-2 py-1 border-2 text-[9px] font-pixel pixel-btn ${
+            op1Status === 'connected'
+              ? 'bg-[#10B981]/15 text-[#10B981] border-[#10B981]/50 hover:bg-[#10B981]/30'
+              : 'bg-[#14141C] text-[#8E8E93] border-[#242432]'
+          }`}
+          title={
+            op1Status === 'connected'
+              ? `OP-1 détectée : ${op1Root} — ${op1Packs.length} pack(s) dans drum/user. Cliquer pour re-scanner.`
+              : 'Aucune OP-1 détectée. Brancher la machine en mode disque (SHIFT+COM → DISK), puis cliquer pour re-scanner.'
+          }
         >
-          <Upload className="w-3 h-3 text-[#00F0FF]" />
-          <span className="hidden sm:inline">IMPORTER</span>
-        </button>}
-
-        {/* Import Folder Button */}
-        {onImportFiles && <button
-          id="import-folder-btn"
-          onClick={() => folderInputRef.current?.click()}
-          className="flex items-center gap-1 px-2 py-1 bg-[#14141C] hover:bg-[#1E1E28] text-[#EDEDEE] border-2 border-[#242432] text-[9px] font-pixel pixel-btn"
-          title="Importer un dossier entier de samples (Ctrl+Shift+O)"
-        >
-          <FolderUp className="w-3 h-3 text-[#00F0FF]" />
-          <span className="hidden sm:inline">DOSSIER AUDIO</span>
-        </button>}
+          <Usb className="w-3 h-3" />
+          <span className="hidden md:inline">{op1Status === 'connected' ? `OP-1 ${op1Root ?? ''}` : 'OP-1 —'}</span>
+          {op1Status === 'connected' && op1Packs.length > 0 && (
+            <span className="min-w-4 px-1 bg-black/20 text-[8px] text-current">{op1Packs.length}</span>
+          )}
+        </button>
 
         {onReactivateWorkFolder && (
           <button
@@ -266,111 +202,36 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
         )}
 
-        {/* Auto-Organize Library Pro Folders */}
-        {(
-          <button
-            id="open-auto-curator-header-btn"
-            onClick={() => openModal('autoCurator')}
-            className="flex items-center gap-1 px-2.5 py-1 bg-gradient-to-r from-[#00F0FF] to-[#A855F7] text-black font-extrabold text-[9px] font-pixel hover:opacity-90 border-2 border-[#00C8D6] pixel-btn shadow-md"
-            title="Curateur Automatique & Rangement Intelligent (DSP Pipeline)"
-          >
-            <Wand2 className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">CURATEUR PRO</span>
-          </button>
-        )}
-
-        {onAutoOrganizeLibrary && (
-          <button
-            id="auto-organize-header-btn"
-            onClick={onAutoOrganizeLibrary}
-            className="hidden lg:flex items-center gap-1 px-2 py-1 bg-[#00F0FF]/10 hover:bg-[#00F0FF]/20 text-[#00F0FF] border-2 border-[#00F0FF]/30 text-[9px] font-pixel pixel-btn"
-            title="Ranger les sons de batterie par famille (kicks, snares, hats, claps, cymbales, percussions)"
-          >
-            <Wand2 className="w-3 h-3 text-[#00F0FF]" />
-            <span className="hidden xl:inline">AUTO-TRI</span>
-          </button>
-        )}
-
-        {/* Auto-Slicer Direct Button */}
-        {/*
-          Slicing moved to AUDIO / DSP in the application menu: it is a tool
-          over one sample, not something that makes sound, and it had a button
-          here as well as an entry there. The S shortcut still opens it.
-        */}
-        {/* Smart Ingestion Magic Drop Button */}
-        {<button
-          id="open-smart-ingest-btn"
+        {/* The three main actions */}
+        <button
+          id="main-import-btn"
           onClick={() => openModal('smartIngest')}
-          className="hidden md:flex items-center gap-1 px-2 py-1 bg-[#00F0FF] text-black font-bold text-[9px] font-pixel hover:bg-[#38BDF8] border-2 border-[#00C8D6] pixel-btn"
-          title="Import intelligent : analyse, renommage et rangement automatiques"
+          className="flex items-center gap-1 px-2.5 py-1 bg-[#00F0FF] text-black font-bold text-[9px] font-pixel hover:bg-[#38BDF8] border-2 border-[#00C8D6] pixel-btn"
+          title="Importer des sons : analyse, renommage et rangement automatiques (Ctrl+K)"
         >
-          <Sparkles className="w-3 h-3" />
+          <Sparkles className="w-3.5 h-3.5" />
           <span>IMPORTER</span>
-        </button>}
-
-        {/* Convention & Batch Renaming Button */}
-        {(
-          <button
-            id="open-batch-naming-header-btn"
-            onClick={() => openModal('batchNaming')}
-            className="hidden xl:flex items-center gap-1 px-2 py-1 bg-[#A855F7]/15 hover:bg-[#A855F7]/30 text-[#A855F7] border-2 border-[#A855F7]/40 text-[9px] font-pixel pixel-btn"
-            title="Convention de Nommage Pro"
-          >
-            <FolderTree className="w-3 h-3 text-[#A855F7]" />
-            <span className="hidden 2xl:inline">CONVENTION</span>
-          </button>
-        )}
-
-        {/* Auto-Loudness Leveling Toggle */}
-        <button
-          id="toggle-loudness-leveling-btn"
-          onClick={onToggleAutoLoudness}
-          className={`flex items-center gap-1 px-2 py-1 border-2 text-[9px] font-pixel pixel-btn ${
-            autoLoudnessLeveling
-              ? 'bg-[#00F0FF]/20 text-[#00F0FF] border-[#00F0FF]'
-              : 'bg-[#14141C] text-[#8E8E93] border-[#242432]'
-          }`}
-          title="Égalisation -14 LUFS (EBU R128)"
-        >
-          <Volume2 className="w-3 h-3" />
-          <span className="hidden 2xl:inline">-14LUFS</span>
         </button>
 
-        {/* Batch Converter Button */}
         <button
-          id="open-batch-converter-header-btn"
-          onClick={() => openModal('batchConverter')}
-          className="hidden lg:flex items-center gap-1 px-2 py-1 bg-[#00F0FF]/15 hover:bg-[#00F0FF]/30 text-[#00F0FF] border-2 border-[#00F0FF]/40 text-[9px] font-pixel pixel-btn"
-          title="Convertisseur par lot"
+          id="main-curate-btn"
+          onClick={() => openModal('autoCurator')}
+          className="flex items-center gap-1 px-2.5 py-1 bg-gradient-to-r from-[#00F0FF] to-[#A855F7] text-black font-extrabold text-[9px] font-pixel hover:opacity-90 border-2 border-[#00C8D6] pixel-btn shadow-md"
+          title="Ranger la bibliothèque : analyse DSP, convention de nommage, dossiers (Ctrl+Shift+O)"
         >
-          <FileCode2 className="w-3 h-3 text-[#00F0FF]" />
-          <span className="hidden xl:inline">CONVERTIR</span>
+          <Wand2 className="w-3.5 h-3.5" />
+          <span>RANGER</span>
         </button>
 
-        {/* Documentation Modal Button */}
-        {(
-          <button
-            id="open-doc-header-btn"
-            onClick={() => openModal('doc')}
-            className="flex items-center gap-1 px-2 py-1 bg-[#A855F7]/15 hover:bg-[#A855F7]/30 text-[#A855F7] border-2 border-[#A855F7]/40 text-[9px] font-pixel pixel-btn"
-            title="Documentation Officielle & Conventions de Nommage (F1)"
-          >
-            <HelpCircle className="w-3 h-3 text-[#A855F7]" />
-            <span className="hidden sm:inline">AIDE</span>
-          </button>
-        )}
-
-        {/* Shortcuts Help */}
-        {(
-          <button
-            id="shortcuts-help-btn"
-            onClick={() => openModal('shortcuts')}
-            className="p-1 bg-[#14141C] text-[#8E8E93] hover:text-white border-2 border-[#242432] pixel-btn"
-            title="Raccourcis Clavier (?)"
-          >
-            <HelpCircle className="w-3 h-3" />
-          </button>
-        )}
+        <button
+          id="main-pack-batterie-btn"
+          onClick={() => openModal('op1Studio')}
+          className="flex items-center gap-1 px-2.5 py-1 bg-[#FF7A00] text-black font-extrabold text-[9px] font-pixel hover:bg-[#FF9A3C] border-2 border-[#CC6200] pixel-btn shadow-md"
+          title="Fabriquer un pack batterie OP-1 : 24 pads mesurés, .aif + convention, envoi sur la machine (Ctrl+G)"
+        >
+          <Drum className="w-3.5 h-3.5" />
+          <span>PACK BATTERIE</span>
+        </button>
       </div>
     </header>
   );

@@ -1,6 +1,6 @@
 const { app, BrowserWindow, Menu, dialog, ipcMain, safeStorage } = require('electron');
 const path = require('node:path');
-const { makeResolveInRoot } = require('./fsJail.cjs');
+const { makeResolveInRoot, makeResolveInDevice } = require('./fsJail.cjs');
 const fs = require('node:fs/promises');
 const fsSync = require('node:fs');
 
@@ -269,6 +269,112 @@ ipcMain.handle('fs:watchStop', async () => {
   return true;
 });
 
+// ---- OP-1 machine detection & pack transfer --------------------------------
+//
+// In disk mode (OP-1 on, USB cable, SHIFT+COM -> DISK) the OP-1 mounts as a
+// removable disk whose root holds drum/, synth/, tape/, album/. We detect it
+// by that shape — never by drive letter — and only ever write into
+// drum/user (the .aif packs) and conventions/ (the pads tables), through the
+// device jail below.
+
+let op1Root = null;
+const resolveInOp1 = makeResolveInDevice(() => op1Root);
+
+/** Candidate roots to probe, per platform. */
+function op1CandidateRoots() {
+  const out = [];
+  if (process.platform === 'win32') {
+    for (let c = 65; c <= 90; c++) out.push(String.fromCharCode(c) + ':' + String.fromCharCode(92));
+  } else if (process.platform === 'darwin') {
+    try { for (const v of fsSync.readdirSync('/Volumes')) out.push(path.join('/Volumes', v)); } catch { /* none */ }
+  } else {
+    for (const base of ['/media', '/mnt', '/run/media']) {
+      try {
+        for (const user of fsSync.readdirSync(base)) {
+          const ub = path.join(base, user);
+          try { for (const v of fsSync.readdirSync(ub)) out.push(path.join(ub, v)); } catch { /* none */ }
+        }
+      } catch { /* none */ }
+    }
+  }
+  return out;
+}
+
+/** A root is an OP-1 disk when it has drum/user plus at least one other OP-1 folder. */
+function looksLikeOp1(root) {
+  try {
+    if (!fsSync.statSync(path.join(root, 'drum', 'user')).isDirectory()) return false;
+    return ['synth', 'tape', 'album'].some((d) => {
+      try { return fsSync.statSync(path.join(root, d)).isDirectory(); } catch { return false; }
+    });
+  } catch {
+    return false;
+  }
+}
+
+async function op1PacksOnDevice() {
+  if (!op1Root) return [];
+  try {
+    const dir = resolveInOp1('drum/user');
+    const entries = await fs.readdir(dir);
+    return entries.filter((n) => /\.aif$/i.test(n)).sort();
+  } catch {
+    return [];
+  }
+}
+
+async function detectOp1() {
+  const found = op1CandidateRoots().find(looksLikeOp1) || null;
+  if (found) op1Root = found;
+  // A previously detected machine that disappeared is forgotten.
+  else if (op1Root && !fsSync.existsSync(op1Root)) op1Root = null;
+  if (!op1Root) return { root: null, packs: [] };
+  return { root: op1Root, packs: await op1PacksOnDevice() };
+}
+
+ipcMain.handle('op1:detect', async () => detectOp1());
+ipcMain.handle('op1:rescan', async () => detectOp1());
+ipcMain.handle('op1:listPacks', async () => ({ root: op1Root, packs: await op1PacksOnDevice() }));
+
+/** Sanitize a file name coming from the renderer: basename only, small charset. */
+function safeDeviceFileName(name) {
+  const base = path.basename(String(name || ''));
+  if (!/^[A-Za-z0-9._-]+$/.test(base) || base === '.' || base === '..') return null;
+  return base;
+}
+
+/**
+ * Copy one pack onto the machine: the .aif into drum/user, its convention
+ * table into conventions/. Both paths go through the device jail, and the
+ * written file is re-read and size-checked before answering.
+ */
+ipcMain.handle('op1:sendPack', async (_e, payload) => {
+  if (!op1Root || !looksLikeOp1(op1Root)) {
+    return { ok: false, error: 'Aucune OP-1 détectée (mode disque : SHIFT+COM puis DISK).' };
+  }
+  const aifName = safeDeviceFileName(payload && payload.fileName);
+  const jsonName = safeDeviceFileName(payload && payload.conventionName);
+  if (!aifName || !/\.aif$/i.test(aifName)) return { ok: false, error: 'nom de fichier .aif invalide' };
+  if (!jsonName || !/\.json$/i.test(jsonName)) return { ok: false, error: 'nom de fichier .json invalide' };
+  try {
+    const aifRel = path.join('drum', 'user', aifName).split(path.sep).join('/');
+    const jsonRel = path.join('conventions', jsonName).split(path.sep).join('/');
+    const aifAbs = resolveInOp1(aifRel);
+    const jsonAbs = resolveInOp1(jsonRel);
+    await fs.mkdir(path.dirname(aifAbs), { recursive: true });
+    await fs.mkdir(path.dirname(jsonAbs), { recursive: true });
+    const aifBuf = Buffer.from(payload.aif);
+    const jsonBuf = Buffer.from(String(payload.conventionJson ?? ''), 'utf8');
+    await fs.writeFile(aifAbs, aifBuf);
+    await fs.writeFile(jsonAbs, jsonBuf);
+    const reread = await fs.stat(aifAbs);
+    if (reread.size !== aifBuf.length) throw new Error('taille relue différente après écriture');
+    return { ok: true, aif: aifRel, convention: jsonRel, bytes: aifBuf.length, packs: await op1PacksOnDevice() };
+  } catch (err) {
+    return { ok: false, error: err && err.message ? err.message : String(err) };
+  }
+});
+
 // ---- config + secrets ------------------------------------------------------
 
 ipcMain.handle('cfg:get', async (_e, key) => (await readConfig())[key] ?? null);
@@ -309,6 +415,7 @@ ipcMain.handle('secret:set', async (_e, key, value) => {
 
 app.whenReady().then(async () => {
   const cfg = await readConfig();
+  void detectOp1();
   if (cfg.libraryRoot && fsSync.existsSync(cfg.libraryRoot)) currentRoot = cfg.libraryRoot;
   createWindow();
   app.on('activate', () => {

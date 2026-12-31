@@ -54,7 +54,7 @@
         const data = await desktopFS().readFile(sample.diskPath);
         const buffer = await audioEngine.decodeAudioData(data);
         loaded.push({ ...sample, audioBuffer: buffer });
-      } catch (e) {
+      } catch {
         // the planner notes unmeasured sounds
       }
     }

@@ -34,3 +34,13 @@ contextBridge.exposeInMainWorld('resonanceFS', {
   getSecret: (key) => ipcRenderer.invoke('secret:get', key),
   setSecret: (key, value) => ipcRenderer.invoke('secret:set', key, value),
 });
+
+// OP-1 machine bridge: detect the connected OP-1 disk and push packs onto it.
+// Writes only ever land in drum/user and conventions/ of the detected device
+// (enforced main-side by the device path jail).
+contextBridge.exposeInMainWorld('resonanceOP1', {
+  detect: () => ipcRenderer.invoke('op1:detect'),
+  rescan: () => ipcRenderer.invoke('op1:rescan'),
+  listPacks: () => ipcRenderer.invoke('op1:listPacks'),
+  sendPack: (payload) => ipcRenderer.invoke('op1:sendPack', payload),
+});

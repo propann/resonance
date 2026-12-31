@@ -36,6 +36,7 @@ import {
   generateStandardSampleName,
 } from '../src/services/sampleNamingConvention';
 import { classifySampleForLibrary } from '../src/services/proFolderOrganizer';
+import { asAudioBuffer, decodeWav, encodeWav24, type DecodedWav } from './wav-node.mts';
 import type { SampleItem, SampleType, SampleCategory } from '../src/types/sample';
 
 /** EBU R128 targets of the project convention (CONVENTION.md §8). */
@@ -47,108 +48,9 @@ const MAX_GAIN_DB = 12;
 
 const SKIP_DIRS = new Set(['_MANIFEST', '03_HARDWARE', '90_ARCHIVES_ET_INFOS', '99_Documentation', 'tools', 'node_modules']);
 
-interface DecodedWav {
-  channels: Float32Array[];
-  sampleRate: number;
-  bitDepth: number;
-  codec: number;
-}
 
-/** Minimal AudioBuffer lookalike: the analyzers only ever call these. */
-function asAudioBuffer(wav: DecodedWav): AudioBuffer {
-  return {
-    sampleRate: wav.sampleRate,
-    length: wav.channels[0].length,
-    get duration() {
-      return this.length / this.sampleRate;
-    },
-    numberOfChannels: wav.channels.length,
-    getChannelData: (c: number) => wav.channels[Math.min(c, wav.channels.length - 1)],
-  } as unknown as AudioBuffer;
-}
 
-/** Read a PCM WAV (16/24-bit integer, 32-bit float). Anything else is refused. */
-function decodeWav(buf: Buffer): DecodedWav | null {
-  if (buf.length < 44 || buf.readUInt32BE(0) !== 0x52494646) return null; // "RIFF"
-  let pos = 12;
-  let codec = 0;
-  let channels = 0;
-  let rate = 0;
-  let bits = 0;
-  let dataStart = -1;
-  let dataEnd = -1;
-  while (pos + 8 <= buf.length) {
-    const tag = buf.toString('ascii', pos, pos + 4);
-    const size = buf.readUInt32LE(pos + 4);
-    if (tag === 'fmt ' && pos + 8 + 16 <= buf.length) {
-      codec = buf.readUInt16LE(pos + 8);
-      channels = buf.readUInt16LE(pos + 10);
-      rate = buf.readUInt32LE(pos + 12);
-      bits = buf.readUInt16LE(pos + 22);
-    } else if (tag === 'data') {
-      dataStart = pos + 8;
-      dataEnd = Math.min(buf.length, pos + 8 + size);
-    }
-    pos += 8 + size + (size & 1);
-    if (tag === 'data') break;
-  }
-  if (dataStart < 0 || channels < 1 || rate < 1) return null;
-  if (codec !== 1 && codec !== 3) return null; // PCM or float only
-  if (bits !== 16 && bits !== 24 && !(codec === 3 && bits === 32)) return null;
 
-  const bytesPerSample = bits / 8;
-  const frames = Math.floor((dataEnd - dataStart) / (bytesPerSample * channels));
-  const out: Float32Array[] = [];
-  for (let c = 0; c < channels; c++) out.push(new Float32Array(frames));
-  for (let i = 0; i < frames; i++) {
-    for (let c = 0; c < channels; c++) {
-      const o = dataStart + (i * channels + c) * bytesPerSample;
-      let v = 0;
-      if (codec === 3) {
-        v = buf.readFloatLE(o);
-      } else if (bits === 16) {
-        v = buf.readInt16LE(o) / 32768;
-      } else {
-        v = buf.readIntLE(o, 3) / 8388608;
-      }
-      out[c][i] = v;
-    }
-  }
-  return { channels: out, sampleRate: rate, bitDepth: bits, codec };
-}
-
-/** Encode mono/stereo float channels as a 24-bit PCM WAV at the given rate. */
-function encodeWav24(channels: Float32Array[], sampleRate: number): Buffer {
-  const frames = channels[0].length;
-  const numChannels = channels.length;
-  const bytesPerFrame = 3 * numChannels;
-  const dataSize = frames * bytesPerFrame;
-  const out = Buffer.alloc(44 + dataSize);
-  out.write('RIFF', 0, 'ascii');
-  out.writeUInt32LE(36 + dataSize, 4);
-  out.write('WAVE', 8, 'ascii');
-  out.write('fmt ', 12, 'ascii');
-  out.writeUInt32LE(16, 16);
-  out.writeUInt16LE(1, 20); // PCM
-  out.writeUInt16LE(numChannels, 22);
-  out.writeUInt32LE(sampleRate, 24);
-  out.writeUInt32LE(sampleRate * bytesPerFrame, 28);
-  out.writeUInt16LE(bytesPerFrame, 32);
-  out.writeUInt16LE(24, 34);
-  out.write('data', 36, 'ascii');
-  out.writeUInt32LE(dataSize, 40);
-  let o = 44;
-  for (let i = 0; i < frames; i++) {
-    for (let c = 0; c < numChannels; c++) {
-      let v = channels[c][i];
-      v = Math.max(-1, Math.min(1, v));
-      const q = Math.round(v * 8388607);
-      out.writeIntLE(q, o, 3);
-      o += 3;
-    }
-  }
-  return out;
-}
 
 interface TriResult {
   from: string;

@@ -737,3 +737,30 @@ un son plus long que le budget entier n'est pas garde du tout.
 
 Le dossier de travail est la source de vérité. Une source n'est supprimée
 qu'après écriture du fichier de destination **et** du manifeste confirmées.
+
+### Session 2026-12-31 (packs batterie + machine connectée + UI simplifiée)
+
+- **Fabrique de packs offline** : `tools/fabrique-pack-batterie.mts` reconstruit les 6 packs nommés
+  (`AZ_808_KIT`, `AZ_VENGE_KIT`, `AZ_CYCDH_KIT`, `AZ_VDX1_KIT`, `AZ_BASS_KIT`, `AZ_MIX_KIT`) depuis la
+  bibliothèque : pool par familles de dossiers + préfixe de pack, placement **mesuré** des 24 pads
+  (`op1KitPlacement`), composite 12 s, encodage AIFF `op-1`, table `convention-pads.json` écrite à côté.
+  `npx tsx tools/fabrique-pack-batterie.mts "C:\Users\azoth\Music\AZOTHWAVE" [--apply] [--check] [--machine F:]` —
+  essai à blanc par défaut, `--apply` écrit dans `03_HARDWARE/OP-1_DRUM_PATCHES` (vérifié en relisant le
+  .aif : 44,1 kHz/16 bits/mono/APPL, 24 marqueurs, budget 12 s) et journalise dans
+  `_MANIFEST/fabrique-packs.journal.ndjson` ; `--machine` copie `.aif` → `drum/user` et la table →
+  `conventions/` sur un disque OP-1. Le cœur de calcul est extrait dans `src/services/op1Composite.ts`
+  (pur, sans AudioContext) partagé entre l'app et les outils Node ; `tools/wav-node.mts` mutualise le
+  codec WAV Node (machine-tri.mts l'utilise aussi).
+- **OP-1 connectée détectée toute seule** : `desktop/main.cjs` sonde les lecteurs amovibles à la
+  recherche de la forme `drum/user` + `synth|tape|album` (jamais la lettre seule) ; `window.resonanceOP1`
+  (preload) expose detect/rescan/listPacks/sendPack ; la geôle `fsJail.cjs` gagne `makeResolveInDevice`
+  (testée dans `fs-selftest.cjs`). Le renderer poll toutes les 5 s (`src/stores/op1Store.ts`) : la pastille
+  OP-1 du header passe au vert, et la modale « Pack batterie » gagne « Bibliothèque » (écrit le pack
+  dans `03_HARDWARE/OP-1_DRUM_PATCHES`) et « Envoyer sur la machine » (copie `.aif` + convention vers
+  `drum/user` + `conventions/`, relu et vérifié côté main).
+- **UI simplifiée** : le header ne garde que 3 actions principales — **IMPORTER**, **RANGER**,
+  **PACK BATTERIE** — plus le dossier de travail, la pastille OP-1 et le transport. Tout le reste reste
+  dans la barre de menus (Fichier/Édition/Affichage/Audio/Patches/Matériel/Aide) ; aucun écran
+  supprimé, tous les raccourcis clavier inchangés.
+- Portes : `tsc --noEmit` OK · `eslint .` 0 erreur (2 erreurs préexistantes sur `tools/fabrique-*.js`
+  corrigées au passage) · `vitest run` 327 OK · `vite build` OK · `electron desktop/fs-selftest.cjs` 15/15 OK.

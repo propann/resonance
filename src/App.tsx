@@ -7,6 +7,7 @@ import { useWorkFolder } from './hooks/useWorkFolder';
 import { useUiStore } from './stores/uiStore';
 import { useLibraryStore } from './stores/libraryStore';
 import { useSampleTargetStore, openSampleModal } from './stores/sampleTargetStore';
+import { useOp1Store } from './stores/op1Store';
 import { activeAudition } from './stores/transportStore';
 import { useDebouncedValue } from './hooks/useDebouncedValue';
 import { sampleMatchesQuery } from './services/sampleSearchIndex';
@@ -106,6 +107,9 @@ export default function App() {
   const modals = useUiStore((s) => s.modals);
   const activeView = useUiStore((s) => s.activeView);
   const openModal = useUiStore((s) => s.openModal);
+
+  // Poll the OP-1 hardware: plugging the machine in disk mode shows up live.
+  useEffect(() => useOp1Store.getState().startPolling(), []);
   const closeModal = useUiStore((s) => s.closeModal);
   const setActiveView = useUiStore((s) => s.setActiveView);
   const toggleView = useUiStore((s) => s.toggleView);
