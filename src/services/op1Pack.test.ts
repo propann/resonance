@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  coverFileName,
+  coverRelPath,
   materializePack,
   packFileName,
   packFromSlices,
@@ -132,5 +134,19 @@ describe('pack de données OP-1', () => {
     const pack = packFromSlices('K', [sliceWithSource(0, 'a.wav')], convention);
     const bad = { ...pack, format: 'autre' } as unknown as Op1PackFile;
     await expect(materializePack(bad, async () => tone(0.1), fakeBuffer)).rejects.toThrow('pack invalide');
+  });
+});
+
+describe('pochette (cover) du pack', () => {
+  it('accepte un chemin d\'image relatif valide et rejette le reste', () => {
+    const pack = { format: 'resonance-op1-pack', version: 1, name: 'AZ_TEST', target: 'op-1-drum-24', createdAt: '', loudnessTargetLufs: -18, pads: [], convention: { rows: {}, evidence: {}, notes: [] } } as unknown as Op1PackFile;
+    expect(validatePack({ ...pack, cover: '03_HARDWARE/OP-1_DRUM_PATCHES/covers/AZ_TEST.jpg' })).toEqual([]);
+    expect(validatePack({ ...pack, cover: '../evil.jpg' }).length).toBeGreaterThan(0);
+    expect(validatePack({ ...pack, cover: 'C:/abs/AZ_TEST.jpg' }).length).toBeGreaterThan(0);
+    expect(validatePack({ ...pack, cover: 'covers/AZ_TEST.exe' }).length).toBeGreaterThan(0);
+  });
+  it('coverFileName / coverRelPath nomment selon le format vendeur', () => {
+    expect(coverFileName('AZ_808_KIT')).toBe('AZ_808_KIT.jpg');
+    expect(coverRelPath('AZ_808_KIT')).toBe('03_HARDWARE/OP-1_DRUM_PATCHES/covers/AZ_808_KIT.jpg');
   });
 });

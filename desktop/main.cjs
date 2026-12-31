@@ -219,6 +219,33 @@ ipcMain.handle('fs:mkdirp', async (_e, rel) => {
   return true;
 });
 
+/**
+ * Import an asset (cover image) from anywhere on the PC into the jailed work
+ * folder. The destination is sanitized and stays inside the jail.
+ */
+ipcMain.handle('fs:importAsset', async (_e, relDir, baseName) => {
+  if (!mainWindow) return { ok: false, error: 'pas de fenêtre' };
+  const result = await dialog.showOpenDialog(mainWindow, {
+    title: 'Choisir une image de pochette',
+    filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp'] }],
+    properties: ['openFile'],
+  });
+  if (result.canceled || result.filePaths.length === 0) return { ok: false, error: 'annulé' };
+  const src = result.filePaths[0];
+  const ext = (path.extname(src).match(/^\.(png|jpe?g|webp)$/i) || ['.jpg'])[0].toLowerCase().replace('jpeg', 'jpg');
+  const safeBase = path.basename(String(baseName || 'pochette')).replace(/[^A-Za-z0-9._-]/g, '_').replace(/^\.+/, '') || 'pochette';
+  const destName = `${safeBase}${ext}`;
+  try {
+    const destAbs = resolveInRoot(path.join(relDir, destName).split(path.sep).join('/'));
+    await fs.mkdir(path.dirname(destAbs), { recursive: true });
+    await fs.copyFile(src, destAbs);
+    const st = await fs.stat(destAbs);
+    return { ok: true, rel: `${relDir}/${destName}`.split(path.sep).join('/'), bytes: st.size };
+  } catch (err) {
+    return { ok: false, error: err && err.message ? err.message : String(err) };
+  }
+});
+
 ipcMain.handle('fs:remove', async (_e, rel) => {
   await fs.rm(resolveInRoot(rel), { recursive: true, force: true });
   return true;

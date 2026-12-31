@@ -54,6 +54,12 @@ export interface Op1PackFile {
   loudnessTargetLufs: number;
   /** Traitement « punch » appliqué à chaque source mono à la matérialisation (absent = aucun). */
   punch?: PunchSettings;
+  /**
+   * Pochette du kit (produit) : chemin relatif d'une image dans la bibliothèque,
+   * typiquement `03_HARDWARE/OP-1_DRUM_PATCHES/covers/AZ_808_KIT.jpg`.
+   * Format vendeur : voir docs/POCHETTES-KITS.md.
+   */
+  cover?: string;
   pads: Op1PackPad[];
   /** Table de convention mesurée à la création (référence ; la matérialisation remesure). */
   convention: KitConvention;
@@ -66,6 +72,19 @@ export function packSafeName(name: string): string {
 
 export function packFileName(name: string): string {
   return `${packSafeName(name)}.pack.json`;
+}
+
+/** Dossier des pochettes, relatif à la racine bibliothèque. */
+export const PACK_COVERS_DIR = '03_HARDWARE/OP-1_DRUM_PATCHES/covers';
+
+/** Nom de fichier de la pochette d'un kit (format vendeur, voir docs/POCHETTES-KITS.md). */
+export function coverFileName(name: string, ext = 'jpg'): string {
+  return `${packSafeName(name)}.${ext}`;
+}
+
+/** Chemin relatif (racine bibliothèque) de la pochette d'un kit. */
+export function coverRelPath(name: string, ext = 'jpg'): string {
+  return `${PACK_COVERS_DIR}/${coverFileName(name, ext)}`;
 }
 
 /**
@@ -129,6 +148,9 @@ export function validatePack(pack: unknown): string[] {
     else if (seen.has(pad.pad)) problems.push(`pad ${pad.pad} en double`);
     else seen.add(pad.pad);
     if (!isValidPackSource(pad.source)) problems.push(`source invalide au pad ${pad.pad} : ${String(pad.source).slice(0, 60)}`);
+  }
+  if (p.cover !== undefined && (typeof p.cover !== 'string' || !isValidPackSource(p.cover) || !/\.(png|jpe?g|webp)$/i.test(p.cover))) {
+    problems.push(`pochette invalide : ${String(p.cover).slice(0, 80)}`);
   }
   return problems;
 }

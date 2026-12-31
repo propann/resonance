@@ -28,6 +28,7 @@ import {
   Plus,
   CheckCircle2,
   FileCode2,
+  ImagePlus,
   Send,
   Save,
   Square,
@@ -57,7 +58,7 @@ import { desktopFS, isDesktop } from '../services/desktopBridge';
 import { op1Bridge } from '../services/op1Machine';
 import { useOp1Store } from '../stores/op1Store';
 import { packFileName, packFromSlices } from '../services/op1Pack';
-import { listPackFiles, previewPackFile, sendPackFileToMachine } from '../services/op1PackTransfer';
+import { listPackFiles, packCoverUrl, previewPackFile, sendPackFileToMachine, setPackCover } from '../services/op1PackTransfer';
 import { Modal } from './Modal';
 import {
   calculateAudioMetrics,
@@ -118,6 +119,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
   const [sendingPack, setSendingPack] = useState<string | null>(null);
   const [previewingPack, setPreviewingPack] = useState<string | null>(null);
   const [previewWave, setPreviewWave] = useState<{ name: string; buffer: AudioBuffer; slices: SliceRegion[] } | null>(null);
+  const [coverUrls, setCoverUrls] = useState<Record<string, string>>({});
   const [slices, setSlices] = useState<Op1DrumSlice[]>([]);
   const [selectedPadIndex, setSelectedPadIndex] = useState<number>(0);
   const [compositeBuffer, setCompositeBuffer] = useState<AudioBuffer | null>(null);
@@ -297,10 +299,18 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
 
   // Keyboard shortcut listener for live finger-drumming (Space goes through
   // the shared transport, registered below next to the kit playback toggle)
+  // Pochettes des packs (covers/AZ_<KIT>.jpg) chargées avec la liste.
+  const refreshCovers = async (rels: string[]) => {
+    const entries = await Promise.all(
+      rels.map(async (rel) => [rel, await packCoverUrl(rel.split('/').pop()!.replace(/\.pack\.json$/, ''))] as const)
+    );
+    setCoverUrls(Object.fromEntries(entries.filter(([, u]) => !!u)));
+  };
+
   // La liste des packs de données de la bibliothèque, rechargée à l'ouverture.
   useEffect(() => {
     if (!isOpen || !isDesktop()) return;
-    void listPackFiles().then(setPackFiles).catch(() => setPackFiles([]));
+    void listPackFiles().then((rels) => { setPackFiles(rels); void refreshCovers(rels); }).catch(() => setPackFiles([]));
   }, [isOpen]);
 
   useEffect(() => {
@@ -705,6 +715,18 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
     } finally {
       setSendingPack(null);
     }
+  };
+
+  // Attribue une pochette à un pack (image copiée dans covers/, champ cover réécrit).
+  const handlePackCover = async (rel: string) => {
+    const name = rel.split('/').pop()!.replace(/\.pack\.json$/, '');
+    const res = await setPackCover(rel, name);
+    if (!res.ok) {
+      toast.error(res.error ?? "La pochette n'a pas pu être ajoutée.");
+      return;
+    }
+    toast.success(`Pochette ajoutée : ${res.cover}`);
+    await refreshCovers([rel]);
   };
 
   // Écoute un pack de données dans l'app : on matérialise le composite 12 s
@@ -1584,6 +1606,17 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                         <div className="text-xs font-mono text-white truncate">{name}</div>
                         <div className="text-[10px] font-mono text-[#8A8F9E] truncate">{rel}</div>
                       </div>
+                      {coverUrls[rel] && (
+                        <img src={coverUrls[rel]} alt={`pochette ${name}`} className="w-9 h-9 rounded-lg object-cover border border-[#272A38] shrink-0" />
+                      )}
+                      <button
+                        disabled={sendingPack !== null || previewingPack !== null}
+                        onClick={() => void handlePackCover(rel)}
+                        className="shrink-0 p-1.5 rounded-lg bg-[#181B28] hover:bg-[#222638] text-[#8A8F9E] hover:text-[#00F0FF] border border-[#272A38] transition-all"
+                        title={coverUrls[rel] ? 'Changer la pochette du kit (format vendeur, covers/)' : 'Ajouter une pochette au kit (format vendeur, covers/)'}
+                      >
+                        <ImagePlus className="w-3.5 h-3.5" />
+                      </button>
                       <button
                         disabled={sendingPack !== null || previewingPack !== null}
                         onClick={() => void handlePreviewPack(rel)}

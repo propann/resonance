@@ -19,6 +19,7 @@ contextBridge.exposeInMainWorld('resonanceFS', {
   appendFile: (rel, data) => ipcRenderer.invoke('fs:appendFile', rel, data),
   mkdirp: (rel) => ipcRenderer.invoke('fs:mkdirp', rel),
   remove: (rel) => ipcRenderer.invoke('fs:remove', rel),
+  importAsset: (relDir, baseName) => ipcRenderer.invoke('fs:importAsset', relDir, baseName),
   rename: (relFrom, relTo) => ipcRenderer.invoke('fs:rename', relFrom, relTo),
 
   watchStart: () => ipcRenderer.invoke('fs:watchStart'),

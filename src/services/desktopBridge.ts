@@ -38,6 +38,8 @@ export interface DesktopFS {
   appendFile?(rel: string, data: ArrayBuffer | Uint8Array): Promise<boolean>;
   mkdirp(rel: string): Promise<boolean>;
   remove(rel: string): Promise<boolean>;
+  /** Importe une image depuis le PC dans le dossier de travail (pochette de kit). */
+  importAsset(relDir: string, baseName: string): Promise<{ ok: boolean; rel?: string; bytes?: number; error?: string }>;
   rename(relFrom: string, relTo: string): Promise<boolean>;
   watchStart(): Promise<boolean>;
   watchStop(): Promise<boolean>;

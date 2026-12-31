@@ -12,7 +12,9 @@ import { desktopFS, isDesktop } from './desktopBridge';
 import { op1Bridge } from './op1Machine';
 import { useOp1Store } from '../stores/op1Store';
 import {
+  coverFileName,
   materializePack,
+  PACK_COVERS_DIR,
   packConventionTable,
   validatePack,
   type Op1PackFile,
@@ -41,6 +43,38 @@ export async function readPackFile(rel: string): Promise<Op1PackFile> {
   const problems = validatePack(pack);
   if (problems.length) throw new Error('pack invalide : ' + problems.join('; '));
   return pack;
+}
+
+/**
+ * Attribue une pochette à un pack de données : copie l'image choisie dans
+ * `covers/` (via le pont desktop) puis réécrit le champ `cover` du pack.
+ */
+export async function setPackCover(packRel: string, kitName: string): Promise<{ ok: boolean; cover?: string; error?: string }> {
+  if (!isDesktop()) return { ok: false, error: 'build navigateur : pas de bibliothèque disque' };
+  const fs = desktopFS();
+  const imported = await fs.importAsset(PACK_COVERS_DIR, coverFileName(kitName, '').replace(/\.$/, ''));
+  if (!imported.ok || !imported.rel) return { ok: false, error: imported.error ?? 'import annulé' };
+  const pack = await readPackFile(packRel);
+  pack.cover = imported.rel;
+  const problems = validatePack(pack);
+  if (problems.length) return { ok: false, error: 'pack invalide : ' + problems.join('; ') };
+  await fs.writeFile(packRel, new TextEncoder().encode(JSON.stringify(pack, null, 2)));
+  return { ok: true, cover: imported.rel };
+}
+
+/** URL blob de la pochette d'un kit, si le fichier existe (sinon null). */
+export async function packCoverUrl(kitName: string): Promise<string | null> {
+  if (!isDesktop()) return null;
+  try {
+    const fs = desktopFS();
+    const rel = `${PACK_COVERS_DIR}/${coverFileName(kitName)}`;
+    const st = await fs.stat(rel);
+    if (!st.exists || !st.isFile) return null;
+    const buf = await fs.readFile(rel);
+    return URL.createObjectURL(new Blob([buf], { type: 'image/jpeg' }));
+  } catch {
+    return null;
+  }
 }
 
 /**

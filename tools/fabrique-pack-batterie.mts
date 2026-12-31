@@ -38,7 +38,10 @@ import {
   readOp1PatchMeta,
 } from '../src/services/hardware/op1og';
 import {
+  coverFileName,
+  coverRelPath,
   materializePack,
+  PACK_COVERS_DIR,
   packConventionTable,
   packFileName,
   packFromSlices,
@@ -158,6 +161,7 @@ const KIT_DEFS: KitDef[] = [
   { name: 'AZ_HOUSE2_KIT', pack: /(_VEH2|_VEH3|disco house)/i, families: FAMILIES },
   { name: 'AZ_TECH_HOUSE_KIT', pack: /(_VMH|tech.?house|minimal)/i, families: FAMILIES },
   { name: 'AZ_DISCO_KIT', pack: /(disco|funk|soul)/i, families: FAMILIES },
+  { name: 'AZ_FUTURE_HOUSE_KIT', pack: /(VFH|future.?house)/i, families: GARAGE_FAMILIES },
   // --- Électro / techno (grosse matière : variantes par série) ---
   { name: 'AZ_ELECTRO_KIT', pack: /(electro|_VDE)/i, families: FAMILIES },
   { name: 'AZ_ELECTRO_CLUB_KIT', pack: /(_VEE|electro.?essent)/i, families: FAMILIES },
@@ -392,6 +396,9 @@ async function buildPack(root: string, def: KitDef): Promise<{ pack: Op1PackFile
 
   const { slots, convention } = planOp1Slots(items);
   const pack = packFromSlices(def.name, slots, convention, PUNCH_PRESET);
+  // Pochette : si covers/<NOM>.jpg existe, le pack la référence (format vendeur).
+  const coverPath = path.join(root, PACK_COVERS_DIR, coverFileName(def.name));
+  if (fs.existsSync(coverPath)) pack.cover = coverRelPath(def.name);
   return { pack, sounds: slots.filter((s) => s.sampleItem?.diskPath).map((s) => s.sampleItem!.diskPath!) };
 }
 
@@ -424,6 +431,35 @@ async function main(): Promise<void> {
   if (!root || !fs.existsSync(root)) {
     console.error('usage: npx tsx tools/fabrique-pack-batterie.mts <bibliothèque> [--apply] [--aif] [--check] [--kits A,B] [--machine F:]');
     process.exit(2);
+  }
+  const COVERS_LIST = args.includes('--covers-list');
+  if (COVERS_LIST) {
+    const coversDir = path.join(root, PACK_COVERS_DIR);
+    await fsp.mkdir(coversDir, { recursive: true });
+    const lines = KIT_DEFS.map((d) => {
+      const jpg = coverFileName(d.name, 'jpg');
+      const png = coverFileName(d.name, 'png');
+      const hasJpg = fs.existsSync(path.join(coversDir, jpg));
+      const hasPng = fs.existsSync(path.join(coversDir, png));
+      return `| ${d.name} | covers/${jpg} | covers/${png} | ${hasJpg ? '✅ jpg' : '❌'} | ${hasPng ? '✅ png' : '❌'} |`;
+    });
+    const md = [
+      '# Pochettes à générer — gamme AZ kits batterie',
+      '',
+      'Format vendeur (docs/POCHETTES-KITS.md) : master **PNG 3000×3000 sRGB ≤ 5 Mo**, web **JPG 1500×1500 q90 sRGB ≤ 300 Ko**.',
+      'Nommage : `AZ_<KIT>.png` / `AZ_<KIT>.jpg` dans `covers/`.',
+      '',
+      '| Kit | JPG web (1500×1500, ≤300 Ko) | PNG master (3000×3000, ≤5 Mo) | JPG | PNG |',
+      '|---|---|---|---|---|',
+      ...lines,
+      '',
+      `Total : ${KIT_DEFS.length} kits — ${lines.filter((l) => l.includes('✅ jpg')).length} jpg présents, ${lines.filter((l) => l.includes('✅ png')).length} png présents.`,
+      '',
+    ].join('\n');
+    const listPath = path.join(coversDir, 'POCHETTES-A-GENERER.md');
+    await fsp.writeFile(listPath, md, 'utf8');
+    console.log(`liste des pochettes écrite : ${path.relative(root, listPath)} (${KIT_DEFS.length} kits)`);
+    return;
   }
   const APPLY = args.includes('--apply');
   const WANT_AIF = args.includes('--aif');

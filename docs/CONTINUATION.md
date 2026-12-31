@@ -986,3 +986,19 @@ déclarés « percussion » et bien dans 06_PERCS).
 - Machine : **30 kits, 0 non conforme**, agrégé conventions = 30 kits. Espace restant :
   **71,5 Mo libres** (≈ 67 kits de plus possibles à 1,06 Mo).
 - Portes : tsc OK · eslint 0 erreur · vitest 343 OK · build OK · selftest 15/15.
+
+## Session 2026-12-31 (pochettes kits) — format vendeur + liste des images à générer
+
+- **Format vendeur** (`docs/POCHETTES-KITS.md`) : master PNG 3000×3000 sRGB ≤ 5 Mo +
+  web JPG 1500×1500 q90 ≤ 300 Ko, nommés `AZ_<KIT>.png/.jpg` dans
+  `03_HARDWARE/OP-1_DRUM_PATCHES/covers/` ; le `.pack.json` référence la pochette
+  dans son nouveau champ `cover` (validé comme les sources : relatif, extension image).
+- **Fabrique** : `cover` auto-détecté si `covers/<NOM>.jpg` existe ;
+  `--covers-list` écrit `covers/POCHETTES-A-GENERER.md` = **la liste des images à
+  générer** (31 kits, statut jpg/png présente/manquante).
+- **App** : onglet Packs → bouton « Pochette » par pack (IPC `fs:importAsset`,
+  copie jailed dans `covers/`, champ `cover` réécrit) + miniature quand présente.
+  Vérifié en CDP : 35 boutons pochette rendus, chip OP-1 F:\ 31.
+- **31 kits** sur F: (ajout `AZ_FUTURE_HOUSE_KIT`, VFH) : 0 non conforme,
+  70,4 Mo libres restants.
+- Portes : tsc OK · eslint 0 erreur · vitest 345 OK · build OK · selftest 15/15 · CDP OK.
