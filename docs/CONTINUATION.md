@@ -1052,3 +1052,17 @@ déclarés « percussion » et bien dans 06_PERCS).
 - **31 kits** sur F: (ajout `AZ_FUTURE_HOUSE_KIT`, VFH) : 0 non conforme,
   70,4 Mo libres restants.
 - Portes : tsc OK · eslint 0 erreur · vitest 345 OK · build OK · selftest 15/15 · CDP OK.
+
+## Session 2026-12-31 (40 kits alignés) — gamme complète + pochettes documentées
+
+- **40 kits** dans la fabrique, champ `style` sur chaque définition ; +9 styles :
+  trance/psy, metal, toms/congas (monde), jazz brushes, salsa/latin-dance, vinyle/crackle,
+  orchestral/BO, gospel, glitch/IDM — chacun avec ses familles de pads adaptées
+  (boucles en tête là où la matière est en boucles).
+- **Tout aligné en même temps** : `--covers-list` écrit la liste des pochettes
+  (40 lignes, colonne style, statut ✅/❌ par jpg/png) dans la bibliothèque
+  `covers/POCHETTES-A-GENERER.md` **et** la doc de gamme `docs/GAMME-KITS.md`
+  (tableau style → kits) dans le dépôt. Format vendeur : `docs/POCHETTES-KITS.md`.
+- 40 packs `--apply` + `--check` OK, envoyés sur F: ; ré-analyse : **40 kits,
+  0 non conforme, 40/40 à 12,00 s**. Espace restant : **61,2 Mo libres**.
+- Portes : tsc OK · eslint 0 erreur · vitest OK (0 échec) · build OK · selftest 15/15.

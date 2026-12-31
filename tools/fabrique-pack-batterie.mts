@@ -27,6 +27,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { calculateAudioMetrics } from '../src/services/audioAnalyzer';
 import { planOp1Slots, type CreateBuffer } from '../src/services/op1Composite';
@@ -82,6 +83,31 @@ interface KitDef {
   pack: RegExp | null;
   families: Array<[folder: string, quota: number]>;
 }
+
+/** Familles orchestral/BO : boucles cinématiques en tête. */
+const ORCH_FAMILIES: Array<[folder: string, quota: number]> = [
+  ['02_LOOPS/02_MELODIC_LOOPS', 10],
+  ['01_ONE_SHOTS/05_FX_TEXTURES', 6],
+  ['01_ONE_SHOTS/03_MELODIC', 4],
+  ['01_ONE_SHOTS/01_DRUMS/06_PERCS', 2],
+  ['01_ONE_SHOTS/01_DRUMS/05_CYMBALS', 2],
+];
+
+/** Familles gospel : boucles de voix/choir en tête. */
+const GOSPEL_FAMILIES: Array<[folder: string, quota: number]> = [
+  ['02_LOOPS/03_VOCAL_LOOPS', 10],
+  ['01_ONE_SHOTS/04_VOCALS', 8],
+  ['01_ONE_SHOTS/05_FX_TEXTURES', 4],
+  ['01_ONE_SHOTS/01_DRUMS/06_PERCS', 2],
+];
+
+/** Familles glitch/IDM : boucles expérimentales en tête. */
+const GLITCH_FAMILIES: Array<[folder: string, quota: number]> = [
+  ['02_LOOPS/02_MELODIC_LOOPS', 8],
+  ['02_LOOPS/04_TEXTURES', 6],
+  ['01_ONE_SHOTS/05_FX_TEXTURES', 6],
+  ['01_ONE_SHOTS/03_MELODIC', 4],
+];
 
 /** Familles pour un kit latin : boucles latin house en tête, puis percs et fûts. */
 const LATIN_FAMILIES: Array<[folder: string, quota: number]> = [
@@ -227,9 +253,9 @@ const KIT_DEFS: KitDef[] = [
   { name: 'AZ_BRUSHES_KIT', style: 'Jazz brushes / rim', pack: /(rim|stick|brush)/i, families: FAMILIES },
   { name: 'AZ_SALSA_KIT', style: 'Salsa / latin dance', pack: /(cumbia|salsa|bossa|samba|zouk|kuduro|soca|dancehall)/i, families: LATIN_FAMILIES },
   { name: 'AZ_CRACKLE_KIT', style: 'Vinyle / crackle', pack: /(vinyl|crackle|tape.?hiss)/i, families: FAMILIES },
-  { name: 'AZ_ORCHESTRAL_KIT', style: 'Orchestral / BO', pack: /(orchestral|cinematic|epic|trailer)/i, families: FX_FAMILIES },
-  { name: 'AZ_GOSPEL_KIT', style: 'Gospel / chœur', pack: /(gospel|choir|hallelujah)/i, families: VOX_FAMILIES },
-  { name: 'AZ_GLITCH_KIT', style: 'IDM / glitch expérimental', pack: /(idm|glitch|experimental|braindance)/i, families: CHIP_FAMILIES },
+  { name: 'AZ_ORCHESTRAL_KIT', style: 'Orchestral / BO', pack: /(orchestral|cinematic|epic|trailer)/i, families: ORCH_FAMILIES },
+  { name: 'AZ_GOSPEL_KIT', style: 'Gospel / chœur', pack: /(gospel|choir|hallelujah)/i, families: GOSPEL_FAMILIES },
+  { name: 'AZ_GLITCH_KIT', style: 'IDM / glitch expérimental', pack: /(idm|glitch|experimental|braindance)/i, families: GLITCH_FAMILIES },
   { name: 'AZ_MIX_KIT', style: 'Best-of transversal', pack: null, families: FAMILIES },
 ];
 
@@ -471,6 +497,30 @@ async function main(): Promise<void> {
     const listPath = path.join(coversDir, 'POCHETTES-A-GENERER.md');
     await fsp.writeFile(listPath, md, 'utf8');
     console.log(`liste des pochettes écrite : ${path.relative(root, listPath)} (${KIT_DEFS.length} kits)`);
+    // Doc de gamme alignée dans le dépôt : un tableau style -> kits.
+    const repoDocs = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'docs');
+    const byStyle = new Map<string, string[]>();
+    for (const d of KIT_DEFS) {
+      const arr = byStyle.get(d.style) ?? [];
+      arr.push(d.name);
+      byStyle.set(d.style, arr);
+    }
+    const gamme = [
+      '# Gamme de kits batterie AZ — tous styles',
+      '',
+      `Généré par \`fabrique-pack-batterie.mts --covers-list\` — ${KIT_DEFS.length} kits, chacun 24 pads, timeline 12,00 s pleine, punch intégré, convention de frappe mesurée.`,
+      'Pochettes : voir `docs/POCHETTES-KITS.md` (format vendeur) et `covers/POCHETTES-A-GENERER.md` dans la bibliothèque (statut ✅/❌).',
+      '',
+      '| Style | Kits |',
+      '|---|---|',
+      ...[...byStyle.entries()].map(([style, names]) => `| ${style} | ${names.join(', ')} |`),
+      '',
+      `Total : ${KIT_DEFS.length} kits.`,
+      '',
+    ].join('\n');
+    await fsp.mkdir(repoDocs, { recursive: true });
+    await fsp.writeFile(path.join(repoDocs, 'GAMME-KITS.md'), gamme, 'utf8');
+    console.log('doc de gamme écrite : docs/GAMME-KITS.md');
     return;
   }
   const APPLY = args.includes('--apply');
