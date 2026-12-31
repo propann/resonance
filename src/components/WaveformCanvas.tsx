@@ -46,7 +46,6 @@ import {
   normaliseZone,
   timeToX as timeToXOf,
   xToTime,
-  GRAB_SLOP_PX,
   MIN_ZONE_SEC,
   PLAYHEAD_HANDLE_PX,
   ZONE_HANDLE_PX,
@@ -85,7 +84,7 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
   const [hoverTime, setHoverTime] = useState<number | null>(null);
   const [activeSliceHover, setActiveSliceHover] = useState<SliceRegion | null>(null);
   const [selectedSlice, setSelectedSlice] = useState<SliceRegion | null>(null);
-  const [showChannels, setShowChannels] = useState<'both' | 'mono'>('both');
+  const [showChannels] = useState<'both' | 'mono'>('both');
   const [snapToZeroCrossing, setSnapToZeroCrossing] = useState<boolean>(true);
   const [isExtracting, setIsExtracting] = useState<boolean>(false);
   const [extractSuccessMsg, setExtractSuccessMsg] = useState<string | null>(null);
@@ -123,7 +122,7 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
   const [showPitchContour, setShowPitchContour] = useState<boolean>(false);
   const [showRmsEnvelope, setShowRmsEnvelope] = useState<boolean>(true);
   const [showStereoVu, setShowStereoVu] = useState<boolean>(true);
-  const [showSliceMarkers, setShowSliceMarkers] = useState<boolean>(true);
+  const [showSliceMarkers] = useState<boolean>(true);
   const [spectrogramOpacity, setSpectrogramOpacity] = useState<number>(0.65);
   const [colorTheme, setColorTheme] = useState<WaveformColorTheme>('cyber-neon');
   // Modes, couches et palette se replient derrière un seul bouton : la vue
@@ -143,7 +142,7 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
       setPlaybackState(st);
     });
 
-    const unsubAnalyser = audioEngine.subscribeAnalyser((timeData, freqData) => {
+    const unsubAnalyser = audioEngine.subscribeAnalyser((timeData) => {
       // Calculate live peak and RMS for VU-meters
       let sumSq = 0;
       let peak = 0;
@@ -841,7 +840,6 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
 
     const localX = e.clientX - rect.left;
     const localY = e.clientY - rect.top;
-    const timeToX = (t: number) => timeToXOf(t, viewOf(rect));
 
     // Alt-drag draws a free zone; it must win over every other gesture.
     if (e.altKey) {

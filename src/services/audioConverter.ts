@@ -1,6 +1,5 @@
 import JSZip from 'jszip';
-import { BatchConvertSettings, HardwarePreset, SampleItem, SliceRegion } from '../types/sample';
-import { audioEngine } from './audioEngine';
+import { BatchConvertSettings, SampleItem, SliceRegion } from '../types/sample';
 import { batchGenerateOp1Kits } from './op1PatchEncoder';
 import {
   EP133_SAMPLE_RATE,

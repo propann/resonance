@@ -202,7 +202,7 @@ export const TimbreMap: React.FC<TimbreMapProps> = ({
     setDragStart({ x: e.clientX, y: e.clientY });
   };
 
-  const handleCanvasMouseUp = (e: React.MouseEvent<HTMLCanvasElement>) => {
+  const handleCanvasMouseUp = (_e: React.MouseEvent<HTMLCanvasElement>) => {
     setIsDragging(false);
     if (hoveredSample) {
       onSelectSample(hoveredSample);

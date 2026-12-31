@@ -57,7 +57,7 @@ export const SampleTable: React.FC<SampleTableProps> = ({
       if (saved) {
         return { ...DEFAULT_COLUMN_WIDTHS, ...JSON.parse(saved) };
       }
-    } catch (e) {
+    } catch {
       // Ignorer
     }
     return DEFAULT_COLUMN_WIDTHS;
@@ -120,7 +120,7 @@ export const SampleTable: React.FC<SampleTableProps> = ({
   useEffect(() => {
     try {
       localStorage.setItem('resonance_sample_table_col_widths_v2', JSON.stringify(colWidths));
-    } catch (e) {
+    } catch {
       // Ignorer
     }
   }, [colWidths]);
