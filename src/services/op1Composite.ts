@@ -121,11 +121,11 @@ export function buildOp1Composite(
   // Calculate total raw duration
   let totalRawDuration = 0;
   for (const s of slices) {
-    const buf = s.audioBuffer || s.sampleItem?.audioBuffer;
+    const buf = s?.audioBuffer || s?.sampleItem?.audioBuffer;
     if (buf) {
       totalRawDuration += Math.min(buf.duration, 2.5);
     } else {
-      totalRawDuration += 0.2; // placeholder silence
+      totalRawDuration += 0.2; // placeholder silence (case vide comprise)
     }
   }
 
@@ -276,7 +276,7 @@ export function encodeOp1AiffPatch(
  * tag as a family guess and flow after the measured ones. Use
  * {@link kitConventionFromSlices} on the result to get the kit's table.
  */
-export function autoPopulate24Op1Slots(samples: SampleItem[]): Op1DrumSlice[] {
+export function planOp1Slots(samples: SampleItem[]): { slots: Op1DrumSlice[]; convention: KitConvention } {
   let measured = 0;
   const placeable: PlaceableSound[] = samples.map((sample) => {
     const buffer = bufferOf(sample);
@@ -287,10 +287,10 @@ export function autoPopulate24Op1Slots(samples: SampleItem[]): Op1DrumSlice[] {
     return { id: sample.id, fallbackFamily: familyFromType(sample.type) };
   });
 
-  const { pads } = planKitPlacement(placeable);
+  const { pads, convention } = planKitPlacement(placeable);
   const byId = new Map(samples.map((sample) => [sample.id, sample]));
 
-  return pads.map((soundId, index) => {
+  const slots = pads.map((soundId, index) => {
     const def = OP1_DEFAULT_CATEGORIES[index];
     const item = soundId ? byId.get(soundId) : undefined;
     return {
@@ -301,14 +301,20 @@ export function autoPopulate24Op1Slots(samples: SampleItem[]): Op1DrumSlice[] {
       endSec: 0,
       pitch: 0,
       reverse: false,
-      playmode: def.suggestedType === 'loop' ? 1 : 0,
+      playmode: (def.suggestedType === 'loop' ? 1 : 0) as 0 | 1,
       volume: OP1_VOLUME_UNITY,
       sampleItem: item,
       audioBuffer: item?.audioBuffer,
       color: OP1_KEY_COLORS[index],
     };
   });
+  return { slots, convention };
 }
+
+export function autoPopulate24Op1Slots(samples: SampleItem[]): Op1DrumSlice[] {
+  return planOp1Slots(samples).slots;
+}
+
 
 // ===== kitConventionFromSlices =====
 /**

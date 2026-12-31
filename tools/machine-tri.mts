@@ -86,7 +86,7 @@ async function walk(root: string, limit: number, from?: string): Promise<string[
         if (!SKIP_DIRS.has(entry.name) && !entry.name.startsWith('AZ_')) stack.push(full);
       } else if (/\.(wav)$/i.test(entry.name)) {
         // Already convention-named: the machine did this one, leave it be.
-        if (/^AZ_[A-Za-z]+_/.test(entry.name)) continue;
+        if (/^AZ_[A-Za-z0-9]+_/.test(entry.name)) continue; // codes type avec chiffres (AZ_808_) inclus
         files.push(full);
         if (files.length >= limit) return files;
       }

@@ -54,6 +54,8 @@ import { triggerFileDownload } from '../services/audioConverter';
 import { desktopFS, isDesktop } from '../services/desktopBridge';
 import { op1Bridge } from '../services/op1Machine';
 import { useOp1Store } from '../stores/op1Store';
+import { packFileName, packFromSlices } from '../services/op1Pack';
+import { listPackFiles, sendPackFileToMachine } from '../services/op1PackTransfer';
 import { Modal } from './Modal';
 import {
   calculateAudioMetrics,
@@ -110,6 +112,8 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
   const op1Root = useOp1Store((st) => st.root);
   const op1Packs = useOp1Store((st) => st.packs);
   const [isSending, setIsSending] = useState<boolean>(false);
+  const [packFiles, setPackFiles] = useState<string[]>([]);
+  const [sendingPack, setSendingPack] = useState<string | null>(null);
   const [slices, setSlices] = useState<Op1DrumSlice[]>([]);
   const [selectedPadIndex, setSelectedPadIndex] = useState<number>(0);
   const [compositeBuffer, setCompositeBuffer] = useState<AudioBuffer | null>(null);
@@ -121,7 +125,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
   const [isBatchExporting, setIsBatchExporting] = useState<boolean>(false);
   const [batchProgress, setBatchProgress] = useState<number>(0);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'editor' | 'batch' | 'help'>('editor');
+  const [activeTab, setActiveTab] = useState<'editor' | 'batch' | 'packs' | 'help'>('editor');
 
   // Left sidebar search & filter
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -289,6 +293,12 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
 
   // Keyboard shortcut listener for live finger-drumming (Space goes through
   // the shared transport, registered below next to the kit playback toggle)
+  // La liste des packs de données de la bibliothèque, rechargée à l'ouverture.
+  useEffect(() => {
+    if (!isOpen || !isDesktop()) return;
+    void listPackFiles().then(setPackFiles).catch(() => setPackFiles([]));
+  }, [isOpen]);
+
   useEffect(() => {
     if (!isOpen) return;
 
@@ -651,8 +661,9 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
 
   const safeKitName = () => kitName.replace(/[^a-zA-Z0-9_-]/g, '_');
 
-  // Write the finished pack into the library (03_HARDWARE/OP-1_DRUM_PATCHES),
-  // .aif + convention table, through the desktop fs bridge.
+  // Save the kit as a DATA pack into the library (03_HARDWARE/OP-1_DRUM_PATCHES):
+  // a .pack.json listing which library sound goes on which pad — a few KB, not
+  // the ~1 MB .aif. The .aif is only materialized when sending to the machine.
   const handleSaveToLibrary = async () => {
     if (!compositeBuffer) return;
     if (!isDesktop()) {
@@ -660,18 +671,35 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
       return;
     }
     try {
-      const blob = encodeOp1AiffPatch(compositeBuffer, slices, safeKitName());
+      const pack = packFromSlices(kitName, slices, kitConvention);
       const dir = '03_HARDWARE/OP-1_DRUM_PATCHES';
       await desktopFS().mkdirp(dir);
-      await desktopFS().writeFile(`${dir}/${safeKitName()}.aif`, await blob.arrayBuffer());
+      await desktopFS().writeFile(`${dir}/${packFileName(kitName)}`, new TextEncoder().encode(JSON.stringify(pack, null, 2)));
       await desktopFS().writeFile(
         `${dir}/${safeKitName()}.convention-pads.json`,
         new TextEncoder().encode(conventionTableJson())
       );
-      toast.success(`Pack enregistré : 03_HARDWARE/OP-1_DRUM_PATCHES/${safeKitName()}.aif (+ convention-pads.json)`);
+      toast.success(`Pack de données enregistré : ${packFileName(kitName)} (${pack.pads.length} pads référencés)`);
+      setPackFiles(await listPackFiles());
     } catch (error) {
       console.error('Écriture du pack impossible', error);
       toast.error("Le pack n'a pas pu être écrit dans la bibliothèque.");
+    }
+  };
+
+  // Materialize one data pack from disk and push it onto the connected OP-1.
+  const handleSendPackFile = async (rel: string) => {
+    setSendingPack(rel);
+    try {
+      const result = await sendPackFileToMachine(rel);
+      toast.success(
+        `Pack ${result.pack.name} matérialisé (${result.aifBytes} o, ${result.durationSec.toFixed(2)} s) et envoyé sur l'OP-1 (${result.sentTo})${result.missing.length ? ` — ${result.missing.length} source(s) manquante(s)` : ''}`
+      );
+      setPackFiles(await listPackFiles());
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Le pack n'a pas pu être envoyé.");
+    } finally {
+      setSendingPack(null);
     }
   };
 
@@ -807,6 +835,16 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                 }`}
               >
                 Générateur Multi-Kits ZIP
+              </button>
+              <button
+                onClick={() => setActiveTab('packs')}
+                className={`px-3 py-1.5 rounded-md transition-all ${
+                  activeTab === 'packs'
+                    ? 'bg-[#10B981] text-black font-bold shadow'
+                    : 'text-[#8A8F9E] hover:text-white'
+                }`}
+              >
+                Packs de données
               </button>
               <button
                 onClick={() => setActiveTab('help')}
@@ -1418,6 +1456,66 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                 </button>
               </div>
             </div>
+          </div>
+        )}
+
+
+        {/* Packs de données tab: the kits as data files, sent to the machine on demand */}
+        {activeTab === 'packs' && (
+          <div className="flex-1 overflow-y-auto p-6 space-y-4">
+            <div className="bg-[#08090E] p-4 rounded-2xl border border-[#272A38] space-y-2">
+              <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                <HardDrive className="w-4 h-4 text-[#10B981]" />
+                Packs de données — fichiers .pack.json, pas du son
+              </h3>
+              <p className="text-xs text-[#8A8F9E] font-mono">
+                Un pack ne référence que des sons de la bibliothèque (quelques ko). Le .aif est fabriqué
+                au moment de l&apos;envoi sur l&apos;OP-1, puis copié dans <code className="text-[#00F0FF]">drum/user</code> avec sa
+                table de convention dans <code className="text-[#00F0FF]">conventions/</code>.
+              </p>
+              <div className="flex items-center gap-2 pt-1">
+                <span className={`text-[10px] font-mono ${op1Status === 'connected' ? 'text-[#10B981]' : 'text-[#8A8F9E]'}`}>
+                  {op1Status === 'connected' ? `OP-1 connectée : ${op1Root} (${op1Packs.length} pack(s) dans drum/user)` : 'OP-1 non détectée — SHIFT+COM → DISK sur la machine'}
+                </span>
+                <button
+                  onClick={() => void listPackFiles().then(setPackFiles)}
+                  className="ml-auto px-2 py-1 rounded bg-[#181B28] hover:bg-[#222638] border border-[#272A38] text-[10px] font-mono text-[#8A8F9E] hover:text-white"
+                  title="Recharger la liste des packs"
+                >
+                  <RefreshCw className="w-3 h-3 inline mr-1" />Recharger
+                </button>
+              </div>
+            </div>
+
+            {packFiles.length === 0 ? (
+              <div className="text-xs font-mono text-[#8A8F9E] bg-[#08090E] border border-[#272A38] rounded-2xl p-6">
+                Aucun pack de données. Assemblez un kit dans l&apos;onglet Éditeur, puis « Bibliothèque » dans le pied de page.
+              </div>
+            ) : (
+              <div className="grid gap-2">
+                {packFiles.map((rel) => {
+                  const name = rel.split('/').pop()!.replace(/\.pack\.json$/, '');
+                  return (
+                    <div key={rel} className="flex items-center gap-3 bg-[#08090E] border border-[#272A38] rounded-xl px-4 py-3">
+                      <FileCode2 className="w-4 h-4 text-[#10B981] shrink-0" />
+                      <div className="min-w-0">
+                        <div className="text-xs font-mono text-white truncate">{name}</div>
+                        <div className="text-[10px] font-mono text-[#8A8F9E] truncate">{rel}</div>
+                      </div>
+                      <button
+                        disabled={sendingPack !== null || op1Status !== 'connected'}
+                        onClick={() => void handleSendPackFile(rel)}
+                        className="ml-auto shrink-0 px-3 py-1.5 rounded-lg bg-[#10B981]/20 hover:bg-[#10B981]/40 text-[#34D399] border border-[#10B981]/40 font-mono font-bold text-[10px] flex items-center gap-1.5 transition-all disabled:opacity-50"
+                        title={op1Status === 'connected' ? "Matérialiser ce pack (.aif) et l'envoyer sur la machine OP-1" : 'OP-1 non détectée'}
+                      >
+                        <Send className="w-3 h-3" />
+                        {sendingPack === rel ? 'Envoi…' : 'Envoyer sur la machine'}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
 
