@@ -46,6 +46,8 @@ Voici l'architecture globale de l'interface **Resonance Studio** affichée à l'
 
 La fenêtre principale fait tout : à gauche l'arborescence et les filtres, au centre la forme d'onde et les métriques du son sélectionné, en dessous la table de la bibliothèque. Toutes les fenêtres secondaires (curateur, slicer, packs OP-1, renommage…) s'ouvrent par-dessus.
 
+L'ensemble suit la direction artistique **SIGNAL LAB** — coque ivoire/graphite, écran de mesure sombre pour l'onde, accents à rôle fixe (bleu sélection, vert réussi, orange machine, rouge erreur). Les couleurs sont centralisées dans `src/index.css` (voir [`docs/STYLE.md`](docs/STYLE.md)) et les contrastes sont vérifiés WCAG AA.
+
 ---
 
 ## ⚡ 2. Flux de Travail Rapide
@@ -165,6 +167,9 @@ Accessible depuis la table des samples ou la forme d'onde :
 - **Économie de place :** mesure de la taille de chaque pad, option **mono**, réglages de compression avant création.
 - **Balisage Binaire :** Génération instantanée du fichier `.aif` avec le chunk `op-1 drum snapshot`.
 - **Assignation 24 touches :** Clavier virtuel pour tester les déclenchements avant transfert USB.
+- **Trois colonnes, comme la fenêtre moteurs :** les sons à gauche (recherche, lecture rapide, glisser vers les pads), l'éditeur 24 pads au centre, les **kits de sons** à droite — pochette en miniature, recherche, tri A→Z/Z→A, écoute du composite 12 s, envoi machine d'un geste quand l'OP-1 est connectée.
+- **Vue stockage de la machine :** dès que l'OP-1 est montée en mode disque (SHIFT+COM → DISK), l'onglet packs affiche la jauge utilisés/libres et le poids des packs dans `drum/user` (libre < 50 Mo en ambre) ; le pied de fenêtre rappelle l'espace libre.
+- **Clavier MIDI de la machine :** branchée en USB MIDI, l'OP-1 déclenche les 24 pads (C1 → pad 01 … B2 → pad 24) — la ligne d'état au-dessus des pads nomme l'entrée détectée.
 - **Placement mesuré :** Le rangement automatique mesure chaque son (fréquence dominante, durée, part de bruit) et pose les six rôles de la convention sur des pads documentés — kick 1, snare 4, clap 6, charleston fermé 8, ouvert 10, tom 12 — le reste coule du grave à l'aigu. La mesure et les seuils sont le portage de l'étude des kits réels du dépôt `Az-OP-1-firmware-`.
 - **Convention du kit :** une ligne du séquenceur = un pad, par kit. Le studio affiche la table (avec la preuve de mesure de chaque ligne) et l'exporte en `convention-pads.json` ; le pack batch l'embarque dans son manifeste. Une ligne sans candidat reste à 0 et se signale — jamais de son placé au hasard.
 - **Envoi sur la machine :** le pack est copié directement vers la OP-1 connectée.
@@ -194,7 +199,7 @@ Un module de **déduplication** (menu `Édition`) détecte les doublons dans la 
 
 ## 🔊 8. Outils Sonores : Moteurs, Rack, Patches & Enregistreur
 
-- **Page Moteurs** *(bouton PAGE MOTEURS dans l'atelier)* : chaque instrument natif a son panneau, présenté comme un plugin — liste des moteurs à gauche, modèles et réglages du moteur choisi au centre, **clavier jouable** en bas, dessiné aux proportions d'un vrai piano (noire = 58 % de la largeur d'une blanche, 63 % de sa longueur, feutre bordeaux derrière les touches).
+- **Page Moteurs** *(bouton PAGE MOTEURS dans l'atelier)* : chaque instrument natif a son panneau, présenté comme un plugin — colonne de **sons** à gauche (rechercher, écouter, prendre un son comme entrée des moteurs de transformation), liste des moteurs et panneau modèles/réglages au centre, **clavier jouable** en bas dessiné aux proportions d'un vrai piano (noire = 58 % de la largeur d'une blanche, 63 % de sa longueur, feutre bordeaux derrière les touches), et **kits de sons** à droite (pochettes, tri, écoute). Le clavier de la machine branchée en USB MIDI joue aussi, comme sur le studio kits.
   - Trois façons de le jouer : la souris, le clavier PC (rangée du bas = touches blanches, celle du dessus = noires, pareil sur AZERTY et QWERTY), **ou un contrôleur MIDI** — l'OP-1 sur son câble USB : la ligne au-dessus des touches dit ce qui a été détecté (« MIDI : OP-1 »). L'OP-1 envoie son MIDI quand elle n'est **pas** en mode disque : démonter le disque, rouvrir la page.
   - Plaits (16 modèles), Rings (6), Clouds (3, transforme le sample chargé), Elements (4) — et Dexed, dont l'emplacement est déclaré mais le moteur pas encore compilé.
   - Un modèle s'envoie sur l'onde d'un clic (rendu 2 s, nommé, classé dans la bibliothèque) ; le bouton **→ Kit OP-1** pose les 16 modèles sur les 24 pads en un patch.

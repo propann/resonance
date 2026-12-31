@@ -43,7 +43,7 @@ C'est une application de bureau (Electron) qui marche sous Windows, macOS et Lin
 ┌─────────────────────────────────────────────────────────────────────────────────────────────┐
 │ 🎛️ RESONANCE STUDIO   │  Fichier  Édition  Audio/DSP  Hardware  Vue  Aide  │  [● RECORD LIVE]│
 ├─────────────────────────────────────────────────────────────────────────────────────────────┤
-│ 🔍 [Rechercher sample, note, bpm...] │ [✨ IMPORTER]  [🪄 RANGER]  [🥁 PACK BATTERIE]       │
+│ 🔍 [Rechercher sample, note, bpm...] │ [✨ Importer]  [🪄 Ranger]  [🥁 Pack batterie]       │
 ├──────────────────────────┬──────────────────────────────────────────────────────────────────┤
 │ 📂 ARBORESCENCE STUDIO   │ 📊 SAMPLE MASTER : AZ_KCK_PunchyHard_F#m_140BPM_01.wav           │
 │ ├─ 00_RECEPTION          │ ┌──────────────────────────────────────────────────────────────┐ │
@@ -58,6 +58,12 @@ C'est une application de bureau (Electron) qui marche sous Windows, macOS et Lin
 │ [sub-heavy] [tight]      │ │ • BPM : 140                    • DC Offset : 0.00% (Clean)     │
 └──────────────────────────┴──────────────────────────────────────────────────────────────────┘
 ```
+
+L'interface suit la direction artistique **SIGNAL LAB** (charte dans
+[`docs/DIRECTION-ARTISTIQUE.md`](docs/DIRECTION-ARTISTIQUE.md)) : coque
+ivoire/graphite claire, écran de mesure sombre pour l'onde, accents à rôle
+fixe — bleu sélection, vert réussi, orange machine. Typographie IBM Plex
+embarquée, contrastes vérifiés WCAG AA.
 
 ---
 
@@ -86,6 +92,9 @@ C'est une application de bureau (Electron) qui marche sous Windows, macOS et Lin
   - Mesure de la taille de chaque pad, option **mono (économie de place)**, réglages de compression avant création.
   - Génération conforme du conteneur **AIFF** intégrant le chunk JSON propriétaire `op-1 drum snapshot` (positions `0..4095`, pitch, playmode, revers, etc.).
   - Compatible **OP-1 OG** et **OP-1 Field**, envoi du pack vers la machine connectée.
+  - **Trois colonnes** : sons à gauche (recherche, lecture rapide, glisser-déposer), l'éditeur 24 pads au centre, les kits de sons à droite (pochette, tri A→Z, écoute) — même esprit que la fenêtre moteurs.
+  - **Vue stockage de la machine** : jauge utilisés/libres et poids des packs dans `drum/user` dès que l'OP-1 est montée en mode disque.
+  - **Clavier MIDI de la machine** : branchée en USB, l'OP-1 joue les 24 pads (C1 → pad 01), les moteurs et le rack.
 - **EP-133 K.O. II Exporter :**
   - Numérotation séquentielle standardisée `sound_001.wav` à `sound_099.wav`.
   - Format 44.1 kHz / 16-bit ou 24-bit optimisé pour le transfert via le TE Sample Tool.
@@ -95,6 +104,7 @@ C'est une application de bureau (Electron) qui marche sous Windows, macOS et Lin
 - Voir le guide complet des codes et des règles : [CONVENTION.md](./CONVENTION.md)
 
 ### 6. 🔊 Outils & moteurs sonores
+- **Page moteurs** : chaque instrument natif (Plaits, Rings, Clouds, Elements) a son panneau façon plugin — colonne de sons à gauche (recherche, écoute, entrée des moteurs de transformation), panneau et clavier au centre, kits de sons à droite.
 - **Rack de modules** (filtres, compresseur, etc.) avec patches sauvegardables, jouables depuis le clavier ou pilotés par l'arpégiateur/séquenceur.
 - **Enregistreur** : capture micro et sauvegarde directe dans la bibliothèque via le chemin de rendu standard.
 - **Atelier** : préparation des sons (normalisation, gain, réduction) avant rangement ou fabrication de kit.

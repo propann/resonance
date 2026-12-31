@@ -13,7 +13,7 @@ fabrique des packs prêts pour OP-1 et EP-133. Les sons ne quittent pas la
 machine.
 
 Portes de vérification à chaque commit :
-`tsc --noEmit` · `eslint .` (0 erreur) · `vitest run` (**338 tests**) · `vite build`.
+`tsc --noEmit` · `eslint .` (0 erreur) · `vitest run` (**347 tests**) · `vite build`.
 
 ## État réel
 
@@ -30,6 +30,21 @@ Portes de vérification à chaque commit :
       de raccourcis correspondent aux gestionnaires réels.
 - [x] Découpes sûres : `AppModals`, `AppMenuBar` data-driven,
       `sampleFilter` (service pur), `libraryManifest`, `Splitter`.
+
+### Interface — SIGNAL LAB appliqué le 2026-12-31 (soir)
+
+- [x] Charte DA-01 fusionnée (PR #1) : `DIRECTION-ARTISTIQUE.md`,
+      `DESIGN-SYSTEM-SIGNAL-LAB.md`, `DA-POCHETTES-AZ.md`.
+- [x] Tokens centralisés dans `src/index.css` (`:root`) — plus aucun hex
+      dispersé dans le chrome ; typographie IBM Plex embarquée (OFL).
+- [x] Coque ivoire/graphite + écran de mesure sombre ; familles de données
+      DS §2.3 ; halos et dégradés décoratits supprimés ; plancher 10 px.
+- [x] **0 contraste sous WCAG AA** (audit-visuel), inventaire resserré
+      (15 couleurs texte, toutes à rôle) ; suite 39/39 sur l'app installée.
+- [x] Fenêtres drumkit et moteurs en trois colonnes (sons / éditeur / kits
+      avec pochettes et tri) — `KitBrowserColumn` partagé.
+- [x] Vue stockage de la machine (pont IPC `op1:storage`, jauge + poids
+      des packs) ; clavier MIDI de l'OP-1 → pads du studio kits (C1..B2).
 
 ### Bibliothèque et rangement — solide
 
@@ -170,7 +185,7 @@ d'abord.
   build de production **puis dans l'app packagée** le 2026-12-31 (réinstall
   fraîche, `tools/tester-app-installee.mjs` vert : les 4 moteurs dans
   l'asar, Plaits chargé et joué au clic réel depuis l'exe installé).
-- **65 warnings eslint**, 0 erreur (157 avant le chantier interface).
+- **55 warnings eslint**, 0 erreur (157 avant le chantier interface).
   Concentrés dans `synthRackEngine` (19), `op1PatchEncoder` (12),
   `WaveformCanvas` (5), `AutoCuratorModal` (5), `App` (5).
 

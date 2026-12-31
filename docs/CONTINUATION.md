@@ -15,7 +15,7 @@ cd C:\Users\azoth\PROJETS\resonance
 git pull                       # dernier état sur origin/main
 npm ci                         # si node_modules absent
 npx tsc --noEmit && npx eslint . && npx vitest run && npx vite build
-# doit tout passer : 0 erreur, 338 tests
+# doit tout passer : 0 erreur, 347 tests
 ```
 
 - `main` poussé à chaque étape. Build installé depuis
@@ -1381,3 +1381,55 @@ déclarés « percussion » et bien dans 06_PERCS).
   synthétique atterrit zone par zone avec 24/24 pads remplis. 347 tests.
 - `docs/CONVENTION-KITS.md` : section « Placement unique et obligatoire ».
 - Portes : tsc OK · eslint 0 erreur · vitest 347/347 · build OK · selftest 15/15 · fabrique --check 50/50 conformes.
+
+## Session 2026-12-31 (soir) — SIGNAL LAB appliqué, machine intégrée, fenêtres trois colonnes
+
+**Direction artistique.** PR #1 « SIGNAL LAB » lue, validée par l'opérateur et
+fusionnée (`be0675a`) : charte DA-01 + manuel design system + catalogue
+pochettes AZ. Appliquée par lots, chaque lot commité et vérifié :
+
+- `b160ec7` UI-01 : tokens centralisés dans `src/index.css` (`:root` —
+  surfaces ivoire, rôles, familles de données DS §2.3, écran de mesure
+  DS §2.2) ; IBM Plex Sans/Mono embarquée (`src/assets/fonts/`, OFL) ;
+  passe scriptée hex→`var(--token)` sur 26 fichiers (~1 400 occurrences) ;
+  `pixel-btn/pixel-box` deviennent des commandes à bords fins.
+- `5cd1b0b` UI-03 : onde = écran de mesure (palette `signal-lab` par défaut
+  dans `waveform/themes.ts`, les 5 historiques en options) ; TimbreMap =
+  planche claire ; MiniWaveform = familles DS ; audioAnalyzer = tons display.
+  **Piège : le canvas ne résout pas `var()` — couleurs réelles en hex.**
+- `20bbdb8` UI-02 : hiérarchie du bandeau (Importer primaire graphite,
+  Ranger secondaire, Pack batterie orange machine, libellés français),
+  table 11 px, plancher 10 px partout.
+- `1659a4c` UI-04 : clavier moteur (états de jeu bleu focus, touches
+  ivoire et feutre bordeaux conservés, textes lisibles).
+- `0159ac9` UI-05 : Studio Kits — familles de données, aperçu composite en
+  écran de mesure, pads sans halo. `OP1_KEY_COLORS` (op1Composite) laissé à
+  l'agent kits (couleurs embarquées dans les .pack.json).
+- `8ee5cb2` UI-06 : enregistreur (oscilloscope écran de mesure).
+- `b9f1e69` : suite corrigée (le test 2D attendait l'ancien hex violet) et
+  `docs/STYLE.md` = référentiel appliqué.
+
+**Machine.** `eb437a6` : pont IPC `op1:storage` (statfs + poids de chaque
+.aif de `drum/user`) exposé par le preload ; `op1Store` transporte le
+stockage avec le polling 5 s ; vue jauge dans l'onglet packs + puce « libres »
+dans le pied. MIDI : `useMidiInput` branché dans le studio kits
+(C1..B2 → pads 1..24) — vérifié en direct, l'OP-1 était détectée.
+
+**Fenêtres trois colonnes.** `6b71ac9` : `KitBrowserColumn` partagé
+(pochettes, recherche, tri A→Z/Z→A, écoute 12 s, envoi machine côté drum) ;
+studio kits = sons/éditeur/kits ; page moteurs = colonne sons nouvelle
+(recherche, écoute, entrée des moteurs de transformation via `activeSample`)
++ rail moteurs + panneau/clavier + kits. L'éditeur central n'a pas bougé.
+
+**Recette de la session.** Suite 39/39 sur l'app installée (`RESONANCE_EXE`
+surchageable pour tester `win-unpacked`), vitest 343→**347** (l'agent kits a
+ajouté 4 tests de placement), tsc 0, eslint 0 erreur (55 warnings),
+audit-visuel **0 contraste sous WCAG AA**, capture ≈ 75 % clair (cible DA).
+Vérification du tri en lecture seule (`verifier-tri` sur 280 sons : noms
+279/280, 0 indécodable, réception vide).
+
+**Coordination.** L'agent kits a travaillé en parallèle (boucles mal rangées,
+kits batterie pro, placement par zones — 3 commits poussés fin de session) ;
+ses `git add` larges ont embarqué deux retouches en cours (bénin). Ses
+fichiers : decoupe-loops, audit-boucles, reception-downloads, op1Composite,
+op1KitPlacement, op1QuickKit, fabrique-*, desktop/main.cjs (menu Outils).
