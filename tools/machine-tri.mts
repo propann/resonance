@@ -3,8 +3,8 @@
  *
  * Walks a folder of WAV files and, for each one: decodes it, RECOGNISES what it
  * is (the app's own analyzers, measurement first, name keywords only as a
- * hint), NORMALISES it (EBU R128 targets of the project's convention: −18 LUFS
- * for one-shots, −14 LUFS for loops, true peak held under −0.5 dBFS), then
+ * hint), NORMALISES it (approximate LUFS targets of the project's convention: −18 LUFS
+ * for one-shots, −14 LUFS for loops, estimated inter-sample peak held under −0.5 dBFS), then
  * FILES it under its convention name (Splice Pro, `AZ_Type_Name_Key_BPM`) in
  * the folder the app's own organizer would pick.
  *
@@ -23,6 +23,8 @@
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
+import { declaredTypeFromName } from '../src/services/nameTokens';
 import {
   calculateAudioMetrics,
   classifySample,
@@ -39,7 +41,7 @@ import { classifySampleForLibrary } from '../src/services/proFolderOrganizer';
 import { asAudioBuffer, decodeWav, encodeWav24, type DecodedWav } from './wav-node.mts';
 import type { SampleItem, SampleType, SampleCategory } from '../src/types/sample';
 
-/** EBU R128 targets of the project convention (CONVENTION.md §8). */
+/** approximate LUFS targets of the project convention (CONVENTION.md §8). */
 const TARGET_LUFS_ONE_SHOT = -18.0;
 const TARGET_LUFS_LOOP = -14.0;
 const CEILING_TRUE_PEAK_DB = -0.5;
@@ -81,9 +83,42 @@ interface TriResult {
   skipped?: string;
 }
 
+const hash = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
+/** Refuse symlink components and out-of-root relative paths. */
+async function safePath(root: string, candidate: string): Promise<void> {
+  const rel = path.relative(root, candidate);
+  if (rel === '..' || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel)) throw new Error('Chemin hors bibliothèque.');
+  let current = root;
+  for (const part of rel.split(path.sep).filter(Boolean)) {
+    current = path.join(current, part);
+    try { if ((await fsp.lstat(current)).isSymbolicLink()) throw new Error(`Lien symbolique refusé : ${current}`); }
+    catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
+  }
+}
+function conventionNamedInPlace(root: string, file: string): boolean {
+  const name = path.basename(file);
+  if (!/^AZ_/i.test(name) || name.length > 64) return false;
+  const type = declaredTypeFromName(name) as SampleType | undefined;
+  if (!type) return false;
+  const relative = path.relative(root, file).split(path.sep).join('/');
+  const category: SampleCategory = relative.startsWith('02_LOOPS/') ? 'loop' : 'one-shot';
+  const classified = classifySampleForLibrary({ name, type, category, isLoop: category === 'loop' } as SampleItem);
+  return '/' + path.posix.dirname(relative) === classified.folderPath;
+}
+/** Filename budget includes extension and suffix; reserve the metadata tail. */
+function compactName(stem: string, suffix = ''): string {
+  const max = 60 - suffix.length;
+  if (stem.length <= max) return stem + suffix;
+  const shortHash = '_' + hash(Buffer.from(stem)).slice(0, 8);
+  const tail = stem.match(/(?:_[A-G](?:#|b)?(?:m|maj|min)?)?(?:_\d{2,3})?$/)?.[0] ?? '';
+  return stem.slice(0, max - shortHash.length - tail.length).replace(/_+$/, '') + shortHash + tail + suffix;
+}
 async function walk(root: string, limit: number, from?: string): Promise<string[]> {
   const files: string[] = [];
-  const start = from ? path.join(root, from) : root;
+  const start = from ? path.resolve(root, from) : root;
+  await safePath(root, start);
+  if (!(await fsp.stat(start)).isDirectory()) throw new Error("Source non répertoire.");
+  if (from && path.relative(root, start).split(path.sep).some((part) => SKIP_DIRS.has(part))) throw new Error("Dossier protégé.");
   const stack: string[] = [start];
   while (stack.length) {
     const dir = stack.pop()!;
@@ -91,15 +126,15 @@ async function walk(root: string, limit: number, from?: string): Promise<string[
     try {
       entries = await fsp.readdir(dir, { withFileTypes: true });
     } catch {
-      continue;
+      throw new Error(`Dossier illisible : ${dir}`);
     }
-    for (const entry of entries) {
+    for (const entry of entries.sort((a,b) => a.name.localeCompare(b.name))) {
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) {
         if (!SKIP_DIRS.has(entry.name) && !entry.name.startsWith('AZ_')) stack.push(full);
-      } else if (/\.(wav)$/i.test(entry.name)) {
+      } else if (entry.isFile() && /\.(wav)$/i.test(entry.name)) {
         // Already convention-named: the machine did this one, leave it be.
-        if (/^AZ_[A-Za-z0-9]+_/.test(entry.name)) continue; // codes type avec chiffres (AZ_808_) inclus
+        if (conventionNamedInPlace(root, full)) continue;
         files.push(full);
         if (files.length >= limit) return files;
       }
@@ -110,14 +145,29 @@ async function walk(root: string, limit: number, from?: string): Promise<string[
 
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
-  const root = path.resolve(args[0] ?? '.');
+  if (!args[0] || args[0].startsWith('-')) throw new Error('Usage : machine-tri.mts <bibliothèque> [--from dossier] [--apply]');
+  const root = await fsp.realpath(path.resolve(args[0]));
+  if (!(await fsp.stat(root)).isDirectory()) throw new Error('Bibliothèque non répertoire.');
   const APPLY = args.includes('--apply');
   const limitArg = args.indexOf('--limit');
   const LIMIT = limitArg >= 0 ? Math.max(1, Number(args[limitArg + 1]) || 100) : Infinity;
   const fromArg = args.indexOf('--from');
   const FROM = fromArg >= 0 ? args[fromArg + 1] : undefined;
+  if (fromArg >= 0 && (!FROM || FROM.startsWith('-') || path.isAbsolute(FROM))) throw new Error('--from exige un dossier relatif.');
+  if (FROM) { const start = path.resolve(root, FROM); await safePath(root, start); if (path.relative(root,start).split(path.sep).some((part) => SKIP_DIRS.has(part))) throw new Error('Dossier protégé.'); if (!(await fsp.stat(start)).isDirectory()) throw new Error('Source non répertoire.'); }
+  if (root === path.parse(root).root) throw new Error("Racine système refusée comme bibliothèque.");
   const journalPath = path.join(root, '_MANIFEST', 'resonance-library.journal.ndjson');
   const snapshotPath = path.join(root, '_MANIFEST', 'resonance-library.json');
+  await safePath(root, journalPath);
+  await safePath(root, snapshotPath);
+  const writes = APPLY || args.includes('--rebuild-manifest');
+  const lockPath = path.join(root, '_MANIFEST', '.machine-tri.lock');
+  let lock: Awaited<ReturnType<typeof fsp.open>> | undefined;
+  if (writes) {
+    await fsp.mkdir(path.dirname(lockPath), { recursive: true });
+    lock = await fsp.open(lockPath, 'wx');
+  }
+  try {
 
   // — Rebuild mode: rewrite the manifest from what is actually on disk.
   // Needed after a pass that moved files: the snapshot still points at the
@@ -132,26 +182,35 @@ async function main(): Promise<void> {
       try {
         entries = await fsp.readdir(dir, { withFileTypes: true });
       } catch {
-        continue;
+        throw new Error(`Dossier illisible : ${dir}`);
       }
       for (const entry of entries) {
         const full = path.join(dir, entry.name);
         if (entry.isDirectory()) {
           if (!SKIP_DIRS.has(entry.name)) stack.push(full);
-        } else if (/\.(wav|aif{1,2})$/i.test(entry.name)) {
+        } else if (entry.isFile() && /\.(wav|aif{1,2})$/i.test(entry.name)) {
           relFiles.push(full.slice(root.length + 1).replace(/\\/g, '/'));
         }
       }
     }
-    let before = 0;
+    const existing = new Map<string, Record<string, unknown>>();
+    const key = (entry: Record<string, unknown>) => `${String(entry.path ?? '').replace(/^\//, '')}/${String(entry.fileName ?? '')}`.replace(/^\//, '');
     try {
       const parsed = JSON.parse(await fsp.readFile(snapshotPath, 'utf8'));
-      before = Array.isArray(parsed.samples) ? parsed.samples.length : 0;
-    } catch {
-      before = 0;
-    }
-    const samples = relFiles.map((rel) => entryFromPath(rel));
-    await fsp.writeFile(snapshotPath, JSON.stringify({ samples }, null, 1));
+      if (!Array.isArray(parsed.samples)) throw new Error('Manifeste invalide, reconstruction refusée.');
+      for (const entry of parsed.samples) existing.set(key(entry), entry);
+    } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
+    try {
+      for (const line of (await fsp.readFile(journalPath, 'utf8')).split('\n').filter((s) => s.trim())) {
+        const entry = JSON.parse(line); existing.set(key(entry), entry);
+      }
+    } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
+    const before = existing.size;
+    const samples = relFiles.sort().map((rel) => existing.get(rel) ?? entryFromPath(rel));
+    await fsp.mkdir(path.dirname(snapshotPath), { recursive: true });
+    const temporary = `${snapshotPath}.${process.pid}.part`;
+    await fsp.writeFile(temporary, JSON.stringify({ samples }, null, 1), { flag: 'wx' });
+    await fsp.rename(temporary, snapshotPath);
     await fsp.rm(journalPath, { force: true });
     console.log(
       `manifeste reconstruit : ${before} entrées avant → ${samples.length} après, sur ${relFiles.length} fichiers du disque (journal replié).`
@@ -159,36 +218,73 @@ async function main(): Promise<void> {
     return;
   }
 
+  const duplicates = new Map<string, { file: string; sha?: string }>();
+  const addHistory = (entry: Record<string, unknown>) => {
+    const machine = entry.machine as { sourceSha256?: string; outputSha256?: string } | undefined;
+    if (machine?.sourceSha256 && machine.outputSha256) {
+      const folder = String(entry.path ?? '').replace(/^[/\\]+/, '');
+      duplicates.set(machine.sourceSha256, { file: path.resolve(root, folder, String(entry.fileName)), sha: machine.outputSha256 });
+    }
+  };
+  try {
+    const snapshot = JSON.parse(await fsp.readFile(snapshotPath, 'utf8'));
+    if (Array.isArray(snapshot.samples)) for (const entry of snapshot.samples) addHistory(entry);
+  } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
+  try {
+    for (const line of (await fsp.readFile(journalPath, 'utf8')).split('\n').filter((s) => s.trim())) addHistory(JSON.parse(line));
+  } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
+
   const namingConfig = { ...DEFAULT_NAMING_CONFIG, preset: 'splice_pro' as const };
   const results: TriResult[] = [];
   const files = await walk(root, LIMIT, FROM);
+  if (APPLY && files.length) await fsp.mkdir(path.dirname(journalPath), { recursive: true });
   const t0 = Date.now();
   let index = 0;
 
   for (const file of files) {
     try {
     index++;
+    await safePath(root, file);
+    const original = await fsp.readFile(file);
+    const sourceSha = hash(original);
+    const duplicate = duplicates.get(sourceSha);
+    if (duplicate) {
+      await safePath(root, duplicate.file);
+      let verified = !duplicate.sha; // earlier proposed target, dry-run only
+      if (duplicate.sha) {
+        try { verified = hash(await fsp.readFile(duplicate.file)) === duplicate.sha; }
+        catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
+      }
+      if (verified) throw new Error(`Doublon SHA-256 : ${duplicate.file}; source conservée pour vérification`);
+    }
     let wav: DecodedWav | null = null;
     try {
-      wav = decodeWav(await fsp.readFile(file));
+      wav = decodeWav(original);
     } catch {
       wav = null;
     }
     if (!wav) {
       results.push({
         from: file, to: null, type: 'other', category: 'one-shot', lufsBefore: 0, lufsTarget: 0,
-        gainDb: 0, truePeakAfterDb: 0, confidence: 0, details: '', skipped: 'WAV non décodable (codec non PCM)',
+        gainDb: 0, truePeakAfterDb: 0, confidence: 0, details: '', skipped: 'WAV non décodable ou invalide',
       });
       continue;
     }
 
+    const peak = wav.channels.reduce((max, ch) => ch.reduce((p, value) => Math.max(p, Math.abs(value)), max), 0);
+    if (!wav.channels[0].length || !Number.isFinite(peak) || peak < 1 / 32768) throw new Error('Signal silencieux, vide ou non fini : source conservée.');
     const buffer = asAudioBuffer(wav);
+    // Metadata analysis uses the strongest-energy channel, not an arbitrary
+    // silent left channel. Output always retains every source channel.
+    const energy = wav.channels.map(ch => ch.reduce((sum,value) => sum + value*value, 0));
+    const strongest = energy.indexOf(Math.max(...energy));
+    const analysis = asAudioBuffer({ ...wav, channels: [wav.channels[strongest]] });
     const fileName = path.basename(file);
-    const metrics = calculateAudioMetrics(buffer);
-    const loopInfo = detectLoopVsOneShot(buffer, fileName, undefined, metrics.sustainFactor);
-    // BPM only means something on a loop; one-shots skip the expensive pass.
-    const bpm = loopInfo.isLoop ? detectBpm(buffer) : undefined;
-    let classification = classifySample(buffer, fileName, metrics, 0);
+    const metrics = calculateAudioMetrics(analysis);
+    const measuredBpm = buffer.duration >= 1.4 ? detectBpm(buffer) : undefined;
+    const loopInfo = detectLoopVsOneShot(buffer, fileName, measuredBpm, metrics.sustainFactor);
+    const bpm = loopInfo.isLoop ? measuredBpm : undefined;
+    let classification = classifySample(analysis, fileName, metrics, 0);
 
     // Pack prefixes lie about the family: `808clap` reads as an 808 sub
     // because the `808` substring wins the keyword order, when the name says
@@ -202,7 +298,7 @@ async function main(): Promise<void> {
       const stripped = fileName
         .replace(/(^|[_\-. ])(808|909|707|606|505)/gi, '$1')
         .replace(/(^|[_\-. ])+/g, '_');
-      const second = classifySample(buffer, stripped, metrics, 0);
+      const second = classifySample(analysis, stripped, metrics, 0);
       if (!GENERIC.includes(second.type) && second.acousticDetails.startsWith('Keyword:')) {
         classification = second;
       }
@@ -218,16 +314,18 @@ async function main(): Promise<void> {
     // segment for unpitched percussive sounds, and a "key" read out of a
     // hi-hat's noise is a lie (CONVENTION.md §4).
     const UNPITCHED: SampleType[] = ['kick', 'snare', 'hihat', 'clap', 'cymbal', 'percussion'];
-    const pitched = !UNPITCHED.includes(filedType);
-    const pitch = pitched ? detectPitchAndKey(buffer) ?? {} : {};
+    const pitched = !UNPITCHED.includes(filedType) && ['808','bass','lead','pad'].includes(filedType);
+    const candidatePitch = pitched ? detectPitchAndKey(analysis) : null;
+    const pitch = candidatePitch?.pitchHz ? candidatePitch : {};
 
     // — Normalise: the convention's target for what this sound is.
+    if (filedType === 'loop' && !loopInfo.isLoop) throw new Error('Nom/type de boucle contradictoire : source conservée pour vérification.');
     const targetLufs = loopInfo.isLoop ? TARGET_LUFS_LOOP : TARGET_LUFS_ONE_SHOT;
     let gainDb = Math.max(-MAX_GAIN_DB, Math.min(MAX_GAIN_DB, targetLufs - metrics.lufs));
 
     // — File: the app's own namer and organizer, on a minimal sample record.
     const sample = {
-      name: fileName.replace(/\.[^.]+$/, ''),
+      name: fileName.replace(/\.[^.]+$/, '').replace(/^AZ_[^_]+_/i, ''),
       originalFileName: fileName,
       type: filedType,
       category: loopInfo.category,
@@ -244,24 +342,17 @@ async function main(): Promise<void> {
     // The convention caps file names at 64 characters (CONVENTION.md §9) —
     // long vendor names would also drift past filesystem comfort. A cut
     // never leaves a half token at the end.
-    const cappedName =
-      standardName.length > 64 ? standardName.slice(0, 64).replace(/_[^_]*$/, '') : standardName;
+    const cappedName = compactName(standardName);
     // Le rangement lit le nom : on lui donne le nom standard (qui déclare le
     // type retenu par la mesure), sinon le mot vendeur d'origine (« Percussion »)
     // gagne et le son finit dans 06_PERCS alors qu'il s'appelle AZ_Clap_…
     sample.name = cappedName;
-    const folder = classifySampleForLibrary(sample).folderPath;
+    const destination = classifySampleForLibrary(sample);
+    const folder = destination.folderPath;
+    if (destination.category !== loopInfo.category) loopInfo.category = destination.category;
     const to = path.join(root, folder, `${cappedName}.wav`);
 
-    if (!APPLY) {
-      results.push({
-        from: file, to, type: filedType, category: loopInfo.category, key: pitch.keyString,
-        bpm: loopInfo.isLoop ? bpm : undefined, lufsBefore: metrics.lufs, lufsTarget: targetLufs,
-        gainDb, truePeakAfterDb: 0, confidence: classification.acousticConfidence,
-        details: classification.acousticDetails,
-      });
-      continue;
-    }
+    await safePath(root, to);
 
     // — Apply the gain, hold the true-peak ceiling, write 24-bit at native rate.
     const gained = wav.channels.map((ch) => {
@@ -271,52 +362,79 @@ async function main(): Promise<void> {
       return out;
     });
     const truePeakBeforeCeiling = calculateTruePeakDb(asAudioBuffer({ ...wav, channels: gained }));
-    if (truePeakBeforeCeiling > CEILING_TRUE_PEAK_DB) {
-      const extra = Math.pow(10, (CEILING_TRUE_PEAK_DB - truePeakBeforeCeiling) / 20);
+    if (truePeakBeforeCeiling >= CEILING_TRUE_PEAK_DB) {
+      // Margin for the meter's 0.1 dB rounding and PCM quantization.
+      const extra = Math.pow(10, (CEILING_TRUE_PEAK_DB - 0.1 - truePeakBeforeCeiling) / 20);
       for (const ch of gained) for (let i = 0; i < ch.length; i++) ch[i] *= extra;
       gainDb += 20 * Math.log10(extra);
     }
     // The ceiling moved the samples: measure what actually shipped, not what
     // was about to ship.
-    const truePeakAfter = calculateTruePeakDb(asAudioBuffer({ ...wav, channels: gained }));
+    let truePeakAfter = calculateTruePeakDb(asAudioBuffer({ ...wav, channels: gained }));
 
-    // Collision: keep both, number the newcomer.
-    let finalTo = to;
-    for (let n = 2; fs.existsSync(finalTo); n++) {
-      finalTo = to.replace(/\.wav$/, `_${n}.wav`);
-    }
-
-    await fsp.mkdir(path.dirname(finalTo), { recursive: true });
-    const written = encodeWav24(gained, wav.sampleRate);
-    await fsp.writeFile(finalTo, written);
-
-    // Verify before anything is removed: header, size, rate.
-    const reread = decodeWav(await fsp.readFile(finalTo));
-    const verified = !!reread && reread.sampleRate === wav.sampleRate && reread.channels[0].length === gained[0].length;
-    if (!verified) {
-      await fsp.rm(finalTo, { force: true });
+    if (!APPLY) {
+      duplicates.set(sourceSha, { file: to });
       results.push({
-        from: file, to: null, type: filedType, category: loopInfo.category,
-        lufsBefore: metrics.lufs, lufsTarget: targetLufs, gainDb, truePeakAfterDb: truePeakAfter,
-        confidence: classification.acousticConfidence, details: classification.acousticDetails,
-        skipped: 'écrit non vérifié : source conservée',
+        from: file, to, type: filedType, category: loopInfo.category, key: pitch.keyString,
+        bpm: loopInfo.isLoop ? bpm : undefined, lufsBefore: metrics.lufs, lufsTarget: targetLufs,
+        gainDb, truePeakAfterDb: truePeakAfter, confidence: classification.acousticConfidence,
+        details: classification.acousticDetails,
       });
       continue;
     }
 
+    // Exclusive create: a concurrent process can never overwrite a target.
+    let finalTo = to;
+    const written = encodeWav24(gained, wav.sampleRate);
+    await fsp.mkdir(path.dirname(to), { recursive: true });
+    let created = false;
+    for (let n = 1; !created; n++) {
+      finalTo = path.join(root, folder, `${compactName(standardName, n === 1 ? '' : `_${n}`)}.wav`);
+      await safePath(root, finalTo);
+      let handle: Awaited<ReturnType<typeof fsp.open>>;
+      try { handle = await fsp.open(finalTo, 'wx'); }
+      catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+        if ((await fsp.readFile(finalTo)).equals(written)) throw new Error(`Doublon numérique : même cible ${finalTo}, source conservée pour vérification`);
+        continue;
+      }
+      try { await handle.writeFile(written); await handle.sync(); await handle.close(); created = true; }
+      catch (error) { await handle.close().catch(() => undefined); await fsp.rm(finalTo, { force: true }); throw error; }
+    }
+    // Verify exact bytes as well as native rate, frames and channel count.
+    const rereadBytes = await fsp.readFile(finalTo);
+    const reread = decodeWav(rereadBytes);
+    if (!rereadBytes.equals(written) || !reread || reread.sampleRate !== wav.sampleRate || reread.channels.length !== wav.channels.length || reread.channels[0].length !== gained[0].length) {
+      await fsp.rm(finalTo, { force: true });
+      throw new Error('Écrit non vérifié : source conservée.');
+    }
+
+    truePeakAfter = calculateTruePeakDb(asAudioBuffer(reread));
+    if (!Number.isFinite(truePeakAfter) || truePeakAfter > CEILING_TRUE_PEAK_DB) { await fsp.rm(finalTo, { force: true }); throw new Error('Plafond non vérifié : source conservée.'); }
     // Journal first, delete the source after — the app's own rule.
     const entry = {
       path: path.dirname(finalTo).slice(root.length).replace(/\\/g, '/'),
       fileName: path.basename(finalTo),
-      name: standardName,
+      name: path.basename(finalTo, ".wav"),
       originalName: fileName,
       type: filedType,
       category: loopInfo.category,
       format: 'wav',
-      machine: { from: file, lufsBefore: metrics.lufs, gainDb: Number(gainDb.toFixed(2)), truePeakDb: truePeakAfter },
+      duration: buffer.duration, sampleRate: wav.sampleRate, channels: wav.channels.length, bitDepth: 24,
+      key: pitch.keyString, bpm, lufs: calculateAudioMetrics(asAudioBuffer({ ...reread, channels: [reread.channels[strongest]] })).lufs,
+      machine: { from: path.relative(root, file).replace(/\\/g, "/"), sourceSha256: sourceSha, outputSha256: hash(written), lufsBefore: metrics.lufs, gainDb: Number(gainDb.toFixed(2)), truePeakDb: truePeakAfter, confidence: classification.acousticConfidence, details: classification.acousticDetails },
     };
-    await fsp.appendFile(journalPath, JSON.stringify(entry) + '\n', 'utf8');
-    await fsp.rm(file, { force: true });
+    try {
+      const journal = await fsp.open(journalPath, 'a');
+      const previousSize = (await journal.stat()).size;
+      try { await journal.writeFile(JSON.stringify(entry) + '\n', 'utf8'); await journal.sync(); }
+      catch (error) { await journal.truncate(previousSize); await journal.sync(); throw error; }
+      finally { await journal.close(); }
+    } catch (error) { await fsp.rm(finalTo, { force: true }); throw error; }
+    // A changed source is not the file that was analysed; keep it.
+    if (!(await fsp.readFile(file)).equals(original)) throw new Error('Source modifiée pendant le tri : source conservée.');
+    await fsp.unlink(file);
+    duplicates.set(sourceSha, { file: finalTo, sha: hash(written) });
 
     results.push({
       from: file, to: finalTo, type: filedType, category: loopInfo.category,
@@ -374,12 +492,16 @@ async function main(): Promise<void> {
   const bpms = results.filter((r) => r.bpm);
   console.log(`\ntonaltés reconnues : ${keys.length}/${results.length} (les percussions non accordées n'en ont pas) · BPM (boucles) : ${bpms.length}`);
   const meanGain = results.filter((r) => !r.skipped).reduce((a, r) => a + r.gainDb, 0) / Math.max(1, gainApplied);
-  console.log(`gain moyen appliqué : ${meanGain.toFixed(1)} dB (cible ${TARGET_LUFS_ONE_SHOT} LUFS one-shot / ${TARGET_LUFS_LOOP} LUFS boucle)`);
+  console.log(`gain moyen ${APPLY ? 'appliqué' : 'prévu'} : ${meanGain.toFixed(1)} dB (cible ${TARGET_LUFS_ONE_SHOT} LUFS one-shot / ${TARGET_LUFS_LOOP} LUFS boucle)`);
   console.log('\nexemples :');
   for (const r of results.filter((x) => !x.skipped).slice(0, 8)) {
     console.log(`  ${path.basename(r.from)}  →  ${r.to ? path.basename(r.to) : '?'}  [${r.type}${r.key ? ' ' + r.key : ''}${r.bpm ? ' ' + r.bpm + ' BPM' : ''}]`);
   }
   if (!APPLY) console.log('\n(essai à blanc : rien n’a été écrit — relancer avec --apply)');
+  if (skipped.length) process.exitCode = 1;
+  } finally {
+    if (lock) { await lock.close(); await fsp.unlink(lockPath); }
+  }
 }
 
 main().catch((err) => {

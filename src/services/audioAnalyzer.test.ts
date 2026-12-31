@@ -115,3 +115,25 @@ describe('classifySample — nom déclaré prioritaire, courbe en secours', () =
     expect(['kick', 'snare', 'clap', 'hihat', 'cymbal', 'percussion', '808', 'other']).toContain(r.type);
   });
 });
+
+import { detectBpm, detectLoopVsOneShot, detectPitchAndKey } from './audioAnalyzer';
+import { asAudioBuffer } from '../../tools/wav-node.mts';
+function probe(seconds: number, rate: number, f: (time: number) => number) {
+  return asAudioBuffer({ sampleRate: rate, channels: [Float32Array.from({ length: Math.round(seconds * rate) }, (_, i) => f(i / rate))], bitDepth: 24, codec: 1 });
+}
+
+describe('conservative rhythm / pitch measurements', () => {
+  it('does not invent a tempo on a sustained test tone; a long tail is not a loop', () => {
+    const tone = probe(4, 24000, t => 0.2 * Math.sin(t * Math.PI * 880));
+    expect(detectBpm(tone)).toBeUndefined();
+    expect(detectLoopVsOneShot(tone, 'Pad_test.wav', undefined, 0.8).isLoop).toBe(false);
+    expect(detectLoopVsOneShot(tone, 'Loop_One-shot_test.wav', 120, 0.8).isLoop).toBe(false);
+    expect(detectPitchAndKey(tone)).toMatchObject({ rootNote: 'A', keyString: 'A' });
+    expect(detectPitchAndKey(tone)?.pitchHz).toBeCloseTo(440, -1);
+  });
+  it('measures a sequence of regularly spaced calibration pulses at noninteger downsample rate', () => {
+    const signal = probe(4, 44100, t => (t % 0.5 < 0.04 ? 0.4 * Math.sin(t * Math.PI * 880) : 0));
+    expect(detectBpm(signal)).toBe(120);
+    expect(detectLoopVsOneShot(signal, 'test.wav', detectBpm(signal), 0).isLoop).toBe(true);
+  });
+});

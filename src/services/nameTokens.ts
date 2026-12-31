@@ -49,6 +49,7 @@ const DECLARED_TYPES: Record<string, string> = {
   fx: 'fx', sfx: 'fx',
   loop: 'loop', lop: 'loop',
   mlt: 'multi-sound',
+  other: 'other', smp: 'other',
 };
 
 /** Words the naming convention puts in front of the type, never instead of it. */
@@ -67,6 +68,7 @@ const CATEGORY_LABELS = new Set(['drum', 'bass', 'synth', 'vocal', 'fx', 'loop',
  * the caller to read the whole name instead.
  */
 export function declaredTypeFromName(name: string): string | undefined {
+  if (/^AZ_Multi[-_]sound_/i.test(name)) return 'multi-sound';
   const parts = name.replace(/\.[^/.]+$/, '').split(/[_-]/);
   const at = (i: number) => DECLARED_TYPES[(parts[i] ?? '').toLowerCase()];
   // `AZ_Clap_…` and `DRUM_KICK_…` both put the type second; a convention that
