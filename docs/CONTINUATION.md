@@ -1148,6 +1148,19 @@ déclarés « percussion » et bien dans 06_PERCS).
   des images (Drive) ».
 - Portes : tsc OK · eslint 0 erreur (65 warnings) · vitest 340/340 · build OK · selftest 15/15.
 
+## Session 2026-12-31 (18h30) — 2e vague d'images Drive : 47/49 pochettes
+
+- 19 nouvelles images reçues dans `OP-1_DRUM_PATCHES_COVERS` (BRUSHES, CHIP,
+  CLUB, CRACKLE, DANCE, DUB, FUNK, GLITCH, GOSPEL, METAL, ORCHESTRAL, ROCK,
+  SALSA, TOMS, TRANCE, VOX, VUB, WORLD + PO/SF en « (1) »).
+- `sync-pochettes.cjs` normalise désormais le suffixe ` (n)` ajouté par Drive.
+- **47/49 kits couverts** ; il ne manque plus que **AZ_GUITAR_KIT** et
+  **AZ_PIANO_KIT** (liste à jour déposée dans le dossier Drive :
+  `A-GENERER-POCHETTES.txt`). 4 orphelines sans kit : AFRO, DRILL, REGGAE, TRAP.
+- 49 packs `--apply` tout conforme. Machine F: non montée à ce moment-là
+  (remplacements faits côté OP-1) → ré-analyse à la prochaine connexion.
+- Portes : tsc OK · eslint 0 erreur (65 warnings) · vitest 340/340 · build OK · selftest 15/15.
+
 ## Session 2026-12-31 (nuit 2) — maximum de kits depuis la bibliothèque (49 kits)
 
 - Scan de la bibliothèque (57 498 fichiers) par mots-clés de style ; +7 kits

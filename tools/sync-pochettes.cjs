@@ -50,7 +50,8 @@ async function knownKits(libRoot) {
 }
 
 async function syncOne(srcFile, coversDir, known) {
-  const base = path.basename(srcFile).replace(/\.(jpe?g|png)$/i, '');
+  // Drive ajoute parfois « (1) » aux doublons de téléchargement : on le retire.
+  const base = path.basename(srcFile).replace(/\.(jpe?g|png)$/i, '').replace(/ \(\d+\)$/, '');
   if (!NAME_RE.test(base)) return { status: `ignoré (nom non conforme) : ${path.basename(srcFile)}`, done: false };
   const img = nativeImage.createFromPath(srcFile);
   if (img.isEmpty()) return { status: `ignoré (image illisible) : ${path.basename(srcFile)}`, done: false };
