@@ -1,0 +1,89 @@
+{
+  "kit": {
+    "assigned": 24,
+    "loaded": 0,
+    "compositeSec": 12,
+    "peak": 0,
+    "controlPeak": 0.4020783305168152,
+    "visibleSansSon": true,
+    "exportEnabled": true,
+    "exportLabel": "Exporter Patch OP-1 (.AIF)"
+  },
+  "keyboard": {
+    "before": "0.5",
+    "selectedBefore": "disk-/01_ONE_SHOTS/05_FX_TEXTURES-AUDIT_kick_1.wav",
+    "after": "0.5",
+    "selectedAfter": "disk-/01_ONE_SHOTS/05_FX_TEXTURES-AUDIT_snare_2.wav"
+  },
+  "engine": {
+    "selectedLibrary": "disk-/01_ONE_SHOTS/05_FX_TEXTURES-AUDIT_snare_2.wav",
+    "entry": "Entrée : AUDIT_hihat_3.wav",
+    "loaded": 0
+  },
+  "recorder": {
+    "heading": "Enregistreur micro & studio line-in",
+    "accessibleName": null,
+    "buttonCount": 3
+  },
+  "batchConverter": {
+    "heading": "Convertisseur & traitement audio par lot",
+    "accessibleName": null,
+    "buttonCount": 2
+  },
+  "batchNaming": {
+    "heading": "Convention de nommage & rangement standard studio",
+    "accessibleName": null,
+    "buttonCount": 11
+  },
+  "autoCurator": {
+    "heading": "Studio Auto-Curateur & rangement intelligent",
+    "accessibleName": null,
+    "buttonCount": 10
+  },
+  "dedupe": {
+    "heading": "Dédoublonner la bibliothèque",
+    "accessibleName": null,
+    "buttonCount": 3
+  },
+  "patches": {
+    "heading": "Patchs du rack",
+    "accessibleName": null,
+    "buttonCount": 2
+  },
+  "doc": {
+    "heading": "Documentation officielle & conventions studio",
+    "accessibleName": null,
+    "buttonCount": 9
+  },
+  "shortcuts": {
+    "heading": "Raccourcis clavier",
+    "accessibleName": null,
+    "buttonCount": 1
+  },
+  "benchmark": {
+    "heading": "Étude comparative & benchmark",
+    "accessibleName": null,
+    "buttonCount": 4
+  },
+  "errors": [],
+  "conversion": {
+    "requested": 3,
+    "loaded": 0,
+    "progress": [
+      [
+        1,
+        3
+      ],
+      [
+        2,
+        3
+      ],
+      [
+        3,
+        3
+      ]
+    ],
+    "zipSize": 22,
+    "files": []
+  }
+}
