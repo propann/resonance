@@ -742,6 +742,62 @@ export function keywordTypeFromName(name: string): SampleType | undefined {
   return declared as SampleType | undefined;
 }
 
+export interface CurveVerdict {
+  type: SampleType;
+  confidence: number;
+  details: string;
+}
+
+/**
+ * Classify a short percussive sound from its curve alone — spectrum (energy
+ * ratios, centroid, ZCR) + envelope (attack, decay, pitch drop, pre-bursts) —
+ * with NO help from the file name. Used to arbitrate when the name is
+ * ambiguous (`AZ_Snare_808SD…` says both): inside the drum family, the curve
+ * wins over the keyword. Returns undefined when the curve is not confident
+ * (typically a tonal sound, which the name rules handle better).
+ */
+export function classifyDrumByCurve(
+  buffer: AudioBuffer,
+  metrics: { spectralCentroid: number; zeroCrossingRate: number; dynamicRangeDb: number }
+): CurveVerdict | undefined {
+  const duration = buffer.duration;
+  if (duration >= 1.2) return undefined; // one-shots only; loops/pads have names
+  const centroid = metrics.spectralCentroid;
+  const zcr = metrics.zeroCrossingRate;
+  const f = extractAcousticFeatures(buffer);
+
+  // KICK: low-dominant, instant attack, pitch drop in the first 40 ms.
+  if (f.attackTimeMs < 15 && (f.lowEnergyRatio > 0.45 || centroid < 480) && (f.pitchDropHz > 15 || f.subDominantFreq > 0)) {
+    return { type: 'kick', confidence: 0.92, details: `courbe: kick (sub ${Math.round(f.subDominantFreq)}Hz, pitchDrop ${Math.round(f.pitchDropHz)}Hz, attaque ${f.attackTimeMs.toFixed(1)}ms)` };
+  }
+  // 808 / SUB: sustained low body.
+  if ((duration >= 0.45 || f.decayTimeMs > 400) && (f.lowEnergyRatio > 0.5 || centroid < 420) && centroid < 850) {
+    return { type: '808', confidence: 0.9, details: `courbe: 808 (basses ${(f.lowEnergyRatio * 100).toFixed(0)}%, decay ${Math.round(f.decayTimeMs)}ms)` };
+  }
+  // Tonal guard: a pitched sound (low ZCR, no bursts) is not a drum — let the name decide.
+  if (zcr < 0.06 && f.preTransientBurstCount === 0) return undefined;
+  // CLAP: several micro-bursts before the body, snappy mid-high centroid.
+  if (f.preTransientBurstCount >= 2 && centroid > 1400) {
+    return { type: 'clap', confidence: 0.89, details: `courbe: clap (${f.preTransientBurstCount} pré-transitoires)` };
+  }
+  // HI-HAT / CYMBAL: bright top.
+  if (centroid > 4200 || (zcr > 0.22 && f.highEnergyRatio > 0.45)) {
+    if (duration > 1.3) {
+      return { type: 'cymbal', confidence: 0.9, details: `courbe: cymbale (${Math.round(centroid)}Hz, ${duration.toFixed(1)}s)` };
+    }
+    return { type: 'hihat', confidence: 0.93, details: `courbe: hi-hat (${Math.round(centroid)}Hz, ZCR ${(zcr * 100).toFixed(0)}%)` };
+  }
+  // SNARE: mid body + noisy crack, without clap bursts.
+  if (f.midEnergyRatio > 0.35 && centroid > 1400 && centroid < 4200 && metrics.dynamicRangeDb > 8) {
+    return { type: 'snare', confidence: 0.9, details: `courbe: snare (corps ${Math.round(centroid)}Hz, dynamique ${metrics.dynamicRangeDb.toFixed(0)}dB)` };
+  }
+  // Generic short percussion.
+  if (metrics.dynamicRangeDb > 9) {
+    return { type: 'percussion', confidence: 0.82, details: `courbe: percussion (${Math.round(centroid)}Hz)` };
+  }
+  return undefined;
+}
+
 export function classifySample(
   buffer: AudioBuffer,
   fileName: string,
@@ -753,7 +809,21 @@ export function classifySample(
   const centroid = metrics.spectralCentroid;
   const zcr = metrics.zeroCrossingRate;
 
-  // 1. Explicit keyword override, when the name states what the sound is.
+  // 1. A name this app wrote states its type in its second token (`AZ_Snare_…`),
+  //    and that is this app's own earlier verdict — it comes first, so a stray
+  //    word from the original source name (`AZ_Snare_808SD_…`) cannot overturn it.
+  const declared = declaredTypeFromName(lowerName);
+  if (declared && declared !== 'percussion') {
+    return {
+      type: declared as SampleType,
+      tags: [declared as string, 'nom'],
+      isMultiSound: false,
+      acousticConfidence: 0.97,
+      acousticDetails: `Keyword: ${declared} (nom déclaré)`,
+    };
+  }
+
+  // 2. Keyword verdict, when the name states what the sound is.
   //
   // Read in order, first match wins. Short codes go through `token` so they
   // have to stand on their own: a bare `includes('hat')` used to read a hi-hat
@@ -761,9 +831,33 @@ export function classifySample(
   // out of `Sharp_Stab.wav`. A name that names nothing falls through to the
   // acoustic analysis below, which is the right answer — better than a
   // confident wrong one.
+  let keywordVerdict: { type: SampleType; tags: string[]; acousticConfidence: number; acousticDetails: string } | undefined;
   for (const [pattern, verdict] of KEYWORD_RULES) {
-    if (pattern.test(lowerName)) return { ...verdict, isMultiSound: false };
+    if (pattern.test(lowerName)) {
+      keywordVerdict = verdict;
+      break;
+    }
   }
+
+  // 2b. No usable name for a short one-shot: the curve alone decides
+  //     (spectrum + envelope). Measured against the filed library, the curve
+  //     separates kick/808/clap/cymbal well but confuses snare↔kick and
+  //     hihat↔clap — so it is only trusted when the name says nothing,
+  //     never over a name verdict.
+  if (!keywordVerdict && duration < 1.2) {
+    const curve = classifyDrumByCurve(buffer, metrics);
+    if (curve && curve.confidence >= 0.85) {
+      return {
+        type: curve.type,
+        tags: [curve.type, 'courbe'],
+        isMultiSound: false,
+        acousticConfidence: curve.confidence,
+        acousticDetails: curve.details,
+      };
+    }
+  }
+
+  if (keywordVerdict) return { ...keywordVerdict, isMultiSound: false };
 
   // 2. Multi-Sound Hit Strip Check (e.g. OP-1 Drum kits or multi-transient recording)
   if (slicesCount >= 3 && duration >= 1.2) {

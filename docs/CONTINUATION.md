@@ -879,3 +879,19 @@ Vérifié contre `PROJETS/OP1/labo-web/docs/CONVENTION-KITS-BATTERIE.md`,
   `convention-pads.json` = nos 9 kits uniquement (ex. electro: kick=1 snare=4 chat=20
   ohat=10 clap=6 tom=3 ; sf: ohat=0 signalé en note, par convention).
 - Portes : tsc OK · eslint 0 erreur · vitest 340 OK · build OK · selftest 15/15.
+
+## Session 2026-12-31 (fin) — classification : la courbe mesurée, et ses limites réelles
+
+Réponse mesurée à « classer par la courbe sans erreur » (`tools/eval-curve.mts`, 120 sons
+par famille vs dossiers classés) :
+- **courbe seule** : kick 119/120, clap 118/120, cymbal 95/120 — mais **snare 36/120,
+  hihat 27/120** (snare↔kick et hihat↔clap se chevauchent vraiment sur le spectre).
+  → la courbe ne classe PAS sans erreur toute seule.
+- **nom déclaré (token AZ_) d'abord** : kick/snare/hihat/clap/cymbal/808 = **120/120**,
+  et les cas litigieux sont corrigés (`AZ_Snare_808SD…` → snare, `AZ_Hihat_808HH…` → hihat,
+  `AZ_Clap_808clap` → clap).
+Décision dans `classifySample` : 1) token déclaré `AZ_` prioritaire, 2) mots-clés du nom,
+3) **courbe seule** (`classifyDrumByCurve`, nouveau) quand le nom ne dit rien —
+jamais la courbe contre un nom. `verifier-tri` : 278/280 type ok (les 2 restants sont
+déclarés « percussion » et bien dans 06_PERCS).
+- Portes : tsc OK · eslint 0 erreur · vitest 343 OK · build OK · selftest 15/15.

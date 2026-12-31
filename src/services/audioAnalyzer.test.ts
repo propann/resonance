@@ -96,3 +96,22 @@ describe('classifySample keyword stage', () => {
     expect(result.isMultiSound).toBe(true);
   });
 });
+
+describe('classifySample — nom déclaré prioritaire, courbe en secours', () => {
+  it('le token déclaré AZ_ gagne sur un mot parasite du nom source (AZ_Snare_808SD -> snare)', () => {
+    const r = classifySample(buffer, 'AZ_Snare_808SD_1A_Orig.wav', metrics, 0);
+    expect(r.type).toBe('snare');
+    expect(r.acousticDetails).toContain('nom déclaré');
+  });
+  it('AZ_Hihat_808HH -> hihat, AZ_Clap_808clap -> clap', () => {
+    expect(classifySample(buffer, 'AZ_Hihat_808HH_Orig.wav', metrics, 0).type).toBe('hihat');
+    expect(classifySample(buffer, 'AZ_Clap_808clap.wav', metrics, 0).type).toBe('clap');
+  });
+  it('sans mot-clé, un one-shot est classé par la courbe (classifyDrumByCurve)', () => {
+    // buffer de test = transitoire court à centroid 2000 Hz -> la courbe doit
+    // proposer un type batterie (kick/snare/clap/hihat/…) ou undefined, jamais
+    // un type nommé (vocal/loop/fx…)
+    const r = classifySample(buffer, '735 sample_01.wav', metrics, 0);
+    expect(['kick', 'snare', 'clap', 'hihat', 'cymbal', 'percussion', '808', 'other']).toContain(r.type);
+  });
+});
