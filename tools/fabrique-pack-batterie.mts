@@ -100,6 +100,24 @@ const GARAGE_FAMILIES: Array<[folder: string, quota: number]> = [
   ['01_ONE_SHOTS/02_BASS_808', 2],
 ];
 
+/** Familles pour un kit ambient / textures : boucles de textures en tête. */
+const TEXTURES_FAMILIES: Array<[folder: string, quota: number]> = [
+  ['02_LOOPS/04_TEXTURES', 12],
+  ['01_ONE_SHOTS/03_MELODIC', 6],
+  ['01_ONE_SHOTS/05_FX_TEXTURES', 4],
+  ['01_ONE_SHOTS/01_DRUMS/06_PERCS', 2],
+];
+
+/** Familles pour un kit drum'n'bass / breaks : boucles break en tête. */
+const BREAKS_FAMILIES: Array<[folder: string, quota: number]> = [
+  ['02_LOOPS/01_DRUM_LOOPS', 8],
+  ['01_ONE_SHOTS/01_DRUMS/01_KICKS', 4],
+  ['01_ONE_SHOTS/01_DRUMS/02_SNARES', 4],
+  ['01_ONE_SHOTS/01_DRUMS/03_HATS', 3],
+  ['01_ONE_SHOTS/01_DRUMS/06_PERCS', 3],
+  ['01_ONE_SHOTS/02_BASS_808', 2],
+];
+
 /** Familles pour un kit voix : chops de voix + fx, peu de fûts. */
 const VOX_FAMILIES: Array<[folder: string, quota: number]> = [
   ['01_ONE_SHOTS/04_VOCALS', 12],
@@ -128,28 +146,40 @@ const CHIP_FAMILIES: Array<[folder: string, quota: number]> = [
 
 // La gamme : un kit par style, cohérent de l'un à l'autre (mêmes familles de pads,
 // sélection par style). Ce sont les futurs produits — on remplace les kits "vendor".
+// La gamme : un ou plusieurs kits par style, cohérents (mêmes familles de pads,
+// sélection par style/série). Variantes là où la matière sonore le permet.
 const KIT_DEFS: KitDef[] = [
+  // --- Trap / 808 / hip-hop ---
   { name: 'AZ_808_KIT', pack: /(^|_)808|trap|drill/i, families: FAMILIES },
-  { name: 'AZ_HOUSE_KIT', pack: /house|disco|_VEH/i, families: FAMILIES },
-  { name: 'AZ_MINIMAL_KIT', pack: /minimal|_VMH/i, families: FAMILIES },
-  { name: 'AZ_ELECTRO_KIT', pack: /(dirty[_]?electro|_VDE|electro[_]?essent|_VEE|electro)/i, families: FAMILIES },
-  { name: 'AZ_ACID_KIT', pack: /(acid|_VEC2|drumbrute|VEE2|industrial|ebm)/i, families: FAMILIES },
-  { name: 'AZ_TECHNO_KIT', pack: /(techno|rave|_VEC|hardtek|schranz)/i, families: FAMILIES },
-  { name: 'AZ_DNB_KIT', pack: /(jungle|dnb|drum.?n.?bass|break|_VDUB|dubstep)/i, families: FAMILIES },
-  { name: 'AZ_HIPHOP_KIT', pack: /(hip.?hop|boom.?bap|lofi|lo.?fi|_VTS)/i, families: FAMILIES },
+  { name: 'AZ_HIPHOP_KIT', pack: /(hip.?hop|boom.?bap|_VTS)/i, families: FAMILIES },
+  { name: 'AZ_LOFI_KIT', pack: /(lofi|lo.?fi|chill)/i, families: FAMILIES },
+  // --- House / tech house / disco ---
+  { name: 'AZ_HOUSE_KIT', pack: /(_VEH1|house)/i, families: FAMILIES },
+  { name: 'AZ_HOUSE2_KIT', pack: /(_VEH2|_VEH3|disco house)/i, families: FAMILIES },
+  { name: 'AZ_TECH_HOUSE_KIT', pack: /(_VMH|tech.?house|minimal)/i, families: FAMILIES },
+  { name: 'AZ_DISCO_KIT', pack: /(disco|funk|soul)/i, families: FAMILIES },
+  // --- Électro / techno (grosse matière : variantes par série) ---
+  { name: 'AZ_ELECTRO_KIT', pack: /(electro|_VDE)/i, families: FAMILIES },
+  { name: 'AZ_ELECTRO_CLUB_KIT', pack: /(_VEE|electro.?essent)/i, families: FAMILIES },
+  { name: 'AZ_TECHNO_KIT', pack: /(_VEC1|_VEC2|techno|rave)/i, families: FAMILIES },
+  { name: 'AZ_TECHNO2_KIT', pack: /(_VEC3|_VEC4|hardtek|schranz)/i, families: FAMILIES },
+  { name: 'AZ_ACID_KIT', pack: /(acid|_VEC2|drumbrute)/i, families: FAMILIES },
   { name: 'AZ_INDUSTRIAL_KIT', pack: /(industrial|_EBM|_VFX|noise|distort)/i, families: FAMILIES },
-  { name: 'AZ_CHIP_KIT', pack: /(gameboy|chiptune|8bit|chip|bleep|blip)/i, families: CHIP_FAMILIES },
-  { name: 'AZ_BASS_KIT', pack: /(^|_)(bass|sub|808|low)/i, families: BASS_FAMILIES },
-  { name: 'AZ_MIX_KIT', pack: null, families: FAMILIES },
-  // Horizons complémentaires : démbow/reggaeton, garage/2-step, disco/funk/soul,
-  // jazz acoustique, chops de voix, design sonore FX.
+  // --- Bass / dubstep moderne / dnb / breaks ---
+  { name: 'AZ_BASS_KIT', pack: /(^|_)(bass|sub|low)/i, families: BASS_FAMILIES },
+  { name: 'AZ_SUB_KIT', pack: /(^|_)sub(_|$)|VUB/i, families: BASS_FAMILIES },
+  { name: 'AZ_DUBSTEP_KIT', pack: /(dubstep|_VDUB|brostep|riddim)/i, families: FAMILIES },
+  { name: 'AZ_DNB_KIT', pack: /(jungle|dnb|drum.?n.?bass|break|amen)/i, families: BREAKS_FAMILIES },
+  // --- Dub / reggae / latin / garage ---
+  { name: 'AZ_AMBIENT_KIT', pack: /(atmo|ambient|cinematic|drone|pad|texture)/i, families: TEXTURES_FAMILIES },
   { name: 'AZ_LATIN_KIT', pack: /(latin|moomba|dembow|reggaeton|dancehall)/i, families: LATIN_FAMILIES },
   { name: 'AZ_GARAGE_KIT', pack: /(garage|2.?step|uk.?garage|bassline|swing|shuffle)/i, families: GARAGE_FAMILIES },
-  { name: 'AZ_DISCO_KIT', pack: /(disco|funk|soul)/i, families: FAMILIES },
-  { name: 'AZ_JAZZ_KIT', pack: /(jazz|acoustic|brush|ride|live.?drum)/i, families: FAMILIES },
-  { name: 'AZ_VOX_KIT', pack: /(vocal|vox|chant|chop)/i, families: VOX_FAMILIES },
-  { name: 'AZ_FX_KIT', pack: /(riser|sweep|impact|downlifter|texture|atmo)/i, families: FX_FAMILIES },
-  // Pocket Operator : le stock PO (PO12…po128) importé dans 03_HARDWARE, 2 sons par modèle.
+  // --- Club / dance / vub ---
+  { name: 'AZ_CLUB_KIT', pack: /(_VES|club.?sounds)/i, families: FAMILIES },
+  { name: 'AZ_DANCE_KIT', pack: /(_VTD|VTDS|total.?dance|_VVE)/i, families: FAMILIES },
+  { name: 'AZ_VUB_KIT', pack: /(VUB|_VFO|VFOB)/i, families: FAMILIES },
+  // --- 8-bit / Pocket Operator / arcade ---
+  { name: 'AZ_CHIP_KIT', pack: /(gameboy|chiptune|8bit|chip|bleep|blip)/i, families: CHIP_FAMILIES },
   {
     name: 'AZ_PO_KIT',
     pack: null,
@@ -168,7 +198,6 @@ const KIT_DEFS: KitDef[] = [
       ['03_HARDWARE/Pocket_Operator/po128', 2],
     ],
   },
-  // Street Fighter / arcade : coups, streetfight, riffs arcade, zaps 8-bit et hits de jeu.
   {
     name: 'AZ_SF_KIT',
     pack: /(streetfight|arcade|gameboy|game|8bit|chiptune|bleep|blip|laser|zap|robot|punch|swing|whoosh|alarm|hit)/i,
@@ -181,6 +210,11 @@ const KIT_DEFS: KitDef[] = [
       ['01_ONE_SHOTS/03_MELODIC', 4],
     ],
   },
+  // --- Voix / FX / jazz / transversal ---
+  { name: 'AZ_VOX_KIT', pack: /(vocal|vox|chant|chop)/i, families: VOX_FAMILIES },
+  { name: 'AZ_FX_KIT', pack: /(riser|sweep|impact|downlifter|texture|atmo)/i, families: FX_FAMILIES },
+  { name: 'AZ_JAZZ_KIT', pack: /(jazz|acoustic|brush|ride|live.?drum)/i, families: FAMILIES },
+  { name: 'AZ_MIX_KIT', pack: null, families: FAMILIES },
 ];
 
 // ---- vérification --------------------------------------------------------------

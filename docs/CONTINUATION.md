@@ -972,3 +972,17 @@ déclarés « percussion » et bien dans 06_PERCS).
   0 non conforme** ; `convention-pads.json` agrégé = 20 kits.
 - Espace restant après envoi : **81,7 Mo libres** (≈ 75 kits de plus possibles).
 - Portes : tsc OK · eslint 0 erreur · vitest 343 OK · build OK · selftest 15/15.
+
+## Session 2026-12-31 (30 kits) — gamme élargie, plusieurs variantes par style
+
+- **30 kits** dans `fabrique-pack-batterie.mts`, variantes là où la matière le permet :
+  trap/808/hiphop/lofi · house ×2 / tech-house / disco · electro ×2 / techno ×2 /
+  acid / industriel · bass / sub / **dubstep moderne** / dnb-breaks · ambient /
+  latin / garage · club / dance / vub · chip / PO / SF-arcade · vox / fx / jazz / mix.
+  Familles adaptées par kit (boucles break en tête pour dnb, textures pour ambient,
+  stock PO pour po, voix pour vox…).
+- 30 packs `--apply` + `--check` OK, tous 12,00 s pleins + punch, envoyés sur F: ;
+  `az_minimal_kit` retiré (remplacé par `az_tech_house_kit`).
+- Machine : **30 kits, 0 non conforme**, agrégé conventions = 30 kits. Espace restant :
+  **71,5 Mo libres** (≈ 67 kits de plus possibles à 1,06 Mo).
+- Portes : tsc OK · eslint 0 erreur · vitest 343 OK · build OK · selftest 15/15.
