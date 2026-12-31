@@ -223,7 +223,7 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
       subtitle="Instruments natifs jouables — modèles, réglages et clavier, un panneau par moteur"
       bodyClassName="flex overflow-hidden"
       headerRight={
-        <span className="hidden font-mono text-[10px] text-[#9DA3B0] sm:block">
+        <span className="hidden font-mono text-[10px] text-[#A6A6B5] sm:block">
           un moteur = un bridge dans public/engines — un VST passerait par le même contrat
         </span>
       }
@@ -240,7 +240,7 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
               className={`flex items-center gap-2 border-l-2 px-3 py-2.5 text-left transition ${
                 active
                   ? 'border-[#A855F7] bg-[#A855F7]/10 text-[#E9D5FF]'
-                  : 'border-transparent text-[#A5A5B5] hover:bg-[#16121F] hover:text-white'
+                  : 'border-transparent text-[#A6A6B5] hover:bg-[#16121F] hover:text-white'
               } ${slot.kind === 'slot' ? 'opacity-50' : ''}`}
               title={slot.note ?? `${slot.label} — chargé à la demande`}
             >
@@ -248,7 +248,7 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[11px] font-semibold">{slot.label}</span>
                 {slot.kind === 'slot' && (
-                  <span className="block truncate font-mono text-[10px] text-[#9DA3B0]">{slot.note}</span>
+                  <span className="block truncate font-mono text-[10px] text-[#A6A6B5]">{slot.note}</span>
                 )}
               </span>
             </button>
@@ -261,7 +261,7 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
         {selected.kind === 'slot' ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center">
             <Cpu className="h-8 w-8 text-[#3F3A4E]" />
-            <p className="font-pixel text-[10px] text-[#9DA3B0]">{selected.label}</p>
+            <p className="font-pixel text-[10px] text-[#A6A6B5]">{selected.label}</p>
             <p className="max-w-md font-mono text-[10px] text-[#8A8A9C]">
               {selected.note} La place est prête : un bridge dans public/engines/{selected.id} +
               une ligne dans le registre, et le panneau s'allume.
@@ -302,7 +302,7 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
                   </summary>
                   <div className="grid grid-cols-2 gap-x-6 gap-y-1 py-1 lg:grid-cols-3">
                     {paramSpecs.map((spec) => (
-                      <label key={spec.key} className="flex items-center gap-1 px-1 text-[10px] text-[#A5A5B5]">
+                      <label key={spec.key} className="flex items-center gap-1 px-1 text-[10px] text-[#A6A6B5]">
                         <span className="w-16 shrink-0 truncate">{spec.label}</span>
                         <input
                           type="range"
@@ -348,7 +348,7 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
                     onClick={() => void renderModel(index)}
                     disabled={busy}
                     title={isProcessor ? 'Passer le sample chargé dans ce mode' : `Rendre ${RENDER_SECONDS} s de ce modèle sur l'onde`}
-                    className="flex items-center gap-1.5 border border-[#14141E] bg-[#0A0A0F] px-2 py-1 text-left text-[#A5A5B5] transition hover:border-[#A855F7]/50 hover:text-[#00F0FF] disabled:opacity-40"
+                    className="flex items-center gap-1.5 border border-[#14141E] bg-[#0A0A0F] px-2 py-1 text-left text-[#A6A6B5] transition hover:border-[#A855F7]/50 hover:text-[#00F0FF] disabled:opacity-40"
                   >
                     <span className="text-[10px] text-[#A6A6B5]">•</span>
                     <span className="truncate text-[10px]">{name}</span>

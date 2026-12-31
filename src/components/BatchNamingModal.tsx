@@ -115,7 +115,7 @@ export const BatchNamingModal: React.FC<BatchNamingModalProps> = ({
         <div className="p-4 bg-[#08090E] border-b border-[#272A38] space-y-3">
           {/* Preset Buttons */}
           <div className="flex items-center justify-between flex-wrap gap-2">
-            <span className="text-xs font-mono text-[#8A8F9E] uppercase tracking-wider flex items-center gap-1.5">
+            <span className="text-xs font-mono text-[#8A8A9C] uppercase tracking-wider flex items-center gap-1.5">
               <Sliders className="w-3.5 h-3.5 text-[#00F0FF]" />
               Modèle de Convention :
             </span>
@@ -135,7 +135,7 @@ export const BatchNamingModal: React.FC<BatchNamingModalProps> = ({
                   className={`px-3 py-1 rounded-lg border transition-all ${
                     config.preset === preset.id
                       ? 'bg-[#00F0FF]/15 border-[#00F0FF] text-[#00F0FF] font-bold shadow'
-                      : 'bg-[#141724] border-[#272A38] text-[#8A8F9E] hover:text-white hover:bg-[#1E2232]'
+                      : 'bg-[#141724] border-[#272A38] text-[#8A8A9C] hover:text-white hover:bg-[#1E2232]'
                   }`}
                   title={preset.example}
                 >
@@ -149,7 +149,7 @@ export const BatchNamingModal: React.FC<BatchNamingModalProps> = ({
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 pt-1 text-xs font-mono">
             {/* Prefix */}
             <div className="bg-[#12141F] p-2 rounded-lg border border-[#272A38] space-y-1">
-              <span className="text-[10px] text-[#8A8F9E] block">Préfixe :</span>
+              <span className="text-[10px] text-[#8A8A9C] block">Préfixe :</span>
               <input
                 type="text"
                 value={config.prefix}
@@ -161,7 +161,7 @@ export const BatchNamingModal: React.FC<BatchNamingModalProps> = ({
 
             {/* Separator */}
             <div className="bg-[#12141F] p-2 rounded-lg border border-[#272A38] space-y-1">
-              <span className="text-[10px] text-[#8A8F9E] block">Séparateur :</span>
+              <span className="text-[10px] text-[#8A8A9C] block">Séparateur :</span>
               <select
                 value={config.separator}
                 onChange={(e) => setConfig((prev) => ({ ...prev, separator: e.target.value as any }))}
@@ -222,7 +222,7 @@ export const BatchNamingModal: React.FC<BatchNamingModalProps> = ({
           {/* Custom Pattern string input if preset is custom */}
           {config.preset === 'custom' && (
             <div className="bg-[#12141F] p-2.5 rounded-lg border border-[#00F0FF]/30 space-y-1.5 text-xs font-mono">
-              <div className="flex justify-between items-center text-[#8A8F9E]">
+              <div className="flex justify-between items-center text-[#8A8A9C]">
                 <span>Motif personnalisable (Tokens disponibles : {'{category}'}, {'{type}'}, {'{type_code}'}, {'{name}'}, {'{key}'}, {'{bpm}'}, {'{specs}'}, {'{slot}'}, {'{genre}'})</span>
               </div>
               <input
@@ -237,7 +237,7 @@ export const BatchNamingModal: React.FC<BatchNamingModalProps> = ({
 
         {/* Live Diff Table */}
         <div className="flex-1 overflow-y-auto divide-y divide-[#18181D]">
-          <div className="bg-[#141724] border-b border-[#272A38] text-[#8A8F9E] text-[10px] font-mono uppercase tracking-wider grid grid-cols-12 px-4 py-2 sticky top-0 z-10">
+          <div className="bg-[#141724] border-b border-[#272A38] text-[#8A8A9C] text-[10px] font-mono uppercase tracking-wider grid grid-cols-12 px-4 py-2 sticky top-0 z-10">
             <div className="col-span-1">Statut</div>
             <div className="col-span-4">Nom Original</div>
             <div className="col-span-1 text-center">→</div>
@@ -261,7 +261,7 @@ export const BatchNamingModal: React.FC<BatchNamingModalProps> = ({
                 <span className="text-[10px] text-[#7A7F92]">{item.changed ? 'DIFF' : 'OK'}</span>
               </div>
 
-              <div className="col-span-4 truncate text-[#8A8F9E]" title={item.oldName}>
+              <div className="col-span-4 truncate text-[#8A8A9C]" title={item.oldName}>
                 {item.oldName}
               </div>
 
@@ -282,7 +282,7 @@ export const BatchNamingModal: React.FC<BatchNamingModalProps> = ({
 
         {/* Footer */}
         <div className="p-3.5 border-t border-[#272A38] bg-[#0C0E15] flex items-center justify-between text-xs font-mono">
-          <span className="text-[#8A8F9E]">
+          <span className="text-[#8A8A9C]">
             {samples.length} samples dans la base • <b className="text-white">{changedCount}</b> à standardiser
           </span>
 

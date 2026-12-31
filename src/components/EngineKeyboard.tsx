@@ -140,7 +140,7 @@ export const EngineKeyboard: React.FC<EngineKeyboardProps> = ({
         <span className="min-w-0 truncate font-mono text-[10px] uppercase tracking-widest text-[#8A8A9C]">
           Clavier — rangée du bas : touches blanches · rangée du haut : noires {midiStatus ? `· ${midiStatus}` : ''}
         </span>
-        <div className="flex shrink-0 items-center gap-1 font-mono text-[10px] text-[#A5A5B5]">
+        <div className="flex shrink-0 items-center gap-1 font-mono text-[10px] text-[#A6A6B5]">
           <button
             onClick={() => onOctaveChange(Math.max(MIN_OCTAVE, octave - 1))}
             disabled={octave <= MIN_OCTAVE}

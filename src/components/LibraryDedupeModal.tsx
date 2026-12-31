@@ -135,7 +135,7 @@ export const LibraryDedupeModal: React.FC<LibraryDedupeModalProps> = ({
         {scan && (
           <>
             <div className="flex flex-wrap items-center gap-4 border border-[#242436] bg-[#0F0F16] px-3 py-2 text-[10px]">
-              <span className="text-[#8E8E98]">
+              <span className="text-[#8A8A9C]">
                 {scan.scanned} fichier(s) en bibliothèque, {scan.hashed} comparé(s)
               </span>
               <span className={duplicateCount > 0 ? 'font-bold text-[#F59E0B]' : 'text-[#34D399]'}>

@@ -377,7 +377,7 @@ export const AppMenuBar: React.FC<AppMenuBarProps> = ({
           extra={
             <>
               {patches.length === 0 ? (
-                <div className="px-2 py-2 text-[10px] text-[#8E8E98]">
+                <div className="px-2 py-2 text-[10px] text-[#8A8A9C]">
                   Aucun patch enregistré pour l&apos;instant.
                 </div>
               ) : (
@@ -425,7 +425,7 @@ export const AppMenuBar: React.FC<AppMenuBarProps> = ({
               <div className="px-2 py-1 text-[10px] text-[#6E6E80] uppercase">
                 Égalisation de Fréquence & Mapping :
               </div>
-              <div className="px-2 py-1 text-[10px] text-[#8E8E98]">
+              <div className="px-2 py-1 text-[10px] text-[#8A8A9C]">
                 ✓ AIFF Extended 80-Bit Float COMM
                 <br />
                 ✓ Balises temporelles JSON APPL &apos;op-1&apos;
@@ -442,7 +442,7 @@ export const AppMenuBar: React.FC<AppMenuBarProps> = ({
           extra={
             <>
               <div className="h-px bg-[#1E1E2C] my-1" />
-              <div className="px-2 py-1 text-[10px] text-[#8E8E98]">
+              <div className="px-2 py-1 text-[10px] text-[#8A8A9C]">
                 Resonance — convention de nommage & arborescence
               </div>
             </>

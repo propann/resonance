@@ -92,7 +92,7 @@ export const Modal: React.FC<ModalProps> = ({
                 {title}
               </h2>
               {subtitle && (
-                <p className="truncate font-mono text-[11px] text-[#8E8E98]">{subtitle}</p>
+                <p className="truncate font-mono text-[11px] text-[#8A8A9C]">{subtitle}</p>
               )}
             </div>
           </div>
@@ -101,7 +101,7 @@ export const Modal: React.FC<ModalProps> = ({
             <button
               onClick={onClose}
               aria-label="Fermer"
-              className="rounded border border-white/10 bg-white/5 p-1.5 text-[#8E8E98] transition hover:text-white"
+              className="rounded border border-white/10 bg-white/5 p-1.5 text-[#8A8A9C] transition hover:text-white"
             >
               <X className="h-4 w-4" />
             </button>

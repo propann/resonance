@@ -224,7 +224,7 @@ export const SampleTable: React.FC<SampleTableProps> = ({
       {/* Table Top Controls & Info Bar */}
       <div
         title="Glissez les séparateurs de colonnes pour les redimensionner (double-clic sur un séparateur pour réinitialiser)."
-        className="bg-[#0E0E14] border-b border-[#1E1E26] px-3 py-1.5 flex items-center justify-between text-[10px] font-mono text-[#8E8E98]"
+        className="bg-[#0E0E14] border-b border-[#1E1E26] px-3 py-1.5 flex items-center justify-between text-[10px] font-mono text-[#8A8A9C]"
       >
         <div className="flex items-center gap-3">
           <span className="text-[#00F0FF] font-bold">
@@ -240,7 +240,7 @@ export const SampleTable: React.FC<SampleTableProps> = ({
         <div className="flex items-center gap-2">
           <button
             onClick={handleResetAllCols}
-            className="p-1 hover:text-white text-[#8E8E98] hover:bg-[#1E1E28] rounded border border-transparent hover:border-[#333348] transition-colors"
+            className="p-1 hover:text-white text-[#8A8A9C] hover:bg-[#1E1E28] rounded border border-transparent hover:border-[#333348] transition-colors"
             title="Réinitialiser la largeur des colonnes"
           >
             <RotateCcw className="w-3 h-3" />
@@ -343,7 +343,7 @@ export const SampleTable: React.FC<SampleTableProps> = ({
       >
         {samples.length === 0 ? (
           <div className="h-64 flex flex-col items-center justify-center gap-3 text-[#A6A6B5]">
-            <Disc className="w-8 h-8 text-[#5A5A62]" />
+            <Disc className="w-8 h-8 text-[#8A8A9C]" />
             <span className="text-xs font-pixel">AUCUN SAMPLE TROUVÉ</span>
             {(onChooseFolder || onImport) && (
               <div className="flex flex-wrap items-center justify-center gap-2 pt-1 font-mono text-[10px]">

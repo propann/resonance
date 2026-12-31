@@ -110,7 +110,7 @@ export const SampleRow = React.memo(function SampleRow({
             e.stopPropagation();
             onToggleFavorite(sample.id);
           }}
-          className="text-[#5A5A62] hover:text-[#FFE600] transition flex-shrink-0"
+          className="text-[#8A8A9C] hover:text-[#FFE600] transition flex-shrink-0"
         >
           <Star
             className={`w-3 h-3 ${
@@ -165,7 +165,7 @@ export const SampleRow = React.memo(function SampleRow({
         {sample.bpm ? (
           <span className="text-[#34D399]">{sample.bpm} BPM</span>
         ) : (
-          !sample.key && <span className="text-[#5A5A62]">—</span>
+          !sample.key && <span className="text-[#8A8A9C]">—</span>
         )}
       </div>
 
@@ -224,7 +224,7 @@ export const SampleRow = React.memo(function SampleRow({
             e.stopPropagation();
             onDeleteSample(sample.id);
           }}
-          className="p-1 text-[#5A5A62] hover:text-[#EF4444] pixel-btn"
+          className="p-1 text-[#8A8A9C] hover:text-[#EF4444] pixel-btn"
           title="Supprimer"
         >
           <Trash2 className="w-2.5 h-2.5" />

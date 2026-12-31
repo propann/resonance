@@ -885,7 +885,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                 className={`px-3 py-1.5 rounded-md transition-all ${
                   activeTab === 'editor'
                     ? 'bg-[#00F0FF] text-black font-bold shadow'
-                    : 'text-[#8A8F9E] hover:text-white'
+                    : 'text-[#8A8A9C] hover:text-white'
                 }`}
               >
                 Éditeur 24 Pads
@@ -895,7 +895,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                 className={`px-3 py-1.5 rounded-md transition-all ${
                   activeTab === 'batch'
                     ? 'bg-[#FF5E00] text-white font-bold shadow'
-                    : 'text-[#8A8F9E] hover:text-white'
+                    : 'text-[#8A8A9C] hover:text-white'
                 }`}
               >
                 Générateur Multi-Kits ZIP
@@ -905,7 +905,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                 className={`px-3 py-1.5 rounded-md transition-all ${
                   activeTab === 'packs'
                     ? 'bg-[#10B981] text-black font-bold shadow'
-                    : 'text-[#8A8F9E] hover:text-white'
+                    : 'text-[#8A8A9C] hover:text-white'
                 }`}
               >
                 Packs de données
@@ -915,7 +915,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                 className={`px-3 py-1.5 rounded-md transition-all ${
                   activeTab === 'help'
                     ? 'bg-[#272A38] text-white font-bold'
-                    : 'text-[#8A8F9E] hover:text-white'
+                    : 'text-[#8A8A9C] hover:text-white'
                 }`}
               >
                 Guide OP-1
@@ -947,7 +947,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                     <FolderOpen className="w-3.5 h-3.5 text-[#00F0FF]" />
                     Base de Samples ({filteredLibrarySamples.length})
                   </span>
-                  <span className="text-[10px] font-mono text-[#8A8F9E] px-1.5 py-0.5 rounded bg-[#161824]">
+                  <span className="text-[10px] font-mono text-[#8A8A9C] px-1.5 py-0.5 rounded bg-[#161824]">
                     Glisser vers les pads
                   </span>
                 </div>
@@ -981,7 +981,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                       className={`px-2 py-0.5 rounded text-[10px] font-mono uppercase transition-all ${
                         selectedTypeFilter === t
                           ? 'bg-[#00F0FF] text-black font-bold'
-                          : 'bg-[#161824] text-[#8A8F9E] hover:text-white hover:bg-[#1E2232]'
+                          : 'bg-[#161824] text-[#8A8A9C] hover:text-white hover:bg-[#1E2232]'
                       }`}
                     >
                       {t}
@@ -1031,7 +1031,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                                 });
                               }
                             }}
-                            className="w-5 h-5 rounded bg-[#1D2132] hover:bg-[#00F0FF] hover:text-black text-[#8A8F9E] flex items-center justify-center shrink-0 transition-colors"
+                            className="w-5 h-5 rounded bg-[#1D2132] hover:bg-[#00F0FF] hover:text-black text-[#8A8A9C] flex items-center justify-center shrink-0 transition-colors"
                           >
                             <Play className="w-2.5 h-2.5 fill-current" />
                           </button>
@@ -1084,7 +1084,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
               {/* Top Toolbar: Kit Name & Actions */}
               <div className="flex flex-wrap items-center justify-between gap-3 bg-[#08090E] p-3 rounded-xl border border-[#272A38]">
                 <div className="flex items-center gap-2.5">
-                  <span className="text-xs font-mono text-[#8A8F9E] uppercase tracking-wider">Kit :</span>
+                  <span className="text-xs font-mono text-[#8A8A9C] uppercase tracking-wider">Kit :</span>
                   <input
                     type="text"
                     value={kitName}
@@ -1122,7 +1122,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                     Découpe 24 Tranches
                   </button>
 
-                  <label className="flex items-center gap-1.5 text-xs font-mono text-[#8A8F9E] cursor-pointer ml-1">
+                  <label className="flex items-center gap-1.5 text-xs font-mono text-[#8A8A9C] cursor-pointer ml-1">
                     <input
                       type="checkbox"
                       checked={loudnessMatch}
@@ -1136,7 +1136,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                   </label>
 
                   <label
-                    className="flex items-center gap-1.5 text-xs font-mono text-[#8A8F9E] cursor-pointer ml-1"
+                    className="flex items-center gap-1.5 text-xs font-mono text-[#8A8A9C] cursor-pointer ml-1"
                     title="Bande mono : deux fois moins de données par son — le geste d'économie de place avant création et envoi"
                   >
                     <input
@@ -1157,7 +1157,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
               <div className="bg-[#08090E] p-3 rounded-xl border border-[#272A38] space-y-1.5">
                 <div className="flex items-center justify-between text-xs font-mono">
                   <div className="flex items-center gap-2.5">
-                    <span className="text-[#8A8F9E] flex items-center gap-1.5 text-xs">
+                    <span className="text-[#8A8A9C] flex items-center gap-1.5 text-xs">
                       <Sliders className="w-3 h-3 text-[#00F0FF]" />
                       Bande Master OP-1 12.0s (44.1 kHz / 16-bit)
                     </span>
@@ -1210,7 +1210,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
 
               {/* 24-Pad Hardware Keyboard Visualizer (C1 to B2) with Drag & Drop */}
               <div className="space-y-2">
-                <div className="flex items-center justify-between text-xs font-mono text-[#8A8F9E]">
+                <div className="flex items-center justify-between text-xs font-mono text-[#8A8A9C]">
                   <span className="flex items-center gap-1.5 text-white font-medium">
                     <Music className="w-3.5 h-3.5 text-[#00F0FF]" />
                     CLAVIER OP-1 (2 OCTAVES : 24 TOUCHES PHYSIQUES)
@@ -1274,13 +1274,13 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                             {keyName}
                           </span>
                           <div className="flex items-center gap-1">
-                            <span className="text-[10px] font-mono px-1 py-0.2 rounded bg-[#272A38] text-[#8A8F9E]">
+                            <span className="text-[10px] font-mono px-1 py-0.2 rounded bg-[#272A38] text-[#8A8A9C]">
                               {shortcut}
                             </span>
                             {hasSample && (
                               <button
                                 onClick={(e) => handleClearPad(idx, e)}
-                                className="opacity-0 group-hover:opacity-100 p-0.5 rounded text-[#8A8F9E] hover:text-red-400 transition-opacity"
+                                className="opacity-0 group-hover:opacity-100 p-0.5 rounded text-[#8A8A9C] hover:text-red-400 transition-opacity"
                                 title="Réinitialiser ce pad"
                               >
                                 <Trash2 className="w-2.5 h-2.5" />
@@ -1315,7 +1315,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                         )}
 
                         {/* Footer: Duration & Pitch */}
-                        <div className="flex items-center justify-between text-[10px] font-mono text-[#8A8F9E] border-t border-[#272A38]/50 pt-1">
+                        <div className="flex items-center justify-between text-[10px] font-mono text-[#8A8A9C] border-t border-[#272A38]/50 pt-1">
                           <span>{sliceDuration}s</span>
                           <span>{slice.pitch !== 0 ? `${slice.pitch > 0 ? '+' : ''}${slice.pitch}st` : '0st'}</span>
                         </div>
@@ -1328,13 +1328,13 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
               {/* Strike Convention: one sequencer line, one pad — measured on the layout */}
               <div className="bg-[#08090E] p-3 rounded-xl border border-[#272A38] space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-mono text-[#8A8F9E] uppercase tracking-wider flex items-center gap-1.5">
+                  <span className="text-xs font-mono text-[#8A8A9C] uppercase tracking-wider flex items-center gap-1.5">
                     <Zap className="w-3 h-3 text-[#00F0FF]" />
                     Convention du kit — une ligne du séquenceur = un pad (mesuré)
                   </span>
                   <button
                     onClick={handleExportConvention}
-                    className="px-2.5 py-1 rounded bg-[#181B28] hover:bg-[#222638] border border-[#272A38] text-[10px] font-mono text-[#8A8F9E] hover:text-white transition-all"
+                    className="px-2.5 py-1 rounded bg-[#181B28] hover:bg-[#222638] border border-[#272A38] text-[10px] font-mono text-[#8A8A9C] hover:text-white transition-all"
                     title="Télécharge la table du kit au format convention-pads.json (dépôt Az-OP-1-firmware-)"
                   >
                     convention-pads.json
@@ -1407,7 +1407,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                     {/* Pitch Semi-tones */}
                     <div className="bg-[#12141F] p-2.5 rounded-lg border border-[#272A38] space-y-1">
                       <div className="flex justify-between text-xs font-mono">
-                        <span className="text-[#8A8F9E]">Hauteur (Pitch) :</span>
+                        <span className="text-[#8A8A9C]">Hauteur (Pitch) :</span>
                         <span className="text-[#00F0FF] font-bold">
                           {selectedSlice.pitch > 0 ? `+${selectedSlice.pitch}` : selectedSlice.pitch} st
                         </span>
@@ -1426,7 +1426,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                     {/* Volume (OP-1 Scale: 0 to 8192) */}
                     <div className="bg-[#12141F] p-2.5 rounded-lg border border-[#272A38] space-y-1">
                       <div className="flex justify-between text-xs font-mono">
-                        <span className="text-[#8A8F9E]">Volume OP-1 :</span>
+                        <span className="text-[#8A8A9C]">Volume OP-1 :</span>
                         <span className="text-[#F59E0B] font-bold">{selectedSlice.volume}</span>
                       </div>
                       <input
@@ -1443,7 +1443,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                     {/* Reverse Toggle */}
                     <div className="bg-[#12141F] p-2.5 rounded-lg border border-[#272A38] flex items-center justify-between">
                       <div>
-                        <span className="text-xs font-mono text-[#8A8F9E] block">Mode Reverse :</span>
+                        <span className="text-xs font-mono text-[#8A8A9C] block">Mode Reverse :</span>
                         <span className="text-[10px] text-[#5A5F72]">Lecture Inversée</span>
                       </div>
                       <button
@@ -1451,7 +1451,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                         className={`px-3 py-1 rounded text-xs font-mono font-bold transition-all ${
                           selectedSlice.reverse
                             ? 'bg-[#FF5E00] text-white'
-                            : 'bg-[#272A38] text-[#8A8F9E] hover:text-white'
+                            : 'bg-[#272A38] text-[#8A8A9C] hover:text-white'
                         }`}
                       >
                         {selectedSlice.reverse ? 'ACTIF' : 'NORMAL'}
@@ -1461,7 +1461,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                     {/* Play Mode (One-Shot vs Loop) */}
                     <div className="bg-[#12141F] p-2.5 rounded-lg border border-[#272A38] flex items-center justify-between">
                       <div>
-                        <span className="text-xs font-mono text-[#8A8F9E] block">Mode Lecture :</span>
+                        <span className="text-xs font-mono text-[#8A8A9C] block">Mode Lecture :</span>
                         <span className="text-[10px] text-[#5A5F72]">Trigger vs Gate/Loop</span>
                       </div>
                       <button
@@ -1496,7 +1496,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                 </div>
                 <div>
                   <h3 className="text-base font-bold text-white">Générateur Automatique de Banques OP-1 (Multi-Kits)</h3>
-                  <p className="text-xs text-[#8A8F9E] font-mono">
+                  <p className="text-xs text-[#8A8A9C] font-mono">
                     Transforme automatiquement l'intégralité de vos {availableSamples.length} samples en kits OP-1 prêts à l'emploi.
                   </p>
                 </div>
@@ -1504,21 +1504,21 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t border-[#272A38]">
                 <div className="bg-[#12141F] p-4 rounded-xl border border-[#272A38]">
-                  <span className="text-xs font-mono text-[#8A8F9E] block">Samples Détectés :</span>
+                  <span className="text-xs font-mono text-[#8A8A9C] block">Samples Détectés :</span>
                   <span className="text-2xl font-bold font-mono text-white mt-1 block">
                     {availableSamples.length}
                   </span>
                 </div>
 
                 <div className="bg-[#12141F] p-4 rounded-xl border border-[#272A38]">
-                  <span className="text-xs font-mono text-[#8A8F9E] block">Kits OP-1 Générés (24 pads/kit) :</span>
+                  <span className="text-xs font-mono text-[#8A8A9C] block">Kits OP-1 Générés (24 pads/kit) :</span>
                   <span className="text-2xl font-bold font-mono text-[#00F0FF] mt-1 block">
                     {Math.max(1, Math.ceil(availableSamples.length / 24))} Kits
                   </span>
                 </div>
 
                 <div className="bg-[#12141F] p-4 rounded-xl border border-[#272A38]">
-                  <span className="text-xs font-mono text-[#8A8F9E] block">Format de Sortie :</span>
+                  <span className="text-xs font-mono text-[#8A8A9C] block">Format de Sortie :</span>
                   <span className="text-xs font-mono text-emerald-400 mt-2 block">
                     AIFF 16-bit 44.1kHz + APPL Chunk
                   </span>
@@ -1528,7 +1528,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
               {isBatchExporting && (
                 <div className="space-y-2 py-4">
                   <div className="flex justify-between text-xs font-mono">
-                    <span className="text-[#8A8F9E]">Progression de l'export :</span>
+                    <span className="text-[#8A8A9C]">Progression de l'export :</span>
                     <span className="text-[#00F0FF]">{batchProgress}%</span>
                   </div>
                   <div className="w-full bg-[#12141F] h-2 rounded-full overflow-hidden border border-[#272A38]">
@@ -1563,18 +1563,18 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                 <HardDrive className="w-4 h-4 text-[#10B981]" />
                 Packs de données — fichiers .pack.json, pas du son
               </h3>
-              <p className="text-xs text-[#8A8F9E] font-mono">
+              <p className="text-xs text-[#8A8A9C] font-mono">
                 Un pack ne référence que des sons de la bibliothèque (quelques ko). Le .aif est fabriqué
                 au moment de l&apos;envoi sur l&apos;OP-1, puis copié dans <code className="text-[#00F0FF]">drum/user</code> avec sa
                 table de convention dans <code className="text-[#00F0FF]">conventions/</code>.
               </p>
               <div className="flex items-center gap-2 pt-1">
-                <span className={`text-[10px] font-mono ${op1Status === 'connected' ? 'text-[#10B981]' : 'text-[#8A8F9E]'}`}>
+                <span className={`text-[10px] font-mono ${op1Status === 'connected' ? 'text-[#10B981]' : 'text-[#8A8A9C]'}`}>
                   {op1Status === 'connected' ? `OP-1 connectée : ${op1Root} (${op1Packs.length} pack(s) dans drum/user)` : 'OP-1 non détectée — SHIFT+COM → DISK sur la machine'}
                 </span>
                 <button
                   onClick={() => void listPackFiles().then(setPackFiles)}
-                  className="ml-auto px-2 py-1 rounded bg-[#181B28] hover:bg-[#222638] border border-[#272A38] text-[10px] font-mono text-[#8A8F9E] hover:text-white"
+                  className="ml-auto px-2 py-1 rounded bg-[#181B28] hover:bg-[#222638] border border-[#272A38] text-[10px] font-mono text-[#8A8A9C] hover:text-white"
                   title="Recharger la liste des packs"
                 >
                   <RefreshCw className="w-3 h-3 inline mr-1" />Recharger
@@ -1589,7 +1589,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                     <Activity className="w-3.5 h-3.5" />
                     Onde du pack « {previewWave.name} » — exactement ce qui sera envoyé (.aif, 12 s)
                   </span>
-                  <span className="text-[#8A8F9E]">{previewWave.buffer.duration.toFixed(2)} s / 12.00 s</span>
+                  <span className="text-[#8A8A9C]">{previewWave.buffer.duration.toFixed(2)} s / 12.00 s</span>
                 </div>
                 <div className="rounded-lg overflow-hidden border border-[#272A38]">
                   <MiniWaveform
@@ -1605,7 +1605,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
             )}
 
             {packFiles.length === 0 ? (
-              <div className="text-xs font-mono text-[#8A8F9E] bg-[#08090E] border border-[#272A38] rounded-2xl p-6">
+              <div className="text-xs font-mono text-[#8A8A9C] bg-[#08090E] border border-[#272A38] rounded-2xl p-6">
                 Aucun pack de données. Assemblez un kit dans l&apos;onglet Éditeur, puis « Bibliothèque » dans le pied de page.
               </div>
             ) : (
@@ -1617,7 +1617,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                       <FileCode2 className="w-4 h-4 text-[#10B981] shrink-0" />
                       <div className="min-w-0">
                         <div className="text-xs font-mono text-white truncate">{name}</div>
-                        <div className="text-[10px] font-mono text-[#8A8F9E] truncate">{rel}</div>
+                        <div className="text-[10px] font-mono text-[#8A8A9C] truncate">{rel}</div>
                       </div>
                       {coverUrls[rel] && (
                         <img src={coverUrls[rel]} alt={`pochette ${name}`} className="w-9 h-9 rounded-lg object-cover border border-[#272A38] shrink-0" />
@@ -1625,7 +1625,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                       <button
                         disabled={sendingPack !== null || previewingPack !== null}
                         onClick={() => void handlePackCover(rel)}
-                        className="shrink-0 p-1.5 rounded-lg bg-[#181B28] hover:bg-[#222638] text-[#8A8F9E] hover:text-[#00F0FF] border border-[#272A38] transition-all"
+                        className="shrink-0 p-1.5 rounded-lg bg-[#181B28] hover:bg-[#222638] text-[#8A8A9C] hover:text-[#00F0FF] border border-[#272A38] transition-all"
                         title={coverUrls[rel] ? 'Changer la pochette du kit (format vendeur, covers/)' : 'Ajouter une pochette au kit (format vendeur, covers/)'}
                       >
                         <ImagePlus className="w-3.5 h-3.5" />
@@ -1658,7 +1658,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
 
         {/* Guide OP-1 Installation Tab */}
         {activeTab === 'help' && (
-          <div className="flex-1 overflow-y-auto p-6 space-y-6 text-sm text-[#8A8F9E]">
+          <div className="flex-1 overflow-y-auto p-6 space-y-6 text-sm text-[#8A8A9C]">
             <div className="bg-[#08090E] p-6 rounded-2xl border border-[#272A38] space-y-4">
               <h3 className="text-base font-bold text-white flex items-center gap-2">
                 <HardDrive className="w-5 h-5 text-[#00F0FF]" />
@@ -1691,13 +1691,13 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
 
         {/* Footer actions */}
         <div className="flex items-center justify-between px-5 py-3 border-t border-[#272A38] bg-[#141722]">
-          <div className="flex items-center gap-3 text-xs font-mono text-[#8A8F9E]">
+          <div className="flex items-center gap-3 text-xs font-mono text-[#8A8A9C]">
             <span className="flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
               Moteur Audio OP-1 Prêt
             </span>
             <span
-              className={`flex items-center gap-1.5 ${op1Status === 'connected' ? 'text-[#10B981]' : 'text-[#8A8F9E]'}`}
+              className={`flex items-center gap-1.5 ${op1Status === 'connected' ? 'text-[#10B981]' : 'text-[#8A8A9C]'}`}
               title={op1Status === 'connected'
                 ? `OP-1 détectée : ${op1Root} — ${op1Packs.length} pack(s) dans drum/user (${op1Packs.slice(0, 4).join(', ')}${op1Packs.length > 4 ? ', …' : ''})`
                 : 'OP-1 non détectée — brancher la machine en mode disque (SHIFT+COM → DISK)'}
@@ -1710,7 +1710,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
           <div className="flex items-center gap-3">
             <button
               onClick={onClose}
-              className="px-4 py-2 rounded-lg text-xs font-mono text-[#8A8F9E] hover:text-white hover:bg-[#272A38] transition-colors"
+              className="px-4 py-2 rounded-lg text-xs font-mono text-[#8A8A9C] hover:text-white hover:bg-[#272A38] transition-colors"
             >
               Fermer
             </button>

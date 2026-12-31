@@ -400,7 +400,7 @@ export const AutoSlicerModal: React.FC<AutoSlicerModalProps> = ({
                       onClick={() => {
                         setSlices((prev) => prev.filter((s) => s.id !== slice.id));
                       }}
-                      className="p-1 rounded text-[#5A5A62] hover:text-[#EF4444] hover:bg-[#1E1E24] transition"
+                      className="p-1 rounded text-[#8A8A9C] hover:text-[#EF4444] hover:bg-[#1E1E24] transition"
                       title="Supprimer cette découpe"
                     >
                       <Trash2 className="w-3.5 h-3.5" />

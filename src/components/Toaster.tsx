@@ -31,7 +31,7 @@ export const Toaster: React.FC = () => {
             <span className="flex-1 leading-snug">{message}</span>
             <button
               onClick={() => dismiss(id)}
-              className="shrink-0 text-[#8E8E98] hover:text-white"
+              className="shrink-0 text-[#8A8A9C] hover:text-white"
               aria-label="Fermer"
             >
               <X className="h-3.5 w-3.5" />

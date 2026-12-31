@@ -42,7 +42,7 @@ export const AudioVisualizationGuideModal: React.FC<AudioVisualizationGuideModal
             <p className="text-[#C0C0D0] leading-relaxed text-[11px]">
               C'est la « radiographie » du son ! Alors que la forme d'onde ne montre que le volume global, le spectrogramme découpe le son en <strong>fréquences (de 20 Hz en bas à 20 000 Hz en haut)</strong>.
             </p>
-            <div className="flex items-center gap-2 text-[10px] font-mono pt-1 text-[#8E8E98]">
+            <div className="flex items-center gap-2 text-[10px] font-mono pt-1 text-[#8A8A9C]">
               <span className="text-[#3B82F6] font-bold">■ Bleu/Violet : Graves</span>
               <span className="text-[#10B981] font-bold">■ Vert/Cyan : Médiums</span>
               <span className="text-[#FFE600] font-bold">■ Jaune/Rouge : Aigus & Énergie max</span>
@@ -111,7 +111,7 @@ export const AudioVisualizationGuideModal: React.FC<AudioVisualizationGuideModal
           </div>
         </div>
 
-        <p className="mt-4 border-t border-[#1E1E2C] pt-3 text-[10px] text-[#8E8E98]">
+        <p className="mt-4 border-t border-[#1E1E2C] pt-3 text-[10px] text-[#8A8A9C]">
           Astuce : les modes et couches se règlent derrière le bouton AFFICHAGE, à droite de l'onde.
         </p>
     </Modal>

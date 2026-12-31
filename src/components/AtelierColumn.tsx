@@ -119,7 +119,7 @@ const LeafRow: React.FC<{ label: string; title?: string; onClick: () => void }> 
   <button
     onClick={onClick}
     title={title}
-    className="flex w-full items-center gap-1.5 border border-[#14141E] bg-[#0A0A0F] px-2 py-0.5 text-left text-[#A5A5B5] transition hover:border-[#222230] hover:text-[#00F0FF] pixel-btn"
+    className="flex w-full items-center gap-1.5 border border-[#14141E] bg-[#0A0A0F] px-2 py-0.5 text-left text-[#A6A6B5] transition hover:border-[#222230] hover:text-[#00F0FF] pixel-btn"
   >
     <span className="text-[10px] text-[#A6A6B5]">•</span>
     <span className="truncate text-[10px]">{label}</span>
@@ -273,14 +273,14 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
       <div className="flex items-center justify-between border-b-2 border-[#1E1E28] bg-[#101016] px-2 py-1.5">
         <span className="font-pixel text-[10px] tracking-wider text-[#00F0FF]">ATELIER</span>
         <span className="flex items-center gap-1">
-          <span className="font-pixel text-[10px] text-[#9DA3B0]">
+          <span className="font-pixel text-[10px] text-[#A6A6B5]">
             {sample ? sample.name.slice(0, 14) : 'onde vide'}
           </span>
           <button
             onClick={onClearSample}
             disabled={!sample}
             title="Vider l'onde pour y poser un son de moteur"
-            className="border border-[#2A2934] px-1 py-0.5 text-[#9DA3B0] transition hover:border-[#EF4444] hover:text-[#EF4444] disabled:opacity-25"
+            className="border border-[#2A2934] px-1 py-0.5 text-[#A6A6B5] transition hover:border-[#EF4444] hover:text-[#EF4444] disabled:opacity-25"
           >
             <Eraser className="h-2.5 w-2.5" />
           </button>
@@ -344,7 +344,7 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
             >
               <span className="text-[10px]">→</span>
               <span className="truncate text-[10px] font-semibold">PAGE MOTEURS</span>
-              <span className="ml-auto font-pixel text-[10px] text-[#9DA3B0]">4</span>
+              <span className="ml-auto font-pixel text-[10px] text-[#A6A6B5]">4</span>
             </button>
           </div>
         )}
@@ -418,7 +418,7 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
               </button>
             </div>
             {patches.length === 0 ? (
-              <p className="px-1 text-[10px] text-[#9DA3B0]">Aucun patch enregistré.</p>
+              <p className="px-1 text-[10px] text-[#A6A6B5]">Aucun patch enregistré.</p>
             ) : (
               patches.map((patch) => (
                 <div key={patch.id} className="flex items-center gap-1">
@@ -458,7 +458,7 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
             className={`border px-1.5 py-0.5 font-pixel text-[10px] ${
               drivers.arpOn
                 ? 'border-[#FFE600] bg-[#FFE600]/20 text-[#FFE600]'
-                : 'border-[#2A2934] text-[#9DA3B0] hover:border-[#3A3A4A]'
+                : 'border-[#2A2934] text-[#A6A6B5] hover:border-[#3A3A4A]'
             }`}
           >
             {drivers.arpOn ? 'ON' : 'OFF'}
@@ -466,7 +466,7 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
         </FolderRow>
         {open.arp && (
           <div className="ml-2 space-y-1 border-l border-[#22222E] p-1 pl-2">
-            <p className="text-[10px] leading-snug text-[#9DA3B0]">
+            <p className="text-[10px] leading-snug text-[#A6A6B5]">
               Tiens des notes au clavier : elles sont jouées l'une après l'autre.
             </p>
             <div className="flex flex-wrap gap-0.5">
@@ -477,14 +477,14 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
                   className={`border px-1.5 py-0.5 text-[10px] ${
                     drivers.arpMode === mode
                       ? 'border-[#FFE600] bg-[#FFE600]/20 text-[#FFE600]'
-                      : 'border-[#2A2934] text-[#A5A5B5] hover:border-[#3A3A4A]'
+                      : 'border-[#2A2934] text-[#A6A6B5] hover:border-[#3A3A4A]'
                   }`}
                 >
                   {mode}
                 </button>
               ))}
             </div>
-            <label className="flex items-center gap-1 text-[10px] text-[#A5A5B5]">
+            <label className="flex items-center gap-1 text-[10px] text-[#A6A6B5]">
               Octaves
               <input
                 type="range"
@@ -517,7 +517,7 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
             className={`border px-1.5 py-0.5 font-pixel text-[10px] ${
               drivers.seqOn
                 ? 'border-[#FF7A00] bg-[#FF7A00]/20 text-[#FF7A00]'
-                : 'border-[#2A2934] text-[#9DA3B0] hover:border-[#3A3A4A]'
+                : 'border-[#2A2934] text-[#A6A6B5] hover:border-[#3A3A4A]'
             }`}
           >
             {drivers.seqOn ? 'ON' : 'OFF'}
@@ -543,7 +543,7 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
                 </button>
               ))}
             </div>
-            <label className="flex items-center gap-1 text-[10px] text-[#A5A5B5]">
+            <label className="flex items-center gap-1 text-[10px] text-[#A6A6B5]">
               Tempo
               <input
                 type="range"
@@ -565,7 +565,7 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
         <div className="sticky top-0 flex items-center gap-1 border-b border-[#1A1A26] bg-[#101016] px-2 py-1">
           <span className="font-pixel text-[10px] tracking-wider text-[#EDEDEE]">CHAÎNE</span>
           {enabledCount > 0 && (
-            <span className="font-pixel text-[10px] text-[#9DA3B0]">{enabledCount} actif(s)</span>
+            <span className="font-pixel text-[10px] text-[#A6A6B5]">{enabledCount} actif(s)</span>
           )}
           <button
             onClick={live.toggle}
@@ -581,7 +581,7 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
             className={`border px-1 py-0.5 ${
               live.loop
                 ? 'border-[#FFE600] bg-[#FFE600]/20 text-[#FFE600]'
-                : 'border-[#2A2934] text-[#9DA3B0] hover:border-[#3A3A4A]'
+                : 'border-[#2A2934] text-[#A6A6B5] hover:border-[#3A3A4A]'
             }`}
           >
             <Repeat className="h-2.5 w-2.5" />
@@ -597,14 +597,14 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
           <button
             onClick={resetRack}
             title="Vider la chaîne"
-            className="border border-[#2A2934] px-1 py-0.5 text-[#9DA3B0] hover:border-[#EF4444] hover:text-[#EF4444]"
+            className="border border-[#2A2934] px-1 py-0.5 text-[#A6A6B5] hover:border-[#EF4444] hover:text-[#EF4444]"
           >
             <RotateCcw className="h-2.5 w-2.5" />
           </button>
         </div>
 
         {rack.modules.length === 0 ? (
-          <p className="p-2 text-[10px] leading-snug text-[#9DA3B0]">
+          <p className="p-2 text-[10px] leading-snug text-[#A6A6B5]">
             Chaîne vide. Ouvre MOTEURS ou EFFETS et clique ce que tu veux ajouter.
           </p>
         ) : (

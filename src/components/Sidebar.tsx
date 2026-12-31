@@ -439,7 +439,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                         className={`group flex items-center justify-between px-2 py-0.5 border transition pixel-btn ${
                                           isLeafSel
                                             ? 'bg-[#1E1E34] text-[#00F0FF] border-[#00F0FF] font-bold'
-                                            : 'bg-[#0A0A0F] text-[#A5A5B5] border-[#14141E] hover:border-[#222230]'
+                                            : 'bg-[#0A0A0F] text-[#A6A6B5] border-[#14141E] hover:border-[#222230]'
                                         }`}
                                       >
                                         <button

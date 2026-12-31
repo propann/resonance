@@ -85,7 +85,7 @@ export const Header: React.FC<HeaderProps> = ({
               DSP PRO
             </span>
           </div>
-          <p className="text-[10px] font-pixel text-[#A9A9B2]">
+          <p className="text-[10px] font-pixel text-[#A6A6B5]">
             {samplesCount} SAMPLES • 48kHz
           </p>
         </div>

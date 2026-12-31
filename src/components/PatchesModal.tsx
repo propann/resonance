@@ -95,7 +95,7 @@ export const PatchesModal: React.FC<PatchesModalProps> = ({ isOpen, onClose, onO
 
         {/* Saved patches */}
         {patches.length === 0 ? (
-          <p className="py-6 text-center text-[#8E8E98]">
+          <p className="py-6 text-center text-[#8A8A9C]">
             Aucun patch enregistré. Construisez une chaîne dans le rack, puis donnez-lui un nom
             ci-dessus — elle apparaîtra ensuite dans le menu PATCHS.
           </p>
@@ -133,7 +133,7 @@ export const PatchesModal: React.FC<PatchesModalProps> = ({ isOpen, onClose, onO
                     </button>
                     <button
                       onClick={() => setEditingId(null)}
-                      className="p-1 text-[#8E8E98] hover:bg-[#242436]"
+                      className="p-1 text-[#8A8A9C] hover:bg-[#242436]"
                       title="Annuler"
                     >
                       <X className="h-3.5 w-3.5" />
@@ -143,7 +143,7 @@ export const PatchesModal: React.FC<PatchesModalProps> = ({ isOpen, onClose, onO
                   <>
                     <div className="min-w-0 flex-1">
                       <div className="truncate font-bold text-[#EDEDEE]">{patch.name}</div>
-                      <div className="truncate text-[10px] text-[#8E8E98]">
+                      <div className="truncate text-[10px] text-[#8A8A9C]">
                         {describe(patch.state.modules.map((m) => m.type))} · {formatDate(patch.savedAt)}
                       </div>
                     </div>
@@ -159,14 +159,14 @@ export const PatchesModal: React.FC<PatchesModalProps> = ({ isOpen, onClose, onO
                         setEditingId(patch.id);
                         setEditingName(patch.name);
                       }}
-                      className="p-1 text-[#8E8E98] transition hover:text-white"
+                      className="p-1 text-[#8A8A9C] transition hover:text-white"
                       title="Renommer"
                     >
                       <Pencil className="h-3.5 w-3.5" />
                     </button>
                     <button
                       onClick={() => void removePatch(patch.id)}
-                      className="p-1 text-[#8E8E98] transition hover:text-[#EF4444]"
+                      className="p-1 text-[#8A8A9C] transition hover:text-[#EF4444]"
                       title="Supprimer ce patch"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
