@@ -195,6 +195,7 @@ La liste complète et à jour est visible dans l'application : Aide → Raccourc
 - [🏷️ Convention de Nommage & Standards Audio (CONVENTION.md)](./CONVENTION.md)
 - [🔎 Audit du code (31/12/2026)](./docs/AUDIT-2026-12-31.md)
 - [🗺️ Feuille de route](./docs/ROADMAP.md)
+- [🎛️ Direction artistique — SIGNAL LAB (proposition DA-01)](./docs/DIRECTION-ARTISTIQUE.md)
 
 ---
 *Développé avec précision technique par **Engineering Studio**.*
