@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { toast } from './stores/toastStore';
 import { Toaster } from './components/Toaster';
 import { useResizablePanels } from './hooks/useResizablePanels';
@@ -10,15 +10,15 @@ import { useSampleTargetStore } from './stores/sampleTargetStore';
 import { useOp1Store } from './stores/op1Store';
 import { activeAudition } from './stores/transportStore';
 import { useDebouncedValue } from './hooks/useDebouncedValue';
-import { sampleMatchesQuery } from './services/sampleSearchIndex';
 import { sortLibrary } from './services/librarySorter';
+import { hydrateManifestEntries } from './services/libraryManifest';
+import { filterAndSortSamples } from './services/sampleFilter';
 import {
   cacheBlobUrl,
   cacheBuffer,
   getCachedBlobUrl,
   getCachedBuffer,
 } from './services/audioBufferCache';
-import { folderIdForPath, folderMatcher } from './services/libraryFolders';
 import { usePatchStore } from './stores/patchStore';
 import { SampleItem, SliceRegion } from './types/sample';
 import { AppMenuBar } from './components/AppMenuBar';
@@ -28,26 +28,8 @@ import { SampleTable } from './components/SampleTable';
 import { WaveformCanvas } from './components/WaveformCanvas';
 import { AtelierColumn } from './components/AtelierColumn';
 import { TimbreMap } from './components/TimbreMap';
-import { AudioRecorderModal } from './components/AudioRecorderModal';
-import { AutoCuratorModal } from './components/AutoCuratorModal';
-const AutoSlicerModal = lazy(() => import('./components/AutoSlicerModal').then((m) => ({ default: m.AutoSlicerModal })));
-const BatchConverterModal = lazy(() => import('./components/BatchConverterModal').then((m) => ({ default: m.BatchConverterModal })));
-const BatchNamingModal = lazy(() => import('./components/BatchNamingModal').then((m) => ({ default: m.BatchNamingModal })));
-const DocumentationModal = lazy(() => import('./components/DocumentationModal').then((m) => ({ default: m.DocumentationModal })));
-const KeyboardShortcutsModal = lazy(() => import('./components/KeyboardShortcutsModal').then((m) => ({ default: m.KeyboardShortcutsModal })));
-const MarketBenchmarkModal = lazy(() => import('./components/MarketBenchmarkModal').then((m) => ({ default: m.MarketBenchmarkModal })));
-const Op1KitBuilderModal = lazy(() => import('./components/Op1KitBuilderModal').then((m) => ({ default: m.Op1KitBuilderModal })));
-const LibraryDedupeModal = lazy(() => import('./components/LibraryDedupeModal').then((m) => ({ default: m.LibraryDedupeModal })));
-const PatchesModal = lazy(() => import('./components/PatchesModal').then((m) => ({ default: m.PatchesModal })));
-
-/**
- * Mounts a lazily-loaded modal only while it is open, so its chunk is fetched
- * on first use instead of at startup. Modals that must keep working while
- * closed (the auto-curator's background transfer, the recorder's mic
- * teardown) stay eagerly imported.
- */
-const LazyModal: React.FC<{ open: boolean; children: React.ReactNode }> = ({ open, children }) =>
-  open ? <Suspense fallback={null}>{children}</Suspense> : null;
+import { Splitter } from './components/Splitter';
+import { AppModals } from './components/AppModals';
 import { audioEngine } from './services/audioEngine';
 import {
   calculateAudioMetrics,
@@ -127,37 +109,7 @@ export default function App() {
   );
 
   const hydrateManifestSamples = (entries: Array<Record<string, unknown>>) => {
-    const allowedTypes = new Set(['kick', 'snare', 'hihat', 'clap', 'cymbal', 'percussion', 'bass', '808', 'lead', 'pad', 'vocal', 'fx', 'loop', 'multi-sound', 'other']);
-    const allowedCategories = new Set(['one-shot', 'loop', 'multi-sound']);
-    const allowedGenres = new Set(['Hip-Hop / BoomBap', 'Trap / Drill', 'House / EDM', 'Techno', 'Techno / Industrial', 'Lo-Fi / Chillhop', 'Synthwave / Retro', 'Drum & Bass', 'Drum & Bass / Jungle', 'Afrobeat / Dancehall', 'Ambient / Cinematic', 'Pop / R&B', 'Acoustic / Rock', 'Universal / Multi-Genre']);
-    const hydrated: SampleItem[] = entries.map((entry, index) => {
-      const type = typeof entry.type === 'string' && allowedTypes.has(entry.type) ? entry.type as SampleItem['type'] : 'other';
-      const category = typeof entry.category === 'string' && allowedCategories.has(entry.category) ? entry.category as SampleItem['category'] : 'one-shot';
-      const path = typeof entry.path === 'string' ? entry.path : '/01_ONE_SHOTS/05_FX_TEXTURES';
-      const fileName = typeof entry.fileName === 'string' ? entry.fileName : typeof entry.name === 'string' ? entry.name : `sample-${index}`;
-      return {
-        id: `disk-${path}-${fileName}`,
-        name: typeof entry.name === 'string' ? entry.name : fileName,
-        originalFileName: typeof entry.originalName === 'string' ? entry.originalName : fileName,
-        format: entry.format === 'op-1-aiff' ? 'aiff' : 'wav',
-        size: 0, duration: typeof entry.duration === 'number' ? entry.duration : 0,
-        sampleRate: typeof entry.sampleRate === 'number' ? entry.sampleRate : 48000,
-        bitDepth: typeof entry.bitDepth === 'number' ? entry.bitDepth : 24, channels: 2,
-        bpm: typeof entry.bpm === 'number' ? entry.bpm : undefined,
-        key: typeof entry.key === 'string' ? entry.key : undefined,
-        type, category, isLoop: category === 'loop', genre: allowedGenres.has(entry.genre as string) ? entry.genre as SampleItem['genre'] : 'Universal / Multi-Genre',
-        tags: Array.isArray(entry.tags) ? entry.tags.filter((tag): tag is string => typeof tag === 'string') : [],
-        // Where the file sits on disk is the truth. Re-guessing the folder
-        // from the name would file a "...kick..." found in 06_PERCS under
-        // kicks, and the sidebar count would stop matching the list.
-        folderId:
-          folderIdForPath(path) ??
-          classifySampleForLibrary({ type, category, isLoop: category === 'loop', name: fileName, originalFileName: fileName } as SampleItem).folderId,
-        folderPath: path, favorite: false, rating: 0,
-        spectralCentroid: 0, dynamicRangeDb: 0, peakDb: 0, rmsDb: 0, lufs: 0, loudnessGainDb: 0, zeroCrossingRate: 0,
-        slices: [], blobUrl: '', dateAdded: 0, diskPath: `${path.replace(/^\//, '')}/${fileName}`,
-      };
-    });
+    const hydrated = hydrateManifestEntries(entries);
     setSamples((previous) => {
       const byId = new Map(previous.map((sample) => [sample.id, sample]));
       hydrated.forEach((sample) => { if (!byId.has(sample.id)) byId.set(sample.id, sample); });
@@ -238,89 +190,14 @@ export default function App() {
 
   // The library intentionally starts empty: users import their own source material.
 
-/** Extracts the root note ("C", "F#"...) from a key string like "F# min". */
-const rootNoteOf = (key?: string): string | null => {
-  if (!key) return null;
-  const match = key.trim().match(/^([A-G])([#b]?)/);
-  return match ? match[1] + match[2] : null;
-};
-
   // Filtered and Sorted Samples list
   // The typed query drives the input; the filter waits for it to settle.
   const searchQuery = useDebouncedValue(filterState.searchQuery, 200);
 
-  const filteredSamples = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
-    // Same test the sidebar counts with: a parent folder shows what is filed
-    // below it, so picking 01_DRUMS lists the kicks, snares and hats.
-    const inSelectedFolder = folderMatcher(filterState.selectedFolderId, folders);
-    return samples
-      .filter((s) => {
-        // Search query, against a per-sample text built once
-        if (query && !sampleMatchesQuery(s, query)) return false;
-
-        // Folder
-        if (!inSelectedFolder(s)) return false;
-
-        // Category (One-Shot vs Loop vs Multi-Sound)
-        if (filterState.selectedCategory && filterState.selectedCategory !== 'all') {
-          if (filterState.selectedCategory === 'one-shot') {
-            if (s.isLoop || s.category === 'loop' || s.type === 'loop') return false;
-          } else if (filterState.selectedCategory === 'loop') {
-            if (!s.isLoop && s.category !== 'loop' && s.type !== 'loop') return false;
-          } else if (filterState.selectedCategory === 'multi-sound') {
-            if (!s.isMultiSound && s.type !== 'multi-sound') return false;
-          }
-        }
-
-        // Type
-        if (filterState.selectedType !== 'all') {
-          if (filterState.selectedType === 'multi-sound') {
-            if (!s.isMultiSound && s.type !== 'multi-sound') return false;
-          } else if (filterState.selectedType === 'snare') {
-            if (s.type !== 'snare' && s.type !== 'clap') return false;
-          } else if (filterState.selectedType === 'hihat') {
-            if (s.type !== 'hihat' && s.type !== 'cymbal') return false;
-          } else if (filterState.selectedType === 'loop') {
-            if (!s.isLoop && s.type !== 'loop' && s.category !== 'loop') return false;
-          } else if (s.type !== filterState.selectedType) {
-            return false;
-          }
-        }
-
-        // Key — the sidebar buttons carry the root note ("C"); a sample's key
-        // is "C min", "F# maj"... so match the root note, not the whole string.
-        if (filterState.selectedKey !== 'all' && rootNoteOf(s.key) !== filterState.selectedKey) {
-          return false;
-        }
-
-        // BPM range (if sample has bpm)
-        if (s.bpm && (s.bpm < filterState.minBpm || s.bpm > filterState.maxBpm)) {
-          return false;
-        }
-
-        // Favorites
-        if (filterState.favoritesOnly && !s.favorite) {
-          return false;
-        }
-
-        return true;
-      })
-      .sort((a, b) => {
-        const dir = filterState.sortDirection === 'asc' ? 1 : -1;
-        switch (filterState.sortField) {
-          case 'name':
-            return a.name.localeCompare(b.name) * dir;
-          case 'key':
-            return ((a.key || '').localeCompare(b.key || '')) * dir;
-          case 'type':
-            return a.type.localeCompare(b.type) * dir;
-          case 'dateAdded':
-          default:
-            return (a.dateAdded - b.dateAdded) * dir;
-        }
-      });
-  }, [samples, folders, filterState, searchQuery]);
+  const filteredSamples = useMemo(
+    () => filterAndSortSamples(samples, folders, filterState, searchQuery),
+    [samples, folders, filterState, searchQuery]
+  );
 
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
 
@@ -877,15 +754,12 @@ const rootNoteOf = (key?: string): string | null => {
         />
 
         {/* Vertical Splitter Handle (Resize Sidebar Width with Mouse Drag) */}
-        <div
-          onMouseDown={startSidebarResize}
-          className={`w-2 hover:w-2.5 bg-[#141420] hover:bg-[#00F0FF] cursor-col-resize flex-shrink-0 transition-colors z-20 flex items-center justify-center group select-none ${
-            isResizingSidebar ? 'bg-[#00F0FF] shadow-[0_0_10px_rgba(0,240,255,0.5)]' : ''
-          }`}
+        <Splitter
+          orientation="vertical"
+          onResizeStart={startSidebarResize}
+          isResizing={isResizingSidebar}
           title="Glisser pour redimensionner la barre latérale"
-        >
-          <div className="w-0.5 h-6 bg-[#33334A] group-hover:bg-black rounded-full" />
-        </div>
+        />
 
         {/* Center Content Pane */}
         <main className="flex-1 flex flex-col p-2.5 overflow-hidden gap-2 bg-[#060609] min-w-0">
@@ -925,15 +799,12 @@ const rootNoteOf = (key?: string): string | null => {
               )}
 
               {/* Horizontal Splitter Handle (Resize Waveform Height with Mouse Drag) */}
-              <div
-                onMouseDown={startWaveformResize}
-                className={`h-2 hover:h-2.5 bg-[#141420] hover:bg-[#00F0FF] cursor-row-resize flex-shrink-0 transition-colors z-10 flex items-center justify-center group select-none rounded ${
-                  isResizingWaveform ? 'bg-[#00F0FF] shadow-[0_0_10px_rgba(0,240,255,0.5)]' : ''
-                }`}
+              <Splitter
+                orientation="horizontal"
+                onResizeStart={startWaveformResize}
+                isResizing={isResizingWaveform}
                 title="Glisser pour redimensionner la hauteur de la forme d'onde"
-              >
-                <div className="h-0.5 w-8 bg-[#33334A] group-hover:bg-black rounded-full" />
-              </div>
+              />
 
               {/* Spreadsheet Resizable Sample Table */}
               <SampleTable
@@ -962,15 +833,12 @@ const rootNoteOf = (key?: string): string | null => {
         </main>
 
         {/* Vertical splitter for the workshop column */}
-        <div
-          onMouseDown={startAtelierResize}
-          className={`w-2 hover:w-2.5 bg-[#141420] hover:bg-[#00F0FF] cursor-col-resize flex-shrink-0 transition-colors z-10 flex items-center justify-center group select-none ${
-            isResizingAtelier ? 'bg-[#00F0FF] shadow-[0_0_10px_rgba(0,240,255,0.5)]' : ''
-          }`}
+        <Splitter
+          orientation="vertical"
+          onResizeStart={startAtelierResize}
+          isResizing={isResizingAtelier}
           title="Glisser pour redimensionner l'atelier"
-        >
-          <div className="w-0.5 h-6 bg-[#33334A] group-hover:bg-black rounded-full" />
-        </div>
+        />
 
         {/* Workshop column: effects, engines, patches, slicing, OP-1 kit */}
         <aside style={{ width: atelierWidth }} className="flex-shrink-0 overflow-hidden">
@@ -984,130 +852,36 @@ const rootNoteOf = (key?: string): string | null => {
         </aside>
       </div>
 
-      {/* Auto-Curator Studio DSP Pipeline Modal */}
-      <AutoCuratorModal
-        isOpen={modals.autoCurator}
-        onClose={() => closeModal('autoCurator')}
-        librarySamples={samples}
-        initialFiles={pendingCurationFiles}
-        initialFilesAlreadyArchived={pendingFilesAlreadyArchived}
+      <AppModals
+        samples={samples}
+        filteredSamples={filteredSamples}
+        selectedSample={selectedSample}
+        selectedSampleIds={selectedSampleIds}
+        liveSample={liveSample}
+        slicerSample={slicerSample}
+        setSlicerTarget={setSlicerTarget}
+        libraryRoot={libraryRoot}
+        libraryName={libraryName}
+        adoptExternalRoot={adoptExternalRoot}
+        refreshLibrary={refreshLibrary}
+        pendingCurationFiles={pendingCurationFiles}
+        pendingFilesAlreadyArchived={pendingFilesAlreadyArchived}
         onInitialFilesHandled={() => {
           setPendingCurationFiles([]);
           setPendingFilesAlreadyArchived(false);
         }}
-        libraryRoot={libraryRoot}
-        libraryName={libraryName}
-        onLibraryRootChange={adoptExternalRoot}
-        onLibraryChanged={() => void refreshLibrary()}
         onProcessingChange={setIsCuratorProcessing}
         onQueueResult={({ errors }) => setFailedIncomingCount(errors)}
-        autoTransfer
         onApplyCuration={handleApplyCuration}
-      />
-
-      {/* Market Benchmark Modal */}
-      <LazyModal open={modals.benchmark}>
-        <MarketBenchmarkModal
-          isOpen={modals.benchmark}
-          onClose={() => closeModal('benchmark')}
-        />
-      </LazyModal>
-
-      {/* Slicer Modal */}
-      <LazyModal open={!!slicerSample}>
-        {slicerSample && (
-          <AutoSlicerModal
-            sample={liveSample(slicerSample)!}
-            isOpen
-            onClose={() => setSlicerTarget(null)}
-            onUpdateSampleSlices={handleUpdateSampleSlices}
-            onExtractSlicesToLibrary={(extracted) => setSamples((prev) => [...extracted, ...prev])}
-          />
-        )}
-      </LazyModal>
-
-      {/* Batch Converter Modal */}
-      <LazyModal open={modals.batchConverter}>
-        <BatchConverterModal
-          samples={
-            selectedSampleIds.length > 0
-              ? samples.filter((s) => selectedSampleIds.includes(s.id))
-              : filteredSamples
-          }
-          isOpen={modals.batchConverter}
-          onClose={() => closeModal('batchConverter')}
-        />
-      </LazyModal>
-
-      {/* OP-1 OG Drum Kit Builder Modal */}
-      <LazyModal open={modals.op1Studio}>
-        <Op1KitBuilderModal
-          isOpen={modals.op1Studio}
-          onClose={() => closeModal('op1Studio')}
-          availableSamples={samples}
-          currentSelectedSample={selectedSample}
-          onImportNewSamples={(newS) => {
-            setSamples((prev) => [...newS, ...prev]);
-            if (newS.length > 0) setSelectedSampleId(newS[0].id);
-          }}
-        />
-      </LazyModal>
-
-      {/* Audio Recorder Modal */}
-      <AudioRecorderModal
-        isOpen={modals.recorder}
-        onClose={() => closeModal('recorder')}
-        // A take used to live in memory only and vanished on the next launch;
-        // it now lands in the work folder through the standard render path.
+        onUpdateSampleSlices={handleUpdateSampleSlices}
+        onExtractSlicesToLibrary={(extracted) => setSamples((prev) => [...extracted, ...prev])}
+        onImportNewSamples={(newS) => {
+          setSamples((prev) => [...newS, ...prev]);
+          if (newS.length > 0) setSelectedSampleId(newS[0].id);
+        }}
         onSaveRecordedSample={(newS) => void handleSaveProcessedAsNew(newS)}
+        onApplyBatchRename={handleApplyBatchRename}
       />
-
-      {/* Professional Batch Naming & Organization Modal */}
-      <LazyModal open={modals.batchNaming}>
-        <BatchNamingModal
-          isOpen={modals.batchNaming}
-          onClose={() => closeModal('batchNaming')}
-          samples={samples}
-          onApplyRename={handleApplyBatchRename}
-        />
-      </LazyModal>
-
-      {/* Keyboard Shortcuts Modal */}
-      <LazyModal open={modals.shortcuts}>
-        <KeyboardShortcutsModal
-          isOpen={modals.shortcuts}
-          onClose={() => closeModal('shortcuts')}
-        />
-      </LazyModal>
-
-      {/* Documentation & Naming Conventions Modal */}
-      <LazyModal open={modals.doc}>
-        <DocumentationModal
-          isOpen={modals.doc}
-          onClose={() => closeModal('doc')}
-          onOpenAutoCurator={() => {
-            closeModal('doc');
-            openModal('autoCurator');
-          }}
-        />
-      </LazyModal>
-
-      <LazyModal open={modals.dedupe}>
-        <LibraryDedupeModal
-          isOpen={modals.dedupe}
-          onClose={() => closeModal('dedupe')}
-          libraryRoot={libraryRoot}
-          onLibraryChanged={() => void refreshLibrary()}
-        />
-      </LazyModal>
-
-      <LazyModal open={modals.patches}>
-        <PatchesModal
-          isOpen={modals.patches}
-          onClose={() => closeModal('patches')}
-          onOpenRack={() => closeModal('patches')}
-        />
-      </LazyModal>
 
       <Toaster />
     </div>
