@@ -859,3 +859,23 @@ Vérifié contre `PROJETS/OP1/labo-web/docs/CONVENTION-KITS-BATTERIE.md`,
 - 6 packs régénérés + renvoyés sur F: avec les nouveaux marqueurs ; `analyse-machine-op1.mts
   F: --write-conventions` → 14 kits, 0 non conforme, agrégé à jour.
 - Portes : tsc OK · eslint 0 erreur · vitest 340 OK · build OK · selftest 15/15.
+
+## Session 2026-12-31 (nuit) — remplacement des packs drum de la machine + tri amont complet
+
+- **Tri amont terminé** : `machine-tri.mts --apply` enchaîné sur `05_FX_TEXTURES`,
+  `03_MELODIC`, `04_VOCALS`, `02_LOOPS` puis `--rebuild-manifest` → manifeste 57 498 entrées
+  = 57 498 fichiers disque (zéro fantôme). `verifier-tri` : TP ≤ -0,5 dBFS **280/280**,
+  type OK **276/280**, nom OK 278/280, 0 non décodable.
+- **Stock Pocket Operator importé** : `D:\_DOUBLONS-SONS\04_Pocket_Operator` (544 sons PO12…po128)
+  → `03_HARDWARE/Pocket_Operator/` (545 fichiers).
+- **3 nouveaux kits** dans `fabrique-pack-batterie.mts` : `AZ_ELECTRO_KIT` (Vengeance Dirty
+  Electro VDE / Electro Essentials VEE — electro moderne punchée), `AZ_PO_KIT` (2 sons × 12
+  modèles PO), `AZ_SF_KIT` (streetfight/arcade/gameboy/zaps — 21 pads). 9 packs au total,
+  tous `--check` OK (matérialisation conforme, sha).
+- **Machine F: remplacée** : les 8 kits d'origine `1-8.aif` (antérieurs à la convention) sont
+  **archivés** (pas supprimés) dans `F:\archive-kits-avant-convention-2026-12-31\` +
+  `F:\conventions\archive-...\` ; `drum/user` ne contient plus que les 9 `az_*_kit.aif`.
+  `analyse-machine-op1.mts F: --write-conventions` → **9 kits, 0 non conforme**, agrégé
+  `convention-pads.json` = nos 9 kits uniquement (ex. electro: kick=1 snare=4 chat=20
+  ohat=10 clap=6 tom=3 ; sf: ohat=0 signalé en note, par convention).
+- Portes : tsc OK · eslint 0 erreur · vitest 340 OK · build OK · selftest 15/15.

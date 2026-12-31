@@ -85,6 +85,40 @@ const KIT_DEFS: KitDef[] = [
   { name: 'AZ_VDX1_KIT', pack: /VDX1/i, families: FAMILIES },
   { name: 'AZ_BASS_KIT', pack: /(^|_)(bass|sub|808|low)/i, families: BASS_FAMILIES },
   { name: 'AZ_MIX_KIT', pack: null, families: FAMILIES },
+  // Électro moderne : Vengeance Dirty Electro (VDE) + Electro Essentials (VEE), bien punchées.
+  { name: 'AZ_ELECTRO_KIT', pack: /(dirty[_]?electro|_VDE|electro[_]?essent|_VEE|electro)/i, families: FAMILIES },
+  // Pocket Operator : le stock PO (PO12…po128) importé dans 03_HARDWARE, 2 sons par modèle.
+  {
+    name: 'AZ_PO_KIT',
+    pack: null,
+    families: [
+      ['03_HARDWARE/Pocket_Operator/PO12', 2],
+      ['03_HARDWARE/Pocket_Operator/PO14', 2],
+      ['03_HARDWARE/Pocket_Operator/PO16', 2],
+      ['03_HARDWARE/Pocket_Operator/PO20', 2],
+      ['03_HARDWARE/Pocket_Operator/PO24', 2],
+      ['03_HARDWARE/Pocket_Operator/PO28', 2],
+      ['03_HARDWARE/Pocket_Operator/PO32', 2],
+      ['03_HARDWARE/Pocket_Operator/PO33', 2],
+      ['03_HARDWARE/Pocket_Operator/PO35', 2],
+      ['03_HARDWARE/Pocket_Operator/PO133', 2],
+      ['03_HARDWARE/Pocket_Operator/PO137', 2],
+      ['03_HARDWARE/Pocket_Operator/po128', 2],
+    ],
+  },
+  // Street Fighter / arcade : coups, streetfight, riffs arcade, zaps 8-bit et hits de jeu.
+  {
+    name: 'AZ_SF_KIT',
+    pack: /(streetfight|arcade|gameboy|game|8bit|chiptune|bleep|blip|laser|zap|robot|punch|swing|whoosh|alarm|hit)/i,
+    families: [
+      ['01_ONE_SHOTS/01_DRUMS/01_KICKS', 3],
+      ['01_ONE_SHOTS/01_DRUMS/06_PERCS', 4],
+      ['01_ONE_SHOTS/01_DRUMS/03_HATS', 2],
+      ['01_ONE_SHOTS/01_DRUMS/05_CYMBALS', 2],
+      ['01_ONE_SHOTS/05_FX_TEXTURES', 9],
+      ['01_ONE_SHOTS/03_MELODIC', 4],
+    ],
+  },
 ];
 
 // ---- vérification --------------------------------------------------------------
