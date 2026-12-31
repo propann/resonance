@@ -1612,10 +1612,10 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
           <button
             onClick={() => setIsGuideOpen(true)}
             className="flex items-center gap-1 px-2 py-1 bg-[#00F0FF]/10 hover:bg-[#00F0FF]/20 text-[#00F0FF] border border-[#00F0FF]/30 text-[10px] font-mono transition"
-            title="Lexique et guide explicatif des visualisations audio (Spectrogramme, VU-mètre, etc.) — raccourcis de l'onde inclus"
+            title="Signal Lab : visualisations, modes de lecture, réglages et raccourcis de l'onde — tout y est"
           >
             <Info className="w-3 h-3" />
-            <span className="hidden sm:inline">GUIDE VISUEL</span>
+            <span className="hidden sm:inline">SIGNAL LAB</span>
           </button>
         </div>
       </div>

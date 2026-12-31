@@ -1,5 +1,5 @@
 import React from 'react';
-import { Activity, Waves, Layers, BarChart2, Radio, Info } from 'lucide-react';
+import { Activity, Waves, Layers, BarChart2, Radio, Info, Sliders, Play } from 'lucide-react';
 import { Modal } from './Modal';
 
 interface AudioVisualizationGuideModalProps {
@@ -17,7 +17,8 @@ export const AudioVisualizationGuideModal: React.FC<AudioVisualizationGuideModal
       onClose={onClose}
       size="md"
       icon={<Info className="h-5 w-5" />}
-      title="Guide des visualisations audio"
+      title="Signal Lab"
+      subtitle="Le laboratoire du signal : visualisations, modes de lecture, réglages et raccourcis de l'onde"
     >
         {/* Content Guide Cards */}
         <div className="space-y-3 text-xs">
@@ -95,11 +96,45 @@ export const AudioVisualizationGuideModal: React.FC<AudioVisualizationGuideModal
               Le corrélomètre de phase vérifie la compatibilité mono (+1 = mono parfait, 0 = stéréo large équilibrée, -1 = problème d'annulation de phase).
             </p>
           </div>
-          {/* 6. Raccourcis de l'onde */}
+
+          {/* 6. Modes d'affichage */}
+          <div className="p-3 bg-[#07070B] border border-[#00F0FF]/30 space-y-1">
+            <div className="flex items-center gap-2 text-[#00F0FF] font-pixel font-bold">
+              <Sliders className="w-4 h-4" />
+              <span>6. MODES D'AFFICHAGE (BOUTON AFFICHAGE)</span>
+            </div>
+            <ul className="text-[#C0C0D0] text-[11px] space-y-1 list-none">
+              <li><strong className="text-[#00F0FF]">✨ Onde HD Lisse</strong> : lecture simple, la forme d'onde seule, claire et nette.</li>
+              <li><strong className="text-[#FFE600]">🌈 Multi-Bandes DJ</strong> : l'onde teintée par le timbre (graves/médiums/aigus), comme Serato ou Rekordbox.</li>
+              <li><strong className="text-[#A855F7]">🌌 Onde + Spectrogramme</strong> : radiographie des fréquences, idéale pour identifier la zone d'énergie d'un son.</li>
+              <li><strong className="text-[#10B981]">🔬 Laboratoire Complet</strong> : tout à la fois — onde, spectrogramme, 3 bandes et trajectoire de pitch.</li>
+            </ul>
+            <p className="text-[#8A8A9C] text-[10px] pt-1">
+              Chaque couche s'allume ou s'éteint à la carte (ONDE, SPECTRO, 3-BANDES, PITCH, VU-MÈTRE) et cinq palettes
+              (Cyber Neon, Amber Sunset, Matrix Emerald, Magma Fire, Arctic Ice) changent toute l'esthétique.
+            </p>
+          </div>
+
+          {/* 7. Contrôles de lecture */}
+          <div className="p-3 bg-[#07070B] border border-[#FFE600]/30 space-y-1">
+            <div className="flex items-center gap-2 text-[#FFE600] font-pixel font-bold">
+              <Play className="w-4 h-4" />
+              <span>7. CONTRÔLES DE LECTURE</span>
+            </div>
+            <ul className="text-[#C0C0D0] text-[11px] space-y-1 list-none">
+              <li><strong className="text-[#00F0FF]">PLAY</strong> (ou barre d'espace) : lecture / pause du sample sélectionné.</li>
+              <li><strong className="text-[#00F0FF]">LOOP</strong> : répète en boucle la zone affichée · <strong className="text-[#00F0FF]">REV</strong> : lit à l'envers.</li>
+              <li><strong className="text-[#00F0FF]">SNAP</strong> : aimante les découpes aux passages à zéro — coupe sans clic parasite.</li>
+              <li><strong className="text-[#00F0FF]">VOLUME</strong> : dessine une règle de volume directement sur l'onde (points déplaçables).</li>
+              <li><strong className="text-[#00F0FF]">FD IN / FD OUT</strong> : fondu d'ouverture et de fermeture d'une zone (millisecondes).</li>
+            </ul>
+          </div>
+
+          {/* 8. Raccourcis de l'onde */}
           <div className="p-3 bg-[#07070B] border border-[#10B981]/30 space-y-1">
             <div className="flex items-center gap-2 text-[#10B981] font-pixel font-bold">
               <Info className="w-4 h-4" />
-              <span>6. RACCOURCIS DE L'ONDE</span>
+              <span>8. RACCOURCIS DE L'ONDE</span>
             </div>
             <ul className="text-[#C0C0D0] text-[11px] space-y-1 list-none">
               <li><strong className="text-[#00F0FF]">ALT-GLISSER</strong> : sélectionner une zone (écoute, copie en nouveau sample)</li>

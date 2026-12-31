@@ -375,13 +375,13 @@ async function main() {
     }
   });
   await test('GUIDE VISUEL : le guide s\'ouvre (section raccourcis incluse) puis se referme', async () => {
-    await clickText('GUIDE VISUEL', { timeout: 8000 });
-    await waitFor(`document.body.textContent.includes('Guide des visualisations audio')`, { timeout: 8000, label: 'guide' });
+    await clickText('SIGNAL LAB', { timeout: 8000 });
+    await waitFor(`document.body.textContent.includes('Signal Lab')`, { timeout: 8000, label: 'signal lab' });
     const raccourcis = await evalJs(`document.body.textContent.includes('ALT-GLISSER')`);
     const ferme = await toutFermer();
     if (!raccourcis) throw new Error('section raccourcis absente du guide');
     if (!ferme) throw new Error('guide non refermé');
-    if (await modalOuverte('Guide des visualisations audio')) throw new Error('guide toujours ouvert');
+    if (await modalOuverte('Signal Lab')) throw new Error('Signal Lab toujours ouvert');
   });
 
   // -------------------------------------------------------- 4. les modales
