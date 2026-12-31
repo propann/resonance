@@ -193,7 +193,7 @@ export async function materializePack(
 }
 
 /** La table de convention à déposer à côté du kit sur la machine. */
-export function packConventionTable(pack: Op1PackFile, convention?: KitConvention) {
+export function packConventionTable(pack: Op1PackFile, convention?: KitConvention, distinct?: number) {
   const c = convention ?? pack.convention;
   return JSON.stringify(
     {
@@ -206,6 +206,7 @@ export function packConventionTable(pack: Op1PackFile, convention?: KitConventio
         {
           name: pack.name,
           file: `${pack.name}.aif`,
+          distinct: distinct ?? pack.pads.length,
           rows: c.rows,
           evidence: c.evidence,
           notes: c.notes,

@@ -50,11 +50,14 @@ function makeJail(lireRacine, label = 'dossier de travail') {
   return function resolveInRoot(rel) {
     const racineBrute = lireRacine();
     if (!racineBrute) throw new Error(`Aucun(e) ${label} sélectionné(e).`);
-    // la racine peut arriver avec des / : on la normalise comme le reste
-    const racine = path.resolve(racineBrute);
+    // la racine peut arriver avec des / ou un séparateur final (F:\) :
+    // on normalise, et on retire le séparateur final pour comparer des préfixes
+    let racine = path.resolve(racineBrute);
+    if (racine.length > 1 && racine.endsWith(path.sep)) racine = racine.slice(0, -1);
     if (racine !== racineMemorisee) {
       racineMemorisee = racine;
       racineReelle = normalise(realPathOf(racine));
+      if (racineReelle.length > 1 && racineReelle.endsWith(path.sep)) racineReelle = racineReelle.slice(0, -1);
     }
 
     const abs = path.resolve(racine, rel || '.');

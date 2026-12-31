@@ -161,6 +161,20 @@ function verifyMaterialized(aif: Buffer, conventionJson: string | null): PackChe
   };
 }
 
+/** Tranches distinctes d'un .aif matérialisé (champ `distinct` de la table plugin). */
+function distinctOf(aif: Buffer): number {
+  const meta = readOp1PatchMeta(aif.buffer.slice(aif.byteOffset, aif.byteOffset + aif.byteLength) as ArrayBuffer);
+  const json = meta.json as { start?: number[]; end?: number[] } | null;
+  if (!json || !Array.isArray(json.start) || !Array.isArray(json.end)) return 0;
+  const seen = new Set<string>();
+  for (let i = 0; i < 24; i++) {
+    const s = json.start[i] ?? 0;
+    const e = json.end[i] ?? 0;
+    if (e > s) seen.add(`${s}:${e}`);
+  }
+  return seen.size;
+}
+
 // ---- le build ----------------------------------------------------------------
 
 const nodeCreateBuffer: CreateBuffer = (channels, length, sampleRate) => {
@@ -250,6 +264,9 @@ async function buildPack(root: string, def: KitDef): Promise<{ pack: Op1PackFile
 
 /** Copie un .aif matérialisé + sa convention sur un disque OP-1. */
 async function sendToMachine(machineRoot: string, name: string, aif: Buffer, conventionJson: string): Promise<string[]> {
+  // Le système de fichiers de l'OP-1 travaille en minuscules : on envoie le
+  // .aif et sa convention en minuscules pour un dossier uniforme.
+  name = name.toLowerCase();
   const problems: string[] = [];
   const drumUser = path.join(machineRoot, 'drum', 'user');
   if (!fs.existsSync(drumUser)) return [`pas de dossier drum/user sous ${machineRoot}`];
@@ -325,7 +342,7 @@ async function main(): Promise<void> {
       if (needAif) {
         const mat = await materializePack(pack, (rel) => loadSource(root, rel), nodeCreateBuffer);
         const aif = Buffer.from(await mat.aif.arrayBuffer());
-        const conventionJson = packConventionTable(pack, mat.convention);
+        const conventionJson = packConventionTable(pack, mat.convention, distinctOf(aif));
         check = verifyMaterialized(aif, conventionJson);
         console.log(
           `    matérialisé: ${mat.missing.length === 0 ? 'toutes sources ok' : 'sources manquantes: ' + mat.missing.join(', ')}, ${check.info.durationSec.toFixed(2)} s, ${check.info.bytes} o, sha ${check.info.sha256} — ${check.ok ? 'OK' : 'PROBLÈMES'}`
@@ -339,7 +356,7 @@ async function main(): Promise<void> {
         if (APPLY) {
           await fsp.writeFile(
             path.join(outDir, `${pack.name}.convention-pads.json`),
-            packConventionTable(pack, mat.convention),
+            packConventionTable(pack, mat.convention, distinctOf(aif)),
             'utf8'
           );
           if (WANT_AIF) await fsp.writeFile(path.join(outDir, `${pack.name}.aif`), aif);
@@ -363,10 +380,11 @@ async function main(): Promise<void> {
         }
 
         if (MACHINE) {
-          const mat = await materializePack(pack, (rel) => loadSource(root, rel), nodeCreateBuffer);
+          const machinePack = { ...pack, name: pack.name.toLowerCase() };
+          const mat = await materializePack(machinePack, (rel) => loadSource(root, rel), nodeCreateBuffer);
           const aif = Buffer.from(await mat.aif.arrayBuffer());
-          const conventionJson = packConventionTable(pack, mat.convention);
-          const problems2 = await sendToMachine(MACHINE, pack.name, aif, conventionJson);
+          const conventionJson = packConventionTable(machinePack, mat.convention, distinctOf(aif));
+          const problems2 = await sendToMachine(MACHINE, machinePack.name, aif, conventionJson);
           if (problems2.length) {
             failures++;
             for (const p of problems2) console.log(`    ✘ machine: ${p}`);

@@ -60,9 +60,11 @@ export async function sendPackFileToMachine(rel: string): Promise<{
   if (!status.root) throw new Error('Aucune OP-1 détectée (mode disque : SHIFT+COM → DISK).');
 
   const pack = await readPackFile(rel);
+  // Nom de machine en minuscules, comme le système de fichiers de l'OP-1.
+  const machinePack = { ...pack, name: pack.name.toLowerCase() };
   const fs = desktopFS();
   const mat = await materializePack(
-    pack,
+    machinePack,
     async (source) => audioEngine.decodeAudioData(await fs.readFile(source)),
     (channels, length, sampleRate) => audioEngine.getAudioContext().createBuffer(channels, length, sampleRate)
   );
@@ -73,11 +75,11 @@ export async function sendPackFileToMachine(rel: string): Promise<{
     throw new Error(`pack matérialisé non conforme (${meta.sampleRate} Hz, ${meta.bits} bits, ${meta.durationSec.toFixed(2)} s)`);
   }
 
-  const conventionJson = packConventionTable(pack, mat.convention);
+  const conventionJson = packConventionTable(machinePack, mat.convention);
   const result = await bridge.sendPack({
-    fileName: `${pack.name}.aif`,
+    fileName: `${machinePack.name}.aif`,
     aif: aifBytes.buffer as ArrayBuffer,
-    conventionName: `${pack.name}.convention-pads.json`,
+    conventionName: `${machinePack.name}.convention-pads.json`,
     conventionJson,
   });
   if (!result.ok) throw new Error(result.error ?? 'envoi refusé');

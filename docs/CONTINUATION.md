@@ -790,3 +790,27 @@ qu'après écriture du fichier de destination **et** du manifeste confirmées.
 - `planOp1Slots()` exposé par `op1Composite.ts` (placement + convention en un appel).
 - Portes : tsc OK · eslint 0 erreur · vitest **331** OK · vite build OK · fs-selftest 15/15 OK ·
   UI vérifiée en CDP (onglet Packs, 6 packs listés, header 3 actions).
+
+### Session 2026-12-31 (suite 3) — machine OP-1 montée (F:) : analyse + échange de packs
+
+- **`tools/analyse-machine-op1.mts`** : lit chaque `.aif` de `<machine>/drum/user` (décode AIFF PCM
+  **et** AIFC sowt/NONE, 16 bits), mesure les 24 tranches entre marqueurs `op-1` avec le port DSP de
+  l'app, et produit le rapport d'analyse + `convention-pads.json` **dans le format exact du plugin
+  `rythmes`** du dépôt Az-OP-1-firmware- (`does/source/rows/labels/kits[]` avec
+  `name/file/distinct/rows/evidence/notes`). Options : `--out <dossier>`, `--write-conventions`
+  (écrit `conventions/` sur la machine : un fichier par kit + l'agrégé), `--import <biblio>`
+  (copie les kits **originaux** de la machine dans `03_HARDWARE/OP-1_DRUM_PATCHES/from-machine-F-…/`,
+  les `az_*` sont ignorés — déjà nôtres).
+- **Échange fait sur F:** (machine en mode disque) : les 6 packs `.pack.json` ont été matérialisés et
+  envoyés (`fabrique-pack-batterie.mts --machine F:`) → `F:\drum\user\az_*_kit.aif` (minuscules, comme
+  le SF de l'OP-1) + `F:\conventions\*.convention-pads.json` ; puis ré-analyse de F: avec
+  `--write-conventions` → 14 kits, 0 non conforme, 13/14 dans le budget 12 s (1.aif d'origine TE a une
+  timeline de 12,34 s, son propre quirk). Les 8 kits originaux (1-8.aif) importés dans la bibliothèque.
+  Rapport : `03_HARDWARE/OP-1_DRUM_PATCHES/analyse-machine-F-2026-12-31.json` + `convention-pads.json`.
+- **App** : la machine est détectée en live (pastille « OP-1 F:\ 14 » vérifiée en CDP, `listPacks` = 14) ;
+  l'onglet Packs de données envoie un pack (matérialise en minuscules + `op1:sendPack`).
+- **Bug geôle corrigé** : `fsJail.cjs` plantait quand la racine avait un séparateur final (`F:\` →
+  préfixe `F:\`) : séparateur final retiré des deux côtés (chaîne et réelle). Selftest 15/15.
+- `packConventionTable()` gagne le champ `distinct` (format plugin). Envoi machine en minuscules
+  (CLI + app) pour un dossier uniforme.
+- Portes : tsc OK · eslint 0 erreur · vitest 331 OK · build OK · selftest 15/15 · CDP live OK.
