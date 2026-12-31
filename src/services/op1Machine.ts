@@ -11,6 +11,19 @@ export interface Op1Detection {
   packs: string[];
 }
 
+/** Simple storage view of the machine: disk usage + what occupies it. */
+export interface Op1PackSize {
+  name: string;
+  bytes: number | null;
+}
+
+export interface Op1Storage {
+  root: string | null;
+  totalBytes: number | null;
+  freeBytes: number | null;
+  packs: Op1PackSize[];
+}
+
 export interface Op1SendResult {
   ok: boolean;
   error?: string;
@@ -22,6 +35,7 @@ export interface Op1SendResult {
 
 export interface Op1Bridge {
   detect(): Promise<Op1Detection>;
+  storage(): Promise<Op1Storage>;
   rescan(): Promise<Op1Detection>;
   listPacks(): Promise<Op1Detection>;
   sendPack(payload: {
@@ -54,5 +68,16 @@ export async function detectOp1(): Promise<Op1Detection> {
     return await bridge.detect();
   } catch {
     return { root: null, packs: [] };
+  }
+}
+
+/** Storage of the connected OP-1; nulls everywhere but on the real machine. */
+export async function getOp1Storage(): Promise<Op1Storage> {
+  const bridge = op1Bridge();
+  if (!bridge) return { root: null, totalBytes: null, freeBytes: null, packs: [] };
+  try {
+    return await bridge.storage();
+  } catch {
+    return { root: null, totalBytes: null, freeBytes: null, packs: [] };
   }
 }

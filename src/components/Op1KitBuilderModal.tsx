@@ -30,6 +30,7 @@ import {
 import { SampleItem, SampleType, SliceRegion } from '../types/sample';
 import { audioEngine } from '../services/audioEngine';
 import { useAudition } from '../stores/transportStore';
+import { useMidiInput } from '../hooks/useMidiInput';
 import {
   Op1DrumSlice,
   OP1_KEY_NAMES,
@@ -78,10 +79,16 @@ const KEYBOARD_SHORTCUTS = [
   'q', '2', 'w', '3', 'e', 'r', '5', 't', '6', 'y', '7', 'u', // Octave 2: C2 to B2
 ];
 
+/** Taille lisible : Mo (1 décimale), Go au-delà. */
+const fmtBytes = (bytes: number | null | undefined): string => {
+  if (bytes == null || !Number.isFinite(bytes)) return '—';
+  if (bytes >= 1000 * 1000 * 1000) return `${(bytes / (1000 * 1000 * 1000)).toFixed(2)} Go`;
+  return `${Math.round(bytes / (10 * 1000)) / 100} Mo`;
+};
+
 // Familles de donnees DS 2.3 : tous les drums partagent le bleu de famille,
 // le role (kick, snare...) reste porte par le libelle.
-const TYPE_BADGES: Record<SampleType, { bg: string; text: string; label: string }> = {
-  kick: { bg: 'bg-(--drm)/10 border-(--drm)/30', text: 'text-(--drm)', label: 'Kick' },
+const TYPE_BADGES: Record<SampleType, { bg: string; text: string; label: string }> = {  kick: { bg: 'bg-(--drm)/10 border-(--drm)/30', text: 'text-(--drm)', label: 'Kick' },
   '808': { bg: 'bg-(--bas)/10 border-(--bas)/30', text: 'text-(--bas)', label: '808' },
   snare: { bg: 'bg-(--drm)/10 border-(--drm)/30', text: 'text-(--drm)', label: 'Snare' },
   hihat: { bg: 'bg-(--drm)/10 border-(--drm)/30', text: 'text-(--drm)', label: 'Hi-Hat' },
@@ -109,6 +116,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
   const op1Status = useOp1Store((st) => st.status);
   const op1Root = useOp1Store((st) => st.root);
   const op1Packs = useOp1Store((st) => st.packs);
+  const op1Storage = useOp1Store((st) => st.storage);
   const [isSending, setIsSending] = useState<boolean>(false);
   const [packFiles, setPackFiles] = useState<string[]>([]);
   const [sendingPack, setSendingPack] = useState<string | null>(null);
@@ -352,6 +360,17 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
       setActivePlayingPad((current) => (current === padIdx ? null : current));
     }, 250);
   };
+
+  // Le clavier de la machine (OP-1 en USB MIDI, ou tout clavier) joue les
+  // pads : C1..B2 = pads 1..24, la convention du composite et de l'OP-1.
+  const midiStatus = useMidiInput(
+    isOpen,
+    (note) => {
+      const padIdx = note - 24;
+      if (padIdx >= 0 && padIdx < 24) triggerPad(padIdx);
+    },
+    () => {}
+  );
 
   // Play full 12.0s composite kit
   const togglePlayFullKit = () => {
@@ -1226,6 +1245,14 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                     Glisser un sample de la colonne de gauche ou réorganiser entre touches
                   </span>
                 </div>
+                <div
+                  className={`text-[10px] font-mono ${/MIDI :/.test(midiStatus) ? 'text-(--focus)' : 'text-(--text-2)'}`}
+                  title="Le clavier de la machine branché en USB MIDI joue les pads : C1 → pad 01 … B2 → pad 24 (la convention du composite)."
+                >
+                  {/MIDI :/.test(midiStatus)
+                    ? `${midiStatus} — les touches de la machine jouent les pads (C1 → pad 01)`
+                    : `○ ${midiStatus}`}
+                </div>
 
                 <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-12 gap-1.5">
                   {slices.map((slice, idx) => {
@@ -1587,6 +1614,27 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                   <RefreshCw className="w-3 h-3 inline mr-1" />Recharger
                 </button>
               </div>
+              {op1Status === 'connected' && op1Storage && op1Storage.totalBytes != null && (
+                <div className="pt-1 space-y-1" data-testid="op1-storage-view">
+                  <div
+                    className="h-2 rounded-full bg-(--rail) overflow-hidden border border-(--line)"
+                    title={`Stockage OP-1 : ${fmtBytes(op1Storage.totalBytes - (op1Storage.freeBytes ?? 0))} utilisés, ${fmtBytes(op1Storage.freeBytes)} libres sur ${fmtBytes(op1Storage.totalBytes)}`}
+                  >
+                    <div
+                      className="h-full bg-(--ink) rounded-full transition-[width]"
+                      style={{ width: `${Math.max(0, Math.min(100, 100 - (100 * (op1Storage.freeBytes ?? 0)) / op1Storage.totalBytes))}%` }}
+                    />
+                  </div>
+                  <div className="flex flex-wrap justify-between gap-x-3 gap-y-0.5 text-[10px] font-mono text-(--text-2)">
+                    <span>
+                      {fmtBytes((op1Storage.totalBytes ?? 0) - (op1Storage.freeBytes ?? 0))} utilisés · drum/user : {fmtBytes(op1Storage.packs.reduce((sum, p) => sum + (p.bytes ?? 0), 0))} ({op1Storage.packs.length} pack(s))
+                    </span>
+                    <span className={op1Storage.freeBytes != null && op1Storage.freeBytes < 50 * 1000 * 1000 ? 'text-(--warning) font-bold' : ''}>
+                      {fmtBytes(op1Storage.freeBytes)} libres sur {fmtBytes(op1Storage.totalBytes)}
+                    </span>
+                  </div>
+                </div>
+              )}
             </div>
 
             {previewWave && (
@@ -1700,17 +1748,19 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
         <div className="flex items-center justify-between px-5 py-3 border-t border-(--line) bg-(--panel)">
           <div className="flex items-center gap-3 text-xs font-mono text-(--text-2)">
             <span className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span className="w-2 h-2 rounded-full bg-(--success)" />
               Moteur Audio OP-1 Prêt
             </span>
             <span
               className={`flex items-center gap-1.5 ${op1Status === 'connected' ? 'text-(--focus)' : 'text-(--text-2)'}`}
               title={op1Status === 'connected'
-                ? `OP-1 détectée : ${op1Root} — ${op1Packs.length} pack(s) dans drum/user (${op1Packs.slice(0, 4).join(', ')}${op1Packs.length > 4 ? ', …' : ''})`
+                ? `OP-1 détectée : ${op1Root} — ${op1Packs.length} pack(s) dans drum/user (${op1Packs.slice(0, 4).join(', ')}${op1Packs.length > 4 ? ', …' : ''})${op1Storage?.totalBytes != null ? ` · ${fmtBytes(op1Storage.freeBytes)} libres sur ${fmtBytes(op1Storage.totalBytes)}` : ''}`
                 : 'OP-1 non détectée — brancher la machine en mode disque (SHIFT+COM → DISK)'}
             >
               <Usb className="w-3.5 h-3.5" />
-              {op1Status === 'connected' ? `OP-1 connectée (${op1Root}) · ${op1Packs.length} pack(s)` : 'OP-1 non détectée'}
+              {op1Status === 'connected'
+                ? `OP-1 connectée (${op1Root}) · ${op1Packs.length} pack(s)${op1Storage?.freeBytes != null ? ` · ${fmtBytes(op1Storage.freeBytes)} libres` : ''}`
+                : 'OP-1 non détectée'}
             </span>
           </div>
 

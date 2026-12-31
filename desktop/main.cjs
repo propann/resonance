@@ -364,6 +364,45 @@ async function detectOp1() {
 
 ipcMain.handle('op1:detect', async () => detectOp1());
 
+/** Sizes of the packs sitting in drum/user — what actually takes space. */
+async function op1PackSizes() {
+  if (!op1Root) return [];
+  try {
+    const dir = resolveInOp1('drum/user');
+    const entries = await fs.readdir(dir);
+    const packs = entries.filter((n) => /\.aif$/i.test(n)).sort();
+    const out = [];
+    for (const name of packs) {
+      try {
+        const st = await fs.stat(path.join(dir, name));
+        out.push({ name, bytes: st.size });
+      } catch {
+        out.push({ name, bytes: null });
+      }
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+/** Simple storage view: disk usage of the detected machine + pack sizes. */
+async function op1Storage() {
+  if (!op1Root || !looksLikeOp1(op1Root)) {
+    return { root: null, totalBytes: null, freeBytes: null, packs: [] };
+  }
+  try {
+    const stats = await fs.statfs(op1Root);
+    const totalBytes = Number(stats.blocks) * Number(stats.bsize);
+    const freeBytes = Number(stats.bavail) * Number(stats.bsize);
+    return { root: op1Root, totalBytes, freeBytes, packs: await op1PackSizes() };
+  } catch {
+    return { root: op1Root, totalBytes: null, freeBytes: null, packs: await op1PackSizes() };
+  }
+}
+
+ipcMain.handle('op1:storage', async () => op1Storage());
+
 /** Sanitize a file name coming from the renderer: basename only, small charset. */
 function safeDeviceFileName(name) {
   const base = path.basename(String(name || ''));

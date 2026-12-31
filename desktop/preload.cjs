@@ -33,6 +33,7 @@ contextBridge.exposeInMainWorld('resonanceFS', {
 // (enforced main-side by the device path jail).
 contextBridge.exposeInMainWorld('resonanceOP1', {
   detect: () => ipcRenderer.invoke('op1:detect'),
+  storage: () => ipcRenderer.invoke('op1:storage'),
   sendPack: (payload) => ipcRenderer.invoke('op1:sendPack', payload),
 });
 

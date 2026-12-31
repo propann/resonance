@@ -14,7 +14,7 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 
-const EXE_INSTALLE = 'C:\\Program Files\\Resonance\\Resonance.exe';
+const EXE_INSTALLE = process.env.RESONANCE_EXE ?? 'C:\\Program Files\\Resonance\\Resonance.exe';
 const PORT_DEFAUT = 9240;
 
 const port = process.argv[2] ?? String(PORT_DEFAUT);
