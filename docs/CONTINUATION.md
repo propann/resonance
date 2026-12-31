@@ -1183,6 +1183,20 @@ déclarés « percussion » et bien dans 06_PERCS).
   des images (Drive) ».
 - Portes : tsc OK · eslint 0 erreur (65 warnings) · vitest 340/340 · build OK · selftest 15/15.
 
+## Session 2026-12-31 (soir 5) — Drum Samples.zip + Piano 162 reçus et triés (16k sons)
+
+- `Drum Samples.zip` (2,1 Go) et `Ivy Audio - Piano in 162.zip` (6,1 Go) extraits
+  puis **12 443 WAV triés** (2 passes) : ~3 000 kicks, ~1 500 snares, 22 piano
+  nommés, etc. 16 163 entrées de réception au total au journal.
+- Fix réception : set `.reception-done` (noms d'archives traitées) en plus du
+  marqueur de date — une archive verrouillée puis déverrouillée a un mtime Drive
+  antérieur au marqueur, elle était sautée définitivement. Les archives échouées
+  restent sous le marqueur et sont retentées à chaque run.
+- `CARTOON SAMPLES.7z` (997 Mo) arrivé 19h51 : toujours verrouillé par le sync
+  Drive → sera repris automatiquement au prochain run.
+- 50 kits reconstruits conformes (matière très enrichie), 48/50 pochettes.
+- Portes : tsc OK · eslint 0 erreur (65 warnings) · vitest 343/343 · build OK · selftest 15/15.
+
 ## Session 2026-12-31 (soir 4) — outils GAMMA : ffmpeg branché dans la réception + fix WAV extensible
 
 - **ffmpeg localisé** : `<libRoot>/tools/ffmpeg-local/ffmpeg-9.0-essentials_build/bin/ffmpeg.exe`

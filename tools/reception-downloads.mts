@@ -164,20 +164,28 @@ async function main(): Promise<void> {
   const reception = path.join(libRoot, '00_RECEPTION');
   await fsp.mkdir(reception, { recursive: true });
   const markerPath = path.join(reception, MARKER);
+  const donePath = path.join(reception, '.reception-done');
 
   let threshold = Date.now() - 36 * 3600 * 1000; // premier run : dernières 36 h
   try {
     threshold = new Date((await fsp.readFile(markerPath, 'utf8')).trim()).getTime();
   } catch { /* pas de marqueur */ }
+  // Archives déjà traitées (par nom) : une archive verrouillée puis déverrouillée
+  // a un mtime Drive antérieur au marqueur — le nom dans .reception-done est fiable.
+  let done = new Set<string>();
+  try {
+    done = new Set((await fsp.readFile(donePath, 'utf8')).split('\n').filter(Boolean));
+  } catch { /* pas de set */ }
 
   const entries = (await fsp.readdir(downloads, { withFileTypes: true }))
-    .filter((e) => !e.name.startsWith('.'))
-    .filter(async () => true); // filtre mtime ci-dessous
+    .filter((e) => !e.name.startsWith('.'));
   const items: { name: string; full: string; isDir: boolean }[] = [];
   for (const e of entries) {
     const st = await fsp.stat(path.join(downloads, e.name));
-    if (st.mtimeMs < threshold) continue;
-    if (e.isFile() && ARCHIVE_RE.test(e.name)) items.push({ name: e.name, full: path.join(downloads, e.name), isDir: false });
+    const isArchive = e.isFile() && ARCHIVE_RE.test(e.name);
+    // Nouveau si mtime récent, OU archive pas encore dans le done-set.
+    if (st.mtimeMs < threshold && !(isArchive && !done.has(e.name))) continue;
+    if (isArchive) items.push({ name: e.name, full: path.join(downloads, e.name), isDir: false });
     if (e.isDirectory()) {
       // dossier déjà décompressé : on le prend s'il contient des sons
       const n = await countAudio(path.join(downloads, e.name)).catch(() => 0);
@@ -192,6 +200,7 @@ async function main(): Promise<void> {
   const sevenZip = find7z();
   let extracted = 0;
   let skipped = 0;
+  let oldestFailedMtime: number | null = null;
   for (const it of items) {
     const dest = path.join(reception, it.name.replace(ARCHIVE_RE, ''));
     try {
@@ -199,6 +208,7 @@ async function main(): Promise<void> {
       if (already) {
         console.log(`  déjà reçu (ignoré) : ${it.name}`);
         skipped++;
+        done.add(it.name);
         continue;
       }
       if (it.isDir) {
@@ -209,12 +219,16 @@ async function main(): Promise<void> {
         if (r.status !== 0) {
           console.log(`  ⚠ archive illisible (téléchargement en cours ?) : ${it.name} — ${String(r.stderr || '').split('\n')[0]}`);
           skipped++;
+          // le marqueur ne doit pas dépasser cet échec : on le reprendra au run suivant
+          const mt = (await fsp.stat(it.full)).mtimeMs;
+          oldestFailedMtime = oldestFailedMtime === null ? mt : Math.min(oldestFailedMtime, mt);
           continue;
         }
       }
       const n = await countAudio(dest);
       console.log(`  reçu : ${it.name} -> 00_RECEPTION/${path.basename(dest)}/ (${n} sons)`);
       extracted++;
+      done.add(it.name);
     } catch (e) {
       console.log(`  ⚠ échec sur ${it.name} : ${(e as Error).message}`);
       skipped++;
@@ -228,7 +242,11 @@ async function main(): Promise<void> {
   const conv = await convertAudio(reception, ffmpeg);
   console.log(`  conversion ffmpeg -> WAV 24-bit : ${conv.ok} ok, ${conv.ko} échec(s) (${path.basename(ffmpeg)})`);
 
-  await fsp.writeFile(markerPath, new Date().toISOString(), 'utf8');
+  // Si une archive a échoué (verrouillée), le marqueur reste juste avant : elle
+  // sera retentée au prochain run au lieu d'être sautée définitivement.
+  const markerDate = oldestFailedMtime !== null ? new Date(Math.min(oldestFailedMtime - 1000, Date.now())) : new Date();
+  await fsp.writeFile(markerPath, markerDate.toISOString(), 'utf8');
+  await fsp.writeFile(donePath, [...done].sort().join('\n') + '\n', 'utf8');
   console.log(`terminé : ${extracted} élément(s) reçu(s), ${skipped} ignoré(s), ${conv.ok} converti(s).`);
   console.log(`ensuite : OUTILS → « Trier la bibliothèque » (ou machine-tri.mts <lib> --from 00_RECEPTION --apply).`);
 }
