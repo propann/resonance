@@ -46,21 +46,21 @@ export const MIN_COLUMN_WIDTHS: ColumnWidths = {
 export const ROW_HEIGHT = 36;
 
 export const TYPE_BADGES: Record<SampleType, { bg: string; text: string; label: string }> = {
-  kick: { bg: 'bg-[#00F0FF]/10 border-[#00F0FF]/30', text: 'text-[#00F0FF]', label: 'Kick' },
-  '808': { bg: 'bg-[#8B5CF6]/10 border-[#8B5CF6]/30', text: 'text-[#8B5CF6]', label: '808' },
-  snare: { bg: 'bg-[#EF4444]/10 border-[#EF4444]/30', text: 'text-[#EF4444]', label: 'Snare' },
-  hihat: { bg: 'bg-[#F59E0B]/10 border-[#F59E0B]/30', text: 'text-[#F59E0B]', label: 'Hi-Hat' },
-  clap: { bg: 'bg-[#F97316]/10 border-[#F97316]/30', text: 'text-[#F97316]', label: 'Clap' },
-  cymbal: { bg: 'bg-[#EAB308]/10 border-[#EAB308]/30', text: 'text-[#EAB308]', label: 'Cymbal' },
-  percussion: { bg: 'bg-[#14B8A6]/10 border-[#14B8A6]/30', text: 'text-[#14B8A6]', label: 'Perc' },
-  bass: { bg: 'bg-[#7C3AED]/10 border-[#7C3AED]/30', text: 'text-[#A78BFA]', label: 'Bass' },
-  lead: { bg: 'bg-[#3B82F6]/10 border-[#3B82F6]/30', text: 'text-[#60A5FA]', label: 'Lead' },
-  pad: { bg: 'bg-[#EC4899]/10 border-[#EC4899]/30', text: 'text-[#F472B6]', label: 'Pad' },
-  vocal: { bg: 'bg-[#D946EF]/10 border-[#D946EF]/30', text: 'text-[#E879F9]', label: 'Vocal' },
-  fx: { bg: 'bg-[#6366F1]/10 border-[#6366F1]/30', text: 'text-[#818CF8]', label: 'FX' },
-  loop: { bg: 'bg-[#10B981]/10 border-[#10B981]/30', text: 'text-[#34D399]', label: 'Loop' },
-  'multi-sound': { bg: 'bg-[#00F0FF]/15 border-[#00F0FF]/40', text: 'text-[#00F0FF]', label: 'Multi-Stem' },
-  other: { bg: 'bg-[#18181D] border-[#26262B]', text: 'text-[#8E8E93]', label: 'Sample' },
+  kick: { bg: 'bg-(--sel)/10 border-(--focus)/30', text: 'text-(--focus)', label: 'Kick' },
+  '808': { bg: 'bg-(--bas)/10 border-(--bas)/30', text: 'text-(--bas)', label: '808' },
+  snare: { bg: 'bg-(--error)/10 border-(--error)/30', text: 'text-(--error)', label: 'Snare' },
+  hihat: { bg: 'bg-(--hw)/10 border-(--hw)/30', text: 'text-(--hw)', label: 'Hi-Hat' },
+  clap: { bg: 'bg-(--hw)/10 border-(--hw)/30', text: 'text-(--hw)', label: 'Clap' },
+  cymbal: { bg: 'bg-(--warning)/10 border-(--warning)/30', text: 'text-(--warning)', label: 'Cymbal' },
+  percussion: { bg: 'bg-(--focus)/10 border-(--focus)/30', text: 'text-(--focus)', label: 'Perc' },
+  bass: { bg: 'bg-(--bas)/10 border-(--bas)/30', text: 'text-(--bas)', label: 'Bass' },
+  lead: { bg: 'bg-(--focus)/10 border-(--focus)/30', text: 'text-(--focus)', label: 'Lead' },
+  pad: { bg: 'bg-(--error)/10 border-(--error)/30', text: 'text-(--vox)', label: 'Pad' },
+  vocal: { bg: 'bg-(--bas)/10 border-(--bas)/30', text: 'text-(--bas)', label: 'Vocal' },
+  fx: { bg: 'bg-(--bas)/10 border-(--bas)/30', text: 'text-(--bas)', label: 'FX' },
+  loop: { bg: 'bg-(--focus)/10 border-(--focus)/30', text: 'text-(--success)', label: 'Loop' },
+  'multi-sound': { bg: 'bg-(--sel)/15 border-(--focus)/40', text: 'text-(--focus)', label: 'Multi-Stem' },
+  other: { bg: 'bg-(--panel) border-(--line)', text: 'text-(--text-2)', label: 'Sample' },
 };
 
 /** Rows rendered above and below the viewport, to cover fast scrolling. */

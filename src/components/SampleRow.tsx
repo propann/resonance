@@ -46,10 +46,10 @@ export const SampleRow = React.memo(function SampleRow({
       id={`sample-row-${sample.id}`}
       onClick={() => onSelectSample(sample)}
       style={{ height: `${ROW_HEIGHT}px` }}
-      className={`flex items-center text-xs transition select-none cursor-pointer group min-w-max border-b-2 border-[#14141C] ${
+      className={`flex items-center text-xs transition select-none cursor-pointer group min-w-max border-b-2 border-(--line) ${
         isSelected
-          ? 'bg-[#00F0FF]/15 border-l-4 border-[#00F0FF]'
-          : 'hover:bg-[#12121A]'
+          ? 'bg-(--sel)/15 border-l-4 border-(--focus)'
+          : 'hover:bg-(--panel)'
       }`}
     >
       {/* 1. Select Checkbox & Play Button */}
@@ -64,14 +64,14 @@ export const SampleRow = React.memo(function SampleRow({
             e.stopPropagation();
             onToggleSelectSample(sample.id);
           }}
-          className="rounded-none border-[#333344] text-[#00F0FF] focus:ring-0 w-3 h-3 bg-[#000000] accent-[#00F0FF] cursor-pointer"
+          className="rounded-none border-(--line) text-(--focus) focus:ring-0 w-3 h-3 bg-(--paper) accent-(--focus) cursor-pointer"
         />
         <button
           onClick={(e) => onPlaySample(e, sample)}
           className={`w-5 h-5 flex items-center justify-center transition border pixel-btn flex-shrink-0 ${
             isPlaying
-              ? 'bg-[#FFE600] text-black font-bold border-[#FFE600]'
-              : 'bg-[#14141C] hover:bg-[#1E1E28] text-[#00F0FF] border-[#2A2A3A]'
+              ? 'bg-(--warning-surface) text-(--warning) font-bold border-(--warning)'
+              : 'bg-(--panel) hover:bg-(--rail) text-(--focus) border-(--line)'
           }`}
         >
           {isPlaying ? (
@@ -110,21 +110,21 @@ export const SampleRow = React.memo(function SampleRow({
             e.stopPropagation();
             onToggleFavorite(sample.id);
           }}
-          className="text-[#8A8A9C] hover:text-[#FFE600] transition flex-shrink-0"
+          className="text-(--text-2) hover:text-(--warning) transition flex-shrink-0"
         >
           <Star
             className={`w-3 h-3 ${
-              sample.favorite ? 'fill-[#FFE600] text-[#FFE600]' : ''
+              sample.favorite ? 'fill-(--warning) text-(--warning)' : ''
             }`}
           />
         </button>
 
-        <span className="font-pixel text-[10px] text-[#EDEDEE] truncate group-hover:text-[#00F0FF] transition">
+        <span className="font-pixel text-[10px] text-(--ink) truncate group-hover:text-(--focus) transition">
           {sample.name}
         </span>
 
         {sample.isMultiSound && (
-          <span className="px-1 py-0.2 text-[10px] font-pixel bg-[#00F0FF]/20 text-[#00F0FF] border border-[#00F0FF]/40 flex items-center gap-0.5 flex-shrink-0">
+          <span className="px-1 py-0.2 text-[10px] font-pixel bg-(--sel)/20 text-(--focus) border border-(--focus)/40 flex items-center gap-0.5 flex-shrink-0">
             <Scissors className="w-2 h-2" />
             <span>{sample.slices?.length || 1}</span>
           </span>
@@ -137,11 +137,11 @@ export const SampleRow = React.memo(function SampleRow({
         className="px-2 py-1.5 flex items-center gap-1 flex-wrap flex-shrink-0"
       >
         {sample.isLoop ? (
-          <span className="px-1 py-0.2 text-[10px] font-pixel bg-[#A855F7]/20 text-[#A855F7] border border-[#A855F7]/40">
+          <span className="px-1 py-0.2 text-[10px] font-pixel bg-(--bas)/20 text-(--bas) border border-(--bas)/40">
             LOOP
           </span>
         ) : (
-          <span className="px-1 py-0.2 text-[10px] font-pixel bg-[#00F0FF]/15 text-[#00F0FF] border border-[#00F0FF]/30">
+          <span className="px-1 py-0.2 text-[10px] font-pixel bg-(--sel)/15 text-(--focus) border border-(--focus)/30">
             1-SHOT
           </span>
         )}
@@ -158,21 +158,21 @@ export const SampleRow = React.memo(function SampleRow({
         className="px-2 py-1.5 font-pixel flex flex-col gap-0.5 text-[10px] flex-shrink-0"
       >
         {sample.key ? (
-          <span className="text-[#FFE600]">
+          <span className="text-(--warning)">
             {sample.key}
           </span>
         ) : null}
         {sample.bpm ? (
-          <span className="text-[#34D399]">{sample.bpm} BPM</span>
+          <span className="text-(--success)">{sample.bpm} BPM</span>
         ) : (
-          !sample.key && <span className="text-[#8A8A9C]">—</span>
+          !sample.key && <span className="text-(--text-2)">—</span>
         )}
       </div>
 
       {/* 6. Genre */}
       <div
         style={{ width: `${colWidths.genre}px`, minWidth: `${colWidths.genre}px` }}
-        className="px-2 py-1.5 truncate text-[10px] font-pixel text-[#A6A6B5] flex-shrink-0"
+        className="px-2 py-1.5 truncate text-[10px] font-pixel text-(--text-2) flex-shrink-0"
       >
         <span>{sample.genre?.split('/')[0] || 'Universal'}</span>
       </div>
@@ -182,11 +182,11 @@ export const SampleRow = React.memo(function SampleRow({
         style={{ width: `${colWidths.lufs}px`, minWidth: `${colWidths.lufs}px` }}
         className="px-2 py-1.5 font-pixel text-[10px] flex-shrink-0 flex items-center gap-1"
       >
-        <div className={sample.lufs && sample.lufs > -10 ? 'text-[#FFE600]' : 'text-[#EDEDEE]'}>
+        <div className={sample.lufs && sample.lufs > -10 ? 'text-(--warning)' : 'text-(--ink)'}>
           {sample.lufs ? `${sample.lufs.toFixed(0)} LUF` : `${(sample.rmsDb || -14).toFixed(0)} dB`}
         </div>
         {sample.lufs && Math.abs(sample.lufs - (-14)) <= 1.0 && (
-          <span className="text-[10px] text-[#10B981]" title="Conforme Étalon Streaming -14 LUFS">
+          <span className="text-[10px] text-(--focus)" title="Conforme Étalon Streaming -14 LUFS">
             ✓
           </span>
         )}
@@ -203,7 +203,7 @@ export const SampleRow = React.memo(function SampleRow({
             e.stopPropagation();
             openSlicerModal(sample);
           }}
-          className="p-1 bg-[#00F0FF]/15 hover:bg-[#00F0FF]/30 text-[#00F0FF] border border-[#00F0FF]/40 pixel-btn"
+          className="p-1 bg-(--sel)/15 hover:bg-(--sel)/30 text-(--focus) border border-(--focus)/40 pixel-btn"
           title="Découpe"
         >
           <Scissors className="w-2.5 h-2.5" />
@@ -212,7 +212,7 @@ export const SampleRow = React.memo(function SampleRow({
         {/* Export Single WAV */}
         <button
           onClick={(e) => onDownloadWav(e, sample)}
-          className="p-1 bg-[#14141C] hover:bg-[#1E1E28] text-[#EDEDEE] border border-[#26262B] pixel-btn"
+          className="p-1 bg-(--panel) hover:bg-(--rail) text-(--ink) border border-(--line) pixel-btn"
           title="Télécharger WAV"
         >
           <Download className="w-2.5 h-2.5" />
@@ -224,7 +224,7 @@ export const SampleRow = React.memo(function SampleRow({
             e.stopPropagation();
             onDeleteSample(sample.id);
           }}
-          className="p-1 text-[#8A8A9C] hover:text-[#EF4444] pixel-btn"
+          className="p-1 text-(--text-2) hover:text-(--error) pixel-btn"
           title="Supprimer"
         >
           <Trash2 className="w-2.5 h-2.5" />

@@ -61,18 +61,18 @@ export const ToolsMenu: React.FC = () => {
       <button
         id="main-tools-btn"
         onClick={() => setOpen((o) => !o)}
-        className="flex items-center gap-1 px-2.5 py-1 bg-[#181B28] hover:bg-[#222638] text-[#8A8A9C] hover:text-white font-bold text-[10px] font-pixel border-2 border-[#272A38] pixel-btn"
+        className="flex items-center gap-1 px-2.5 py-1 bg-(--rail) hover:bg-(--rail) text-(--text-2) hover:text-(--ink) font-bold text-[10px] font-pixel border-2 border-(--line) pixel-btn"
         title="Outils hors-ligne de la bibliothèque (tri, vérification, fabrique de packs, analyse OP-1)"
       >
         <Wrench className="w-3.5 h-3.5" />
         <span>OUTILS</span>
-        {running && <span className="w-1.5 h-1.5 rounded-full bg-[#00F0FF] animate-pulse" />}
+        {running && <span className="w-1.5 h-1.5 rounded-full bg-(--focus) animate-pulse" />}
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full mt-2 w-[26rem] z-50 bg-[#08090E] border border-[#272A38] rounded-xl shadow-2xl p-3 space-y-2">
+        <div className="absolute right-0 top-full mt-2 w-[26rem] z-50 bg-(--paper) border border-(--line) rounded-xl shadow-2xl p-3 space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-[#8A8A9C]">Outils hors-ligne</span>
+            <span className="text-[10px] font-mono uppercase tracking-wider text-(--text-2)">Outils hors-ligne</span>
             {running && (
               <button
                 onClick={() => void toolsBridge()?.stop()}
@@ -91,14 +91,14 @@ export const ToolsMenu: React.FC = () => {
                 <div key={t.id} className="flex items-center gap-2">
                   <span
                     className={`w-2 h-2 rounded-full shrink-0 ${
-                      isRunning ? 'bg-[#00F0FF] animate-pulse' : code === 0 ? 'bg-emerald-400' : code === null || code === undefined ? 'bg-[#272A38]' : 'bg-red-400'
+                      isRunning ? 'bg-(--focus) animate-pulse' : code === 0 ? 'bg-emerald-400' : code === null || code === undefined ? 'bg-(--rail)' : 'bg-red-400'
                     }`}
                   />
-                  <span className="flex-1 text-[11px] text-[#EDEDEE] truncate" title={t.label}>{t.label}</span>
+                  <span className="flex-1 text-[11px] text-(--ink) truncate" title={t.label}>{t.label}</span>
                   <button
                     disabled={running !== null}
                     onClick={() => void run(t.id)}
-                    className="flex items-center gap-1 px-2 py-0.5 rounded bg-[#00F0FF]/15 hover:bg-[#00F0FF]/30 text-[#00F0FF] border border-[#00F0FF]/30 text-[10px] font-mono disabled:opacity-40"
+                    className="flex items-center gap-1 px-2 py-0.5 rounded bg-(--sel)/15 hover:bg-(--sel)/30 text-(--focus) border border-(--focus)/30 text-[10px] font-mono disabled:opacity-40"
                   >
                     <Play className="w-2.5 h-2.5 fill-current" />
                     {isRunning ? 'En cours…' : 'Lancer'}
@@ -109,7 +109,7 @@ export const ToolsMenu: React.FC = () => {
           </div>
 
           {lines.length > 0 && (
-            <div className="max-h-40 overflow-y-auto rounded-lg bg-black/50 border border-[#272A38] p-2 font-mono text-[10px] leading-relaxed text-[#8A8A9C] whitespace-pre-wrap">
+            <div className="max-h-40 overflow-y-auto rounded-lg bg-black/50 border border-(--line) p-2 font-mono text-[10px] leading-relaxed text-(--text-2) whitespace-pre-wrap">
               {lines.map((l, i) => (
                 <div key={i}>{l}</div>
               ))}

@@ -202,13 +202,13 @@ export const AutoSlicerModal: React.FC<AutoSlicerModalProps> = ({
       open={isOpen}
       onClose={onClose}
       size="xl"
-      accent="#00F0FF"
+      accent='var(--focus)'
       icon={<Scissors className="h-5 w-5" />}
       title="Découpe automatique de multi-sons"
       subtitle={`${sample.name} • ${sample.duration.toFixed(2)}s • ${sample.channels === 2 ? 'Stereo' : 'Mono'}`}
       bodyClassName="flex flex-col overflow-hidden"
       headerRight={
-        <span className="rounded border border-[#00F0FF]/30 bg-[#00F0FF]/15 px-2 py-0.5 font-mono text-[10px] text-[#00F0FF]">
+        <span className="rounded border border-(--focus)/30 bg-(--sel)/15 px-2 py-0.5 font-mono text-[10px] text-(--focus)">
           {slices.length} slices
         </span>
       }
@@ -216,12 +216,12 @@ export const AutoSlicerModal: React.FC<AutoSlicerModalProps> = ({
         {/* Modal Body */}
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
           {/* Slicer Settings Controls */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-[#111114] p-4 rounded-xl border border-[#222226]">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-(--panel) p-4 rounded-xl border border-(--line)">
             {/* Sensitivity */}
             <div>
-              <div className="flex justify-between text-xs font-semibold text-[#EDEDEE] mb-1.5 font-mono">
+              <div className="flex justify-between text-xs font-semibold text-(--ink) mb-1.5 font-mono">
                 <span>Sensibilité d'Attaque (Transient)</span>
-                <span className="text-[#00F0FF]">{(sensitivity * 100).toFixed(0)}%</span>
+                <span className="text-(--focus)">{(sensitivity * 100).toFixed(0)}%</span>
               </div>
               <input
                 id="slicer-sensitivity-range"
@@ -232,15 +232,15 @@ export const AutoSlicerModal: React.FC<AutoSlicerModalProps> = ({
                 value={sensitivity}
                 onChange={(e) => setSensitivity(parseFloat(e.target.value))}
                 onMouseUp={handleRecalculateSlices}
-                className="w-full h-1 bg-[#1E1E24] rounded-lg cursor-pointer"
+                className="w-full h-1 bg-(--rail) rounded-lg cursor-pointer"
               />
             </div>
 
             {/* Min Duration */}
             <div>
-              <div className="flex justify-between text-xs font-semibold text-[#EDEDEE] mb-1.5 font-mono">
+              <div className="flex justify-between text-xs font-semibold text-(--ink) mb-1.5 font-mono">
                 <span>Durée Minimale par Son</span>
-                <span className="text-[#00F0FF]">{minDurationMs} ms</span>
+                <span className="text-(--focus)">{minDurationMs} ms</span>
               </div>
               <input
                 id="slicer-min-duration-range"
@@ -251,15 +251,15 @@ export const AutoSlicerModal: React.FC<AutoSlicerModalProps> = ({
                 value={minDurationMs}
                 onChange={(e) => setMinDurationMs(parseInt(e.target.value))}
                 onMouseUp={handleRecalculateSlices}
-                className="w-full h-1 bg-[#1E1E24] rounded-lg cursor-pointer"
+                className="w-full h-1 bg-(--rail) rounded-lg cursor-pointer"
               />
             </div>
 
             {/* Silence Gate */}
             <div>
-              <div className="flex justify-between text-xs font-semibold text-[#EDEDEE] mb-1.5 font-mono">
+              <div className="flex justify-between text-xs font-semibold text-(--ink) mb-1.5 font-mono">
                 <span>Seuil de Silence (Gate)</span>
-                <span className="text-[#00F0FF]">{silenceThresholdDb} dB</span>
+                <span className="text-(--focus)">{silenceThresholdDb} dB</span>
               </div>
               <input
                 id="slicer-silence-range"
@@ -270,7 +270,7 @@ export const AutoSlicerModal: React.FC<AutoSlicerModalProps> = ({
                 value={silenceThresholdDb}
                 onChange={(e) => setSilenceThresholdDb(parseInt(e.target.value))}
                 onMouseUp={handleRecalculateSlices}
-                className="w-full h-1 bg-[#1E1E24] rounded-lg cursor-pointer"
+                className="w-full h-1 bg-(--rail) rounded-lg cursor-pointer"
               />
             </div>
           </div>
@@ -278,11 +278,11 @@ export const AutoSlicerModal: React.FC<AutoSlicerModalProps> = ({
           {/* 16-Pad MPC Drum Grid Visual Trigger */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#A6A6B5] font-mono flex items-center gap-1.5">
-                <Layers className="w-3.5 h-3.5 text-[#00F0FF]" />
+              <span className="text-xs font-bold uppercase tracking-wider text-(--text-2) font-mono flex items-center gap-1.5">
+                <Layers className="w-3.5 h-3.5 text-(--focus)" />
                 <span>Pad Sampler / Clavier Virtuel (Touches 1-8 / Q-I)</span>
               </span>
-              <span className="text-[11px] text-[#A6A6B5] font-mono">
+              <span className="text-[11px] text-(--text-2) font-mono">
                 Cliquez ou tapez au clavier pour jouer chaque son en direct
               </span>
             </div>
@@ -299,8 +299,8 @@ export const AutoSlicerModal: React.FC<AutoSlicerModalProps> = ({
                     onClick={() => handlePlaySlice(slice)}
                     className={`h-20 rounded-xl p-2.5 flex flex-col justify-between items-start border transition-all text-left relative overflow-hidden ${
                       isPlaying
-                        ? 'bg-[#00F0FF] text-[#0A0A0B] border-[#00F0FF] font-bold shadow-md'
-                        : 'bg-[#141418] hover:bg-[#1C1C22] text-[#EDEDEE] border-[#26262B]'
+                        ? 'bg-(--focus) text-(--text-inv) border-(--focus) font-bold shadow-md'
+                        : 'bg-(--panel) hover:bg-(--rail) text-(--ink) border-(--line)'
                     }`}
                   >
                     <div className="flex items-center justify-between w-full">
@@ -308,7 +308,7 @@ export const AutoSlicerModal: React.FC<AutoSlicerModalProps> = ({
                         className="w-2.5 h-2.5 rounded-full"
                         style={{ backgroundColor: slice.color }}
                       />
-                      <span className="px-1.5 py-0.2 rounded text-[10px] font-mono font-bold bg-[#0A0A0B] text-[#A6A6B5] border border-[#26262B]">
+                      <span className="px-1.5 py-0.2 rounded text-[10px] font-mono font-bold bg-(--paper) text-(--text-2) border border-(--line)">
                         {shortcut}
                       </span>
                     </div>
@@ -328,29 +328,29 @@ export const AutoSlicerModal: React.FC<AutoSlicerModalProps> = ({
           {/* Slices List Table */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#A6A6B5] font-mono">
+              <span className="text-xs font-bold uppercase tracking-wider text-(--text-2) font-mono">
                 Liste Détaillée des Morceaux Découpés
               </span>
               <button
                 id="recalc-slices-btn"
                 onClick={handleRecalculateSlices}
-                className="flex items-center gap-1 text-xs text-[#00F0FF] hover:text-[#38BDF8] font-semibold transition font-mono"
+                className="flex items-center gap-1 text-xs text-(--focus) hover:text-(--focus) font-semibold transition font-mono"
               >
                 <Sparkles className="w-3.5 h-3.5" />
                 <span>Recalculer la Découpe</span>
               </button>
             </div>
 
-            <div className="bg-[#111114] rounded-xl border border-[#222226] overflow-hidden divide-y divide-[#1A1A20] max-h-56 overflow-y-auto">
+            <div className="bg-(--panel) rounded-xl border border-(--line) overflow-hidden divide-y divide-(--line) max-h-56 overflow-y-auto">
               {slices.map((slice) => (
                 <div
                   key={slice.id}
-                  className="flex items-center justify-between px-4 py-2.5 hover:bg-[#18181D] transition"
+                  className="flex items-center justify-between px-4 py-2.5 hover:bg-(--panel) transition"
                 >
                   <div className="flex items-center gap-3">
                     <button
                       onClick={() => handlePlaySlice(slice)}
-                      className="w-7 h-7 rounded-lg bg-[#00F0FF]/15 hover:bg-[#00F0FF]/25 text-[#00F0FF] border border-[#00F0FF]/30 flex items-center justify-center transition"
+                      className="w-7 h-7 rounded-lg bg-(--sel)/15 hover:bg-(--sel)/25 text-(--focus) border border-(--focus)/30 flex items-center justify-center transition"
                     >
                       <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
                     </button>
@@ -367,9 +367,9 @@ export const AutoSlicerModal: React.FC<AutoSlicerModalProps> = ({
                           prev.map((s) => (s.id === slice.id ? { ...s, label: val } : s))
                         );
                       }}
-                      className="bg-[#18181D] text-xs font-bold text-[#EDEDEE] px-2 py-1 rounded border border-[#26262B] focus:outline-none focus:border-[#00F0FF] font-mono w-32"
+                      className="bg-(--panel) text-xs font-bold text-(--ink) px-2 py-1 rounded border border-(--line) focus:outline-none focus:border-(--focus) font-mono w-32"
                     />
-                    <span className="text-xs font-mono text-[#A6A6B5]">
+                    <span className="text-xs font-mono text-(--text-2)">
                       {slice.startSec.toFixed(3)}s → {slice.endSec.toFixed(3)}s (
                       {((slice.endSec - slice.startSec) * 1000).toFixed(0)}ms)
                     </span>
@@ -384,7 +384,7 @@ export const AutoSlicerModal: React.FC<AutoSlicerModalProps> = ({
                           prev.map((s) => (s.id === slice.id ? { ...s, detectedType: t } : s))
                         );
                       }}
-                      className="bg-[#18181D] text-[11px] text-[#EDEDEE] px-2 py-1 rounded border border-[#26262B] focus:outline-none font-mono"
+                      className="bg-(--panel) text-[11px] text-(--ink) px-2 py-1 rounded border border-(--line) focus:outline-none font-mono"
                     >
                       <option value="kick">Kick</option>
                       <option value="snare">Snare</option>
@@ -400,7 +400,7 @@ export const AutoSlicerModal: React.FC<AutoSlicerModalProps> = ({
                       onClick={() => {
                         setSlices((prev) => prev.filter((s) => s.id !== slice.id));
                       }}
-                      className="p-1 rounded text-[#8A8A9C] hover:text-[#EF4444] hover:bg-[#1E1E24] transition"
+                      className="p-1 rounded text-(--text-2) hover:text-(--error) hover:bg-(--rail) transition"
                       title="Supprimer cette découpe"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -413,15 +413,15 @@ export const AutoSlicerModal: React.FC<AutoSlicerModalProps> = ({
         </div>
 
         {/* Modal Footer Actions */}
-        <div className="flex items-center justify-between px-6 py-3.5 border-t border-[#222226] bg-[#141417]">
+        <div className="flex items-center justify-between px-6 py-3.5 border-t border-(--line) bg-(--panel)">
           <div className="flex items-center gap-2">
             <button
               id="export-zip-btn"
               onClick={handleExportZip}
               disabled={isExportingZip}
-              className="flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-[#18181D] hover:bg-[#222228] text-[#EDEDEE] border border-[#26262B] text-xs font-bold transition disabled:opacity-50 font-mono"
+              className="flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-(--panel) hover:bg-(--rail) text-(--ink) border border-(--line) text-xs font-bold transition disabled:opacity-50 font-mono"
             >
-              <Download className="w-3.5 h-3.5 text-[#00F0FF]" />
+              <Download className="w-3.5 h-3.5 text-(--focus)" />
               <span>{isExportingZip ? 'Génération ZIP...' : 'Télécharger ZIP (WAV)'}</span>
             </button>
 
@@ -429,9 +429,9 @@ export const AutoSlicerModal: React.FC<AutoSlicerModalProps> = ({
               id="extract-library-btn"
               onClick={handleExtractToLibrary}
               disabled={extractedSuccess}
-              className="flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-[#10B981]/15 hover:bg-[#10B981]/25 text-[#10B981] border border-[#10B981]/30 text-xs font-bold transition font-mono"
+              className="flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-(--focus)/15 hover:bg-(--focus)/25 text-(--focus) border border-(--focus)/30 text-xs font-bold transition font-mono"
             >
-              {extractedSuccess ? <Check className="w-3.5 h-3.5 text-[#10B981]" /> : <FolderPlus className="w-3.5 h-3.5 text-[#10B981]" />}
+              {extractedSuccess ? <Check className="w-3.5 h-3.5 text-(--focus)" /> : <FolderPlus className="w-3.5 h-3.5 text-(--focus)" />}
               <span>{extractedSuccess ? 'Échantillons Ajoutés !' : 'Extraire dans la Bibliothèque'}</span>
             </button>
           </div>
@@ -440,14 +440,14 @@ export const AutoSlicerModal: React.FC<AutoSlicerModalProps> = ({
             <button
               id="cancel-slicer-btn"
               onClick={onClose}
-              className="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[#A6A6B5] hover:text-[#EDEDEE] transition font-mono"
+              className="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-(--text-2) hover:text-(--ink) transition font-mono"
             >
               Annuler
             </button>
             <button
               id="apply-slices-btn"
               onClick={handleSaveSlices}
-              className="flex items-center gap-2 px-4 py-1.5 rounded-lg bg-[#00F0FF] hover:bg-[#38BDF8] text-[#0A0A0B] font-bold text-xs shadow-md transition font-mono"
+              className="flex items-center gap-2 px-4 py-1.5 rounded-lg bg-(--focus) hover:opacity-90 text-(--text-inv) font-bold text-xs shadow-md transition font-mono"
             >
               <Check className="w-3.5 h-3.5" />
               <span>Appliquer les Découpes</span>

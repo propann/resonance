@@ -50,14 +50,14 @@ export const DocumentationModal: React.FC<DocumentationModalProps> = ({
       open={isOpen}
       onClose={onClose}
       size="lg"
-      accent="#00F0FF"
+      accent='var(--focus)'
       icon={<BookOpen className="h-5 w-5" />}
       title="Documentation officielle & conventions studio"
       subtitle="Nommage, architecture 7 dossiers, laboratoire DSP et conventions matériel"
       bodyClassName="flex flex-col overflow-hidden"
     >
         {/* Tab Navigation */}
-        <div className="bg-[#0f141f] border-b border-gray-800 px-4 flex items-center gap-1 overflow-x-auto py-1.5 scrollbar-none">
+        <div className="bg-(--panel) border-b border-gray-800 px-4 flex items-center gap-1 overflow-x-auto py-1.5 scrollbar-none">
           {navTabs.map((tab) => {
             const isActive = activeTab === tab.id;
             return (
@@ -66,8 +66,8 @@ export const DocumentationModal: React.FC<DocumentationModalProps> = ({
                 onClick={() => setActiveTab(tab.id)}
                 className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono rounded transition whitespace-nowrap ${
                   isActive
-                    ? 'bg-[#00F0FF] text-black font-bold shadow-sm'
-                    : 'text-gray-400 hover:text-white hover:bg-gray-800/60'
+                    ? 'bg-(--focus) text-(--text-inv) font-bold shadow-sm'
+                    : 'text-gray-400 hover:text-(--ink) hover:bg-gray-800/60'
                 }`}
               >
                 {tab.icon}
@@ -83,11 +83,11 @@ export const DocumentationModal: React.FC<DocumentationModalProps> = ({
           {activeTab === 'overview' && (
             <div className="space-y-6">
               {/* Hero Banner */}
-              <div className="bg-gradient-to-r from-[#00F0FF]/15 via-[#A855F7]/15 to-transparent border border-[#00F0FF]/30 p-4 rounded-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+              <div className="bg-gradient-to-r from-(--sel)/15 via-(--bas)/15 to-transparent border border-(--focus)/30 p-4 rounded-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-[#00F0FF]" />
-                    <h3 className="font-pixel text-sm text-[#00F0FF]">ENGINEERING STUDIO & RESONANCE</h3>
+                    <Sparkles className="w-4 h-4 text-(--focus)" />
+                    <h3 className="font-pixel text-sm text-(--focus)">ENGINEERING STUDIO & RESONANCE</h3>
                   </div>
                   <p className="text-xs text-gray-300">
                     Station de travail audio numérique dédiée au tri instantané, à l'analyse spectrale DSP, au formatage
@@ -101,7 +101,7 @@ export const DocumentationModal: React.FC<DocumentationModalProps> = ({
                         onClose();
                         onOpenAutoCurator();
                       }}
-                      className="px-3 py-1.5 bg-[#00F0FF] text-black font-pixel text-[10px] font-bold rounded hover:bg-[#00F0FF]/80 transition flex items-center gap-1.5 shadow"
+                      className="px-3 py-1.5 bg-(--focus) text-(--text-inv) font-pixel text-[10px] font-bold rounded hover:bg-(--sel)/80 transition flex items-center gap-1.5 shadow"
                     >
                       <Sparkles className="w-3.5 h-3.5" />
                       LANCER LE CURATEUR
@@ -113,10 +113,10 @@ export const DocumentationModal: React.FC<DocumentationModalProps> = ({
               {/* ASCII Visual Interface Overview */}
               <div>
                 <h4 className="font-pixel text-xs text-gray-300 mb-2 flex items-center gap-2">
-                  <Layers className="w-4 h-4 text-[#00F0FF]" />
+                  <Layers className="w-4 h-4 text-(--focus)" />
                   VUE GLOBALE DE L'INTERFACE STUDIO (ASCII VIEW)
                 </h4>
-                <pre className="bg-black/80 border border-gray-800 rounded p-4 text-[11px] font-mono text-[#00F0FF] overflow-x-auto leading-tight selection:bg-[#00F0FF]/30">
+                <pre className="bg-black/80 border border-gray-800 rounded p-4 text-[11px] font-mono text-(--focus) overflow-x-auto leading-tight selection:bg-(--sel)/30">
 {`┌─────────────────────────────────────────────────────────────────────────────────────────────┐
 │ 🎛️ RESONANCE STUDIO   │  Fichier  Édition  Audio/DSP  Hardware  Vue  Aide  │  [● RECORD LIVE]│
 ├─────────────────────────────────────────────────────────────────────────────────────────────┤
@@ -145,7 +145,7 @@ export const DocumentationModal: React.FC<DocumentationModalProps> = ({
               {/* 5-Step Workflow */}
               <div>
                 <h4 className="font-pixel text-xs text-gray-300 mb-3 flex items-center gap-2">
-                  <Sliders className="w-4 h-4 text-[#A855F7]" />
+                  <Sliders className="w-4 h-4 text-(--bas)" />
                   FLUX DE TRAVAIL RAPIDE EN 5 ÉTAPES
                 </h4>
                 <div className="grid grid-cols-1 md:grid-cols-5 gap-3">
@@ -160,7 +160,7 @@ export const DocumentationModal: React.FC<DocumentationModalProps> = ({
                       step: '2',
                       title: 'Analyse DSP',
                       desc: 'Détection auto de la clé (f0), tempo (BPM), LUFS et transitoires.',
-                      color: 'border-[#00F0FF]/40 text-[#00F0FF]',
+                      color: 'border-(--focus)/40 text-(--focus)',
                     },
                     {
                       step: '3',
@@ -177,13 +177,13 @@ export const DocumentationModal: React.FC<DocumentationModalProps> = ({
                   ].map((item) => (
                     <div
                       key={item.step}
-                      className={`bg-[#131926] border ${item.color} p-3 rounded flex flex-col justify-between`}
+                      className={`bg-(--panel) border ${item.color} p-3 rounded flex flex-col justify-between`}
                     >
                       <div className="flex items-center justify-between mb-2">
-                        <span className="font-pixel text-xs text-white">ÉTAPE {item.step}</span>
+                        <span className="font-pixel text-xs text-(--ink)">ÉTAPE {item.step}</span>
                         <span className={`w-2 h-2 rounded-full bg-current ${item.color}`} />
                       </div>
-                      <div className="font-bold text-xs text-white mb-1">{item.title}</div>
+                      <div className="font-bold text-xs text-(--ink) mb-1">{item.title}</div>
                       <p className="text-[11px] text-gray-400 leading-snug">{item.desc}</p>
                     </div>
                   ))}
@@ -196,34 +196,34 @@ export const DocumentationModal: React.FC<DocumentationModalProps> = ({
           {activeTab === 'naming' && (
             <div className="space-y-6">
               <div>
-                <h3 className="font-pixel text-sm text-[#00F0FF] mb-1">SYNTAXE OFFICIELLE DU NOM DE FICHIER</h3>
+                <h3 className="font-pixel text-sm text-(--focus) mb-1">SYNTAXE OFFICIELLE DU NOM DE FICHIER</h3>
                 <p className="text-xs text-gray-400 font-mono">
                   Gabarit standardisé obligatoire pour assurer l'interopérabilité DAW & Hardware.
                 </p>
               </div>
 
               {/* Template Card */}
-              <div className="bg-[#121824] border border-[#00F0FF]/40 p-4 rounded-lg space-y-3">
+              <div className="bg-(--panel) border border-(--focus)/40 p-4 rounded-lg space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-pixel text-gray-400">GABARIT AZ-SAMPLE MASTER</span>
                   <button
                     onClick={() => handleCopy('AZ_[TYPE]_[DESCRIPTIVE_NAME]_[KEY]_[BPM]_[FORMAT]_[INDEX].wav', 'template')}
-                    className="flex items-center gap-1 text-[10px] font-mono text-[#00F0FF] hover:underline"
+                    className="flex items-center gap-1 text-[10px] font-mono text-(--focus) hover:underline"
                   >
                     {copiedCode === 'template' ? <CheckCircle2 className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
                     {copiedCode === 'template' ? 'Copié !' : 'Copier le gabarit'}
                   </button>
                 </div>
-                <div className="bg-black/90 p-3 rounded font-mono text-sm text-[#00F0FF] border border-gray-800">
+                <div className="bg-black/90 p-3 rounded font-mono text-sm text-(--focus) border border-gray-800">
                   AZ_[TYPE]_[DESCRIPTIVE_NAME]_[KEY]_[BPM]_[FORMAT]_[INDEX].wav
                 </div>
                 <div className="text-xs text-gray-300 grid grid-cols-1 md:grid-cols-3 gap-2 pt-2 border-t border-gray-800 font-mono">
-                  <div>• <b className="text-white">AZ</b> : Préfixe de la banque</div>
-                  <div>• <b className="text-white">KCK / 808</b> : Code 3L instrument</div>
-                  <div>• <b className="text-white">DeepPunch</b> : Nom timbral (CamelCase)</div>
-                  <div>• <b className="text-white">F#min</b> : Tonalité musicale détectée</div>
-                  <div>• <b className="text-white">140BPM</b> : Vitesse / Tempo</div>
-                  <div>• <b className="text-white">01</b> : Numéro de version séquentielle</div>
+                  <div>• <b className="text-(--ink)">AZ</b> : Préfixe de la banque</div>
+                  <div>• <b className="text-(--ink)">KCK / 808</b> : Code 3L instrument</div>
+                  <div>• <b className="text-(--ink)">DeepPunch</b> : Nom timbral (CamelCase)</div>
+                  <div>• <b className="text-(--ink)">F#min</b> : Tonalité musicale détectée</div>
+                  <div>• <b className="text-(--ink)">140BPM</b> : Vitesse / Tempo</div>
+                  <div>• <b className="text-(--ink)">01</b> : Numéro de version séquentielle</div>
                 </div>
               </div>
 
@@ -232,7 +232,7 @@ export const DocumentationModal: React.FC<DocumentationModalProps> = ({
                 <h4 className="font-pixel text-xs text-gray-300 mb-2">TABLE DES CODES D'INSTRUMENTS (3 LETTRES)</h4>
                 <div className="overflow-x-auto border border-gray-800 rounded">
                   <table className="w-full text-left text-xs font-mono">
-                    <thead className="bg-[#151c2c] text-gray-300 border-b border-gray-800">
+                    <thead className="bg-(--rail) text-gray-300 border-b border-gray-800">
                       <tr>
                         <th className="p-2.5">Code</th>
                         <th className="p-2.5">Instrument</th>
@@ -241,7 +241,7 @@ export const DocumentationModal: React.FC<DocumentationModalProps> = ({
                         <th className="p-2.5">Exemple Fichier</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-gray-800/60 bg-[#0d121c]">
+                    <tbody className="divide-y divide-gray-800/60 bg-(--panel)">
                       {[
                         { code: 'KCK', name: 'Grosse Caisse (Kick)', cat: 'One-Shot', folder: '01_DRUMS', ex: 'AZ_KCK_PunchyHard_01.wav' },
                         { code: 'SNR', name: 'Caisse Claire (Snare)', cat: 'One-Shot', folder: '01_DRUMS', ex: 'AZ_SNR_TightLayer_01.wav' },
@@ -260,7 +260,7 @@ export const DocumentationModal: React.FC<DocumentationModalProps> = ({
                         { code: 'INS', name: 'Instrument Acoustique', cat: 'One-Shot', folder: '07_INSTRUMENTS', ex: 'AZ_INS_AcousticGuitarLick_Emin_01.wav' },
                       ].map((row) => (
                         <tr key={row.code} className="hover:bg-white/5 transition">
-                          <td className="p-2.5 font-bold text-[#00F0FF]">{row.code}</td>
+                          <td className="p-2.5 font-bold text-(--focus)">{row.code}</td>
                           <td className="p-2.5 text-gray-200">{row.name}</td>
                           <td className="p-2.5 text-gray-400">{row.cat}</td>
                           <td className="p-2.5 text-purple-400 font-bold">{row.folder}</td>
@@ -278,7 +278,7 @@ export const DocumentationModal: React.FC<DocumentationModalProps> = ({
           {activeTab === 'folders' && (
             <div className="space-y-6">
               <div>
-                <h3 className="font-pixel text-sm text-[#00F0FF] mb-1">LES 7 DOSSIERS FONDAMENTAUX DU STUDIO</h3>
+                <h3 className="font-pixel text-sm text-(--focus) mb-1">LES 7 DOSSIERS FONDAMENTAUX DU STUDIO</h3>
                 <p className="text-xs text-gray-400 font-mono">
                   Fin de la prolifération anarchique des dossiers. Une arborescence plate, directe et universelle.
                 </p>
@@ -329,13 +329,13 @@ export const DocumentationModal: React.FC<DocumentationModalProps> = ({
                     icon: '🎸',
                   },
                 ].map((f) => (
-                  <div key={f.name} className="bg-[#121824] border border-gray-800 p-4 rounded-lg space-y-2">
+                  <div key={f.name} className="bg-(--panel) border border-gray-800 p-4 rounded-lg space-y-2">
                     <div className="flex items-center gap-2">
                       <span className="text-xl">{f.icon}</span>
-                      <h4 className="font-pixel text-sm text-white">{f.name}/</h4>
+                      <h4 className="font-pixel text-sm text-(--ink)">{f.name}/</h4>
                     </div>
                     <p className="text-xs text-gray-300">{f.desc}</p>
-                    <div className="text-[11px] font-mono text-[#00F0FF] bg-black/40 px-2 py-1 rounded border border-gray-800">
+                    <div className="text-[11px] font-mono text-(--focus) bg-black/40 px-2 py-1 rounded border border-gray-800">
                       Spécification : {f.specs}
                     </div>
                   </div>
@@ -348,32 +348,32 @@ export const DocumentationModal: React.FC<DocumentationModalProps> = ({
           {activeTab === 'dsp' && (
             <div className="space-y-6">
               <div>
-                <h3 className="font-pixel text-sm text-[#00F0FF] mb-1">NORMES ACOUSTIQUES DSP & LOUDNESS EBU R128</h3>
+                <h3 className="font-pixel text-sm text-(--focus) mb-1">NORMES ACOUSTIQUES DSP & LOUDNESS EBU R128</h3>
                 <p className="text-xs text-gray-400 font-mono">
                   Garantie d'une qualité sonore de niveau Broadcast et protection auditive des musiciens.
                 </p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 font-mono">
-                <div className="bg-[#121824] border border-[#00F0FF]/40 p-4 rounded space-y-2">
-                  <div className="text-xs text-[#00F0FF] font-bold">LOUDNESS INTÉGRÉ</div>
-                  <div className="text-2xl font-pixel text-white">-14.0 LUFS</div>
+                <div className="bg-(--panel) border border-(--focus)/40 p-4 rounded space-y-2">
+                  <div className="text-xs text-(--focus) font-bold">LOUDNESS INTÉGRÉ</div>
+                  <div className="text-2xl font-pixel text-(--ink)">-14.0 LUFS</div>
                   <p className="text-xs text-gray-400">
                     Cible EBU R128 appliquée par le moteur pour les loops et le master. (-18 LUFS pour les one-shots).
                   </p>
                 </div>
 
-                <div className="bg-[#121824] border border-purple-500/40 p-4 rounded space-y-2">
+                <div className="bg-(--panel) border border-purple-500/40 p-4 rounded space-y-2">
                   <div className="text-xs text-purple-400 font-bold">PLAFOND TRUE PEAK</div>
-                  <div className="text-2xl font-pixel text-white">-0.5 dBFS</div>
+                  <div className="text-2xl font-pixel text-(--ink)">-0.5 dBFS</div>
                   <p className="text-xs text-gray-400">
                     Marge de sécurité stricte éliminant les risques de distorsion inter-échantillons (True Peak Clipping).
                   </p>
                 </div>
 
-                <div className="bg-[#121824] border border-emerald-500/40 p-4 rounded space-y-2">
+                <div className="bg-(--panel) border border-emerald-500/40 p-4 rounded space-y-2">
                   <div className="text-xs text-emerald-400 font-bold">DC OFFSET FILTER</div>
-                  <div className="text-2xl font-pixel text-white">0.00% DC</div>
+                  <div className="text-2xl font-pixel text-(--ink)">0.00% DC</div>
                   <p className="text-xs text-gray-400">
                     Suppression intégrale du courant continu via filtre passe-haut de précision (15 Hz à 48dB/oct).
                   </p>
@@ -394,8 +394,8 @@ export const DocumentationModal: React.FC<DocumentationModalProps> = ({
                     { tag: 'tight', rule: 'Déclin rapide (< 180ms)' },
                     { tag: 'sustained', rule: 'Déclin long (> 550ms) ou sustain' },
                   ].map((t) => (
-                    <div key={t.tag} className="bg-[#131926] border border-gray-800 p-2.5 rounded">
-                      <div className="text-[#00F0FF] font-bold">#{t.tag}</div>
+                    <div key={t.tag} className="bg-(--panel) border border-gray-800 p-2.5 rounded">
+                      <div className="text-(--focus) font-bold">#{t.tag}</div>
                       <div className="text-[10px] text-gray-400">{t.rule}</div>
                     </div>
                   ))}
@@ -408,7 +408,7 @@ export const DocumentationModal: React.FC<DocumentationModalProps> = ({
           {activeTab === 'hardware' && (
             <div className="space-y-6">
               <div>
-                <h3 className="font-pixel text-sm text-[#00F0FF] mb-1">INTÉGRATION HARDWARE TEENAGE ENGINEERING</h3>
+                <h3 className="font-pixel text-sm text-(--focus) mb-1">INTÉGRATION HARDWARE TEENAGE ENGINEERING</h3>
                 <p className="text-xs text-gray-400 font-mono">
                   Spécifications d'exportation prêtes pour OP-1 (OG / Field) et EP-133 K.O. II.
                 </p>
@@ -416,33 +416,33 @@ export const DocumentationModal: React.FC<DocumentationModalProps> = ({
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* OP-1 Builder */}
-                <div className="bg-[#121824] border border-[#00F0FF]/40 p-4 rounded-lg space-y-3">
+                <div className="bg-(--panel) border border-(--focus)/40 p-4 rounded-lg space-y-3">
                   <div className="flex items-center gap-2">
-                    <div className="p-1.5 bg-[#00F0FF]/20 text-[#00F0FF] rounded font-pixel text-xs">OP-1</div>
-                    <h4 className="font-pixel text-sm text-white">OP-1 DRUM PATCH BUILDER (.aif)</h4>
+                    <div className="p-1.5 bg-(--sel)/20 text-(--focus) rounded font-pixel text-xs">OP-1</div>
+                    <h4 className="font-pixel text-sm text-(--ink)">OP-1 DRUM PATCH BUILDER (.aif)</h4>
                   </div>
                   <ul className="text-xs text-gray-300 space-y-1.5 font-mono">
-                    <li>• <b className="text-white">Format :</b> Conteneur AIFF 44.1kHz 16-bit.</li>
-                    <li>• <b className="text-white">Plafond Mémoire :</b> 12.0 secondes cumulées.</li>
-                    <li>• <b className="text-white">Chunk Métadonnées :</b> <code className="text-[#00F0FF]">op-1 drum snapshot</code> JSON intégré (start/end 0..4095).</li>
-                    <li>• <b className="text-white">Pads :</b> 24 tranches pré-assignées pour le clavier OP-1.</li>
+                    <li>• <b className="text-(--ink)">Format :</b> Conteneur AIFF 44.1kHz 16-bit.</li>
+                    <li>• <b className="text-(--ink)">Plafond Mémoire :</b> 12.0 secondes cumulées.</li>
+                    <li>• <b className="text-(--ink)">Chunk Métadonnées :</b> <code className="text-(--focus)">op-1 drum snapshot</code> JSON intégré (start/end 0..4095).</li>
+                    <li>• <b className="text-(--ink)">Pads :</b> 24 tranches pré-assignées pour le clavier OP-1.</li>
                   </ul>
                   <div className="text-[11px] text-gray-400 bg-black/40 p-2.5 rounded border border-gray-800">
-                    Déposez le fichier généré dans votre dossier <code className="text-[#00F0FF]">drum/user/</code> en mode Disk USB.
+                    Déposez le fichier généré dans votre dossier <code className="text-(--focus)">drum/user/</code> en mode Disk USB.
                   </div>
                 </div>
 
                 {/* EP-133 KO II */}
-                <div className="bg-[#121824] border border-amber-500/40 p-4 rounded-lg space-y-3">
+                <div className="bg-(--panel) border border-amber-500/40 p-4 rounded-lg space-y-3">
                   <div className="flex items-center gap-2">
                     <div className="p-1.5 bg-amber-500/20 text-amber-400 rounded font-pixel text-xs">EP-133</div>
-                    <h4 className="font-pixel text-sm text-white">EP-133 K.O. II SOUND BANK</h4>
+                    <h4 className="font-pixel text-sm text-(--ink)">EP-133 K.O. II SOUND BANK</h4>
                   </div>
                   <ul className="text-xs text-gray-300 space-y-1.5 font-mono">
-                    <li>• <b className="text-white">Numérotation :</b> <code className="text-amber-400">sound_001.wav</code> à <code className="text-amber-400">sound_099.wav</code>.</li>
-                    <li>• <b className="text-white">Résolution :</b> 16-bit 44.1 kHz PCM (conversion aval).</li>
-                    <li>• <b className="text-white">Canaux :</b> Mono sommé pour préserver la mémoire Flash du K.O. II.</li>
-                    <li>• <b className="text-white">Loudness :</b> -14.0 LUFS harmonisé.</li>
+                    <li>• <b className="text-(--ink)">Numérotation :</b> <code className="text-amber-400">sound_001.wav</code> à <code className="text-amber-400">sound_099.wav</code>.</li>
+                    <li>• <b className="text-(--ink)">Résolution :</b> 16-bit 44.1 kHz PCM (conversion aval).</li>
+                    <li>• <b className="text-(--ink)">Canaux :</b> Mono sommé pour préserver la mémoire Flash du K.O. II.</li>
+                    <li>• <b className="text-(--ink)">Loudness :</b> -14.0 LUFS harmonisé.</li>
                   </ul>
                   <div className="text-[11px] text-gray-400 bg-black/40 p-2.5 rounded border border-gray-800">
                     Importation directe via le Teenage Engineering Sample Tool officiel.
@@ -456,7 +456,7 @@ export const DocumentationModal: React.FC<DocumentationModalProps> = ({
           {activeTab === 'shortcuts' && (
             <div className="space-y-6">
               <div>
-                <h3 className="font-pixel text-sm text-[#00F0FF] mb-1">RACCOURCIS CLAVIER & COMMANDES EXPRESS</h3>
+                <h3 className="font-pixel text-sm text-(--focus) mb-1">RACCOURCIS CLAVIER & COMMANDES EXPRESS</h3>
                 <p className="text-xs text-gray-400 font-mono">
                   Gagnez du temps en pilotant Resonance au clavier comme un DAW professionnel.
                 </p>
@@ -478,10 +478,10 @@ export const DocumentationModal: React.FC<DocumentationModalProps> = ({
                 ].map((s) => (
                   <div
                     key={s.key}
-                    className="flex items-center justify-between bg-[#121824] border border-gray-800 px-3.5 py-2.5 rounded hover:border-gray-700 transition"
+                    className="flex items-center justify-between bg-(--panel) border border-gray-800 px-3.5 py-2.5 rounded hover:border-gray-700 transition"
                   >
                     <span className="text-gray-300">{s.action}</span>
-                    <kbd className="px-2 py-1 bg-black/60 border border-[#00F0FF]/30 text-[#00F0FF] rounded font-pixel text-[10px]">
+                    <kbd className="px-2 py-1 bg-black/60 border border-(--focus)/30 text-(--focus) rounded font-pixel text-[10px]">
                       {s.key}
                     </kbd>
                   </div>
@@ -492,14 +492,14 @@ export const DocumentationModal: React.FC<DocumentationModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="bg-[#121824] border-t border-gray-800 px-5 py-3 flex items-center justify-between text-xs text-gray-400 font-mono">
+        <div className="bg-(--panel) border-t border-gray-800 px-5 py-3 flex items-center justify-between text-xs text-gray-400 font-mono">
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-[#00F0FF] animate-pulse" />
+            <span className="w-2 h-2 rounded-full bg-(--focus) animate-pulse" />
             <span>Resonance Audio Engine • Engineering Studio</span>
           </div>
           <button
             onClick={onClose}
-            className="px-4 py-1.5 bg-gray-800 hover:bg-gray-700 text-white rounded font-pixel text-[10px] transition"
+            className="px-4 py-1.5 bg-gray-800 hover:bg-gray-700 text-(--ink) rounded font-pixel text-[10px] transition"
           >
             FERMER
           </button>

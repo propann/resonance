@@ -101,17 +101,17 @@ export const LibraryDedupeModal: React.FC<LibraryDedupeModalProps> = ({
       open={isOpen}
       onClose={onClose}
       size="lg"
-      accent="#F59E0B"
+      accent='var(--hw)'
       icon={<Copy className="h-4 w-4" />}
       title="Dédoublonner la bibliothèque"
       subtitle="Repère les fichiers au contenu identique et retire les copies en trop"
     >
       <div className="space-y-4 font-mono text-xs">
-        <div className="flex items-center gap-3 border border-[#F59E0B]/40 bg-[#F59E0B]/10 p-3">
+        <div className="flex items-center gap-3 border border-(--hw)/40 bg-(--hw)/10 p-3">
           <button
             onClick={() => void handleScan()}
             disabled={!libraryRoot || progress !== null || isRemoving}
-            className="flex items-center gap-2 border border-[#F59E0B] bg-[#F59E0B] px-3 py-1.5 font-bold text-black transition hover:bg-[#FBBF24] disabled:opacity-40"
+            className="flex items-center gap-2 border border-(--hw) bg-(--hw) px-3 py-1.5 font-bold text-(--text-inv) transition hover:bg-(--warning-surface) disabled:opacity-40"
           >
             {progress ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Search className="h-3.5 w-3.5" />}
             <span>{progress ? 'Analyse...' : 'Analyser la bibliothèque'}</span>
@@ -119,13 +119,13 @@ export const LibraryDedupeModal: React.FC<LibraryDedupeModalProps> = ({
           <button
             onClick={() => void handleRebuild()}
             disabled={!libraryRoot || isRebuilding || progress !== null}
-            className="flex items-center gap-2 border border-[#F59E0B]/60 px-3 py-1.5 font-bold text-[#FBBF24] transition hover:bg-[#F59E0B]/20 disabled:opacity-40"
+            className="flex items-center gap-2 border border-(--hw)/60 px-3 py-1.5 font-bold text-(--warning) transition hover:bg-(--hw)/20 disabled:opacity-40"
             title="Ré-enregistrer dans le manifeste tous les fichiers présents dans les dossiers de la bibliothèque"
           >
             {isRebuilding ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
             <span>{isRebuilding ? 'Reconstruction...' : 'Reconstruire le manifeste'}</span>
           </button>
-          <p className="text-[10px] text-[#FBBF24]">
+          <p className="text-[10px] text-(--warning)">
             {progress
               ? `Comparaison octet par octet : ${progress.done} / ${progress.total} fichier(s) de même taille`
               : 'Seuls les fichiers de taille identique sont lus — l’analyse ne supprime rien.'}
@@ -134,11 +134,11 @@ export const LibraryDedupeModal: React.FC<LibraryDedupeModalProps> = ({
 
         {scan && (
           <>
-            <div className="flex flex-wrap items-center gap-4 border border-[#242436] bg-[#0F0F16] px-3 py-2 text-[10px]">
-              <span className="text-[#8A8A9C]">
+            <div className="flex flex-wrap items-center gap-4 border border-(--line) bg-(--panel) px-3 py-2 text-[10px]">
+              <span className="text-(--text-2)">
                 {scan.scanned} fichier(s) en bibliothèque, {scan.hashed} comparé(s)
               </span>
-              <span className={duplicateCount > 0 ? 'font-bold text-[#F59E0B]' : 'text-[#34D399]'}>
+              <span className={duplicateCount > 0 ? 'font-bold text-(--hw)' : 'text-(--success)'}>
                 {duplicateCount > 0
                   ? `${duplicateCount} doublon(s) dans ${scan.groups.length} groupe(s) — ${formatMb(scan.reclaimedBytes)} à récupérer`
                   : 'Aucun doublon : la bibliothèque est propre.'}
@@ -147,7 +147,7 @@ export const LibraryDedupeModal: React.FC<LibraryDedupeModalProps> = ({
                 <button
                   onClick={() => void handleRemove()}
                   disabled={isRemoving}
-                  className="ml-auto flex items-center gap-1.5 border border-[#EF4444] bg-[#EF4444]/15 px-3 py-1.5 font-bold text-[#FCA5A5] transition hover:bg-[#EF4444] hover:text-white disabled:opacity-40"
+                  className="ml-auto flex items-center gap-1.5 border border-(--error) bg-(--error)/15 px-3 py-1.5 font-bold text-(--error) transition hover:bg-(--error) hover:text-(--text-inv) disabled:opacity-40"
                   title="Supprime les copies en trop, garde un exemplaire de chaque son"
                 >
                   {isRemoving ? (
@@ -163,13 +163,13 @@ export const LibraryDedupeModal: React.FC<LibraryDedupeModalProps> = ({
             {scan.groups.length > 0 && (
               <ul className="max-h-[46vh] space-y-2 overflow-y-auto pr-1">
                 {scan.groups.map((group) => (
-                  <li key={group.hash} className="border border-[#242436] bg-[#0F0F16] p-2">
-                    <div className="flex items-center gap-2 text-[#34D399]">
+                  <li key={group.hash} className="border border-(--line) bg-(--panel) p-2">
+                    <div className="flex items-center gap-2 text-(--success)">
                       <span className="text-[10px] font-bold uppercase">Gardé</span>
                       <span className="truncate">{group.keep.relPath}</span>
                     </div>
                     {group.duplicates.map((dup) => (
-                      <div key={dup.relPath} className="flex items-center gap-2 text-[#FCA5A5]">
+                      <div key={dup.relPath} className="flex items-center gap-2 text-(--error)">
                         <span className="text-[10px] font-bold uppercase">Doublon</span>
                         <span className="truncate">{dup.relPath}</span>
                       </div>

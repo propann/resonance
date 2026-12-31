@@ -20,7 +20,7 @@ interface ParamRowProps {
 const ParamRow: React.FC<ParamRowProps> = ({ spec, value, onChange }) => {
   if (spec.type === 'bool') {
     return (
-      <label className="flex items-center gap-2 text-[11px] text-[#A9A9B8]">
+      <label className="flex items-center gap-2 text-[11px] text-(--text-2)">
         <input
           type="checkbox"
           checked={Boolean(value)}
@@ -33,12 +33,12 @@ const ParamRow: React.FC<ParamRowProps> = ({ spec, value, onChange }) => {
 
   if (spec.type === 'enum') {
     return (
-      <label className="flex items-center gap-2 text-[11px] text-[#A9A9B8]">
+      <label className="flex items-center gap-2 text-[11px] text-(--text-2)">
         <span className="w-16">{spec.label}</span>
         <select
           value={String(value)}
           onChange={(e) => onChange(e.target.value)}
-          className="flex-1 bg-[#161724] border border-[#343449] rounded px-1 py-1 text-[11px]"
+          className="flex-1 bg-(--panel) border border-(--control) rounded px-1 py-1 text-[11px]"
         >
           {spec.options?.map((opt) => (
             <option key={opt} value={opt}>
@@ -52,7 +52,7 @@ const ParamRow: React.FC<ParamRowProps> = ({ spec, value, onChange }) => {
 
   const num = typeof value === 'number' ? value : Number(value);
   return (
-    <label className="flex items-center gap-1.5 text-[10px] leading-tight text-[#A9A9B8]">
+    <label className="flex items-center gap-1.5 text-[10px] leading-tight text-(--text-2)">
       <span className="w-14 truncate">{spec.label}</span>
       <input
         type="range"
@@ -87,25 +87,25 @@ export const RackModulePanel: React.FC<RackModulePanelProps> = ({
   return (
     <section
       className={`rounded border p-1.5 ${
-        enabled ? 'border-[#00F0FF]/50 bg-[#00F0FF]/5' : 'border-[#242432] bg-[#0D0E14]'
+        enabled ? 'border-(--focus)/50 bg-(--sel)/5' : 'border-(--line) bg-(--paper)'
       }`}
     >
       <header className="mb-1 flex items-center justify-between gap-1.5">
         <label className="flex min-w-0 items-center gap-1.5 text-[11px] font-bold">
           <input type="checkbox" checked={enabled} onChange={onToggle} className="h-3 w-3" />
           <span className="truncate">{def.label}</span>
-          <span className="text-[10px] font-normal text-[#00F0FF]">{def.family}</span>
+          <span className="text-[10px] font-normal text-(--focus)">{def.family}</span>
         </label>
         <div className="flex items-center gap-0.5 text-[10px]">
-          <button onClick={() => onMove(-1)} className="rounded border border-[#343449] px-1 leading-none" title="Monter">
+          <button onClick={() => onMove(-1)} className="rounded border border-(--control) px-1 leading-none" title="Monter">
             ↑
           </button>
-          <button onClick={() => onMove(1)} className="rounded border border-[#343449] px-1 leading-none" title="Descendre">
+          <button onClick={() => onMove(1)} className="rounded border border-(--control) px-1 leading-none" title="Descendre">
             ↓
           </button>
           <button
             onClick={onRemove}
-            className="rounded border border-[#5A2A2A] px-1 leading-none text-[#EF6B6B]"
+            className="rounded border border-(--error) px-1 leading-none text-(--error)"
             title="Retirer"
           >
             ✕

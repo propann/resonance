@@ -1,10 +1,102 @@
 @import "tailwindcss";
 
+/*
+ * SIGNAL LAB — tokens centralisés.
+ * Référence : docs/DESIGN-SYSTEM-SIGNAL-LAB.md §2 et docs/DIRECTION-ARTISTIQUE.md §5.
+ * Une couleur nouvelle nécessite un rôle ; pas de hex dispersé dans les composants.
+ */
+:root {
+  /* Surfaces — atelier clair */
+  --paper: #F5F2E9;      /* fond de fenêtre */
+  --panel: #FCFAF4;      /* table, champs, panneaux */
+  --rail: #E9E5DB;       /* navigation, bandeaux secondaires */
+  --hover: #EEEAE0;      /* survol neutre */
+  --pressed: #E2DED3;   /* pressé neutre */
+  --ink: #202321;       /* texte, action primaire */
+  --ink-hover: #363A36;
+  --ink-pressed: #121614;
+  --text-2: #595D59;    /* légendes, unités, chemins */
+  --text-inv: #FCFAF4;  /* texte sur graphite ou couleur de rôle */
+  --line: #C8C5BA;      /* séparation décorative */
+  --control: #85877E;   /* contour de contrôle */
+
+  /* Rôles d'interface */
+  --focus: #005CAA;        /* sélection, focus, interaction */
+  --sel: #DFEDF9;          /* fond de sélection (jamais seul) */
+  --success: #127044;
+  --success-surface: #E0F2E7;
+  --hw: #B84608;           /* action hardware / édition */
+  --hw-ink: #A63C06;
+  --hw-surface: #FBE8D9;
+  --warning: #825604;
+  --warning-surface: #F6EBD4;
+  --error: #A22D2E;
+  --error-surface: #F9E4E2;
+
+  /* Familles de données (DS §2.3) — jamais des couleurs d'état */
+  --drm: #155A96;    /* batterie, percussion */
+  --bas: #694B8B;    /* basses, 808 */
+  --mel: #3D6D45;    /* mélodique */
+  --vox: #A14F51;    /* voix */
+  --fx: #8A611E;     /* fx, textures */
+  --loop: #496777;   /* boucles */
+  --aut: #5D625C;    /* autres, multi-sons */
+
+  /* Écran de mesure (DS §2.2) — surface fonctionnelle sombre */
+  --display-bg: #191F21;
+  --display-text: #DAE5DF;
+  --display-muted: #B2C3C0;
+  --display-grid: #394542;
+  --display-grid-strong: #687873;
+  --display-signal: #64D9BC;
+  --display-marker: #FF9A4D;
+  --display-selection: #93C9FF;
+  --display-danger: #FF9F9F;
+  --display-reference: #E3D8AE;
+}
+
+/* Typographie locale IBM Plex (OFL, voir assets/fonts/OFL-LICENSE.txt) */
+@font-face {
+  font-family: 'IBM Plex Sans';
+  src: url('./assets/fonts/IBMPlexSans-Regular.woff2') format('woff2');
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'IBM Plex Sans';
+  src: url('./assets/fonts/IBMPlexSans-Medium.woff2') format('woff2');
+  font-weight: 500; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'IBM Plex Sans';
+  src: url('./assets/fonts/IBMPlexSans-SemiBold.woff2') format('woff2');
+  font-weight: 600; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'IBM Plex Sans';
+  src: url('./assets/fonts/IBMPlexSans-Bold.woff2') format('woff2');
+  font-weight: 700; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('./assets/fonts/IBMPlexMono-Regular.woff2') format('woff2');
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('./assets/fonts/IBMPlexMono-Medium.woff2') format('woff2');
+  font-weight: 500; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('./assets/fonts/IBMPlexMono-SemiBold.woff2') format('woff2');
+  font-weight: 600; font-style: normal; font-display: swap;
+}
+
 @layer base {
   body {
-    font-family: 'Segoe UI Variable', 'Segoe UI', 'Plus Jakarta Sans', Arial, sans-serif;
-    background-color: #070709;
-    color: #EDEDEE;
+    font-family: 'IBM Plex Sans', 'Segoe UI', Arial, sans-serif;
+    background-color: var(--paper);
+    color: var(--ink);
     line-height: 1.45;
     text-rendering: optimizeLegibility;
   }
@@ -14,59 +106,67 @@
   }
 
   :focus-visible {
-    outline: 2px solid #00F0FF;
+    outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
-  
+
   .font-mono {
-    font-family: 'Cascadia Mono', 'JetBrains Mono', Consolas, monospace;
+    font-family: 'IBM Plex Mono', 'Cascadia Mono', Consolas, monospace;
+    font-variant-numeric: tabular-nums;
     line-height: 1.35;
   }
 
   .font-pixel {
-    /* The original pixel fonts made labels hard to read at compact UI sizes. */
-    font-family: 'Cascadia Mono', 'JetBrains Mono', Consolas, monospace;
+    /* Les anciennes pixel fonts pénalisaient la lisibilité compacte :
+       role typographique conservé, rendu mono Plex. */
+    font-family: 'IBM Plex Mono', 'Cascadia Mono', Consolas, monospace;
     line-height: 1.35;
     letter-spacing: 0.025em;
   }
-
 }
 
-/* Pixel Art Tactile Hardware Buttons & Borders */
+/* Commandes SIGNAL LAB (DS §4.1) : bords fins, presse tactile discrète.
+   Les classes pixel-* historiques deviennent la texture instrument :
+   surface plate, appui 1 px maximum. */
 .pixel-box {
-  border: 2px solid #1E1E26;
-  box-shadow: 2px 2px 0px #000000;
+  border: 1px solid var(--line);
 }
 
 .pixel-btn {
-  border: 2px solid #2B2B36;
-  box-shadow: 2px 2px 0px #000000;
-  transition: transform 0.05s ease, box-shadow 0.05s ease, background-color 0.15s ease;
+  border: 1px solid var(--control);
+  transition: background-color 0.1s ease, border-color 0.1s ease, color 0.1s ease;
 }
 
 .pixel-btn:hover {
-  border-color: #3F3F4E;
+  border-color: var(--ink);
 }
 
 .pixel-btn:active {
-  transform: translate(2px, 2px);
-  box-shadow: 0px 0px 0px #000000;
+  transform: translateY(1px);
 }
 
-/* Pixel Art Scrollbar */
+@media (prefers-reduced-motion: reduce) {
+  .pixel-btn {
+    transition: none;
+  }
+  .pixel-btn:active {
+    transform: none;
+  }
+}
+
+/* Défilement atelier clair */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
 }
 ::-webkit-scrollbar-track {
-  background: #09090D;
-  border-left: 1px solid #1A1A22;
+  background: var(--rail);
 }
 ::-webkit-scrollbar-thumb {
-  background: #2B2B38;
-  border: 1px solid #000000;
+  background: #B8B4A6;
+  border: 2px solid var(--rail);
+  border-radius: 5px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #00F0FF;
+  background: var(--control);
 }
-

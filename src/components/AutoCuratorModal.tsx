@@ -821,7 +821,7 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
       open={isOpen}
       onClose={onClose}
       size="full"
-      accent="#00F0FF"
+      accent='var(--focus)'
       icon={<Wand2 className="h-5 w-5" />}
       title="Studio Auto-Curateur & rangement intelligent"
       subtitle="Puisage, analyse spectrale, enrichissement des tags, mise au format WAV & rangement"
@@ -830,7 +830,7 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
         <>
             <button
               onClick={handleChooseLibrary}
-              className="px-3 py-1.5 rounded-lg bg-[#A855F7]/15 hover:bg-[#A855F7]/25 border border-[#A855F7]/40 text-xs font-semibold text-[#C084FC] flex items-center gap-1.5 transition"
+              className="px-3 py-1.5 rounded-lg bg-(--bas)/15 hover:bg-(--bas)/25 border border-(--bas)/40 text-xs font-semibold text-(--bas) flex items-center gap-1.5 transition"
               title="Choisir la racine de votre bibliothèque locale"
             >
               <FolderTree className="w-3.5 h-3.5" />
@@ -839,15 +839,15 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
             <button
               disabled={readyCount === 0}
               onClick={handleExportZip}
-              className="px-3 py-1.5 rounded-lg bg-[#181B26] hover:bg-[#222636] border border-[#2B2F40] text-xs font-semibold text-white flex items-center gap-1.5 transition disabled:opacity-40"
+              className="px-3 py-1.5 rounded-lg bg-(--rail) hover:bg-(--rail) border border-(--line) text-xs font-semibold text-(--ink) flex items-center gap-1.5 transition disabled:opacity-40"
             >
-              <Download className="w-3.5 h-3.5 text-[#F59E0B]" />
+              <Download className="w-3.5 h-3.5 text-(--hw)" />
               <span>Pack ZIP</span>
             </button>
             <button
               disabled={readyCount === 0}
               onClick={handleExportToFolder}
-              className="px-3 py-1.5 rounded-lg bg-[#00F0FF]/15 hover:bg-[#00F0FF]/25 border border-[#00F0FF]/40 text-xs font-semibold text-[#00F0FF] flex items-center gap-1.5 transition disabled:opacity-40"
+              className="px-3 py-1.5 rounded-lg bg-(--sel)/15 hover:bg-(--sel)/25 border border-(--focus)/40 text-xs font-semibold text-(--focus) flex items-center gap-1.5 transition disabled:opacity-40"
               title="Choisir un dossier de destination et y créer l'arborescence de classement"
             >
               <FolderTree className="w-3.5 h-3.5" />
@@ -858,7 +858,7 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
             <button
               onClick={handleCommitCuration}
               disabled={readyCount === 0}
-              className="px-4 py-1.5 rounded-lg bg-[#00F0FF] hover:bg-[#33F3FF] text-[#0A0A0E] text-xs font-bold flex items-center gap-1.5 transition shadow-lg shadow-[#00F0FF]/20 disabled:opacity-40 disabled:cursor-not-allowed"
+              className="px-4 py-1.5 rounded-lg bg-(--focus) hover:opacity-90 text-(--text-inv) text-xs font-bold flex items-center gap-1.5 transition shadow-lg disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <Check className="w-4 h-4" />
               <span>Valider & Ranger ({readyCount})</span>
@@ -868,25 +868,25 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
     >
         {/* Notification banner */}
         {notification && (
-          <div className="bg-[#00F0FF]/15 border-b border-[#00F0FF]/30 px-5 py-2 text-xs text-[#00F0FF] flex items-center gap-2 font-semibold animate-in fade-in">
+          <div className="bg-(--sel)/15 border-b border-(--focus)/30 px-5 py-2 text-xs text-(--focus) flex items-center gap-2 font-semibold animate-in fade-in">
             <Sparkles className="w-4 h-4" />
             <span>{notification}</span>
           </div>
         )}
 
         {/* Source Mode Tabs & Parameters Toolbar */}
-        <div className="px-5 py-3 bg-[#0E1017] border-b border-[#20222F] space-y-3">
+        <div className="px-5 py-3 bg-(--panel) border-b border-(--line) space-y-3">
           {/* Source Switcher */}
           <div className="flex items-center justify-between flex-wrap gap-3">
             <div className="flex items-center gap-2">
-              <span className="text-[11px] text-[#8E8E9A] uppercase tracking-wider">Source :</span>
-              <div className="flex rounded-lg bg-[#141620] border border-[#262836] p-0.5">
+              <span className="text-[11px] text-(--text-2) uppercase tracking-wider">Source :</span>
+              <div className="flex rounded-lg bg-(--panel) border border-(--line) p-0.5">
                 <button
                   onClick={() => setSourceMode('upload')}
                   className={`px-3 py-1 rounded-md text-xs font-semibold flex items-center gap-1.5 transition ${
                     sourceMode === 'upload'
-                      ? 'bg-[#00F0FF] text-[#0A0A0E]'
-                      : 'text-[#8E8E9A] hover:text-white'
+                      ? 'bg-(--focus) text-(--text-inv)'
+                      : 'text-(--text-2) hover:text-(--ink)'
                   }`}
                 >
                   <FolderUp className="w-3.5 h-3.5" />
@@ -899,8 +899,8 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
                   }}
                   className={`px-3 py-1 rounded-md text-xs font-semibold flex items-center gap-1.5 transition ${
                     sourceMode === 'library'
-                      ? 'bg-[#00F0FF] text-[#0A0A0E]'
-                      : 'text-[#8E8E9A] hover:text-white'
+                      ? 'bg-(--focus) text-(--text-inv)'
+                      : 'text-(--text-2) hover:text-(--ink)'
                   }`}
                 >
                   <Folder className="w-3.5 h-3.5" />
@@ -925,12 +925,12 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
           {/* Curation Rules & Controls Grid */}
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 text-xs">
             {/* Target Audio Format */}
-            <div className="bg-[#13151F] p-2 rounded-lg border border-[#222433] space-y-1">
-              <span className="text-[10px] text-[#8E8E9A] block">Format Audio Cible :</span>
+            <div className="bg-(--panel) p-2 rounded-lg border border-(--line) space-y-1">
+              <span className="text-[10px] text-(--text-2) block">Format Audio Cible :</span>
               <select
                 value={targetFormat}
                 onChange={(e) => setTargetFormat(e.target.value as any)}
-                className="w-full bg-[#181B28] border border-[#2B2F40] rounded px-2 py-0.5 text-xs text-white focus:outline-none focus:border-[#00F0FF]"
+                className="w-full bg-(--rail) border border-(--line) rounded px-2 py-0.5 text-xs text-(--ink) focus:outline-none focus:border-(--focus)"
               >
                 <option value="24b48k">24-bit 48kHz (Studio Master)</option>
                                 <option value="16b44k">16-bit 44.1k (EP-133 &amp; OP-1)</option>
@@ -938,12 +938,12 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
             </div>
 
             {/* Renaming Convention Preset */}
-            <div className="bg-[#13151F] p-2 rounded-lg border border-[#222433] space-y-1">
-              <span className="text-[10px] text-[#8E8E9A] block">Convention de Nom :</span>
+            <div className="bg-(--panel) p-2 rounded-lg border border-(--line) space-y-1">
+              <span className="text-[10px] text-(--text-2) block">Convention de Nom :</span>
               <select
                 value={namingPreset}
                 onChange={(e) => setNamingPreset(e.target.value as any)}
-                className="w-full bg-[#181B28] border border-[#2B2F40] rounded px-2 py-0.5 text-xs text-white focus:outline-none focus:border-[#00F0FF]"
+                className="w-full bg-(--rail) border border-(--line) rounded px-2 py-0.5 text-xs text-(--ink) focus:outline-none focus:border-(--focus)"
               >
                 <option value="splice_pro">Splice Pro (AZ_Kick_Punchy_F#m_140)</option>
                 <option value="industry_pro">Industry Pro (DRUM_KCK_F#m_140BPM)</option>
@@ -954,20 +954,20 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
             </div>
 
             {/* Target Folder Layout Scheme */}
-            <div className="bg-[#13151F] p-2 rounded-lg border border-[#222433] space-y-1">
-              <span className="text-[10px] text-[#8E8E9A] block">Structure Dossiers :</span>
-              <div className="w-full bg-[#181B28] border border-[#2B2F40] rounded px-2 py-0.5 text-xs text-[#00F0FF] font-semibold">
+            <div className="bg-(--panel) p-2 rounded-lg border border-(--line) space-y-1">
+              <span className="text-[10px] text-(--text-2) block">Structure Dossiers :</span>
+              <div className="w-full bg-(--rail) border border-(--line) rounded px-2 py-0.5 text-xs text-(--focus) font-semibold">
                 2 catégories : One-shots / Loops
               </div>
             </div>
 
             {/* Target Loudness */}
-            <div className="bg-[#13151F] p-2 rounded-lg border border-[#222433] space-y-1">
-              <span className="text-[10px] text-[#8E8E9A] block">Normalisation LUFS :</span>
+            <div className="bg-(--panel) p-2 rounded-lg border border-(--line) space-y-1">
+              <span className="text-[10px] text-(--text-2) block">Normalisation LUFS :</span>
               <select
                 value={targetLufs}
                 onChange={(e) => setTargetLufs(Number(e.target.value))}
-                className="w-full bg-[#181B28] border border-[#2B2F40] rounded px-2 py-0.5 text-xs text-white focus:outline-none focus:border-[#00F0FF]"
+                className="w-full bg-(--rail) border border-(--line) rounded px-2 py-0.5 text-xs text-(--ink) focus:outline-none focus:border-(--focus)"
               >
                 <option value={-14}>-14 LUFS (Standard Universel)</option>
                 <option value={-12}>-12 LUFS (Club & Hard Hits)</option>
@@ -977,24 +977,24 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
             </div>
 
             {/* Trim silence toggle */}
-            <label className="bg-[#13151F] p-2 rounded-lg border border-[#222433] flex items-center justify-between cursor-pointer">
-              <span className="text-[11px] text-[#EDEDEE]">Trim Silences & DC</span>
+            <label className="bg-(--panel) p-2 rounded-lg border border-(--line) flex items-center justify-between cursor-pointer">
+              <span className="text-[11px] text-(--ink)">Trim Silences & DC</span>
               <input
                 type="checkbox"
                 checked={trimSilence}
                 onChange={(e) => setTrimSilence(e.target.checked)}
-                className="rounded bg-[#181B28] border-[#2B2F40] text-[#00F0FF] focus:ring-0"
+                className="rounded bg-(--rail) border-(--line) text-(--focus) focus:ring-0"
               />
             </label>
 
             {/* Auto Level Gain toggle */}
-            <label className="bg-[#13151F] p-2 rounded-lg border border-[#222433] flex items-center justify-between cursor-pointer">
-              <span className="text-[11px] text-[#00F0FF] font-semibold">Auto-Gain EBU R128</span>
+            <label className="bg-(--panel) p-2 rounded-lg border border-(--line) flex items-center justify-between cursor-pointer">
+              <span className="text-[11px] text-(--focus) font-semibold">Auto-Gain EBU R128</span>
               <input
                 type="checkbox"
                 checked={autoNormalizeLufs}
                 onChange={(e) => setAutoNormalizeLufs(e.target.checked)}
-                className="rounded bg-[#181B28] border-[#2B2F40] text-[#00F0FF] focus:ring-0"
+                className="rounded bg-(--rail) border-(--line) text-(--focus) focus:ring-0"
               />
             </label>
           </div>
@@ -1018,18 +1018,18 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
               }}
               className={`border-2 border-dashed rounded-2xl p-12 text-center transition-all flex flex-col items-center justify-center gap-4 ${
                 isDragging
-                  ? 'border-[#00F0FF] bg-[#00F0FF]/10'
-                  : 'border-[#222433] hover:border-[#383B4F] bg-[#0F1118]'
+                  ? 'border-(--focus) bg-(--sel)/10'
+                  : 'border-(--line) hover:border-(--control) bg-(--panel)'
               }`}
             >
-              <div className="w-16 h-16 rounded-2xl bg-[#141622] border border-[#262838] flex items-center justify-center text-[#00F0FF] shadow-inner">
+              <div className="w-16 h-16 rounded-2xl bg-(--panel) border border-(--line) flex items-center justify-center text-(--focus) shadow-inner">
                 <FolderUp className="w-8 h-8" />
               </div>
               <div className="space-y-1">
-                <h3 className="text-base font-bold text-white">
+                <h3 className="text-base font-bold text-(--ink)">
                   Les sons arrivent dans le dossier de travail
                 </h3>
-                <p className="text-xs text-[#8E8E9A] max-w-lg mx-auto">
+                <p className="text-xs text-(--text-2) max-w-lg mx-auto">
                   Déposez vos fichiers dans 00_RECEPTION (ou via le bouton IMPORTER) : l'analyse
                   DSP étudie chaque son — fréquences, timbre, tonalité, BPM — le renomme selon la
                   convention et le range dans l'arborescence du dossier de travail.
@@ -1043,7 +1043,7 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
                       setSourceMode('library');
                       handleLoadFromLibrary();
                     }}
-                    className="px-4 py-2 rounded-lg bg-[#A855F7]/20 border border-[#A855F7]/40 text-[#A855F7] text-xs hover:bg-[#A855F7]/30 transition flex items-center gap-2"
+                    className="px-4 py-2 rounded-lg bg-(--bas)/20 border border-(--bas)/40 text-(--bas) text-xs hover:bg-(--bas)/30 transition flex items-center gap-2"
                   >
                     <Folder className="w-4 h-4" /> Curer la Bibliothèque ({librarySamples.length})
                   </button>
@@ -1053,10 +1053,10 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
           ) : (
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <div className="text-xs font-semibold text-white flex items-center gap-2">
+                <div className="text-xs font-semibold text-(--ink) flex items-center gap-2">
                   <span>File de Curation ({readyCount} / {items.length} prêts)</span>
                   {isProcessing && (
-                    <span className="flex items-center gap-1 text-[#00F0FF] text-[11px] font-normal">
+                    <span className="flex items-center gap-1 text-(--focus) text-[11px] font-normal">
                       <Loader2 className="w-3.5 h-3.5 animate-spin" /> Analyse DSP & Encodage...
                     </span>
                   )}
@@ -1064,27 +1064,27 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
               </div>
 
               {/* Curator Interactive Table */}
-              <div className="border border-[#20222F] rounded-xl overflow-hidden bg-[#0D0F16]">
+              <div className="border border-(--line) rounded-xl overflow-hidden bg-(--paper)">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
-                    <tr className="border-b border-[#20222F] bg-[#12141F] text-[#8E8E9A] font-semibold text-[11px]">
+                    <tr className="border-b border-(--line) bg-(--panel) text-(--text-2) font-semibold text-[11px]">
                       <th className="py-2.5 px-3 w-10 text-center">Audition</th>
                       <th className="py-2.5 px-3">Statut</th>
                       <th className="py-2.5 px-3">Nom Original</th>
                       <th className="py-2.5 px-3 text-center">→</th>
-                      <th className="py-2.5 px-3 text-[#00F0FF]">Nouveau Nom Standardisé</th>
+                      <th className="py-2.5 px-3 text-(--focus)">Nouveau Nom Standardisé</th>
                       <th className="py-2.5 px-3">Tonalité / BPM</th>
                       <th className="py-2.5 px-3">Tags & Timbre DSP</th>
                       <th className="py-2.5 px-3">Dossier Cible</th>
                       <th className="py-2.5 px-3">Loudness</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#171926]">
+                  <tbody className="divide-y divide-(--line)">
                     {items.map((it) => (
                       <tr
                         key={it.id}
-                        className={`transition hover:bg-[#131520] ${
-                          playingId === it.id ? 'bg-[#00F0FF]/5' : ''
+                        className={`transition hover:bg-(--panel) ${
+                          playingId === it.id ? 'bg-(--sel)/5' : ''
                         }`}
                       >
                         {/* Play Button */}
@@ -1094,8 +1094,8 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
                             disabled={!it.audioBuffer}
                             className={`p-1.5 rounded-lg border transition ${
                               playingId === it.id
-                                ? 'bg-[#00F0FF] text-black border-[#00F0FF]'
-                                : 'bg-[#181B26] text-[#EDEDEE] border-[#2A2E3E] hover:border-[#00F0FF]'
+                                ? 'bg-(--focus) text-(--text-inv) border-(--focus)'
+                                : 'bg-(--rail) text-(--ink) border-(--line) hover:border-(--focus)'
                             } disabled:opacity-30`}
                           >
                             {playingId === it.id ? (
@@ -1109,17 +1109,17 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
                         {/* Status */}
                         <td className="py-2 px-3 whitespace-nowrap">
                           {it.status === 'ready' && (
-                            <span className="text-[#10B981] flex items-center gap-1 font-semibold text-[11px]">
+                            <span className="text-(--focus) flex items-center gap-1 font-semibold text-[11px]">
                               <CheckCircle2 className="w-3.5 h-3.5" /> Prêt
                             </span>
                           )}
                           {it.status === 'analyzing' && (
-                            <span className="text-[#00F0FF] flex items-center gap-1 text-[11px]">
+                            <span className="text-(--focus) flex items-center gap-1 text-[11px]">
                               <Loader2 className="w-3.5 h-3.5 animate-spin" /> {it.progress}%
                             </span>
                           )}
                           {it.status === 'pending' && (
-                            <span className="text-[#8E8E9A]">En attente</span>
+                            <span className="text-(--text-2)">En attente</span>
                           )}
                           {it.status === 'error' && (
                             <span className="text-red-400 flex items-center gap-1 text-[11px]">
@@ -1129,17 +1129,17 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
                         </td>
 
                         {/* Old Name */}
-                        <td className="py-2 px-3 text-[#8E8E9A] max-w-[160px] truncate" title={it.originalName}>
+                        <td className="py-2 px-3 text-(--text-2) max-w-[160px] truncate" title={it.originalName}>
                           {it.originalName}
                         </td>
 
                         {/* Arrow */}
-                        <td className="py-2 px-1 text-center text-[#00F0FF]">
+                        <td className="py-2 px-1 text-center text-(--focus)">
                           <ArrowRight className="w-3.5 h-3.5 inline" />
                         </td>
 
                         {/* Clean Standardized Name */}
-                        <td className="py-2 px-3 text-white font-bold max-w-[200px] truncate" title={it.cleanName}>
+                        <td className="py-2 px-3 text-(--ink) font-bold max-w-[200px] truncate" title={it.cleanName}>
                           {it.cleanName}
                         </td>
 
@@ -1148,12 +1148,12 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
                           {it.key || it.bpm ? (
                             <div className="flex items-center gap-1.5">
                               {it.key && (
-                                <span className="px-1.5 py-0.5 rounded bg-[#A855F7]/15 text-[#A855F7] border border-[#A855F7]/30 font-bold text-[10px]">
+                                <span className="px-1.5 py-0.5 rounded bg-(--bas)/15 text-(--bas) border border-(--bas)/30 font-bold text-[10px]">
                                   {it.key}
                                 </span>
                               )}
                               {it.bpm && (
-                                <span className="px-1.5 py-0.5 rounded bg-[#00F0FF]/15 text-[#00F0FF] border border-[#00F0FF]/30 font-bold text-[10px]">
+                                <span className="px-1.5 py-0.5 rounded bg-(--sel)/15 text-(--focus) border border-(--focus)/30 font-bold text-[10px]">
                                   {it.bpm} BPM
                                 </span>
                               )}
@@ -1169,13 +1169,13 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
                             {it.timbralTags.slice(0, 3).map((tg) => (
                               <span
                                 key={tg}
-                                className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-[#1B1E2C] text-[#38BDF8] border border-[#38BDF8]/30"
+                                className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-(--rail) text-(--focus) border border-(--focus)/30"
                               >
                                 {tg}
                               </span>
                             ))}
                             {it.tags.length > it.timbralTags.length && (
-                              <span className="text-[10px] text-[#8E8E9A]">
+                              <span className="text-[10px] text-(--text-2)">
                                 +{it.tags.length - Math.min(3, it.timbralTags.length)}
                               </span>
                             )}
@@ -1184,7 +1184,7 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
 
                         {/* Target Folder */}
                         <td className="py-2 px-3 whitespace-nowrap">
-                          <span className="px-2 py-0.5 rounded bg-[#181B26] border border-[#2B2F40] text-[#00F0FF] font-semibold text-[11px] flex items-center gap-1 w-fit">
+                          <span className="px-2 py-0.5 rounded bg-(--rail) border border-(--line) text-(--focus) font-semibold text-[11px] flex items-center gap-1 w-fit">
                             <Folder className="w-3 h-3" />
                             {it.targetFolderPath}
                           </span>
@@ -1194,11 +1194,11 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
                         <td className="py-2 px-3 whitespace-nowrap font-mono text-[11px]">
                           {it.lufs ? (
                             <div className="flex items-center gap-1">
-                              <span className="text-[#EDEDEE]">{it.lufs.toFixed(1)} LUFS</span>
+                              <span className="text-(--ink)">{it.lufs.toFixed(1)} LUFS</span>
                               {it.gainAdjustmentDb !== 0 && (
                                 <span
                                   className={`text-[10px] ${
-                                    it.gainAdjustmentDb > 0 ? 'text-[#10B981]' : 'text-amber-400'
+                                    it.gainAdjustmentDb > 0 ? 'text-(--focus)' : 'text-amber-400'
                                   }`}
                                 >
                                   ({it.gainAdjustmentDb > 0 ? `+${it.gainAdjustmentDb.toFixed(1)}` : it.gainAdjustmentDb.toFixed(1)}dB)
@@ -1219,9 +1219,9 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3 border-t border-[#20222F] bg-[#0E1017] flex items-center justify-between text-xs">
-          <div className="text-[#8E8E9A] flex items-center gap-2">
-            <Disc className="w-4 h-4 text-[#00F0FF]" />
+        <div className="px-5 py-3 border-t border-(--line) bg-(--panel) flex items-center justify-between text-xs">
+          <div className="text-(--text-2) flex items-center gap-2">
+            <Disc className="w-4 h-4 text-(--focus)" />
             <span>
               {readyCount} sons prêts • Formatage 24-bit 48kHz & Tagging acoustique complet
             </span>
@@ -1230,14 +1230,14 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
           <div className="flex items-center gap-2">
             <button
               onClick={onClose}
-              className="px-3.5 py-1.5 rounded-lg bg-[#181B26] hover:bg-[#222636] text-[#8E8E9A] hover:text-white transition"
+              className="px-3.5 py-1.5 rounded-lg bg-(--rail) hover:bg-(--rail) text-(--text-2) hover:text-(--ink) transition"
             >
               Fermer
             </button>
             <button
               onClick={handleCommitCuration}
               disabled={readyCount === 0}
-              className="px-5 py-1.5 rounded-lg bg-[#00F0FF] hover:bg-[#33F3FF] text-[#0A0A0E] font-bold flex items-center gap-1.5 transition shadow-lg shadow-[#00F0FF]/20 disabled:opacity-40 disabled:cursor-not-allowed"
+              className="px-5 py-1.5 rounded-lg bg-(--focus) hover:opacity-90 text-(--text-inv) font-bold flex items-center gap-1.5 transition shadow-lg disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <Check className="w-4 h-4" />
               <span>Valider & Ranger la Base ({readyCount})</span>

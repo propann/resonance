@@ -38,7 +38,7 @@ export const Modal: React.FC<ModalProps> = ({
   title,
   subtitle,
   icon,
-  accent = '#00F0FF',
+  accent = 'var(--focus)',
   size = 'lg',
   headerRight,
   children,
@@ -72,7 +72,7 @@ export const Modal: React.FC<ModalProps> = ({
       }}
     >
       <div
-        className={`flex w-full flex-col overflow-hidden border-2 bg-[#0B0C12] text-[#EDEDEE] shadow-2xl ${
+        className={`flex w-full flex-col overflow-hidden border-2 bg-(--paper) text-(--ink) shadow-2xl ${
           isFull ? 'h-full max-h-none rounded-none border-x-0 border-b-0' : `max-h-[94vh] rounded-xl ${WIDTH[size]}`
         }`}
         style={{ borderColor: `${accent}66` }}
@@ -92,7 +92,7 @@ export const Modal: React.FC<ModalProps> = ({
                 {title}
               </h2>
               {subtitle && (
-                <p className="truncate font-mono text-[11px] text-[#8A8A9C]">{subtitle}</p>
+                <p className="truncate font-mono text-[11px] text-(--text-2)">{subtitle}</p>
               )}
             </div>
           </div>
@@ -101,7 +101,7 @@ export const Modal: React.FC<ModalProps> = ({
             <button
               onClick={onClose}
               aria-label="Fermer"
-              className="rounded border border-white/10 bg-white/5 p-1.5 text-[#8A8A9C] transition hover:text-white"
+              className="rounded border border-white/10 bg-white/5 p-1.5 text-(--text-2) transition hover:text-(--ink)"
             >
               <X className="h-4 w-4" />
             </button>

@@ -29,16 +29,16 @@ const MUSICAL_KEYS = ['all', 'C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A
 // The visual tree predates the on-disk structure. Map its useful category nodes
 // to the canonical folders so their badges always show physical file counts.
 const SAMPLE_TYPES: { id: SampleType | 'all'; label: string; color: string }[] = [
-  { id: 'all', label: 'TOUS LES SONS', color: '#00F0FF' },
-  { id: 'kick', label: 'KICKS (BD)', color: '#00F0FF' },
-  { id: '808', label: '808 & BASS', color: '#A855F7' },
-  { id: 'snare', label: 'SNARES & CLAPS', color: '#EF4444' },
-  { id: 'hihat', label: 'HI-HATS & CYMB', color: '#F59E0B' },
-  { id: 'loop', label: 'LOOPS & BREAKS', color: '#10B981' },
-  { id: 'lead', label: 'SYNTH & LEADS', color: '#3B82F6' },
-  { id: 'vocal', label: 'VOCALS & CHANTS', color: '#EC4899' },
-  { id: 'fx', label: 'FX & RISERS', color: '#6366F1' },
-  { id: 'multi-sound', label: 'MULTI-SOUNDS', color: '#00F0FF' },
+  { id: 'all', label: 'TOUS LES SONS', color: 'var(--focus)' },
+  { id: 'kick', label: 'KICKS (BD)', color: 'var(--focus)' },
+  { id: '808', label: '808 & BASS', color: 'var(--bas)' },
+  { id: 'snare', label: 'SNARES & CLAPS', color: 'var(--error)' },
+  { id: 'hihat', label: 'HI-HATS & CYMB', color: 'var(--hw)' },
+  { id: 'loop', label: 'LOOPS & BREAKS', color: 'var(--focus)' },
+  { id: 'lead', label: 'SYNTH & LEADS', color: 'var(--focus)' },
+  { id: 'vocal', label: 'VOCALS & CHANTS', color: 'var(--error)' },
+  { id: 'fx', label: 'FX & RISERS', color: 'var(--bas)' },
+  { id: 'multi-sound', label: 'MULTI-SOUNDS', color: 'var(--focus)' },
 ];
 
 const EP133_PAD_GROUPS = [
@@ -118,16 +118,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
         minWidth: width ? `${width}px` : undefined,
         maxWidth: width ? `${width}px` : undefined,
       }}
-      className={`${width ? '' : 'w-72 sm:w-80'} bg-[#0A0A0E] border-r-2 border-[#1E1E26] flex flex-col h-full select-none overflow-hidden z-20 font-mono text-xs flex-shrink-0`}
+      className={`${width ? '' : 'w-72 sm:w-80'} bg-(--paper) border-r-2 border-(--line) flex flex-col h-full select-none overflow-hidden z-20 font-mono text-xs flex-shrink-0`}
     >
       {/* Top Header Mode Banner - Retro Hardware Switch */}
-      <div className="p-2.5 bg-[#0F0F14] border-b-2 border-[#1E1E26] space-y-2">
+      <div className="p-2.5 bg-(--paper) border-b-2 border-(--line) space-y-2">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5 text-[11px] font-pixel text-[#00F0FF]">
-            <FolderTree className="w-4 h-4 text-[#00F0FF]" />
+          <div className="flex items-center gap-1.5 text-[11px] font-pixel text-(--focus)">
+            <FolderTree className="w-4 h-4 text-(--focus)" />
             <span>EXPLORATEUR</span>
           </div>
-          <span className="text-[10px] font-pixel bg-[#00F0FF]/15 text-[#00F0FF] px-1.5 py-0.5 border border-[#00F0FF]/40">
+          <span className="text-[10px] font-pixel bg-(--sel)/15 text-(--focus) px-1.5 py-0.5 border border-(--focus)/40">
             {samples.length} SAMPLES
           </span>
         </div>
@@ -139,8 +139,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onClick={() => onViewChange('library')}
             className={`py-1 px-2 text-[10px] font-pixel tracking-wider flex items-center justify-center gap-1.5 transition pixel-btn ${
               activeView === 'library'
-                ? 'bg-[#00F0FF] text-black font-bold border-[#00C8D6]'
-                : 'bg-[#14141A] text-[#A6A6B5] hover:text-white border-[#22222C]'
+                ? 'bg-(--focus) text-(--text-inv) font-bold border-(--focus)'
+                : 'bg-(--panel) text-(--text-2) hover:text-(--ink) border-(--line)'
             }`}
           >
             <Layers className="w-3 h-3" />
@@ -151,8 +151,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onClick={() => onViewChange('timbre')}
             className={`py-1 px-2 text-[10px] font-pixel tracking-wider flex items-center justify-center gap-1.5 transition pixel-btn ${
               activeView === 'timbre'
-                ? 'bg-[#A855F7] text-white font-bold border-[#9333EA]'
-                : 'bg-[#14141A] text-[#A6A6B5] hover:text-white border-[#22222C]'
+                ? 'bg-(--bas) text-(--text-inv) font-bold border-(--bas)'
+                : 'bg-(--panel) text-(--text-2) hover:text-(--ink) border-(--line)'
             }`}
           >
             <Sparkles className="w-3 h-3" />
@@ -166,8 +166,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onClick={() => setSidebarTab('folders')}
             className={`py-1 text-[10px] font-pixel tracking-tighter uppercase text-center border transition ${
               sidebarTab === 'folders'
-                ? 'bg-[#FFE600] text-black font-bold border-[#FFE600]'
-                : 'bg-[#121217] text-[#A6A6B5] hover:text-white border-[#22222A]'
+                ? 'bg-(--warning-surface) text-(--warning) font-bold border-(--warning)'
+                : 'bg-(--panel) text-(--text-2) hover:text-(--ink) border-(--line)'
             }`}
             title="Dossiers & Arborescence Fichiers"
           >
@@ -177,8 +177,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onClick={() => setSidebarTab('types')}
             className={`py-1 text-[10px] font-pixel tracking-tighter uppercase text-center border transition ${
               sidebarTab === 'types'
-                ? 'bg-[#00F0FF] text-black font-bold border-[#00F0FF]'
-                : 'bg-[#121217] text-[#A6A6B5] hover:text-white border-[#22222A]'
+                ? 'bg-(--focus) text-(--text-inv) font-bold border-(--focus)'
+                : 'bg-(--panel) text-(--text-2) hover:text-(--ink) border-(--line)'
             }`}
             title="Types de son"
           >
@@ -188,8 +188,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onClick={() => setSidebarTab('hardware')}
             className={`py-1 text-[10px] font-pixel tracking-tighter uppercase text-center border transition ${
               sidebarTab === 'hardware'
-                ? 'bg-[#FF7A00] text-black font-bold border-[#FF7A00]'
-                : 'bg-[#121217] text-[#A6A6B5] hover:text-white border-[#22222A]'
+                ? 'bg-(--hw) text-(--text-inv) font-bold border-(--hw)'
+                : 'bg-(--panel) text-(--text-2) hover:text-(--ink) border-(--line)'
             }`}
             title="Pads EP-133 / OP-1"
           >
@@ -199,8 +199,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onClick={() => setSidebarTab('keys')}
             className={`py-1 text-[10px] font-pixel tracking-tighter uppercase text-center border transition ${
               sidebarTab === 'keys'
-                ? 'bg-[#A855F7] text-white font-bold border-[#A855F7]'
-                : 'bg-[#121217] text-[#A6A6B5] hover:text-white border-[#22222A]'
+                ? 'bg-(--bas) text-(--text-inv) font-bold border-(--bas)'
+                : 'bg-(--panel) text-(--text-2) hover:text-(--ink) border-(--line)'
             }`}
             title="Tonalités Musicales & BPM"
           >
@@ -210,7 +210,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* Quick Filters Pill Bar (Always accessible, compact) */}
-      <div className="px-2.5 py-1.5 bg-[#0C0C10] border-b-2 border-[#1E1E26] flex items-center justify-between gap-1 text-[10px]">
+      <div className="px-2.5 py-1.5 bg-(--paper) border-b-2 border-(--line) flex items-center justify-between gap-1 text-[10px]">
         <button
           onClick={() =>
             onFilterChange({
@@ -220,8 +220,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
           }
           className={`flex-1 py-0.5 text-center font-pixel text-[10px] border transition ${
             filterState.selectedCategory === 'one-shot'
-              ? 'bg-[#00F0FF]/20 text-[#00F0FF] border-[#00F0FF]'
-              : 'bg-[#121218] text-[#A6A6B5] border-[#222228] hover:text-white'
+              ? 'bg-(--sel)/20 text-(--focus) border-(--focus)'
+              : 'bg-(--panel) text-(--text-2) border-(--line) hover:text-(--ink)'
           }`}
         >
           ONE-SHOT
@@ -235,8 +235,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
           }
           className={`flex-1 py-0.5 text-center font-pixel text-[10px] border transition ${
             filterState.selectedCategory === 'loop'
-              ? 'bg-[#10B981]/20 text-[#10B981] border-[#10B981]'
-              : 'bg-[#121218] text-[#A6A6B5] border-[#222228] hover:text-white'
+              ? 'bg-(--focus)/20 text-(--focus) border-(--focus)'
+              : 'bg-(--panel) text-(--text-2) border-(--line) hover:text-(--ink)'
           }`}
         >
           LOOPS
@@ -245,8 +245,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
           onClick={() => onFilterChange({ favoritesOnly: !filterState.favoritesOnly })}
           className={`px-2 py-0.5 font-pixel text-[10px] border flex items-center gap-1 transition ${
             filterState.favoritesOnly
-              ? 'bg-[#F59E0B]/20 text-[#F59E0B] border-[#F59E0B]'
-              : 'bg-[#121218] text-[#A6A6B5] border-[#222228] hover:text-white'
+              ? 'bg-(--hw)/20 text-(--hw) border-(--hw)'
+              : 'bg-(--panel) text-(--text-2) border-(--line) hover:text-(--ink)'
           }`}
         >
           <Star className={`w-2.5 h-2.5 ${filterState.favoritesOnly ? 'fill-current' : ''}`} />
@@ -264,9 +264,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {/* Header of the folder explorer.
                 Le curateur et l'auto-tri vivaient ici en doublon : RANGER
                 (header) et FICHIER ▸ Auto-classer font la même chose. */}
-            <div className="flex items-center justify-between pb-1 border-b border-[#1E1E26]">
-              <span className="text-[10px] font-pixel text-[#FFE600] tracking-wider uppercase flex items-center gap-1.5">
-                <Folder className="w-3.5 h-3.5 text-[#FFE600]" />
+            <div className="flex items-center justify-between pb-1 border-b border-(--line)">
+              <span className="text-[10px] font-pixel text-(--warning) tracking-wider uppercase flex items-center gap-1.5">
+                <Folder className="w-3.5 h-3.5 text-(--warning)" />
                 Arborescence Pro
               </span>
             </div>
@@ -279,22 +279,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={() => onFilterChange({ selectedFolderId: null })}
                 className={`w-full flex items-center justify-between px-2.5 py-1.5 border transition pixel-btn ${
                   filterState.selectedFolderId === null
-                    ? 'bg-[#181822] text-[#00F0FF] border-[#00F0FF] font-bold shadow-xs'
-                    : 'bg-[#101015] text-[#EDEDEE] border-[#1C1C24] hover:border-[#2C2C38]'
+                    ? 'bg-(--panel) text-(--focus) border-(--focus) font-bold shadow-xs'
+                    : 'bg-(--panel) text-(--ink) border-(--line) hover:border-(--line)'
                 }`}
               >
                 <div className="flex items-center gap-2 truncate">
-                  <span className="text-[#00F0FF] text-sm">📂</span>
+                  <span className="text-(--focus) text-sm">📂</span>
                   <span className="font-mono text-xs font-semibold">TOUS LES FICHIERS</span>
                 </div>
-                <span className="text-[10px] font-pixel px-1.5 py-0.2 bg-[#00F0FF]/15 text-[#00F0FF] border border-[#00F0FF]/30">
+                <span className="text-[10px] font-pixel px-1.5 py-0.2 bg-(--sel)/15 text-(--focus) border border-(--focus)/30">
                   {Math.max(samples.length, physicalSampleCount)}
                 </span>
               </button>
 
               {/* Hierarchical Folder Rendering */}
               {Math.max(samples.length, physicalSampleCount) === 0 && (
-                <p className="px-2.5 py-3 text-[10px] font-mono leading-relaxed text-[#5A5A68]">
+                <p className="px-2.5 py-3 text-[10px] font-mono leading-relaxed text-(--text-2)">
                   Bibliothèque vide : les dossiers apparaissent au premier import.
                   <br />
                   Utilisez IMPORTER, ou CHOISIR UN DOSSIER pour repartir d&apos;un autre dossier.
@@ -315,8 +315,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <div
                       className={`group flex items-center justify-between px-2 py-1.5 border transition pixel-btn ${
                         isRootSel
-                          ? 'bg-[#1A1A26] text-white border-[#FFE600] font-bold'
-                          : 'bg-[#101016] text-[#EDEDEE] border-[#1E1E28] hover:border-[#333344]'
+                          ? 'bg-(--panel) text-(--ink) border-(--warning) font-bold'
+                          : 'bg-(--panel) text-(--ink) border-(--line) hover:border-(--line)'
                       }`}
                     >
                       <div className="flex items-center gap-1.5 flex-1 min-w-0">
@@ -324,12 +324,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           <button
                             type="button"
                             onClick={(e) => toggleFolderExpand(rootFolder.id, e)}
-                            className="p-0.5 hover:bg-[#2A2A3A] rounded text-[#A6A6B5] hover:text-white"
+                            className="p-0.5 hover:bg-(--rail) rounded text-(--text-2) hover:text-(--ink)"
                           >
                             {isExpanded ? (
-                              <ChevronDown className="w-3 h-3 text-[#FFE600]" />
+                              <ChevronDown className="w-3 h-3 text-(--warning)" />
                             ) : (
-                              <ChevronRight className="w-3 h-3 text-[#A6A6B5]" />
+                              <ChevronRight className="w-3 h-3 text-(--text-2)" />
                             )}
                           </button>
                         ) : (
@@ -340,7 +340,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           onClick={() => onFilterChange({ selectedFolderId: rootFolder.id })}
                           className="flex items-center gap-1.5 flex-1 text-left truncate"
                         >
-                          <span style={{ color: rootFolder.color || '#FFE600' }} className="text-xs">
+                          <span style={{ color: rootFolder.color || 'var(--warning)' }} className="text-xs">
                             📁
                           </span>
                           <span className="text-xs font-semibold truncate tracking-tight">
@@ -353,9 +353,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         <span
                           className="text-[10px] font-pixel px-1.5 py-0.2 border"
                           style={{
-                            color: rootFolder.color || '#FFE600',
-                            borderColor: `${rootFolder.color || '#FFE600'}44`,
-                            backgroundColor: `${rootFolder.color || '#FFE600'}15`,
+                            color: rootFolder.color || 'var(--warning)',
+                            borderColor: `${rootFolder.color || 'var(--warning)'}44`,
+                            backgroundColor: `${rootFolder.color || 'var(--warning)'}15`,
                           }}
                         >
                           {totalCount}
@@ -365,7 +365,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
                     {/* Sub-Folders (Level 1) */}
                     {hasChildren && isExpanded && (
-                      <div className="pl-3 space-y-0.5 border-l border-[#22222E] ml-2">
+                      <div className="pl-3 space-y-0.5 border-l border-(--line) ml-2">
                         {childFolders.map((subFolder) => {
                           const isSubSel = filterState.selectedFolderId === subFolder.id;
                           const isSubExpanded = !!expandedFolders[subFolder.id];
@@ -380,8 +380,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                               <div
                                 className={`group flex items-center justify-between px-2 py-1 border transition pixel-btn ${
                                   isSubSel
-                                    ? 'bg-[#1C1C2C] text-white border-[#00F0FF] font-bold'
-                                    : 'bg-[#0E0E14] text-[#C5C5D2] border-[#181822] hover:border-[#2A2A3A]'
+                                    ? 'bg-(--rail) text-(--ink) border-(--focus) font-bold'
+                                    : 'bg-(--paper) text-(--text-2) border-(--line) hover:border-(--line)'
                                 }`}
                               >
                                 <div className="flex items-center gap-1.5 flex-1 min-w-0">
@@ -389,12 +389,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                     <button
                                       type="button"
                                       onClick={(e) => toggleFolderExpand(subFolder.id, e)}
-                                      className="p-0.5 hover:bg-[#2A2A3A] rounded text-[#A6A6B5] hover:text-white"
+                                      className="p-0.5 hover:bg-(--rail) rounded text-(--text-2) hover:text-(--ink)"
                                     >
                                       {isSubExpanded ? (
-                                        <ChevronDown className="w-2.5 h-2.5 text-[#00F0FF]" />
+                                        <ChevronDown className="w-2.5 h-2.5 text-(--focus)" />
                                       ) : (
-                                        <ChevronRight className="w-2.5 h-2.5 text-[#A6A6B5]" />
+                                        <ChevronRight className="w-2.5 h-2.5 text-(--text-2)" />
                                       )}
                                     </button>
                                   ) : (
@@ -405,7 +405,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                     onClick={() => onFilterChange({ selectedFolderId: subFolder.id })}
                                     className="flex items-center gap-1.5 flex-1 text-left truncate"
                                   >
-                                    <span style={{ color: subFolder.color || '#00F0FF' }} className="text-[10px]">
+                                    <span style={{ color: subFolder.color || 'var(--focus)' }} className="text-[10px]">
                                       ↳
                                     </span>
                                     <span className="text-[11px] truncate">{subFolder.name}</span>
@@ -416,9 +416,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                   <span
                                     className="text-[10px] font-pixel px-1 py-0.2 border"
                                     style={{
-                                      color: subFolder.color || '#00F0FF',
-                                      borderColor: `${subFolder.color || '#00F0FF'}44`,
-                                      backgroundColor: `${subFolder.color || '#00F0FF'}15`,
+                                      color: subFolder.color || 'var(--focus)',
+                                      borderColor: `${subFolder.color || 'var(--focus)'}44`,
+                                      backgroundColor: `${subFolder.color || 'var(--focus)'}15`,
                                     }}
                                   >
                                   {subCount}
@@ -428,7 +428,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
                               {/* Sub-Folders Level 2 */}
                               {hasSubChildren && isSubExpanded && (
-                                <div className="pl-3 space-y-0.5 border-l border-[#282838] ml-2">
+                                <div className="pl-3 space-y-0.5 border-l border-(--line) ml-2">
                                   {subChildren.map((leafFolder) => {
                                     const isLeafSel = filterState.selectedFolderId === leafFolder.id;
                                     const leafCount = countFor(leafFolder);
@@ -438,18 +438,18 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                         key={leafFolder.id}
                                         className={`group flex items-center justify-between px-2 py-0.5 border transition pixel-btn ${
                                           isLeafSel
-                                            ? 'bg-[#1E1E34] text-[#00F0FF] border-[#00F0FF] font-bold'
-                                            : 'bg-[#0A0A0F] text-[#A6A6B5] border-[#14141E] hover:border-[#222230]'
+                                            ? 'bg-(--rail) text-(--focus) border-(--focus) font-bold'
+                                            : 'bg-(--paper) text-(--text-2) border-(--line) hover:border-(--line)'
                                         }`}
                                       >
                                         <button
                                           onClick={() => onFilterChange({ selectedFolderId: leafFolder.id })}
                                           className="flex items-center gap-1.5 flex-1 text-left truncate"
                                         >
-                                          <span className="text-[10px] text-[#A6A6B5]">•</span>
+                                          <span className="text-[10px] text-(--text-2)">•</span>
                                           <span className="text-[10px] truncate">{leafFolder.name}</span>
                                         </button>
-                                        <span className="text-[10px] font-pixel text-[#A6A6B5] bg-[#14141E] px-1 py-0.2 border border-[#222230]">
+                                        <span className="text-[10px] font-pixel text-(--text-2) bg-(--panel) px-1 py-0.2 border border-(--line)">
                                           {leafCount}
                                         </span>
                                       </div>
@@ -478,7 +478,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* ======================================================== */}
         {sidebarTab === 'types' && (
           <div className="space-y-1.5">
-            <div className="text-[10px] font-pixel text-[#00F0FF] pb-1 border-b border-[#1E1E26] uppercase">
+            <div className="text-[10px] font-pixel text-(--focus) pb-1 border-b border-(--line) uppercase">
               ⚡ Catégories Sonores
             </div>
             {SAMPLE_TYPES.map((t) => {
@@ -490,15 +490,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   onClick={() => onFilterChange({ selectedType: t.id })}
                   className={`w-full flex items-center justify-between px-2.5 py-1.5 border text-xs transition pixel-btn ${
                     isSel
-                      ? 'bg-[#181824] text-[#00F0FF] border-[#00F0FF] font-bold'
-                      : 'bg-[#101016] text-[#EDEDEE] border-[#1C1C24] hover:border-[#2C2C38]'
+                      ? 'bg-(--panel) text-(--focus) border-(--focus) font-bold'
+                      : 'bg-(--panel) text-(--ink) border-(--line) hover:border-(--line)'
                   }`}
                 >
                   <div className="flex items-center gap-2">
                     <span className="w-2 h-2" style={{ backgroundColor: t.color }} />
                     <span className="font-pixel text-[10px]">{t.label}</span>
                   </div>
-                  <span className="text-[10px] font-mono text-[#A6A6B5]">{count}</span>
+                  <span className="text-[10px] font-mono text-(--text-2)">{count}</span>
                 </button>
               );
             })}
@@ -510,9 +510,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* ======================================================== */}
         {sidebarTab === 'hardware' && (
           <div className="space-y-2">
-            <div className="text-[10px] font-pixel text-[#FF7A00] pb-1 border-b border-[#1E1E26] flex items-center justify-between">
+            <div className="text-[10px] font-pixel text-(--hw) pb-1 border-b border-(--line) flex items-center justify-between">
               <span>🎛️ SLOTS EP-133 K.O. II</span>
-              <Radio className="w-3 h-3 text-[#FF7A00]" />
+              <Radio className="w-3 h-3 text-(--hw)" />
             </div>
             <div className="space-y-1">
               {EP133_PAD_GROUPS.map((pg) => {
@@ -531,17 +531,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     }
                     className={`w-full flex items-center justify-between px-2.5 py-1.5 border text-xs transition pixel-btn ${
                       isSel
-                        ? 'bg-[#FF7A00]/20 text-[#FF7A00] border-[#FF7A00] font-bold'
-                        : 'bg-[#101016] text-[#EDEDEE] border-[#1C1C24] hover:border-[#2C2C38]'
+                        ? 'bg-(--hw)/20 text-(--hw) border-(--hw) font-bold'
+                        : 'bg-(--panel) text-(--ink) border-(--line) hover:border-(--line)'
                     }`}
                   >
                     <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-pixel text-[#FF7A00] bg-[#FF7A00]/15 px-1 border border-[#FF7A00]/30">
+                      <span className="text-[10px] font-pixel text-(--hw) bg-(--hw)/15 px-1 border border-(--hw)/30">
                         {pg.slot}
                       </span>
                       <span className="font-mono text-xs font-semibold">{pg.label}</span>
                     </div>
-                    <span className="text-[10px] font-pixel text-[#A6A6B5]">{count}</span>
+                    <span className="text-[10px] font-pixel text-(--text-2)">{count}</span>
                   </button>
                 );
               })}
@@ -555,7 +555,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {sidebarTab === 'keys' && (
           <div className="space-y-3">
             <div>
-              <div className="text-[10px] font-pixel text-[#A855F7] pb-1 border-b border-[#1E1E26] mb-2 uppercase">
+              <div className="text-[10px] font-pixel text-(--bas) pb-1 border-b border-(--line) mb-2 uppercase">
                 🎹 Tonalité Détectée (Root Key)
               </div>
               <div className="grid grid-cols-4 gap-1">
@@ -567,8 +567,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       onClick={() => onFilterChange({ selectedKey: k })}
                       className={`py-1 text-[10px] font-pixel font-bold border transition ${
                         isSel
-                          ? 'bg-[#A855F7] text-white border-white'
-                          : 'bg-[#121218] text-[#A6A6B5] border-[#22222C] hover:text-white'
+                          ? 'bg-(--bas) text-(--text-inv) border-white'
+                          : 'bg-(--panel) text-(--text-2) border-(--line) hover:text-(--ink)'
                       }`}
                     >
                       {k}
@@ -578,14 +578,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </div>
             </div>
 
-            <div className="pt-2 border-t border-[#1E1E26]">
+            <div className="pt-2 border-t border-(--line)">
               <div className="flex items-center justify-between text-xs font-mono mb-1.5">
-                <span className="font-pixel text-[10px] text-[#A855F7]">
+                <span className="font-pixel text-[10px] text-(--bas)">
                   BPM MAX : {filterState.maxBpm}
                 </span>
                 <button
                   onClick={() => onFilterChange({ minBpm: 60, maxBpm: 180 })}
-                  className="text-[10px] font-pixel text-[#00F0FF] hover:underline"
+                  className="text-[10px] font-pixel text-(--focus) hover:underline"
                 >
                   RESET
                 </button>
@@ -596,7 +596,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 max="180"
                 value={filterState.maxBpm}
                 onChange={(e) => onFilterChange({ maxBpm: parseInt(e.target.value) })}
-                className="w-full h-2 bg-[#1C1C24] border border-[#2B2B38] accent-[#A855F7] cursor-pointer"
+                className="w-full h-2 bg-(--rail) border border-(--line) accent-(--bas) cursor-pointer"
               />
             </div>
           </div>

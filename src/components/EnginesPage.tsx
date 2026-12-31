@@ -217,19 +217,19 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
       open={isOpen}
       onClose={onClose}
       size="full"
-      accent="#A855F7"
+      accent='var(--bas)'
       icon={<Cpu className="h-5 w-5" />}
       title="Moteurs"
       subtitle="Instruments natifs jouables — modèles, réglages et clavier, un panneau par moteur"
       bodyClassName="flex overflow-hidden"
       headerRight={
-        <span className="hidden font-mono text-[10px] text-[#A6A6B5] sm:block">
+        <span className="hidden font-mono text-[10px] text-(--text-2) sm:block">
           un moteur = un bridge dans public/engines — un VST passerait par le même contrat
         </span>
       }
     >
       {/* Engine list */}
-      <div className="flex w-56 shrink-0 flex-col border-r border-[#2A2438] bg-[#0D0B14]">
+      <div className="flex w-56 shrink-0 flex-col border-r border-(--line) bg-(--paper)">
         {ENGINE_SLOTS.map((slot) => {
           const active = slot.id === selected.id;
           const loaded = slot.id === bridge?.id && bridge !== null;
@@ -239,16 +239,16 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
               onClick={() => setSelected(slot)}
               className={`flex items-center gap-2 border-l-2 px-3 py-2.5 text-left transition ${
                 active
-                  ? 'border-[#A855F7] bg-[#A855F7]/10 text-[#E9D5FF]'
-                  : 'border-transparent text-[#A6A6B5] hover:bg-[#16121F] hover:text-white'
+                  ? 'border-(--bas) bg-(--bas)/10 text-(--bas)'
+                  : 'border-transparent text-(--text-2) hover:bg-(--panel) hover:text-(--ink)'
               } ${slot.kind === 'slot' ? 'opacity-50' : ''}`}
               title={slot.note ?? `${slot.label} — chargé à la demande`}
             >
-              <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${loaded ? 'bg-[#10B981]' : slot.kind === 'slot' ? 'bg-[#333]' : 'bg-[#A855F7]/40'}`} />
+              <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${loaded ? 'bg-(--focus)' : slot.kind === 'slot' ? 'bg-[#333]' : 'bg-(--bas)/40'}`} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[11px] font-semibold">{slot.label}</span>
                 {slot.kind === 'slot' && (
-                  <span className="block truncate font-mono text-[10px] text-[#A6A6B5]">{slot.note}</span>
+                  <span className="block truncate font-mono text-[10px] text-(--text-2)">{slot.note}</span>
                 )}
               </span>
             </button>
@@ -260,9 +260,9 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
       <div className="flex min-w-0 flex-1 flex-col">
         {selected.kind === 'slot' ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-2 p-8 text-center">
-            <Cpu className="h-8 w-8 text-[#3F3A4E]" />
-            <p className="font-pixel text-[10px] text-[#A6A6B5]">{selected.label}</p>
-            <p className="max-w-md font-mono text-[10px] text-[#8A8A9C]">
+            <Cpu className="h-8 w-8 text-(--text-inv)" />
+            <p className="font-pixel text-[10px] text-(--text-2)">{selected.label}</p>
+            <p className="max-w-md font-mono text-[10px] text-(--text-2)">
               {selected.note} La place est prête : un bridge dans public/engines/{selected.id} +
               une ligne dans le registre, et le panneau s'allume.
             </p>
@@ -270,25 +270,25 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
         ) : (
           <>
             {/* Panel header */}
-            <div className="flex shrink-0 items-center justify-between border-b border-[#2A2438] bg-[#12101A] px-4 py-2">
+            <div className="flex shrink-0 items-center justify-between border-b border-(--line) bg-(--panel) px-4 py-2">
               <div className="flex items-center gap-2">
-                <span className="font-pixel text-[10px] text-[#C4B5FD]">{selected.label}</span>
+                <span className="font-pixel text-[10px] text-(--bas)">{selected.label}</span>
                 {bridge && (
-                  <span className="font-mono text-[10px] text-[#10B981]">
+                  <span className="font-mono text-[10px] text-(--focus)">
                     v{bridge.version} · {models.length} modèle{models.length > 1 ? 's' : ''}
                   </span>
                 )}
-                {busy && <span className="font-mono text-[10px] text-[#A855F7]">chargement…</span>}
+                {busy && <span className="font-mono text-[10px] text-(--bas)">chargement…</span>}
               </div>
               {isProcessor && (
-                <span className="truncate font-mono text-[10px] text-[#A6A6B5]">
+                <span className="truncate font-mono text-[10px] text-(--text-2)">
                   transforme : {sample ? sample.name : 'aucun sample chargé'}
                 </span>
               )}
             </div>
 
             {error && (
-              <p className="border-b border-[#EF4444]/30 bg-[#EF4444]/10 px-4 py-1.5 font-mono text-[10px] text-[#EF4444]">
+              <p className="border-b border-(--error)/30 bg-(--error)/10 px-4 py-1.5 font-mono text-[10px] text-(--error)">
                 {error}
               </p>
             )}
@@ -297,12 +297,12 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
             <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
               {paramSpecs.length > 0 && (
                 <details open className="shrink-0">
-                  <summary className="cursor-pointer select-none font-mono text-[10px] uppercase tracking-widest text-[#8A8A9C]">
+                  <summary className="cursor-pointer select-none font-mono text-[10px] uppercase tracking-widest text-(--text-2)">
                     Réglages
                   </summary>
                   <div className="grid grid-cols-2 gap-x-6 gap-y-1 py-1 lg:grid-cols-3">
                     {paramSpecs.map((spec) => (
-                      <label key={spec.key} className="flex items-center gap-1 px-1 text-[10px] text-[#A6A6B5]">
+                      <label key={spec.key} className="flex items-center gap-1 px-1 text-[10px] text-(--text-2)">
                         <span className="w-16 shrink-0 truncate">{spec.label}</span>
                         <input
                           type="range"
@@ -311,7 +311,7 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
                           step={spec.step}
                           value={knobs[spec.key] ?? spec.value}
                           onChange={(e) => setKnob(spec.key, Number(e.target.value))}
-                          className="min-w-0 flex-1 accent-[#A855F7]"
+                          className="min-w-0 flex-1 accent-(--bas)"
                         />
                         <span className="w-12 shrink-0 text-right font-mono text-[10px]">
                           {(knobs[spec.key] ?? spec.value).toFixed(spec.step < 1 ? 2 : 0)}
@@ -329,12 +329,12 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
                     onClick={() => void buildKit()}
                     disabled={busy || models.length === 0}
                     title="Tous les modèles de ce moteur sur les 24 pads, en un patch OP-1"
-                    className="border border-[#FF7A00]/40 bg-[#1A1109] px-2.5 py-1 font-mono text-[10px] text-[#FFD0A0] transition hover:border-[#FF7A00] disabled:opacity-40"
+                    className="border border-(--hw)/40 bg-(--panel) px-2.5 py-1 font-mono text-[10px] text-(--hw) transition hover:border-(--hw) disabled:opacity-40"
                   >
                     ▤ → Kit OP-1 ({models.length} pads)
                   </button>
                 )}
-                <span className="font-mono text-[10px] uppercase tracking-widest text-[#8A8A9C]">
+                <span className="font-mono text-[10px] uppercase tracking-widest text-(--text-2)">
                   {isProcessor
                     ? 'Passer le sample chargé dans chaque mode'
                     : `Rendre ${RENDER_SECONDS} s d'un modèle sur l'onde`}
@@ -348,9 +348,9 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
                     onClick={() => void renderModel(index)}
                     disabled={busy}
                     title={isProcessor ? 'Passer le sample chargé dans ce mode' : `Rendre ${RENDER_SECONDS} s de ce modèle sur l'onde`}
-                    className="flex items-center gap-1.5 border border-[#14141E] bg-[#0A0A0F] px-2 py-1 text-left text-[#A6A6B5] transition hover:border-[#A855F7]/50 hover:text-[#00F0FF] disabled:opacity-40"
+                    className="flex items-center gap-1.5 border border-(--line) bg-(--paper) px-2 py-1 text-left text-(--text-2) transition hover:border-(--bas)/50 hover:text-(--focus) disabled:opacity-40"
                   >
-                    <span className="text-[10px] text-[#A6A6B5]">•</span>
+                    <span className="text-[10px] text-(--text-2)">•</span>
                     <span className="truncate text-[10px]">{name}</span>
                   </button>
                 ))}
@@ -359,7 +359,7 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
 
             {/* The keyboard — voice engines only */}
             {!isProcessor && (
-              <div className="shrink-0 border-t border-[#2A2438] bg-[#0D0B14] p-3">
+              <div className="shrink-0 border-t border-(--line) bg-(--paper) p-3">
                 <EngineKeyboard
                   heldNotes={heldNotes}
                   onPress={(note) => void pressNote(note)}
@@ -371,7 +371,7 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
               </div>
             )}
             {isProcessor && (
-              <p className="flex shrink-0 items-center justify-center gap-1.5 border-t border-[#2A2438] bg-[#0D0B14] px-3 py-2 font-mono text-[10px] text-[#8A8A9C]">
+              <p className="flex shrink-0 items-center justify-center gap-1.5 border-t border-(--line) bg-(--paper) px-3 py-2 font-mono text-[10px] text-(--text-2)">
                 <KeyboardMusic className="h-3 w-3" />
                 {selected.label} traite un son au lieu d'en jouer un : pas de clavier.
               </p>

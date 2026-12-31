@@ -669,7 +669,7 @@ export default function App() {
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
-      className="flex flex-col h-screen w-screen bg-[#0A0A0B] text-[#EDEDEE] overflow-hidden font-sans relative antialiased"
+      className="flex flex-col h-screen w-screen bg-(--paper) text-(--ink) overflow-hidden font-sans relative antialiased"
     >
       {/* Hidden File Inputs for Menu Bar Actions */}
       <input
@@ -687,12 +687,12 @@ export default function App() {
 
       {/* Drag & Drop Fullscreen Overlay */}
       {isDraggingOver && (
-        <div className="absolute inset-0 z-50 bg-[#0A0A0B]/90 backdrop-blur-md border-2 border-dashed border-[#00F0FF] flex flex-col items-center justify-center pointer-events-none animate-in fade-in">
-          <div className="w-16 h-16 rounded-xl bg-[#00F0FF]/10 border border-[#00F0FF]/30 flex items-center justify-center text-[#00F0FF] mb-4 animate-bounce">
+        <div className="absolute inset-0 z-50 bg-(--paper)/90 backdrop-blur-md border-2 border-dashed border-(--focus) flex flex-col items-center justify-center pointer-events-none animate-in fade-in">
+          <div className="w-16 h-16 rounded-xl bg-(--sel)/10 border border-(--focus)/30 flex items-center justify-center text-(--focus) mb-4 animate-bounce">
             <span className="text-3xl font-extrabold">+</span>
           </div>
-          <h2 className="text-lg font-bold text-[#EDEDEE] tracking-tight">Utilisez le dossier de travail</h2>
-          <p className="text-xs font-mono text-[#00F0FF] mt-1">
+          <h2 className="text-lg font-bold text-(--ink) tracking-tight">Utilisez le dossier de travail</h2>
+          <p className="text-xs font-mono text-(--focus) mt-1">
             Déposez vos sons dans le dossier connecté : Resonance les détecte et les classe automatiquement.
           </p>
         </div>
@@ -762,7 +762,7 @@ export default function App() {
         />
 
         {/* Center Content Pane */}
-        <main className="flex-1 flex flex-col p-2.5 overflow-hidden gap-2 bg-[#060609] min-w-0">
+        <main className="flex-1 flex flex-col p-2.5 overflow-hidden gap-2 bg-(--paper) min-w-0">
           {activeView === 'library' ? (
             <>
               {/* Top Waveform Visualizer with Compact Transport Bar on Top & Draggable Markers */}
@@ -790,9 +790,9 @@ export default function App() {
                   }}
                 />
               ) : (
-                <div className="h-20 bg-[#0E0E14] border-2 border-[#1E1E26] flex flex-col items-center justify-center gap-1 text-[10px] font-pixel text-[#A6A6B5] pixel-box">
+                <div className="h-20 bg-(--paper) border-2 border-(--line) flex flex-col items-center justify-center gap-1 text-[10px] font-pixel text-(--text-2) pixel-box">
                   <span>AUCUN SAMPLE SÉLECTIONNÉ</span>
-                  <span className="text-[10px] font-mono text-[#5A5A68]">
+                  <span className="text-[10px] font-mono text-(--text-2)">
                     ESPACE écouter · ↑ ↓ parcourir · F2 carte timbrale · F1 aide
                   </span>
                 </div>

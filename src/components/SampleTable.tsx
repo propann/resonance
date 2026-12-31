@@ -220,18 +220,18 @@ export const SampleTable: React.FC<SampleTableProps> = ({
   };
 
   return (
-    <div id="sample-table-container" className="flex-1 flex flex-col bg-[#0A0A0E] border-2 border-[#1E1E26] overflow-hidden select-none pixel-box">
+    <div id="sample-table-container" className="flex-1 flex flex-col bg-(--paper) border-2 border-(--line) overflow-hidden select-none pixel-box">
       {/* Table Top Controls & Info Bar */}
       <div
         title="Glissez les séparateurs de colonnes pour les redimensionner (double-clic sur un séparateur pour réinitialiser)."
-        className="bg-[#0E0E14] border-b border-[#1E1E26] px-3 py-1.5 flex items-center justify-between text-[10px] font-mono text-[#8A8A9C]"
+        className="bg-(--paper) border-b border-(--line) px-3 py-1.5 flex items-center justify-between text-[10px] font-mono text-(--text-2)"
       >
         <div className="flex items-center gap-3">
-          <span className="text-[#00F0FF] font-bold">
+          <span className="text-(--focus) font-bold">
             {samples.length} sample{samples.length > 1 ? 's' : ''}
           </span>
           {selectedSampleIds.length > 0 && (
-            <span className="bg-[#00F0FF]/15 text-[#00F0FF] px-1.5 py-0.5 rounded border border-[#00F0FF]/30">
+            <span className="bg-(--sel)/15 text-(--focus) px-1.5 py-0.5 rounded border border-(--focus)/30">
               {selectedSampleIds.length} sélectionné{selectedSampleIds.length > 1 ? 's' : ''}
             </span>
           )}
@@ -240,7 +240,7 @@ export const SampleTable: React.FC<SampleTableProps> = ({
         <div className="flex items-center gap-2">
           <button
             onClick={handleResetAllCols}
-            className="p-1 hover:text-white text-[#8A8A9C] hover:bg-[#1E1E28] rounded border border-transparent hover:border-[#333348] transition-colors"
+            className="p-1 hover:text-(--ink) text-(--text-2) hover:bg-(--rail) rounded border border-transparent hover:border-(--control) transition-colors"
             title="Réinitialiser la largeur des colonnes"
           >
             <RotateCcw className="w-3 h-3" />
@@ -249,24 +249,24 @@ export const SampleTable: React.FC<SampleTableProps> = ({
       </div>
 
       {/* Spreadsheet-like Resizable Table Header */}
-      <div className="bg-[#121218] border-b-2 border-[#1E1E26] text-[#A6A6B5] text-[10px] font-pixel uppercase tracking-wide flex items-center select-none overflow-x-auto custom-scrollbar">
+      <div className="bg-(--panel) border-b-2 border-(--line) text-(--text-2) text-[10px] font-pixel uppercase tracking-wide flex items-center select-none overflow-x-auto custom-scrollbar">
         {/* Column 1: Checkbox & Play */}
         <div
           style={{ width: `${colWidths.select}px`, minWidth: `${colWidths.select}px` }}
-          className="relative px-2 py-2 flex items-center gap-1.5 flex-shrink-0 border-r border-[#1E1E28]"
+          className="relative px-2 py-2 flex items-center gap-1.5 flex-shrink-0 border-r border-(--line)"
         >
           <input
             type="checkbox"
             checked={isAllSelected}
             onChange={(e) => onSelectAllSamples(e.target.checked)}
-            className="rounded-none border-[#333344] text-[#00F0FF] focus:ring-0 w-3 h-3 bg-[#000000] accent-[#00F0FF] cursor-pointer"
+            className="rounded-none border-(--line) text-(--focus) focus:ring-0 w-3 h-3 bg-(--paper) accent-(--focus) cursor-pointer"
           />
           <span className="truncate">PLAY</span>
           <div
             onMouseDown={(e) => handleStartResize(e, 'select')}
             onDoubleClick={() => handleResetColWidth('select')}
-            className={`absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-[#00F0FF] transition-colors z-10 ${
-              activeResizingCol === 'select' ? 'bg-[#00F0FF]' : ''
+            className={`absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-(--focus) transition-colors z-10 ${
+              activeResizingCol === 'select' ? 'bg-(--focus)' : ''
             }`}
             title="Double-clic pour réinitialiser"
           />
@@ -342,8 +342,8 @@ export const SampleTable: React.FC<SampleTableProps> = ({
         className="flex-1 overflow-y-auto overflow-x-auto custom-scrollbar"
       >
         {samples.length === 0 ? (
-          <div className="h-64 flex flex-col items-center justify-center gap-3 text-[#A6A6B5]">
-            <Disc className="w-8 h-8 text-[#8A8A9C]" />
+          <div className="h-64 flex flex-col items-center justify-center gap-3 text-(--text-2)">
+            <Disc className="w-8 h-8 text-(--text-2)" />
             <span className="text-xs font-pixel">AUCUN SAMPLE TROUVÉ</span>
             {(onChooseFolder || onImport) && (
               <div className="flex flex-wrap items-center justify-center gap-2 pt-1 font-mono text-[10px]">
@@ -351,7 +351,7 @@ export const SampleTable: React.FC<SampleTableProps> = ({
                   <button
                     type="button"
                     onClick={onChooseFolder}
-                    className="px-3 py-1.5 border border-[#00F0FF] text-[#00F0FF] hover:bg-[#00F0FF] hover:text-black transition-colors"
+                    className="px-3 py-1.5 border border-(--focus) text-(--focus) hover:bg-(--focus) hover:text-(--ink) transition-colors"
                   >
                     CHOISIR UN DOSSIER
                   </button>
@@ -360,7 +360,7 @@ export const SampleTable: React.FC<SampleTableProps> = ({
                   <button
                     type="button"
                     onClick={onImport}
-                    className="px-3 py-1.5 border border-[#33334A] text-[#C7C7CC] hover:border-[#00F0FF] hover:text-[#00F0FF] transition-colors"
+                    className="px-3 py-1.5 border border-(--control) text-(--text-2) hover:border-(--focus) hover:text-(--focus) transition-colors"
                   >
                     IMPORTER DES SONS
                   </button>

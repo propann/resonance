@@ -33,8 +33,8 @@ export const ColumnHeader: React.FC<ColumnHeaderProps> = ({
   <div
     style={{ width: `${width}px`, minWidth: `${width}px` }}
     className={`relative px-2 py-2 flex items-center gap-1 flex-shrink-0 ${
-      alignEnd ? 'justify-end pr-2' : 'border-r border-[#1E1E28]'
-    }${onSort ? ' cursor-pointer hover:text-[#00F0FF]' : ''}`}
+      alignEnd ? 'justify-end pr-2' : 'border-r border-(--line)'
+    }${onSort ? ' cursor-pointer hover:text-(--focus)' : ''}`}
     onClick={onSort}
   >
     <span className="truncate">{label}</span>
@@ -42,8 +42,8 @@ export const ColumnHeader: React.FC<ColumnHeaderProps> = ({
     <div
       onMouseDown={(e) => onResizeStart(e, colKey)}
       onDoubleClick={() => onReset(colKey)}
-      className={`absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-[#00F0FF] transition-colors z-10 ${
-        activeResizing === colKey ? 'bg-[#00F0FF]' : ''
+      className={`absolute right-0 top-0 bottom-0 w-1.5 cursor-col-resize hover:bg-(--focus) transition-colors z-10 ${
+        activeResizing === colKey ? 'bg-(--focus)' : ''
       }`}
       title="Double-clic pour réinitialiser"
     />

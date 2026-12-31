@@ -36,15 +36,15 @@ export const KeyboardShortcutsModal: React.FC<KeyboardShortcutsModalProps> = ({ 
       <div className="space-y-3">
         {categories.map((cat) => (
           <div key={cat} className="space-y-1">
-            <div className="px-1 text-[10px] font-bold uppercase tracking-wider text-[#A855F7]">{cat}</div>
-            <div className="space-y-1 rounded border border-[#1E1E28] bg-[#060609] p-1.5">
+            <div className="px-1 text-[10px] font-bold uppercase tracking-wider text-(--bas)">{cat}</div>
+            <div className="space-y-1 rounded border border-(--line) bg-(--paper) p-1.5">
               {SHORTCUTS.filter((s) => s.category === cat).map((s, idx) => (
                 <div
                   key={idx}
-                  className="flex items-center justify-between gap-3 rounded px-1.5 py-1 text-[11px] hover:bg-[#12121A]"
+                  className="flex items-center justify-between gap-3 rounded px-1.5 py-1 text-[11px] hover:bg-(--panel)"
                 >
-                  <span className="text-[#EDEDEE]">{s.description}</span>
-                  <kbd className="shrink-0 rounded border border-[#2E2E42] bg-[#181824] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#00F0FF]">
+                  <span className="text-(--ink)">{s.description}</span>
+                  <kbd className="shrink-0 rounded border border-(--line) bg-(--panel) px-1.5 py-0.5 font-mono text-[10px] font-bold text-(--focus)">
                     {s.key}
                   </kbd>
                 </div>

@@ -3,9 +3,9 @@ import { AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
 import { useToastStore, type ToastKind } from '../stores/toastStore';
 
 const STYLE: Record<ToastKind, { border: string; text: string; Icon: React.ComponentType<{ className?: string }> }> = {
-  info: { border: 'border-[#00F0FF]/50', text: 'text-[#00F0FF]', Icon: Info },
-  success: { border: 'border-[#10B981]/50', text: 'text-[#34D399]', Icon: CheckCircle2 },
-  error: { border: 'border-[#EF4444]/50', text: 'text-[#F87171]', Icon: AlertTriangle },
+  info: { border: 'border-(--focus)/50', text: 'text-(--focus)', Icon: Info },
+  success: { border: 'border-(--focus)/50', text: 'text-(--success)', Icon: CheckCircle2 },
+  error: { border: 'border-(--error)/50', text: 'text-(--error)', Icon: AlertTriangle },
 };
 
 export const Toaster: React.FC = () => {
@@ -25,13 +25,13 @@ export const Toaster: React.FC = () => {
         return (
           <div
             key={id}
-            className={`pointer-events-auto flex items-start gap-2 rounded-lg border ${border} bg-[#0E0E1A]/95 px-3 py-2.5 text-xs text-[#EDEDEE] shadow-2xl backdrop-blur`}
+            className={`pointer-events-auto flex items-start gap-2 rounded-lg border ${border} bg-(--paper)/95 px-3 py-2.5 text-xs text-(--ink) shadow-2xl backdrop-blur`}
           >
             <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${text}`} />
             <span className="flex-1 leading-snug">{message}</span>
             <button
               onClick={() => dismiss(id)}
-              className="shrink-0 text-[#8A8A9C] hover:text-white"
+              className="shrink-0 text-(--text-2) hover:text-(--ink)"
               aria-label="Fermer"
             >
               <X className="h-3.5 w-3.5" />

@@ -85,7 +85,7 @@ export const BatchNamingModal: React.FC<BatchNamingModalProps> = ({
         <>
           <button
             onClick={handleApplyChanges}
-            className="px-3.5 py-1.5 rounded-lg bg-[#00F0FF] hover:bg-[#00D8E6] text-black font-mono text-xs font-bold flex items-center gap-1.5 transition-all shadow"
+            className="px-3.5 py-1.5 rounded-lg bg-(--focus) hover:opacity-90 text-(--text-inv) font-mono text-xs font-bold flex items-center gap-1.5 transition-all shadow"
           >
             <CheckCircle2 className="w-3.5 h-3.5" />
             Appliquer ({changedCount})
@@ -94,9 +94,9 @@ export const BatchNamingModal: React.FC<BatchNamingModalProps> = ({
           <button
             onClick={handleExportZip}
             disabled={isExportingZip}
-            className="px-3 py-1.5 rounded-lg bg-[#181B28] hover:bg-[#222638] border border-[#272A38] text-xs font-mono text-white flex items-center gap-1.5 transition-all"
+            className="px-3 py-1.5 rounded-lg bg-(--rail) hover:bg-(--rail) border border-(--line) text-xs font-mono text-(--ink) flex items-center gap-1.5 transition-all"
           >
-            <Download className="w-3.5 h-3.5 text-[#F59E0B]" />
+            <Download className="w-3.5 h-3.5 text-(--hw)" />
             Exporter ZIP
           </button>
 
@@ -105,18 +105,18 @@ export const BatchNamingModal: React.FC<BatchNamingModalProps> = ({
     >
         {/* Status banner */}
         {statusMessage && (
-          <div className="bg-[#00F0FF]/15 border-b border-[#00F0FF]/30 px-5 py-1.5 text-xs font-mono text-[#00F0FF] flex items-center gap-2 animate-in fade-in">
+          <div className="bg-(--sel)/15 border-b border-(--focus)/30 px-5 py-1.5 text-xs font-mono text-(--focus) flex items-center gap-2 animate-in fade-in">
             <Sparkles className="w-3.5 h-3.5" />
             {statusMessage}
           </div>
         )}
 
         {/* Configuration Controls Bar */}
-        <div className="p-4 bg-[#08090E] border-b border-[#272A38] space-y-3">
+        <div className="p-4 bg-(--paper) border-b border-(--line) space-y-3">
           {/* Preset Buttons */}
           <div className="flex items-center justify-between flex-wrap gap-2">
-            <span className="text-xs font-mono text-[#8A8A9C] uppercase tracking-wider flex items-center gap-1.5">
-              <Sliders className="w-3.5 h-3.5 text-[#00F0FF]" />
+            <span className="text-xs font-mono text-(--text-2) uppercase tracking-wider flex items-center gap-1.5">
+              <Sliders className="w-3.5 h-3.5 text-(--focus)" />
               Modèle de Convention :
             </span>
 
@@ -134,8 +134,8 @@ export const BatchNamingModal: React.FC<BatchNamingModalProps> = ({
                   onClick={() => setConfig((prev) => ({ ...prev, preset: preset.id as NamingConventionPreset }))}
                   className={`px-3 py-1 rounded-lg border transition-all ${
                     config.preset === preset.id
-                      ? 'bg-[#00F0FF]/15 border-[#00F0FF] text-[#00F0FF] font-bold shadow'
-                      : 'bg-[#141724] border-[#272A38] text-[#8A8A9C] hover:text-white hover:bg-[#1E2232]'
+                      ? 'bg-(--sel)/15 border-(--focus) text-(--focus) font-bold shadow'
+                      : 'bg-(--panel) border-(--line) text-(--text-2) hover:text-(--ink) hover:bg-(--rail)'
                   }`}
                   title={preset.example}
                 >
@@ -148,24 +148,24 @@ export const BatchNamingModal: React.FC<BatchNamingModalProps> = ({
           {/* Options Toggles */}
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 pt-1 text-xs font-mono">
             {/* Prefix */}
-            <div className="bg-[#12141F] p-2 rounded-lg border border-[#272A38] space-y-1">
-              <span className="text-[10px] text-[#8A8A9C] block">Préfixe :</span>
+            <div className="bg-(--panel) p-2 rounded-lg border border-(--line) space-y-1">
+              <span className="text-[10px] text-(--text-2) block">Préfixe :</span>
               <input
                 type="text"
                 value={config.prefix}
                 onChange={(e) => setConfig((prev) => ({ ...prev, prefix: e.target.value }))}
-                className="w-full bg-[#181B28] border border-[#272A38] rounded px-2 py-0.5 text-xs text-white focus:outline-none focus:border-[#00F0FF]"
+                className="w-full bg-(--rail) border border-(--line) rounded px-2 py-0.5 text-xs text-(--ink) focus:outline-none focus:border-(--focus)"
                 placeholder="AZ"
               />
             </div>
 
             {/* Separator */}
-            <div className="bg-[#12141F] p-2 rounded-lg border border-[#272A38] space-y-1">
-              <span className="text-[10px] text-[#8A8A9C] block">Séparateur :</span>
+            <div className="bg-(--panel) p-2 rounded-lg border border-(--line) space-y-1">
+              <span className="text-[10px] text-(--text-2) block">Séparateur :</span>
               <select
                 value={config.separator}
                 onChange={(e) => setConfig((prev) => ({ ...prev, separator: e.target.value as any }))}
-                className="w-full bg-[#181B28] border border-[#272A38] rounded px-2 py-0.5 text-xs text-white focus:outline-none focus:border-[#00F0FF]"
+                className="w-full bg-(--rail) border border-(--line) rounded px-2 py-0.5 text-xs text-(--ink) focus:outline-none focus:border-(--focus)"
               >
                 <option value="_">Tiret bas ( _ )</option>
                 <option value="-">Tiret ( - )</option>
@@ -175,69 +175,69 @@ export const BatchNamingModal: React.FC<BatchNamingModalProps> = ({
             </div>
 
             {/* Include Key */}
-            <label className="bg-[#12141F] p-2 rounded-lg border border-[#272A38] flex items-center justify-between cursor-pointer">
-              <span className="text-[11px] text-[#EDEDEE]">Inclure Tonalité</span>
+            <label className="bg-(--panel) p-2 rounded-lg border border-(--line) flex items-center justify-between cursor-pointer">
+              <span className="text-[11px] text-(--ink)">Inclure Tonalité</span>
               <input
                 type="checkbox"
                 checked={config.includeKey}
                 onChange={(e) => setConfig((prev) => ({ ...prev, includeKey: e.target.checked }))}
-                className="rounded bg-[#181B28] border-[#272A38] text-[#00F0FF] focus:ring-0"
+                className="rounded bg-(--rail) border-(--line) text-(--focus) focus:ring-0"
               />
             </label>
 
             {/* Include BPM */}
-            <label className="bg-[#12141F] p-2 rounded-lg border border-[#272A38] flex items-center justify-between cursor-pointer">
-              <span className="text-[11px] text-[#EDEDEE]">Inclure BPM</span>
+            <label className="bg-(--panel) p-2 rounded-lg border border-(--line) flex items-center justify-between cursor-pointer">
+              <span className="text-[11px] text-(--ink)">Inclure BPM</span>
               <input
                 type="checkbox"
                 checked={config.includeBpm}
                 onChange={(e) => setConfig((prev) => ({ ...prev, includeBpm: e.target.checked }))}
-                className="rounded bg-[#181B28] border-[#272A38] text-[#00F0FF] focus:ring-0"
+                className="rounded bg-(--rail) border-(--line) text-(--focus) focus:ring-0"
               />
             </label>
 
             {/* Include Audio Specs */}
-            <label className="bg-[#12141F] p-2 rounded-lg border border-[#272A38] flex items-center justify-between cursor-pointer">
-              <span className="text-[11px] text-[#EDEDEE]">Specs (24b44k)</span>
+            <label className="bg-(--panel) p-2 rounded-lg border border-(--line) flex items-center justify-between cursor-pointer">
+              <span className="text-[11px] text-(--ink)">Specs (24b44k)</span>
               <input
                 type="checkbox"
                 checked={config.includeSpecs}
                 onChange={(e) => setConfig((prev) => ({ ...prev, includeSpecs: e.target.checked }))}
-                className="rounded bg-[#181B28] border-[#272A38] text-[#00F0FF] focus:ring-0"
+                className="rounded bg-(--rail) border-(--line) text-(--focus) focus:ring-0"
               />
             </label>
 
             {/* Auto Organize Folders */}
-            <label className="bg-[#12141F] p-2 rounded-lg border border-[#272A38] flex items-center justify-between cursor-pointer">
-              <span className="text-[11px] text-[#00F0FF] font-semibold">Dossiers Auto</span>
+            <label className="bg-(--panel) p-2 rounded-lg border border-(--line) flex items-center justify-between cursor-pointer">
+              <span className="text-[11px] text-(--focus) font-semibold">Dossiers Auto</span>
               <input
                 type="checkbox"
                 checked={config.autoOrganizeFolders}
                 onChange={(e) => setConfig((prev) => ({ ...prev, autoOrganizeFolders: e.target.checked }))}
-                className="rounded bg-[#181B28] border-[#272A38] text-[#00F0FF] focus:ring-0"
+                className="rounded bg-(--rail) border-(--line) text-(--focus) focus:ring-0"
               />
             </label>
           </div>
 
           {/* Custom Pattern string input if preset is custom */}
           {config.preset === 'custom' && (
-            <div className="bg-[#12141F] p-2.5 rounded-lg border border-[#00F0FF]/30 space-y-1.5 text-xs font-mono">
-              <div className="flex justify-between items-center text-[#8A8A9C]">
+            <div className="bg-(--panel) p-2.5 rounded-lg border border-(--focus)/30 space-y-1.5 text-xs font-mono">
+              <div className="flex justify-between items-center text-(--text-2)">
                 <span>Motif personnalisable (Tokens disponibles : {'{category}'}, {'{type}'}, {'{type_code}'}, {'{name}'}, {'{key}'}, {'{bpm}'}, {'{specs}'}, {'{slot}'}, {'{genre}'})</span>
               </div>
               <input
                 type="text"
                 value={config.customPattern}
                 onChange={(e) => setConfig((prev) => ({ ...prev, customPattern: e.target.value }))}
-                className="w-full bg-[#181B28] border border-[#272A38] rounded-lg px-3 py-1 text-xs font-mono text-[#00F0FF] focus:outline-none focus:border-[#00F0FF]"
+                className="w-full bg-(--rail) border border-(--line) rounded-lg px-3 py-1 text-xs font-mono text-(--focus) focus:outline-none focus:border-(--focus)"
               />
             </div>
           )}
         </div>
 
         {/* Live Diff Table */}
-        <div className="flex-1 overflow-y-auto divide-y divide-[#18181D]">
-          <div className="bg-[#141724] border-b border-[#272A38] text-[#8A8A9C] text-[10px] font-mono uppercase tracking-wider grid grid-cols-12 px-4 py-2 sticky top-0 z-10">
+        <div className="flex-1 overflow-y-auto divide-y divide-(--line)">
+          <div className="bg-(--panel) border-b border-(--line) text-(--text-2) text-[10px] font-mono uppercase tracking-wider grid grid-cols-12 px-4 py-2 sticky top-0 z-10">
             <div className="col-span-1">Statut</div>
             <div className="col-span-4">Nom Original</div>
             <div className="col-span-1 text-center">→</div>
@@ -253,31 +253,31 @@ export const BatchNamingModal: React.FC<BatchNamingModalProps> = ({
             <div
               key={item.id}
               className={`grid grid-cols-12 px-4 py-2 items-center text-xs font-mono transition select-none ${
-                item.changed ? 'bg-[#00F0FF]/5 hover:bg-[#00F0FF]/10' : 'hover:bg-[#141724]'
+                item.changed ? 'bg-(--sel)/5 hover:bg-(--sel)/10' : 'hover:bg-(--panel)'
               }`}
             >
               <div className="col-span-1 flex items-center gap-1.5">
                 {item.changed ? (
-                  <span className="w-2 h-2 rounded-full bg-[#00F0FF]" title="Modifié" />
+                  <span className="w-2 h-2 rounded-full bg-(--focus)" title="Modifié" />
                 ) : (
-                  <span className="w-2 h-2 rounded-full bg-[#4A4F62]" title="Identique" />
+                  <span className="w-2 h-2 rounded-full bg-(--line)" title="Identique" />
                 )}
-                <span className="text-[10px] text-[#7A7F92]">{item.changed ? 'DIFF' : 'OK'}</span>
+                <span className="text-[10px] text-(--text-2)">{item.changed ? 'DIFF' : 'OK'}</span>
               </div>
 
-              <div className="col-span-4 truncate text-[#8A8A9C]" title={item.oldName}>
+              <div className="col-span-4 truncate text-(--text-2)" title={item.oldName}>
                 {item.oldName}
               </div>
 
-              <div className="col-span-1 text-center text-[#00F0FF]">
+              <div className="col-span-1 text-center text-(--focus)">
                 <ArrowRight className="w-3.5 h-3.5 inline" />
               </div>
 
-              <div className="col-span-4 truncate text-white font-semibold" title={item.newName}>
+              <div className="col-span-4 truncate text-(--ink) font-semibold" title={item.newName}>
                 {item.newName}
               </div>
 
-              <div className="col-span-2 truncate text-[11px] text-[#00F0FF]" title={item.newPath}>
+              <div className="col-span-2 truncate text-[11px] text-(--focus)" title={item.newPath}>
                 {item.newPath}
               </div>
             </div>
@@ -285,21 +285,21 @@ export const BatchNamingModal: React.FC<BatchNamingModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="p-3.5 border-t border-[#272A38] bg-[#0C0E15] flex items-center justify-between text-xs font-mono">
-          <span className="text-[#8A8A9C]">
-            {samples.length} samples dans la base • <b className="text-white">{changedCount}</b> à standardiser
+        <div className="p-3.5 border-t border-(--line) bg-(--paper) flex items-center justify-between text-xs font-mono">
+          <span className="text-(--text-2)">
+            {samples.length} samples dans la base • <b className="text-(--ink)">{changedCount}</b> à standardiser
           </span>
 
           <div className="flex items-center gap-2">
             <button
               onClick={onClose}
-              className="px-3 py-1.5 rounded-lg bg-[#181B28] hover:bg-[#222638] text-white transition-all"
+              className="px-3 py-1.5 rounded-lg bg-(--rail) hover:bg-(--rail) text-(--ink) transition-all"
             >
               Annuler
             </button>
             <button
               onClick={handleApplyChanges}
-              className="px-4 py-1.5 rounded-lg bg-[#00F0FF] hover:bg-[#00D8E6] text-black font-bold flex items-center gap-1.5 transition-all shadow"
+              className="px-4 py-1.5 rounded-lg bg-(--focus) hover:opacity-90 text-(--text-inv) font-bold flex items-center gap-1.5 transition-all shadow"
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
               Appliquer la Convention

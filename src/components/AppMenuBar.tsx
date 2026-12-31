@@ -65,20 +65,20 @@ interface MenuItemSpec {
   title?: string;
 }
 
-const MenuSeparator = () => <div className="h-px bg-[#1E1E2C] my-1" />;
+const MenuSeparator = () => <div className="h-px bg-(--rail) my-1" />;
 
 const MenuItem: React.FC<{ item: MenuItemSpec; close: () => void }> = ({ item, close }) => {
   const Icon = item.icon;
   const base = 'w-full flex items-center justify-between gap-2 px-2 py-1.5 text-left transition';
   const cls = item.danger
-    ? `${base} text-[#FF3366] hover:bg-[#FF3366] hover:text-white`
+    ? `${base} text-(--error) hover:bg-(--error) hover:text-(--text-inv)`
     : item.emphasis === 'purple'
-      ? `${base} bg-[#A855F7]/15 text-[#E9D5FF] hover:bg-[#A855F7] hover:text-white font-bold`
+      ? `${base} bg-(--bas)/15 text-(--bas) hover:bg-(--bas) hover:text-(--text-inv) font-bold`
       : item.emphasis === 'cyan'
-        ? `${base} text-[#00F0FF] hover:bg-[#00F0FF] hover:text-black font-bold`
+        ? `${base} text-(--focus) hover:bg-(--focus) hover:text-(--ink) font-bold`
         : item.active
-          ? `${base} bg-[#00F0FF]/20 text-[#00F0FF] font-bold`
-          : `${base} text-[#EDEDEE] hover:bg-[#00F0FF] hover:text-black`;
+          ? `${base} bg-(--sel)/20 text-(--focus) font-bold`
+          : `${base} text-(--ink) hover:bg-(--focus) hover:text-(--ink)`;
   return (
     <button
       onClick={() => {
@@ -120,13 +120,13 @@ const Menu: React.FC<{
         onClick={() => onTrigger(menuKey)}
         onMouseEnter={() => onHover(menuKey)}
         className={`px-2 py-1 transition ${
-          open ? 'bg-[#00F0FF] text-black font-bold' : 'text-[#C5C5D2] hover:bg-[#14141E] hover:text-white'
+          open ? 'bg-(--focus) text-(--text-inv) font-bold' : 'text-(--text-2) hover:bg-(--panel) hover:text-(--ink)'
         }`}
       >
         {label}
       </button>
       {open && (
-        <div className={`absolute left-0 top-full mt-0.5 ${widthClass} bg-[#0D0D14] border-2 border-[#242436] shadow-2xl p-1 space-y-0.5 pixel-box`}>
+        <div className={`absolute left-0 top-full mt-0.5 ${widthClass} bg-(--paper) border-2 border-(--line) shadow-2xl p-1 space-y-0.5 pixel-box`}>
           {items.map((item, idx) =>
             item === 'separator' ? (
               <MenuSeparator key={`sep-${idx}`} />
@@ -216,10 +216,10 @@ export const AppMenuBar: React.FC<AppMenuBarProps> = ({
     {
       label: 'Studio Auto-Curateur & Rangement...',
       icon: Sparkles,
-      iconClass: 'text-[#00F0FF]',
+      iconClass: 'text-(--focus)',
       emphasis: 'cyan',
       hint: 'DSP TRI',
-      hintClass: 'bg-[#00F0FF]/20 px-1 text-[#00F0FF]',
+      hintClass: 'bg-(--sel)/20 px-1 text-(--focus)',
       onClick: () => openModal('autoCurator'),
     },
     'separator',
@@ -229,17 +229,17 @@ export const AppMenuBar: React.FC<AppMenuBarProps> = ({
     {
       label: 'Exporter Pack EP-133 K.O. II...',
       icon: Cpu,
-      iconClass: 'text-[#FFE600]',
+      iconClass: 'text-(--warning)',
       hint: 'EP-133',
-      hintClass: 'text-[#FFE600]',
+      hintClass: 'text-(--warning)',
       onClick: onOpenEp133Export,
     },
     {
       label: 'Studio Kit OP-1 (.aif APPL)...',
       icon: Layers,
-      iconClass: 'text-[#FF7A00]',
+      iconClass: 'text-(--hw)',
       hint: 'OP-1',
-      hintClass: 'text-[#FF7A00]',
+      hintClass: 'text-(--hw)',
       onClick: () => openModal('op1Studio'),
     },
   ];
@@ -251,7 +251,7 @@ export const AppMenuBar: React.FC<AppMenuBarProps> = ({
     {
       label: 'Convention de Nommage Pro...',
       icon: FolderTree,
-      iconClass: 'text-[#A855F7]',
+      iconClass: 'text-(--bas)',
       hint: 'Ctrl+N',
       onClick: () => openModal('batchNaming'),
     },
@@ -275,7 +275,7 @@ export const AppMenuBar: React.FC<AppMenuBarProps> = ({
       onClick: () => openModal('batchConverter'),
     },
     'separator',
-    { label: 'Enregistreur Audio Studio...', icon: Mic, iconClass: 'text-[#EF4444]', onClick: () => openModal('recorder') },
+    { label: 'Enregistreur Audio Studio...', icon: Mic, iconClass: 'text-(--error)', onClick: () => openModal('recorder') },
   ];
 
   const patchItems: Array<MenuItemSpec | 'separator'> = [
@@ -292,17 +292,17 @@ export const AppMenuBar: React.FC<AppMenuBarProps> = ({
     {
       label: 'Teenage Engineering OP-1 (24 Pads)',
       icon: Layers,
-      iconClass: 'text-[#FF7A00]',
+      iconClass: 'text-(--hw)',
       hint: '.AIF',
-      hintClass: 'text-[#FF7A00]',
+      hintClass: 'text-(--hw)',
       onClick: () => openModal('op1Studio'),
     },
     {
       label: 'Teenage Engineering EP-133 K.O. II',
       icon: Cpu,
-      iconClass: 'text-[#FFE600]',
+      iconClass: 'text-(--warning)',
       hint: '001-999',
-      hintClass: 'text-[#FFE600]',
+      hintClass: 'text-(--warning)',
       onClick: onOpenEp133Export,
     },
   ];
@@ -311,13 +311,13 @@ export const AppMenuBar: React.FC<AppMenuBarProps> = ({
     {
       label: 'Documentation & Conventions...',
       icon: BookOpen,
-      iconClass: 'text-[#00F0FF]',
+      iconClass: 'text-(--focus)',
       emphasis: 'cyan',
       hint: 'F1',
-      hintClass: 'bg-[#00F0FF]/20 px-1 text-[#00F0FF]',
+      hintClass: 'bg-(--sel)/20 px-1 text-(--focus)',
       onClick: () => openModal('doc'),
     },
-    { label: 'Raccourcis Clavier Pro...', icon: HelpCircle, iconClass: 'text-[#00F0FF]', onClick: () => openModal('shortcuts') },
+    { label: 'Raccourcis Clavier Pro...', icon: HelpCircle, iconClass: 'text-(--focus)', onClick: () => openModal('shortcuts') },
     { label: 'Étude Comparative Outils Pro...', icon: Activity, onClick: () => openModal('benchmark') },
   ];
 
@@ -325,19 +325,19 @@ export const AppMenuBar: React.FC<AppMenuBarProps> = ({
     <div
       ref={menuBarRef}
       id="app-menu-bar"
-      className="relative z-50 bg-[#08080C] border-b border-[#1A1A24] px-2 py-0.5 flex items-center justify-between text-[10px] font-pixel select-none"
+      className="relative z-50 bg-(--paper) border-b border-(--line) px-2 py-0.5 flex items-center justify-between text-[10px] font-pixel select-none"
     >
       {/* Top Level Menu Items */}
       <div className="flex items-center gap-1">
         {/* Brand Chip */}
-        <div className="flex items-center gap-1.5 px-2 py-0.5 bg-[#00F0FF]/15 border border-[#00F0FF]/30 text-[#00F0FF] mr-2">
-          <span className="w-1.5 h-1.5 bg-[#00F0FF] animate-pulse" />
+        <div className="flex items-center gap-1.5 px-2 py-0.5 bg-(--sel)/15 border border-(--focus)/30 text-(--focus) mr-2">
+          <span className="w-1.5 h-1.5 bg-(--focus) animate-pulse" />
           <span className="font-bold tracking-wider">RESONANCE DSP</span>
         </div>
         {isBackgroundProcessing && (
           <button
             onClick={() => openModal('autoCurator')}
-            className="flex items-center gap-1 px-2 py-1 bg-[#EF4444] text-white font-bold animate-pulse hover:bg-[#F87171] transition"
+            className="flex items-center gap-1 px-2 py-1 bg-(--error) text-(--text-inv) font-bold animate-pulse hover:opacity-90 transition"
             title="Tri en cours : ouvrir le détail"
           >
             <Activity className="w-3 h-3" />
@@ -350,7 +350,7 @@ export const AppMenuBar: React.FC<AppMenuBarProps> = ({
           activeMenu={activeMenu} onTrigger={handleMenuTrigger} onHover={handleMenuHover} onClose={closeMenus}
           items={fileItems}
           extra={libraryName ? (
-            <div className="px-2 py-1 text-[10px] text-[#C084FC] truncate" title={libraryName}>
+            <div className="px-2 py-1 text-[10px] text-(--bas) truncate" title={libraryName}>
               Bibliothèque active : {libraryName}
             </div>
           ) : undefined}
@@ -377,7 +377,7 @@ export const AppMenuBar: React.FC<AppMenuBarProps> = ({
           extra={
             <>
               {patches.length === 0 ? (
-                <div className="px-2 py-2 text-[10px] text-[#8A8A9C]">
+                <div className="px-2 py-2 text-[10px] text-(--text-2)">
                   Aucun patch enregistré pour l&apos;instant.
                 </div>
               ) : (
@@ -388,7 +388,7 @@ export const AppMenuBar: React.FC<AppMenuBarProps> = ({
                       onLoadPatch?.(patch.id);
                       closeMenus();
                     }}
-                    className="w-full flex items-center justify-between gap-2 px-2 py-1.5 text-left text-[#EDEDEE] hover:bg-[#00F0FF] hover:text-black transition"
+                    className="w-full flex items-center justify-between gap-2 px-2 py-1.5 text-left text-(--ink) hover:bg-(--focus) hover:text-(--ink) transition"
                     title={`Charger « ${patch.name} » dans le rack`}
                   >
                     <div className="flex items-center gap-2 min-w-0">
@@ -401,13 +401,13 @@ export const AppMenuBar: React.FC<AppMenuBarProps> = ({
                   </button>
                 ))
               )}
-              <div className="h-px bg-[#1E1E2C] my-1" />
+              <div className="h-px bg-(--rail) my-1" />
               <button
                 onClick={() => {
                   openModal('patches');
                   closeMenus();
                 }}
-                className="w-full flex items-center gap-2 px-2 py-1.5 text-left text-[#EDEDEE] hover:bg-[#00F0FF] hover:text-black transition"
+                className="w-full flex items-center gap-2 px-2 py-1.5 text-left text-(--ink) hover:bg-(--focus) hover:text-(--ink) transition"
               >
                 <Sliders className="w-3.5 h-3.5" />
                 <span>Gérer les patchs (renommer, supprimer)...</span>
@@ -421,11 +421,11 @@ export const AppMenuBar: React.FC<AppMenuBarProps> = ({
           items={hardwareItems}
           extra={
             <>
-              <div className="h-px bg-[#1E1E2C] my-1" />
-              <div className="px-2 py-1 text-[10px] text-[#6E6E80] uppercase">
+              <div className="h-px bg-(--rail) my-1" />
+              <div className="px-2 py-1 text-[10px] text-(--text-2) uppercase">
                 Égalisation de Fréquence & Mapping :
               </div>
-              <div className="px-2 py-1 text-[10px] text-[#8A8A9C]">
+              <div className="px-2 py-1 text-[10px] text-(--text-2)">
                 ✓ AIFF Extended 80-Bit Float COMM
                 <br />
                 ✓ Balises temporelles JSON APPL &apos;op-1&apos;
@@ -441,8 +441,8 @@ export const AppMenuBar: React.FC<AppMenuBarProps> = ({
           items={helpItems}
           extra={
             <>
-              <div className="h-px bg-[#1E1E2C] my-1" />
-              <div className="px-2 py-1 text-[10px] text-[#8A8A9C]">
+              <div className="h-px bg-(--rail) my-1" />
+              <div className="px-2 py-1 text-[10px] text-(--text-2)">
                 Resonance — convention de nommage & arborescence
               </div>
             </>
