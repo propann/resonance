@@ -249,7 +249,7 @@ export const SampleTable: React.FC<SampleTableProps> = ({
       </div>
 
       {/* Spreadsheet-like Resizable Table Header */}
-      <div className="bg-[#121218] border-b-2 border-[#1E1E26] text-[#8E8E93] text-[9px] font-pixel uppercase tracking-wide flex items-center select-none overflow-x-auto custom-scrollbar">
+      <div className="bg-[#121218] border-b-2 border-[#1E1E26] text-[#A6A6B5] text-[10px] font-pixel uppercase tracking-wide flex items-center select-none overflow-x-auto custom-scrollbar">
         {/* Column 1: Checkbox & Play */}
         <div
           style={{ width: `${colWidths.select}px`, minWidth: `${colWidths.select}px` }}
@@ -342,7 +342,7 @@ export const SampleTable: React.FC<SampleTableProps> = ({
         className="flex-1 overflow-y-auto overflow-x-auto custom-scrollbar"
       >
         {samples.length === 0 ? (
-          <div className="h-64 flex flex-col items-center justify-center gap-3 text-[#8E8E93]">
+          <div className="h-64 flex flex-col items-center justify-center gap-3 text-[#A6A6B5]">
             <Disc className="w-8 h-8 text-[#5A5A62]" />
             <span className="text-xs font-pixel">AUCUN SAMPLE TROUVÉ</span>
             {(onChooseFolder || onImport) && (

@@ -165,12 +165,12 @@ export const LibraryDedupeModal: React.FC<LibraryDedupeModalProps> = ({
                 {scan.groups.map((group) => (
                   <li key={group.hash} className="border border-[#242436] bg-[#0F0F16] p-2">
                     <div className="flex items-center gap-2 text-[#34D399]">
-                      <span className="text-[9px] font-bold uppercase">Gardé</span>
+                      <span className="text-[10px] font-bold uppercase">Gardé</span>
                       <span className="truncate">{group.keep.relPath}</span>
                     </div>
                     {group.duplicates.map((dup) => (
                       <div key={dup.relPath} className="flex items-center gap-2 text-[#FCA5A5]">
-                        <span className="text-[9px] font-bold uppercase">Doublon</span>
+                        <span className="text-[10px] font-bold uppercase">Doublon</span>
                         <span className="truncate">{dup.relPath}</span>
                       </div>
                     ))}

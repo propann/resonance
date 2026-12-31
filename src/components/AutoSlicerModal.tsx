@@ -278,11 +278,11 @@ export const AutoSlicerModal: React.FC<AutoSlicerModalProps> = ({
           {/* 16-Pad MPC Drum Grid Visual Trigger */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#8E8E93] font-mono flex items-center gap-1.5">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#A6A6B5] font-mono flex items-center gap-1.5">
                 <Layers className="w-3.5 h-3.5 text-[#00F0FF]" />
                 <span>Pad Sampler / Clavier Virtuel (Touches 1-8 / Q-I)</span>
               </span>
-              <span className="text-[11px] text-[#8E8E93] font-mono">
+              <span className="text-[11px] text-[#A6A6B5] font-mono">
                 Cliquez ou tapez au clavier pour jouer chaque son en direct
               </span>
             </div>
@@ -308,7 +308,7 @@ export const AutoSlicerModal: React.FC<AutoSlicerModalProps> = ({
                         className="w-2.5 h-2.5 rounded-full"
                         style={{ backgroundColor: slice.color }}
                       />
-                      <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-[#0A0A0B] text-[#8E8E93] border border-[#26262B]">
+                      <span className="px-1.5 py-0.2 rounded text-[10px] font-mono font-bold bg-[#0A0A0B] text-[#A6A6B5] border border-[#26262B]">
                         {shortcut}
                       </span>
                     </div>
@@ -328,7 +328,7 @@ export const AutoSlicerModal: React.FC<AutoSlicerModalProps> = ({
           {/* Slices List Table */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#8E8E93] font-mono">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#A6A6B5] font-mono">
                 Liste Détaillée des Morceaux Découpés
               </span>
               <button
@@ -369,7 +369,7 @@ export const AutoSlicerModal: React.FC<AutoSlicerModalProps> = ({
                       }}
                       className="bg-[#18181D] text-xs font-bold text-[#EDEDEE] px-2 py-1 rounded border border-[#26262B] focus:outline-none focus:border-[#00F0FF] font-mono w-32"
                     />
-                    <span className="text-xs font-mono text-[#8E8E93]">
+                    <span className="text-xs font-mono text-[#A6A6B5]">
                       {slice.startSec.toFixed(3)}s → {slice.endSec.toFixed(3)}s (
                       {((slice.endSec - slice.startSec) * 1000).toFixed(0)}ms)
                     </span>
@@ -440,7 +440,7 @@ export const AutoSlicerModal: React.FC<AutoSlicerModalProps> = ({
             <button
               id="cancel-slicer-btn"
               onClick={onClose}
-              className="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[#8E8E93] hover:text-[#EDEDEE] transition font-mono"
+              className="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[#A6A6B5] hover:text-[#EDEDEE] transition font-mono"
             >
               Annuler
             </button>

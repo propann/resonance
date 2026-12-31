@@ -89,18 +89,18 @@ const FolderRow: React.FC<{
       {open ? (
         <ChevronDown className="h-3 w-3 shrink-0 text-[#FFE600]" />
       ) : (
-        <ChevronRight className="h-3 w-3 shrink-0 text-[#8E8E93]" />
+        <ChevronRight className="h-3 w-3 shrink-0 text-[#A6A6B5]" />
       )}
       <span style={{ color }} className="text-xs">
         📁
       </span>
-      <span className="truncate font-pixel text-[9px] tracking-tight">{label}</span>
+      <span className="truncate font-pixel text-[10px] tracking-tight">{label}</span>
     </button>
     <div className="flex shrink-0 items-center gap-1.5">
       {children}
       {count !== undefined && (
         <span
-          className="border px-1.5 py-0.2 font-pixel text-[9px]"
+          className="border px-1.5 py-0.2 font-pixel text-[10px]"
           style={{ color, borderColor: `${color}44`, backgroundColor: `${color}15` }}
         >
           {count}
@@ -121,7 +121,7 @@ const LeafRow: React.FC<{ label: string; title?: string; onClick: () => void }> 
     title={title}
     className="flex w-full items-center gap-1.5 border border-[#14141E] bg-[#0A0A0F] px-2 py-0.5 text-left text-[#A5A5B5] transition hover:border-[#222230] hover:text-[#00F0FF] pixel-btn"
   >
-    <span className="text-[9px] text-[#8E8E93]">•</span>
+    <span className="text-[10px] text-[#A6A6B5]">•</span>
     <span className="truncate text-[10px]">{label}</span>
   </button>
 );
@@ -273,14 +273,14 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
       <div className="flex items-center justify-between border-b-2 border-[#1E1E28] bg-[#101016] px-2 py-1.5">
         <span className="font-pixel text-[10px] tracking-wider text-[#00F0FF]">ATELIER</span>
         <span className="flex items-center gap-1">
-          <span className="font-pixel text-[8px] text-[#77778A]">
+          <span className="font-pixel text-[10px] text-[#9DA3B0]">
             {sample ? sample.name.slice(0, 14) : 'onde vide'}
           </span>
           <button
             onClick={onClearSample}
             disabled={!sample}
             title="Vider l'onde pour y poser un son de moteur"
-            className="border border-[#2A2934] px-1 py-0.5 text-[#77778A] transition hover:border-[#EF4444] hover:text-[#EF4444] disabled:opacity-25"
+            className="border border-[#2A2934] px-1 py-0.5 text-[#9DA3B0] transition hover:border-[#EF4444] hover:text-[#EF4444] disabled:opacity-25"
           >
             <Eraser className="h-2.5 w-2.5" />
           </button>
@@ -307,7 +307,7 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
                 ? 'Joué au clavier du PC — cliquer pour passer au MIDI'
                 : `Joué au MIDI — ${player.midiStatus}. Cliquer pour revenir au clavier du PC`
             }
-            className={`flex items-center gap-1 border px-1.5 py-0.5 font-pixel text-[8px] transition ${
+            className={`flex items-center gap-1 border px-1.5 py-0.5 font-pixel text-[10px] transition ${
               player.input === 'pc'
                 ? 'border-[#A855F7]/50 bg-[#A855F7]/20 text-[#E9D5FF]'
                 : 'border-[#00F0FF]/50 bg-[#00F0FF]/20 text-[#00F0FF]'
@@ -342,9 +342,9 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
               title="Page moteurs : un panneau par instrument natif, modèles, réglages et clavier"
               className="flex w-full items-center gap-1.5 border border-[#A855F7]/40 bg-[#12101A] px-2 py-0.5 text-left text-[#C4B5FD] transition hover:border-[#A855F7]"
             >
-              <span className="text-[9px]">→</span>
+              <span className="text-[10px]">→</span>
               <span className="truncate text-[10px] font-semibold">PAGE MOTEURS</span>
-              <span className="ml-auto font-pixel text-[8px] text-[#77778A]">4</span>
+              <span className="ml-auto font-pixel text-[10px] text-[#9DA3B0]">4</span>
             </button>
           </div>
         )}
@@ -361,7 +361,7 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
           <div className="ml-2 space-y-0.5 border-l border-[#22222E] pl-2">
             {effectFamilies.map((family) => (
               <div key={family}>
-                <div className="px-1 py-0.5 font-mono text-[8px] font-bold uppercase tracking-widest text-[#55556A]">
+                <div className="px-1 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-[#8A8A9C]">
                   {family}
                 </div>
                 <div className="space-y-0.5">
@@ -378,7 +378,7 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
                 </div>
               </div>
             ))}
-            <div className="px-1 py-0.5 font-mono text-[8px] font-bold uppercase tracking-widest text-[#55556A]">
+            <div className="px-1 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-[#8A8A9C]">
               Chaînes toutes faites
             </div>
             {RACK_TEMPLATES.map((template) => (
@@ -393,14 +393,14 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
               onClick={() => void handleSelfTest()}
               disabled={testProgress !== null}
               title="Rend un signal étalon à travers chaque effet et mesure ce qu'il change"
-              className="mt-1 w-full border border-[#00F0FF]/40 bg-[#00F0FF]/10 px-2 py-0.5 font-mono text-[9px] text-[#00F0FF] hover:bg-[#00F0FF]/25 disabled:opacity-40"
+              className="mt-1 w-full border border-[#00F0FF]/40 bg-[#00F0FF]/10 px-2 py-0.5 font-mono text-[10px] text-[#00F0FF] hover:bg-[#00F0FF]/25 disabled:opacity-40"
             >
               {testProgress ??
                 (selfTest
                   ? `Banc : ${selfTest.filter((r) => r.ok).length}/${selfTest.length} OK`
                   : 'Tester tous les effets')}
             </button>
-            <div className="px-1 py-0.5 font-mono text-[8px] font-bold uppercase tracking-widest text-[#55556A]">
+            <div className="px-1 py-0.5 font-mono text-[10px] font-bold uppercase tracking-widest text-[#8A8A9C]">
               Patches enregistrés{patches.length > 0 ? ` (${patches.length})` : ''}
             </div>
             <div className="flex gap-1 py-0.5">
@@ -408,7 +408,7 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
                 value={patchName}
                 onChange={(e) => setPatchName(e.target.value)}
                 placeholder="Nom du patch"
-                className="min-w-0 flex-1 border border-[#2A2934] bg-[#11121A] px-1.5 py-0.5 text-[10px] text-[#EDEDEE] placeholder:text-[#55556A]"
+                className="min-w-0 flex-1 border border-[#2A2934] bg-[#11121A] px-1.5 py-0.5 text-[10px] text-[#EDEDEE] placeholder:text-[#8A8A9C]"
               />
               <button
                 onClick={() => void handleSavePatch()}
@@ -418,7 +418,7 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
               </button>
             </div>
             {patches.length === 0 ? (
-              <p className="px-1 text-[9px] text-[#77778A]">Aucun patch enregistré.</p>
+              <p className="px-1 text-[10px] text-[#9DA3B0]">Aucun patch enregistré.</p>
             ) : (
               patches.map((patch) => (
                 <div key={patch.id} className="flex items-center gap-1">
@@ -432,7 +432,7 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
                   <button
                     onClick={() => void removeRackPatch(patch.id)}
                     title="Supprimer"
-                    className="shrink-0 text-[#55556A] hover:text-[#EF4444]"
+                    className="shrink-0 text-[#8A8A9C] hover:text-[#EF4444]"
                   >
                     <Trash2 className="h-3 w-3" />
                   </button>
@@ -455,10 +455,10 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
               drivers.setArpOn(!drivers.arpOn);
             }}
             title="L'arpégiateur joue les notes tenues au clavier"
-            className={`border px-1.5 py-0.5 font-pixel text-[8px] ${
+            className={`border px-1.5 py-0.5 font-pixel text-[10px] ${
               drivers.arpOn
                 ? 'border-[#FFE600] bg-[#FFE600]/20 text-[#FFE600]'
-                : 'border-[#2A2934] text-[#77778A] hover:border-[#3A3A4A]'
+                : 'border-[#2A2934] text-[#9DA3B0] hover:border-[#3A3A4A]'
             }`}
           >
             {drivers.arpOn ? 'ON' : 'OFF'}
@@ -466,7 +466,7 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
         </FolderRow>
         {open.arp && (
           <div className="ml-2 space-y-1 border-l border-[#22222E] p-1 pl-2">
-            <p className="text-[9px] leading-snug text-[#77778A]">
+            <p className="text-[10px] leading-snug text-[#9DA3B0]">
               Tiens des notes au clavier : elles sont jouées l'une après l'autre.
             </p>
             <div className="flex flex-wrap gap-0.5">
@@ -474,7 +474,7 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
                 <button
                   key={mode}
                   onClick={() => drivers.setArpMode(mode)}
-                  className={`border px-1.5 py-0.5 text-[9px] ${
+                  className={`border px-1.5 py-0.5 text-[10px] ${
                     drivers.arpMode === mode
                       ? 'border-[#FFE600] bg-[#FFE600]/20 text-[#FFE600]'
                       : 'border-[#2A2934] text-[#A5A5B5] hover:border-[#3A3A4A]'
@@ -484,7 +484,7 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
                 </button>
               ))}
             </div>
-            <label className="flex items-center gap-1 text-[9px] text-[#A5A5B5]">
+            <label className="flex items-center gap-1 text-[10px] text-[#A5A5B5]">
               Octaves
               <input
                 type="range"
@@ -514,10 +514,10 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
               drivers.setSeqOn(!drivers.seqOn);
             }}
             title="Joue le motif en boucle"
-            className={`border px-1.5 py-0.5 font-pixel text-[8px] ${
+            className={`border px-1.5 py-0.5 font-pixel text-[10px] ${
               drivers.seqOn
                 ? 'border-[#FF7A00] bg-[#FF7A00]/20 text-[#FF7A00]'
-                : 'border-[#2A2934] text-[#77778A] hover:border-[#3A3A4A]'
+                : 'border-[#2A2934] text-[#9DA3B0] hover:border-[#3A3A4A]'
             }`}
           >
             {drivers.seqOn ? 'ON' : 'OFF'}
@@ -531,7 +531,7 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
                   key={i}
                   onClick={() => drivers.toggleStep(i)}
                   title={`Pas ${i + 1}`}
-                  className={`h-5 border text-[8px] ${
+                  className={`h-5 border text-[10px] ${
                     drivers.currentStep === i
                       ? 'border-[#FFE600] bg-[#FFE600] text-black'
                       : step.on
@@ -543,7 +543,7 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
                 </button>
               ))}
             </div>
-            <label className="flex items-center gap-1 text-[9px] text-[#A5A5B5]">
+            <label className="flex items-center gap-1 text-[10px] text-[#A5A5B5]">
               Tempo
               <input
                 type="range"
@@ -563,15 +563,15 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
       {/* ------------------------------------------------------------ CHAÎNE */}
       <div className="max-h-[45%] shrink-0 overflow-y-auto border-t-2 border-[#1E1E28] bg-[#08080C]">
         <div className="sticky top-0 flex items-center gap-1 border-b border-[#1A1A26] bg-[#101016] px-2 py-1">
-          <span className="font-pixel text-[9px] tracking-wider text-[#EDEDEE]">CHAÎNE</span>
+          <span className="font-pixel text-[10px] tracking-wider text-[#EDEDEE]">CHAÎNE</span>
           {enabledCount > 0 && (
-            <span className="font-pixel text-[8px] text-[#77778A]">{enabledCount} actif(s)</span>
+            <span className="font-pixel text-[10px] text-[#9DA3B0]">{enabledCount} actif(s)</span>
           )}
           <button
             onClick={live.toggle}
             disabled={live.isSilent}
             title={live.isSilent ? 'Choisis un sample ou ajoute un moteur' : 'Écouter la chaîne'}
-            className="ml-auto flex items-center gap-1 border border-[#00F0FF]/50 bg-[#00F0FF]/10 px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#00F0FF] hover:bg-[#00F0FF]/25 disabled:opacity-30"
+            className="ml-auto flex items-center gap-1 border border-[#00F0FF]/50 bg-[#00F0FF]/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#00F0FF] hover:bg-[#00F0FF]/25 disabled:opacity-30"
           >
             {live.isPlaying ? <Square className="h-2.5 w-2.5" /> : <Play className="h-2.5 w-2.5" />}
           </button>
@@ -581,7 +581,7 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
             className={`border px-1 py-0.5 ${
               live.loop
                 ? 'border-[#FFE600] bg-[#FFE600]/20 text-[#FFE600]'
-                : 'border-[#2A2934] text-[#77778A] hover:border-[#3A3A4A]'
+                : 'border-[#2A2934] text-[#9DA3B0] hover:border-[#3A3A4A]'
             }`}
           >
             <Repeat className="h-2.5 w-2.5" />
@@ -597,14 +597,14 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
           <button
             onClick={resetRack}
             title="Vider la chaîne"
-            className="border border-[#2A2934] px-1 py-0.5 text-[#77778A] hover:border-[#EF4444] hover:text-[#EF4444]"
+            className="border border-[#2A2934] px-1 py-0.5 text-[#9DA3B0] hover:border-[#EF4444] hover:text-[#EF4444]"
           >
             <RotateCcw className="h-2.5 w-2.5" />
           </button>
         </div>
 
         {rack.modules.length === 0 ? (
-          <p className="p-2 text-[10px] leading-snug text-[#77778A]">
+          <p className="p-2 text-[10px] leading-snug text-[#9DA3B0]">
             Chaîne vide. Ouvre MOTEURS ou EFFETS et clique ce que tu veux ajouter.
           </p>
         ) : (

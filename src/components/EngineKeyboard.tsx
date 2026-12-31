@@ -137,10 +137,10 @@ export const EngineKeyboard: React.FC<EngineKeyboardProps> = ({
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between gap-3 px-1">
-        <span className="min-w-0 truncate font-mono text-[8px] uppercase tracking-widest text-[#55556A]">
+        <span className="min-w-0 truncate font-mono text-[10px] uppercase tracking-widest text-[#8A8A9C]">
           Clavier — rangée du bas : touches blanches · rangée du haut : noires {midiStatus ? `· ${midiStatus}` : ''}
         </span>
-        <div className="flex shrink-0 items-center gap-1 font-mono text-[9px] text-[#A5A5B5]">
+        <div className="flex shrink-0 items-center gap-1 font-mono text-[10px] text-[#A5A5B5]">
           <button
             onClick={() => onOctaveChange(Math.max(MIN_OCTAVE, octave - 1))}
             disabled={octave <= MIN_OCTAVE}
@@ -178,7 +178,7 @@ export const EngineKeyboard: React.FC<EngineKeyboardProps> = ({
                   key={note}
                   {...keyProps(note)}
                   title={`Note ${note}`}
-                  className={`relative flex flex-1 items-end justify-center rounded-b-[4px] border-x border-b pb-1 font-mono text-[8px] transition-[transform,filter] duration-75 ${
+                  className={`relative flex flex-1 items-end justify-center rounded-b-[4px] border-x border-b pb-1 font-mono text-[10px] transition-[transform,filter] duration-75 ${
                     held
                       ? 'translate-y-[2px] border-[#8E7BB8] bg-gradient-to-b from-[#D9CBEA] via-[#C4B0DE] to-[#A88FC9] text-[#2A1F3D] shadow-[0_0_12px_rgba(168,85,247,0.45),inset_0_1px_3px_rgba(0,0,0,0.25)]'
                       : 'border-[#B9B5AC] bg-gradient-to-b from-[#FBFAF6] via-[#F2F0EA] to-[#DBD7CC] text-[#8A857A] shadow-[inset_0_-3px_5px_rgba(0,0,0,0.12),0_2px_3px_rgba(0,0,0,0.5)] hover:from-[#FFFFFF]'
@@ -206,7 +206,7 @@ export const EngineKeyboard: React.FC<EngineKeyboardProps> = ({
                   key={note}
                   {...keyProps(note)}
                   title={`Note ${note}`}
-                  className={`pointer-events-auto absolute top-0 flex -translate-x-1/2 items-end justify-center rounded-b-[3px] border border-black/90 font-mono text-[7px] transition-[transform,filter] duration-75 ${
+                  className={`pointer-events-auto absolute top-0 flex -translate-x-1/2 items-end justify-center rounded-b-[3px] border border-black/90 font-mono text-[9px] transition-[transform,filter] duration-75 ${
                     held
                       ? 'translate-y-[2px] bg-gradient-to-b from-[#6E56A0] via-[#4A3A75] to-[#241B3E] text-[#D8CCF2] shadow-[0_0_12px_rgba(168,85,247,0.5)]'
                       : 'bg-gradient-to-b from-[#43424E] via-[#232228] to-[#0A0A0E] text-[#6E6A7E] shadow-[0_3px_4px_rgba(0,0,0,0.8),inset_0_1px_1px_rgba(255,255,255,0.14)] hover:from-[#55545F]'

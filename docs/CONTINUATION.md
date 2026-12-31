@@ -22,11 +22,13 @@ npx tsc --noEmit && npx eslint . && npx vitest run && npx vite build
   `C:\Users\azoth\resonance-release\Resonance-1.0.0-x64.exe`
   (electron-builder avec `-c.directories.output` hors du dépôt : dans le dépôt,
   le rename de `release\win-unpacked.tmp` échoue en EPERM).
-- App installée : `C:\Users\azoth\AppData\Local\Programs\Resonance\` (NSIS
-  **per-user**, clé HKCU `…\Uninstall\{255cb0c7…}` `/currentuser` — depuis le
-  31/12 au soir, plus besoin d'UAC pour réinstaller). Exe du **2026-12-31
-  18:54** : affichage simplifié (bouton AFFICHAGE, sidebar navigation seule),
-  page moteurs, MIDI, clavier redessiné, geôle fs, CSP. Bibliothèque configurée :
+- App installée : `C:\Program Files\Resonance\` (NSIS **all-users**, clé HKLM
+  `…\Uninstall\{255cb0c7…}` — la clé HKCU per-user du 31/12 a été supplantée
+  quand l'installateur a suivi la clé HKLM résiduelle ; **une réinstall /S
+  depuis une session non-admin échoue (code 199) : valider l'UAC** ou tuer
+  d'abord tout process Resonance.exe). Exe du **2026-12-31 19:25** :
+  affichage simplifié + lisibilité (plancher 10px, plus rien sous 9px),
+  page moteurs, MIDI, clavier, geôle fs, CSP. Bibliothèque configurée :
   `C:\Users\azoth\Music\AZOTHWAVE`
   (**55 450 sons**, index reconstruit depuis le disque, 0 doublon). Config :
   `%APPDATA%\Resonance\resonance-config.json` (sauvegarde `.bak-2026-12-29`).

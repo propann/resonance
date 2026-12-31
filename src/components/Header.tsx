@@ -81,7 +81,7 @@ export const Header: React.FC<HeaderProps> = ({
             <h1 className="text-sm font-pixel font-bold tracking-wider text-[#EDEDEE] uppercase">
               RESONANCE
             </h1>
-            <span className="px-1.5 py-0.5 text-[9px] font-pixel bg-[#00F0FF]/20 text-[#00F0FF] border border-[#00F0FF]/40">
+            <span className="px-1.5 py-0.5 text-[10px] font-pixel bg-[#00F0FF]/20 text-[#00F0FF] border border-[#00F0FF]/40">
               DSP PRO
             </span>
           </div>
@@ -97,7 +97,7 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             id="global-prev-sample-btn"
             onClick={onPlayPrev}
-            className="p-1 text-[#8E8E93] hover:text-white hover:bg-[#181824] transition rounded"
+            className="p-1 text-[#A6A6B5] hover:text-white hover:bg-[#181824] transition rounded"
             title="Sample Précédent (Flèche Haut)"
           >
             <SkipBack className="w-3 h-3" />
@@ -108,7 +108,7 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             id="global-play-pause-btn"
             onClick={onTogglePlayPause}
-            className={`flex items-center gap-1 px-2.5 py-0.5 font-pixel text-[9px] font-bold transition pixel-btn ${
+            className={`flex items-center gap-1 px-2.5 py-0.5 font-pixel text-[10px] font-bold transition pixel-btn ${
               isPlaying
                 ? 'bg-[#FF3366] text-white border border-[#FF6688] shadow-sm animate-pulse'
                 : 'bg-[#00F0FF] text-black border border-[#00C8D6] hover:bg-[#38BDF8]'
@@ -117,7 +117,7 @@ export const Header: React.FC<HeaderProps> = ({
           >
             {isPlaying ? <Pause className="w-3 h-3 fill-current" /> : <Play className="w-3 h-3 fill-current" />}
             <span className="hidden md:inline">{isPlaying ? 'PAUSE' : 'LECTURE'}</span>
-            <span className="text-[7px] opacity-70 hidden lg:inline">[ESPACE]</span>
+            <span className="text-[9px] opacity-70 hidden lg:inline">[ESPACE]</span>
           </button>
         )}
 
@@ -125,7 +125,7 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             id="global-next-sample-btn"
             onClick={onPlayNext}
-            className="p-1 text-[#8E8E93] hover:text-white hover:bg-[#181824] transition rounded"
+            className="p-1 text-[#A6A6B5] hover:text-white hover:bg-[#181824] transition rounded"
             title="Sample Suivant (Flèche Bas)"
           >
             <SkipForward className="w-3 h-3" />
@@ -134,7 +134,7 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* Current sample label preview */}
         {currentSampleName && (
-          <div className="hidden xl:flex items-center gap-1 max-w-[130px] truncate pl-1 text-[9px] font-mono text-[#00F0FF] border-l border-[#222230]">
+          <div className="hidden xl:flex items-center gap-1 max-w-[130px] truncate pl-1 text-[10px] font-mono text-[#00F0FF] border-l border-[#222230]">
             <span className="truncate">{currentSampleName}</span>
           </div>
         )}
@@ -143,7 +143,7 @@ export const Header: React.FC<HeaderProps> = ({
       {/* Center Live Search Bar */}
       <div className="flex-1 max-w-xs min-w-[120px]">
         <div className="relative">
-          <Search className="w-3 h-3 text-[#8E8E93] absolute left-2.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-3 h-3 text-[#A6A6B5] absolute left-2.5 top-1/2 -translate-y-1/2" />
           <input
             id="global-search-input"
             type="text"
@@ -161,10 +161,10 @@ export const Header: React.FC<HeaderProps> = ({
         <button
           id="op1-machine-chip"
           onClick={() => void useOp1Store.getState().refresh()}
-          className={`flex items-center gap-1 px-2 py-1 border-2 text-[9px] font-pixel pixel-btn ${
+          className={`flex items-center gap-1 px-2 py-1 border-2 text-[10px] font-pixel pixel-btn ${
             op1Status === 'connected'
               ? 'bg-[#10B981]/15 text-[#10B981] border-[#10B981]/50 hover:bg-[#10B981]/30'
-              : 'bg-[#14141C] text-[#8E8E93] border-[#242432]'
+              : 'bg-[#14141C] text-[#A6A6B5] border-[#242432]'
           }`}
           title={
             op1Status === 'connected'
@@ -175,7 +175,7 @@ export const Header: React.FC<HeaderProps> = ({
           <Usb className="w-3 h-3" />
           <span className="hidden md:inline">{op1Status === 'connected' ? `OP-1 ${op1Root ?? ''}` : 'OP-1 —'}</span>
           {op1Status === 'connected' && op1Packs.length > 0 && (
-            <span className="min-w-4 px-1 bg-black/20 text-[8px] text-current">{op1Packs.length}</span>
+            <span className="min-w-4 px-1 bg-black/20 text-[10px] text-current">{op1Packs.length}</span>
           )}
         </button>
 
@@ -183,21 +183,21 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             id="reactivate-work-folder-btn"
             onClick={onReactivateWorkFolder}
-            className="flex items-center gap-1 px-2 py-1 bg-[#FFE600]/15 hover:bg-[#FFE600] text-[#FFE600] hover:text-black border-2 border-[#FFE600]/50 text-[9px] font-pixel font-bold pixel-btn"
+            className="flex items-center gap-1 px-2 py-1 bg-[#FFE600]/15 hover:bg-[#FFE600] text-[#FFE600] hover:text-black border-2 border-[#FFE600]/50 text-[10px] font-pixel font-bold pixel-btn"
             title={workFolderStatus === 'connected' ? `Dossier actif : ${workFolderName || 'sans nom'}. Cliquer pour vérifier l'autorisation.` : 'Connecter ou réactiver le dossier de travail'}
           >
             <FolderOpen className="w-3 h-3" />
             <span className="hidden sm:inline">{workFolderStatus === 'connecting' ? 'CONNEXION…' : workFolderStatus === 'connected' ? 'DOSSIER ACTIF' : 'CONNECTER DOSSIER'}</span>
             {incomingCount > 0 && (
               <span
-                className="min-w-4 px-1 bg-black/20 text-[8px] text-current"
+                className="min-w-4 px-1 bg-black/20 text-[10px] text-current"
                 title={`${incomingCount}${incomingIsPartial ? ' au moins' : ''} son(s) en attente de tri dans le dossier de travail`}
               >
                 {incomingCount}
                 {incomingIsPartial ? '+' : ''}
               </span>
             )}
-            {failedIncomingCount > 0 && <span className="min-w-4 px-1 bg-[#FF3366] text-[8px] text-white">!{failedIncomingCount}</span>}
+            {failedIncomingCount > 0 && <span className="min-w-4 px-1 bg-[#FF3366] text-[10px] text-white">!{failedIncomingCount}</span>}
           </button>
         )}
 
@@ -205,7 +205,7 @@ export const Header: React.FC<HeaderProps> = ({
         <button
           id="main-import-btn"
           onClick={onImportFiles}
-          className="flex items-center gap-1 px-2.5 py-1 bg-[#00F0FF] text-black font-bold text-[9px] font-pixel hover:bg-[#38BDF8] border-2 border-[#00C8D6] pixel-btn"
+          className="flex items-center gap-1 px-2.5 py-1 bg-[#00F0FF] text-black font-bold text-[10px] font-pixel hover:bg-[#38BDF8] border-2 border-[#00C8D6] pixel-btn"
           title="Importer des sons : analyse, renommage et rangement automatiques par le curateur"
         >
           <Sparkles className="w-3.5 h-3.5" />
@@ -215,7 +215,7 @@ export const Header: React.FC<HeaderProps> = ({
         <button
           id="main-curate-btn"
           onClick={() => openModal('autoCurator')}
-          className="flex items-center gap-1 px-2.5 py-1 bg-gradient-to-r from-[#00F0FF] to-[#A855F7] text-black font-extrabold text-[9px] font-pixel hover:opacity-90 border-2 border-[#00C8D6] pixel-btn shadow-md"
+          className="flex items-center gap-1 px-2.5 py-1 bg-gradient-to-r from-[#00F0FF] to-[#A855F7] text-black font-extrabold text-[10px] font-pixel hover:opacity-90 border-2 border-[#00C8D6] pixel-btn shadow-md"
           title="Ranger la bibliothèque : analyse DSP, convention de nommage, dossiers"
         >
           <Wand2 className="w-3.5 h-3.5" />
@@ -225,7 +225,7 @@ export const Header: React.FC<HeaderProps> = ({
         <button
           id="main-pack-batterie-btn"
           onClick={() => openModal('op1Studio')}
-          className="flex items-center gap-1 px-2.5 py-1 bg-[#FF7A00] text-black font-extrabold text-[9px] font-pixel hover:bg-[#FF9A3C] border-2 border-[#CC6200] pixel-btn shadow-md"
+          className="flex items-center gap-1 px-2.5 py-1 bg-[#FF7A00] text-black font-extrabold text-[10px] font-pixel hover:bg-[#FF9A3C] border-2 border-[#CC6200] pixel-btn shadow-md"
           title="Fabriquer un pack batterie OP-1 : 24 pads mesurés, .aif + convention, envoi sur la machine"
         >
           <Drum className="w-3.5 h-3.5" />

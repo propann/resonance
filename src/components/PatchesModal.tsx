@@ -143,7 +143,7 @@ export const PatchesModal: React.FC<PatchesModalProps> = ({ isOpen, onClose, onO
                   <>
                     <div className="min-w-0 flex-1">
                       <div className="truncate font-bold text-[#EDEDEE]">{patch.name}</div>
-                      <div className="truncate text-[9px] text-[#8E8E98]">
+                      <div className="truncate text-[10px] text-[#8E8E98]">
                         {describe(patch.state.modules.map((m) => m.type))} · {formatDate(patch.savedAt)}
                       </div>
                     </div>

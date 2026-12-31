@@ -159,7 +159,7 @@ export const BatchConverterModal: React.FC<BatchConverterModalProps> = ({
 
           {/* DSP Enhancement Toggles */}
           <div className="space-y-3 bg-[#111114] p-4 rounded-xl border border-[#222226]">
-            <span className="text-xs font-bold uppercase tracking-wider text-[#8E8E93] font-mono block">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#A6A6B5] font-mono block">
               Traitements DSP Automatiques
             </span>
 
@@ -220,7 +220,7 @@ export const BatchConverterModal: React.FC<BatchConverterModalProps> = ({
               placeholder="{name}_{key}_{bpm}bpm_{type}"
               className="w-full bg-[#111114] border border-[#222226] rounded-lg px-3 py-2 text-xs font-mono text-[#00F0FF] focus:outline-none focus:border-[#00F0FF]"
             />
-            <p className="text-[11px] text-[#8E8E93] font-mono mt-1">
+            <p className="text-[11px] text-[#A6A6B5] font-mono mt-1">
               Variables disponibles : <span className="text-[#00F0FF]">{'{name}'}</span>,{' '}
               <span className="text-[#00F0FF]">{'{key}'}</span>,{' '}
               <span className="text-[#00F0FF]">{'{bpm}'}</span>,{' '}
@@ -236,7 +236,7 @@ export const BatchConverterModal: React.FC<BatchConverterModalProps> = ({
                   <RefreshCw className="w-3.5 h-3.5 animate-spin" />
                   Conversion : {progress.name}
                 </span>
-                <span className="text-[#8E8E93]">
+                <span className="text-[#A6A6B5]">
                   {progress.current} / {progress.total}
                 </span>
               </div>

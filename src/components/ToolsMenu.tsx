@@ -61,7 +61,7 @@ export const ToolsMenu: React.FC = () => {
       <button
         id="main-tools-btn"
         onClick={() => setOpen((o) => !o)}
-        className="flex items-center gap-1 px-2.5 py-1 bg-[#181B28] hover:bg-[#222638] text-[#8A8F9E] hover:text-white font-bold text-[9px] font-pixel border-2 border-[#272A38] pixel-btn"
+        className="flex items-center gap-1 px-2.5 py-1 bg-[#181B28] hover:bg-[#222638] text-[#8A8F9E] hover:text-white font-bold text-[10px] font-pixel border-2 border-[#272A38] pixel-btn"
         title="Outils hors-ligne de la bibliothèque (tri, vérification, fabrique de packs, analyse OP-1)"
       >
         <Wrench className="w-3.5 h-3.5" />

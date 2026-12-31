@@ -140,7 +140,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             className={`py-1 px-2 text-[10px] font-pixel tracking-wider flex items-center justify-center gap-1.5 transition pixel-btn ${
               activeView === 'library'
                 ? 'bg-[#00F0FF] text-black font-bold border-[#00C8D6]'
-                : 'bg-[#14141A] text-[#8E8E93] hover:text-white border-[#22222C]'
+                : 'bg-[#14141A] text-[#A6A6B5] hover:text-white border-[#22222C]'
             }`}
           >
             <Layers className="w-3 h-3" />
@@ -152,7 +152,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             className={`py-1 px-2 text-[10px] font-pixel tracking-wider flex items-center justify-center gap-1.5 transition pixel-btn ${
               activeView === 'timbre'
                 ? 'bg-[#A855F7] text-white font-bold border-[#9333EA]'
-                : 'bg-[#14141A] text-[#8E8E93] hover:text-white border-[#22222C]'
+                : 'bg-[#14141A] text-[#A6A6B5] hover:text-white border-[#22222C]'
             }`}
           >
             <Sparkles className="w-3 h-3" />
@@ -164,10 +164,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <div className="grid grid-cols-4 gap-1 pt-1">
           <button
             onClick={() => setSidebarTab('folders')}
-            className={`py-1 text-[9px] font-pixel tracking-tighter uppercase text-center border transition ${
+            className={`py-1 text-[10px] font-pixel tracking-tighter uppercase text-center border transition ${
               sidebarTab === 'folders'
                 ? 'bg-[#FFE600] text-black font-bold border-[#FFE600]'
-                : 'bg-[#121217] text-[#8E8E93] hover:text-white border-[#22222A]'
+                : 'bg-[#121217] text-[#A6A6B5] hover:text-white border-[#22222A]'
             }`}
             title="Dossiers & Arborescence Fichiers"
           >
@@ -175,10 +175,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </button>
           <button
             onClick={() => setSidebarTab('types')}
-            className={`py-1 text-[9px] font-pixel tracking-tighter uppercase text-center border transition ${
+            className={`py-1 text-[10px] font-pixel tracking-tighter uppercase text-center border transition ${
               sidebarTab === 'types'
                 ? 'bg-[#00F0FF] text-black font-bold border-[#00F0FF]'
-                : 'bg-[#121217] text-[#8E8E93] hover:text-white border-[#22222A]'
+                : 'bg-[#121217] text-[#A6A6B5] hover:text-white border-[#22222A]'
             }`}
             title="Types de son"
           >
@@ -186,10 +186,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </button>
           <button
             onClick={() => setSidebarTab('hardware')}
-            className={`py-1 text-[9px] font-pixel tracking-tighter uppercase text-center border transition ${
+            className={`py-1 text-[10px] font-pixel tracking-tighter uppercase text-center border transition ${
               sidebarTab === 'hardware'
                 ? 'bg-[#FF7A00] text-black font-bold border-[#FF7A00]'
-                : 'bg-[#121217] text-[#8E8E93] hover:text-white border-[#22222A]'
+                : 'bg-[#121217] text-[#A6A6B5] hover:text-white border-[#22222A]'
             }`}
             title="Pads EP-133 / OP-1"
           >
@@ -197,10 +197,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </button>
           <button
             onClick={() => setSidebarTab('keys')}
-            className={`py-1 text-[9px] font-pixel tracking-tighter uppercase text-center border transition ${
+            className={`py-1 text-[10px] font-pixel tracking-tighter uppercase text-center border transition ${
               sidebarTab === 'keys'
                 ? 'bg-[#A855F7] text-white font-bold border-[#A855F7]'
-                : 'bg-[#121217] text-[#8E8E93] hover:text-white border-[#22222A]'
+                : 'bg-[#121217] text-[#A6A6B5] hover:text-white border-[#22222A]'
             }`}
             title="Tonalités Musicales & BPM"
           >
@@ -218,10 +218,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 filterState.selectedCategory === 'one-shot' ? 'all' : 'one-shot',
             })
           }
-          className={`flex-1 py-0.5 text-center font-pixel text-[8px] border transition ${
+          className={`flex-1 py-0.5 text-center font-pixel text-[10px] border transition ${
             filterState.selectedCategory === 'one-shot'
               ? 'bg-[#00F0FF]/20 text-[#00F0FF] border-[#00F0FF]'
-              : 'bg-[#121218] text-[#8E8E93] border-[#222228] hover:text-white'
+              : 'bg-[#121218] text-[#A6A6B5] border-[#222228] hover:text-white'
           }`}
         >
           ONE-SHOT
@@ -233,20 +233,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 filterState.selectedCategory === 'loop' ? 'all' : 'loop',
             })
           }
-          className={`flex-1 py-0.5 text-center font-pixel text-[8px] border transition ${
+          className={`flex-1 py-0.5 text-center font-pixel text-[10px] border transition ${
             filterState.selectedCategory === 'loop'
               ? 'bg-[#10B981]/20 text-[#10B981] border-[#10B981]'
-              : 'bg-[#121218] text-[#8E8E93] border-[#222228] hover:text-white'
+              : 'bg-[#121218] text-[#A6A6B5] border-[#222228] hover:text-white'
           }`}
         >
           LOOPS
         </button>
         <button
           onClick={() => onFilterChange({ favoritesOnly: !filterState.favoritesOnly })}
-          className={`px-2 py-0.5 font-pixel text-[8px] border flex items-center gap-1 transition ${
+          className={`px-2 py-0.5 font-pixel text-[10px] border flex items-center gap-1 transition ${
             filterState.favoritesOnly
               ? 'bg-[#F59E0B]/20 text-[#F59E0B] border-[#F59E0B]'
-              : 'bg-[#121218] text-[#8E8E93] border-[#222228] hover:text-white'
+              : 'bg-[#121218] text-[#A6A6B5] border-[#222228] hover:text-white'
           }`}
         >
           <Star className={`w-2.5 h-2.5 ${filterState.favoritesOnly ? 'fill-current' : ''}`} />
@@ -324,12 +324,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           <button
                             type="button"
                             onClick={(e) => toggleFolderExpand(rootFolder.id, e)}
-                            className="p-0.5 hover:bg-[#2A2A3A] rounded text-[#8E8E93] hover:text-white"
+                            className="p-0.5 hover:bg-[#2A2A3A] rounded text-[#A6A6B5] hover:text-white"
                           >
                             {isExpanded ? (
                               <ChevronDown className="w-3 h-3 text-[#FFE600]" />
                             ) : (
-                              <ChevronRight className="w-3 h-3 text-[#8E8E93]" />
+                              <ChevronRight className="w-3 h-3 text-[#A6A6B5]" />
                             )}
                           </button>
                         ) : (
@@ -351,7 +351,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
                       <div className="flex items-center gap-1.5 shrink-0">
                         <span
-                          className="text-[9px] font-pixel px-1.5 py-0.2 border"
+                          className="text-[10px] font-pixel px-1.5 py-0.2 border"
                           style={{
                             color: rootFolder.color || '#FFE600',
                             borderColor: `${rootFolder.color || '#FFE600'}44`,
@@ -389,12 +389,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                     <button
                                       type="button"
                                       onClick={(e) => toggleFolderExpand(subFolder.id, e)}
-                                      className="p-0.5 hover:bg-[#2A2A3A] rounded text-[#8E8E93] hover:text-white"
+                                      className="p-0.5 hover:bg-[#2A2A3A] rounded text-[#A6A6B5] hover:text-white"
                                     >
                                       {isSubExpanded ? (
                                         <ChevronDown className="w-2.5 h-2.5 text-[#00F0FF]" />
                                       ) : (
-                                        <ChevronRight className="w-2.5 h-2.5 text-[#8E8E93]" />
+                                        <ChevronRight className="w-2.5 h-2.5 text-[#A6A6B5]" />
                                       )}
                                     </button>
                                   ) : (
@@ -414,7 +414,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
                                 <div className="flex items-center gap-1.5 shrink-0">
                                   <span
-                                    className="text-[8px] font-pixel px-1 py-0.2 border"
+                                    className="text-[10px] font-pixel px-1 py-0.2 border"
                                     style={{
                                       color: subFolder.color || '#00F0FF',
                                       borderColor: `${subFolder.color || '#00F0FF'}44`,
@@ -446,10 +446,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                           onClick={() => onFilterChange({ selectedFolderId: leafFolder.id })}
                                           className="flex items-center gap-1.5 flex-1 text-left truncate"
                                         >
-                                          <span className="text-[9px] text-[#8E8E93]">•</span>
+                                          <span className="text-[10px] text-[#A6A6B5]">•</span>
                                           <span className="text-[10px] truncate">{leafFolder.name}</span>
                                         </button>
-                                        <span className="text-[8px] font-pixel text-[#8E8E93] bg-[#14141E] px-1 py-0.2 border border-[#222230]">
+                                        <span className="text-[10px] font-pixel text-[#A6A6B5] bg-[#14141E] px-1 py-0.2 border border-[#222230]">
                                           {leafCount}
                                         </span>
                                       </div>
@@ -498,7 +498,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <span className="w-2 h-2" style={{ backgroundColor: t.color }} />
                     <span className="font-pixel text-[10px]">{t.label}</span>
                   </div>
-                  <span className="text-[10px] font-mono text-[#8E8E93]">{count}</span>
+                  <span className="text-[10px] font-mono text-[#A6A6B5]">{count}</span>
                 </button>
               );
             })}
@@ -536,12 +536,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     }`}
                   >
                     <div className="flex items-center gap-2">
-                      <span className="text-[9px] font-pixel text-[#FF7A00] bg-[#FF7A00]/15 px-1 border border-[#FF7A00]/30">
+                      <span className="text-[10px] font-pixel text-[#FF7A00] bg-[#FF7A00]/15 px-1 border border-[#FF7A00]/30">
                         {pg.slot}
                       </span>
                       <span className="font-mono text-xs font-semibold">{pg.label}</span>
                     </div>
-                    <span className="text-[10px] font-pixel text-[#8E8E93]">{count}</span>
+                    <span className="text-[10px] font-pixel text-[#A6A6B5]">{count}</span>
                   </button>
                 );
               })}
@@ -568,7 +568,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       className={`py-1 text-[10px] font-pixel font-bold border transition ${
                         isSel
                           ? 'bg-[#A855F7] text-white border-white'
-                          : 'bg-[#121218] text-[#8E8E93] border-[#22222C] hover:text-white'
+                          : 'bg-[#121218] text-[#A6A6B5] border-[#22222C] hover:text-white'
                       }`}
                     >
                       {k}
@@ -585,7 +585,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 </span>
                 <button
                   onClick={() => onFilterChange({ minBpm: 60, maxBpm: 180 })}
-                  className="text-[9px] font-pixel text-[#00F0FF] hover:underline"
+                  className="text-[10px] font-pixel text-[#00F0FF] hover:underline"
                 >
                   RESET
                 </button>

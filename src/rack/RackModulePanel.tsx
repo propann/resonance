@@ -94,9 +94,9 @@ export const RackModulePanel: React.FC<RackModulePanelProps> = ({
         <label className="flex min-w-0 items-center gap-1.5 text-[11px] font-bold">
           <input type="checkbox" checked={enabled} onChange={onToggle} className="h-3 w-3" />
           <span className="truncate">{def.label}</span>
-          <span className="text-[9px] font-normal text-[#00F0FF]">{def.family}</span>
+          <span className="text-[10px] font-normal text-[#00F0FF]">{def.family}</span>
         </label>
-        <div className="flex items-center gap-0.5 text-[9px]">
+        <div className="flex items-center gap-0.5 text-[10px]">
           <button onClick={() => onMove(-1)} className="rounded border border-[#343449] px-1 leading-none" title="Monter">
             ↑
           </button>

@@ -124,7 +124,7 @@ export const SampleRow = React.memo(function SampleRow({
         </span>
 
         {sample.isMultiSound && (
-          <span className="px-1 py-0.2 text-[8px] font-pixel bg-[#00F0FF]/20 text-[#00F0FF] border border-[#00F0FF]/40 flex items-center gap-0.5 flex-shrink-0">
+          <span className="px-1 py-0.2 text-[10px] font-pixel bg-[#00F0FF]/20 text-[#00F0FF] border border-[#00F0FF]/40 flex items-center gap-0.5 flex-shrink-0">
             <Scissors className="w-2 h-2" />
             <span>{sample.slices?.length || 1}</span>
           </span>
@@ -137,16 +137,16 @@ export const SampleRow = React.memo(function SampleRow({
         className="px-2 py-1.5 flex items-center gap-1 flex-wrap flex-shrink-0"
       >
         {sample.isLoop ? (
-          <span className="px-1 py-0.2 text-[8px] font-pixel bg-[#A855F7]/20 text-[#A855F7] border border-[#A855F7]/40">
+          <span className="px-1 py-0.2 text-[10px] font-pixel bg-[#A855F7]/20 text-[#A855F7] border border-[#A855F7]/40">
             LOOP
           </span>
         ) : (
-          <span className="px-1 py-0.2 text-[8px] font-pixel bg-[#00F0FF]/15 text-[#00F0FF] border border-[#00F0FF]/30">
+          <span className="px-1 py-0.2 text-[10px] font-pixel bg-[#00F0FF]/15 text-[#00F0FF] border border-[#00F0FF]/30">
             1-SHOT
           </span>
         )}
         <span
-          className={`px-1 py-0.2 text-[8px] font-pixel border uppercase ${badge.bg} ${badge.text}`}
+          className={`px-1 py-0.2 text-[10px] font-pixel border uppercase ${badge.bg} ${badge.text}`}
         >
           {badge.label}
         </span>
@@ -155,7 +155,7 @@ export const SampleRow = React.memo(function SampleRow({
       {/* 5. Musical Key & BPM */}
       <div
         style={{ width: `${colWidths.key}px`, minWidth: `${colWidths.key}px` }}
-        className="px-2 py-1.5 font-pixel flex flex-col gap-0.5 text-[9px] flex-shrink-0"
+        className="px-2 py-1.5 font-pixel flex flex-col gap-0.5 text-[10px] flex-shrink-0"
       >
         {sample.key ? (
           <span className="text-[#FFE600]">
@@ -172,7 +172,7 @@ export const SampleRow = React.memo(function SampleRow({
       {/* 6. Genre */}
       <div
         style={{ width: `${colWidths.genre}px`, minWidth: `${colWidths.genre}px` }}
-        className="px-2 py-1.5 truncate text-[9px] font-pixel text-[#8E8E93] flex-shrink-0"
+        className="px-2 py-1.5 truncate text-[10px] font-pixel text-[#A6A6B5] flex-shrink-0"
       >
         <span>{sample.genre?.split('/')[0] || 'Universal'}</span>
       </div>
@@ -180,13 +180,13 @@ export const SampleRow = React.memo(function SampleRow({
       {/* 7. Loudness LUFS & Étalon Status */}
       <div
         style={{ width: `${colWidths.lufs}px`, minWidth: `${colWidths.lufs}px` }}
-        className="px-2 py-1.5 font-pixel text-[9px] flex-shrink-0 flex items-center gap-1"
+        className="px-2 py-1.5 font-pixel text-[10px] flex-shrink-0 flex items-center gap-1"
       >
         <div className={sample.lufs && sample.lufs > -10 ? 'text-[#FFE600]' : 'text-[#EDEDEE]'}>
           {sample.lufs ? `${sample.lufs.toFixed(0)} LUF` : `${(sample.rmsDb || -14).toFixed(0)} dB`}
         </div>
         {sample.lufs && Math.abs(sample.lufs - (-14)) <= 1.0 && (
-          <span className="text-[8px] text-[#10B981]" title="Conforme Étalon Streaming -14 LUFS">
+          <span className="text-[10px] text-[#10B981]" title="Conforme Étalon Streaming -14 LUFS">
             ✓
           </span>
         )}

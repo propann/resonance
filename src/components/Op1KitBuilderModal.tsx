@@ -93,7 +93,7 @@ const TYPE_BADGES: Record<SampleType, { bg: string; text: string; label: string 
   fx: { bg: 'bg-[#6366F1]/10 border-[#6366F1]/30', text: 'text-[#818CF8]', label: 'FX' },
   loop: { bg: 'bg-[#10B981]/10 border-[#10B981]/30', text: 'text-[#34D399]', label: 'Loop' },
   'multi-sound': { bg: 'bg-[#00F0FF]/15 border-[#00F0FF]/40', text: 'text-[#00F0FF]', label: 'Multi' },
-  other: { bg: 'bg-[#18181D] border-[#26262B]', text: 'text-[#8E8E93]', label: 'Sample' },
+  other: { bg: 'bg-[#18181D] border-[#26262B]', text: 'text-[#A6A6B5]', label: 'Sample' },
 };
 
 export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
@@ -1039,7 +1039,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                             <p className="text-xs font-medium text-white truncate group-hover:text-[#00F0FF]">
                               {sample.name}
                             </p>
-                            <div className="flex items-center gap-1 text-[9px] font-mono text-[#7A7F92]">
+                            <div className="flex items-center gap-1 text-[10px] font-mono text-[#7A7F92]">
                               <span>{sample.duration.toFixed(2)}s</span>
                               <span>•</span>
                               <span>{sample.lufs ? `${sample.lufs.toFixed(0)} LUFS` : 'WAV'}</span>
@@ -1056,7 +1056,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                             height={18}
                           />
                           <span
-                            className={`text-[9px] font-mono px-1.5 py-0.5 rounded border uppercase shrink-0 ${badge.bg} ${badge.text}`}
+                            className={`text-[10px] font-mono px-1.5 py-0.5 rounded border uppercase shrink-0 ${badge.bg} ${badge.text}`}
                           >
                             {badge.label}
                           </span>
@@ -1274,7 +1274,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                             {keyName}
                           </span>
                           <div className="flex items-center gap-1">
-                            <span className="text-[9px] font-mono px-1 py-0.2 rounded bg-[#272A38] text-[#8A8F9E]">
+                            <span className="text-[10px] font-mono px-1 py-0.2 rounded bg-[#272A38] text-[#8A8F9E]">
                               {shortcut}
                             </span>
                             {hasSample && (
@@ -1294,7 +1294,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                           <p className="text-[11px] font-semibold text-[#EDEDEE] truncate" title={slice.name}>
                             {slice.name}
                           </p>
-                          <span className="text-[8px] font-mono uppercase text-[#00F0FF] tracking-wider block">
+                          <span className="text-[10px] font-mono uppercase text-[#00F0FF] tracking-wider block">
                             {slice.type}
                           </span>
                         </div>
@@ -1315,7 +1315,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                         )}
 
                         {/* Footer: Duration & Pitch */}
-                        <div className="flex items-center justify-between text-[9px] font-mono text-[#8A8F9E] border-t border-[#272A38]/50 pt-1">
+                        <div className="flex items-center justify-between text-[10px] font-mono text-[#8A8F9E] border-t border-[#272A38]/50 pt-1">
                           <span>{sliceDuration}s</span>
                           <span>{slice.pitch !== 0 ? `${slice.pitch > 0 ? '+' : ''}${slice.pitch}st` : '0st'}</span>
                         </div>
@@ -1359,13 +1359,13 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                             : 'Aucun son mesuré ne remplit cette ligne'
                         }
                       >
-                        <p className="text-[9px] font-mono uppercase text-[#7A7F92] truncate">
+                        <p className="text-[10px] font-mono uppercase text-[#7A7F92] truncate">
                           {CONVENTION_ROLE_LABELS[role]}
                         </p>
                         <p className="text-xs font-bold font-mono text-white mt-0.5">
                           {pad > 0 ? `Pad ${pad}` : '—'}
                         </p>
-                        <p className="text-[9px] font-mono text-[#00F0FF] truncate">
+                        <p className="text-[10px] font-mono text-[#00F0FF] truncate">
                           {proof ? `${proof.dominant} Hz · ${Math.round(proof.ms)} ms` : 'non réglé'}
                         </p>
                       </div>
@@ -1373,7 +1373,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                   })}
                 </div>
                 {kitConvention.notes.length > 0 && (
-                  <p className="text-[9px] font-mono text-[#F59E0B]">
+                  <p className="text-[10px] font-mono text-[#F59E0B]">
                     {kitConvention.notes.join(' · ')}
                   </p>
                 )}

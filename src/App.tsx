@@ -790,9 +790,9 @@ export default function App() {
                   }}
                 />
               ) : (
-                <div className="h-20 bg-[#0E0E14] border-2 border-[#1E1E26] flex flex-col items-center justify-center gap-1 text-[10px] font-pixel text-[#8E8E93] pixel-box">
+                <div className="h-20 bg-[#0E0E14] border-2 border-[#1E1E26] flex flex-col items-center justify-center gap-1 text-[10px] font-pixel text-[#A6A6B5] pixel-box">
                   <span>AUCUN SAMPLE SÉLECTIONNÉ</span>
-                  <span className="text-[9px] font-mono text-[#5A5A68]">
+                  <span className="text-[10px] font-mono text-[#5A5A68]">
                     ESPACE écouter · ↑ ↓ parcourir · F2 carte timbrale · F1 aide
                   </span>
                 </div>

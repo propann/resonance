@@ -1169,13 +1169,13 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
                             {it.timbralTags.slice(0, 3).map((tg) => (
                               <span
                                 key={tg}
-                                className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-[#1B1E2C] text-[#38BDF8] border border-[#38BDF8]/30"
+                                className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-[#1B1E2C] text-[#38BDF8] border border-[#38BDF8]/30"
                               >
                                 {tg}
                               </span>
                             ))}
                             {it.tags.length > it.timbralTags.length && (
-                              <span className="text-[9px] text-[#8E8E9A]">
+                              <span className="text-[10px] text-[#8E8E9A]">
                                 +{it.tags.length - Math.min(3, it.timbralTags.length)}
                               </span>
                             )}
