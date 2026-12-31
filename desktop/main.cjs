@@ -446,6 +446,11 @@ const TOOLS = {
     script: 'tools/analyse-machine-op1.mts',
     args: (root) => [op1Root || 'F:', '--out', path.join(root, '03_HARDWARE', 'OP-1_DRUM_PATCHES'), '--write-conventions'],
   },
+  remplacer: {
+    label: 'Remplacer les kits de la machine (purge anciens + envoi AZ)',
+    script: 'tools/fabrique-pack-batterie.mts',
+    args: (root) => [root, '--machine', op1Root || 'F:', '--purge-machine'],
+  },
 };
 const runningTools = new Map(); // id -> child
 
@@ -457,7 +462,7 @@ ipcMain.handle('tools:run', (_e, id) => {
   if (runningTools.size > 0) return { ok: false, error: `« ${TOOLS[runningTools.keys().next().value].label} » tourne déjà — un seul outil à la fois.` };
   const root = currentRoot;
   if (!root) return { ok: false, error: 'pas de dossier de travail choisi' };
-  if (id === 'analyse' && !op1Root) return { ok: false, error: 'Aucune OP-1 détectée (SHIFT+COM → DISK).' };
+  if ((id === 'analyse' || id === 'remplacer') && !op1Root) return { ok: false, error: 'Aucune OP-1 détectée (SHIFT+COM → DISK).' };
   const repoRoot = path.join(__dirname, '..');
   // process.execPath is electron here: ELECTRON_RUN_AS_NODE=1 makes it a plain node.
   // Les outils marqués `electron` (ex. sync-pochettes.cjs) ont besoin de

@@ -1148,6 +1148,22 @@ déclarés « percussion » et bien dans 06_PERCS).
   des images (Drive) ».
 - Portes : tsc OK · eslint 0 erreur (65 warnings) · vitest 340/340 · build OK · selftest 15/15.
 
+## Session 2026-12-31 (soir 2) — remplacement des kits de base de la machine (ordre n°1)
+
+- Nouveau flag fabrique `--purge-machine` (avec `--machine X:`) : supprime de
+  `drum/user` tous les `.aif` qui ne sont pas des kits AZ + leurs conventions,
+  en listant chaque suppression ; puis envoie tous les kits AZ (49). Testé sur
+  machine factice : purge OK, envoi OK, analyse OK (0 non conforme).
+- Nouvel outil OUTILS : « **Remplacer les kits de la machine (purge anciens +
+  envoi AZ)** » (fabrique `--machine <op1Root> --purge-machine`), grillé si
+  aucune OP-1 détectée. CLI : `npx tsx tools/fabrique-pack-batterie.mts <lib> --machine F: --purge-machine`.
+- Note : les kits d'usine `drum_0..7.raw` sont en ROM (firmware), pas sur le
+  disque — le purge ne touche qu'au disque `drum/user`. Pas de cap 42 : les
+  49 kits tiennent (≈ 52 Mo, F: avait 61,2 Mo libres).
+- Machine F: non montée à ce moment-là → à lancer dès que l'OP-1 est en mode
+  disk sur GAMMA, puis « Analyser la machine OP-1 » pour vérifier.
+- Portes : tsc OK · eslint 0 erreur (65 warnings) · vitest 340/340 · build OK · selftest 15/15.
+
 ## Session 2026-12-31 (18h30) — 2e vague d'images Drive : 47/49 pochettes
 
 - 19 nouvelles images reçues dans `OP-1_DRUM_PATCHES_COVERS` (BRUSHES, CHIP,

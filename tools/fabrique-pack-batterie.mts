@@ -550,6 +550,39 @@ async function sendToMachine(machineRoot: string, name: string, aif: Buffer, con
   return problems;
 }
 
+/**
+ * Purge de la machine (ordre opérateur) : supprime de `drum/user` tous les
+ * .aif qui ne sont PAS des kits AZ (`az_*_kit.aif`) et les conventions
+ * correspondantes — les « kits de base » ne doivent plus apparaître.
+ * N'active que avec `--machine X: --purge-machine`. Liste tout ce qui est supprimé.
+ */
+async function purgeMachine(machineRoot: string): Promise<void> {
+  const drumUser = path.join(machineRoot, 'drum', 'user');
+  const conventions = path.join(machineRoot, 'conventions');
+  const keepAif = /^az_[a-z0-9_]+_kit\.aif$/i;
+  const keepConv = /^az_[a-z0-9_]+_kit\.convention-pads\.json$/i;
+  let removed = 0;
+  if (fs.existsSync(drumUser)) {
+    for (const f of await fsp.readdir(drumUser)) {
+      if (f.toLowerCase().endsWith('.aif') && !keepAif.test(f)) {
+        console.log(`    purge machine: drum/user/${f}`);
+        await fsp.rm(path.join(drumUser, f));
+        removed++;
+      }
+    }
+  }
+  if (fs.existsSync(conventions)) {
+    for (const f of await fsp.readdir(conventions)) {
+      if (f !== 'convention-pads.json' && f.endsWith('.convention-pads.json') && !keepConv.test(f)) {
+        console.log(`    purge convention: conventions/${f}`);
+        await fsp.rm(path.join(conventions, f));
+        removed++;
+      }
+    }
+  }
+  console.log(`  purge machine (${machineRoot}): ${removed} fichier(s) supprimé(s) — il ne reste que les kits AZ`);
+}
+
 // ---- main --------------------------------------------------------------------
 
 async function main(): Promise<void> {
@@ -642,6 +675,10 @@ async function main(): Promise<void> {
     console.error(`aucun kit connu dans --kits (connus: ${KIT_DEFS.map((d) => d.name).join(', ')})`);
     process.exit(2);
   }
+
+  const PURGE = args.includes('--purge-machine');
+  if (PURGE && MACHINE) await purgeMachine(MACHINE);
+  else if (PURGE) console.log('--purge-machine ignoré sans --machine');
 
   console.log(`fabrique de packs batterie (données) — ${APPLY ? 'APPLY' : CHECK ? 'VÉRIFICATION' : 'ESSAI À BLANC'} sur ${root}`);
   console.log(`packs écrits dans: ${outDir}${MACHINE ? ` · machine: ${MACHINE}` : ''}\n`);
