@@ -962,3 +962,13 @@ déclarés « percussion » et bien dans 06_PERCS).
   **14 kits, 0 non conforme**, `conventions/convention-pads.json` agrégé = les 14 kits
   avec rows mesurées (chip/po : chat/ohat = 0 signalé en note, par convention).
 - Portes : tsc OK · eslint 0 erreur · vitest 343 OK · build OK · selftest 15/15.
+
+## Session 2026-12-31 (20 kits) — il restait de la place : 6 kits d'horizons en plus
+
+- F: = 383,8 Mo, 87,9 Mo libres avant envoi ; chaque kit plein 12 s ≈ 1,06 Mo.
+- **+6 kits** : LATIN (boucles latin house + percs), GARAGE/2-step, DISCO/funk/soul,
+  JAZZ acoustique, VOX (chops de voix), FX (risers/sweeps/textures) → **20 kits** au total.
+- 20 packs `--apply` + `--check` OK, envoyés sur F: ; ré-analyse : **20 kits,
+  0 non conforme** ; `convention-pads.json` agrégé = 20 kits.
+- Espace restant après envoi : **81,7 Mo libres** (≈ 75 kits de plus possibles).
+- Portes : tsc OK · eslint 0 erreur · vitest 343 OK · build OK · selftest 15/15.

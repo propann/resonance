@@ -78,6 +78,44 @@ interface KitDef {
   families: Array<[folder: string, quota: number]>;
 }
 
+/** Familles pour un kit latin : boucles latin house en tête, puis percs et fûts. */
+const LATIN_FAMILIES: Array<[folder: string, quota: number]> = [
+  ['02_LOOPS/02_MELODIC_LOOPS', 10],
+  ['01_ONE_SHOTS/01_DRUMS/06_PERCS', 5],
+  ['01_ONE_SHOTS/01_DRUMS/01_KICKS', 3],
+  ['01_ONE_SHOTS/01_DRUMS/02_SNARES', 2],
+  ['01_ONE_SHOTS/01_DRUMS/03_HATS', 2],
+  ['01_ONE_SHOTS/01_DRUMS/05_CYMBALS', 1],
+  ['01_ONE_SHOTS/02_BASS_808', 1],
+];
+
+/** Familles pour un kit garage/2-step : boucles garage en tête. */
+const GARAGE_FAMILIES: Array<[folder: string, quota: number]> = [
+  ['02_LOOPS/02_MELODIC_LOOPS', 8],
+  ['01_ONE_SHOTS/01_DRUMS/01_KICKS', 4],
+  ['01_ONE_SHOTS/01_DRUMS/02_SNARES', 3],
+  ['01_ONE_SHOTS/01_DRUMS/03_HATS', 3],
+  ['01_ONE_SHOTS/01_DRUMS/06_PERCS', 3],
+  ['01_ONE_SHOTS/01_DRUMS/04_CLAPS', 1],
+  ['01_ONE_SHOTS/02_BASS_808', 2],
+];
+
+/** Familles pour un kit voix : chops de voix + fx, peu de fûts. */
+const VOX_FAMILIES: Array<[folder: string, quota: number]> = [
+  ['01_ONE_SHOTS/04_VOCALS', 12],
+  ['01_ONE_SHOTS/05_FX_TEXTURES', 6],
+  ['01_ONE_SHOTS/01_DRUMS/01_KICKS', 2],
+  ['01_ONE_SHOTS/01_DRUMS/06_PERCS', 4],
+];
+
+/** Familles pour un kit FX/design sonore : risers, sweeps, impacts, textures. */
+const FX_FAMILIES: Array<[folder: string, quota: number]> = [
+  ['01_ONE_SHOTS/05_FX_TEXTURES', 14],
+  ['01_ONE_SHOTS/01_DRUMS/06_PERCS', 4],
+  ['01_ONE_SHOTS/01_DRUMS/05_CYMBALS', 2],
+  ['01_ONE_SHOTS/03_MELODIC', 4],
+];
+
 /** Familles pour un kit "chip/8-bit" : beaucoup de FX/mélodies bleepées, peu de fûts. */
 const CHIP_FAMILIES: Array<[folder: string, quota: number]> = [
   ['01_ONE_SHOTS/01_DRUMS/01_KICKS', 2],
@@ -103,6 +141,14 @@ const KIT_DEFS: KitDef[] = [
   { name: 'AZ_CHIP_KIT', pack: /(gameboy|chiptune|8bit|chip|bleep|blip)/i, families: CHIP_FAMILIES },
   { name: 'AZ_BASS_KIT', pack: /(^|_)(bass|sub|808|low)/i, families: BASS_FAMILIES },
   { name: 'AZ_MIX_KIT', pack: null, families: FAMILIES },
+  // Horizons complémentaires : démbow/reggaeton, garage/2-step, disco/funk/soul,
+  // jazz acoustique, chops de voix, design sonore FX.
+  { name: 'AZ_LATIN_KIT', pack: /(latin|moomba|dembow|reggaeton|dancehall)/i, families: LATIN_FAMILIES },
+  { name: 'AZ_GARAGE_KIT', pack: /(garage|2.?step|uk.?garage|bassline|swing|shuffle)/i, families: GARAGE_FAMILIES },
+  { name: 'AZ_DISCO_KIT', pack: /(disco|funk|soul)/i, families: FAMILIES },
+  { name: 'AZ_JAZZ_KIT', pack: /(jazz|acoustic|brush|ride|live.?drum)/i, families: FAMILIES },
+  { name: 'AZ_VOX_KIT', pack: /(vocal|vox|chant|chop)/i, families: VOX_FAMILIES },
+  { name: 'AZ_FX_KIT', pack: /(riser|sweep|impact|downlifter|texture|atmo)/i, families: FX_FAMILIES },
   // Pocket Operator : le stock PO (PO12…po128) importé dans 03_HARDWARE, 2 sons par modèle.
   {
     name: 'AZ_PO_KIT',
