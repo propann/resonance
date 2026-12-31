@@ -57,6 +57,26 @@ npx tsc --noEmit && npx eslint . && npx vitest run && npx vite build
   piloter via CDP (clics réels `Input.dispatchMouseEvent` press+release au
   même point : un release ailleurs ne produit pas de `click`, et `.click()`
   DOM ne prouve pas le hit-testing).
+- **Suite complète** : `node tools/tester-complet.mjs` — 39 tests, ~6 min,
+  toute l'interface par clics réels (modales par leur menu réel, moteurs,
+  rack, transport, pont `resonanceFS`). Exit 0 si tout est vert.
+- **Flux destructeurs sur bac à sable** (sans toucher la vraie bibliothèque) :
+  le dossier de travail persisté est `libraryRoot` (setting du main) ;
+  `tools/bascule-dossier.mjs` le bascule vers `C:/Users/azoth/resonance-bac-a-sable`,
+  on relance l'exe, puis :
+  - `tools/test-import.mjs` — injecte 3 WAV par `DOM.setFileInputFiles` :
+    analyse, renommage `AZ_*`, classement (kick → `01_ONE_SHOTS/01_DRUMS/01_KICKS/…`)
+    prouvés sur disque ;
+  - `tools/test-ranger.mjs` — un kick mal rangé dans `04_VOCALS` revient dans
+    `01_KICKS` après FICHIER ▸ Auto-classer ;
+  - `tools/test-pack.mjs` — la page moteurs fabrique un kit (`.aif` 12 s dans
+    `03_HARDWARE/OP-1_DRUM_PATCHES`). Les kits issus des moteurs n'écrivent
+    que le `.aif` (pas de table `.convention-pads.json` — c'est le chemin
+    fabrique-packs qui l'écrit).
+  Puis `bascule-dossier.mjs … RESTAURE` et relance : vérifié le 2026-12-31,
+  retour à AZOTHWAVE, compteur 61 321.
+  ⚠️ `RESTAURE` lit `libraryRoot-reel.json` : le script y note la valeur
+  **actuelle** à chaque lancement — ne l'appeler qu'une fois par bascule.
 
 ## État actuel
 
