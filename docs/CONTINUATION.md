@@ -49,6 +49,53 @@ Application desktop **Electron** (React 19 / Vite 6 / Tailwind 4 / Tone.js).
 Portes de vérification à chaque commit : `tsc --noEmit` · `eslint .` (0 erreur) ·
 `vitest run` (324 tests) · `vite build`.
 
+### Session 2026-12-31 (suite) — la machine à trier, et les kits sur la vraie machine
+
+Le point sur les sons avait montré une bibliothèque aux **noms bruts de
+vendeurs** (56 088 WAV, tout 16 bits : 32 357 en 24 kHz, 22 883 en 32 kHz,
+848 en 44,1 stéréo — la moitié de la bande utile manque, aucune conversion
+ne peut la recréer). La « machine qui reconnaît, normalise et range » est
+`tools/machine-tri.mts` :
+
+- décode le WAV en Node (PCM 16/24, float 32), tape les **vrais analyseurs
+  de l'app** sur un AudioBuffer factice, renomme en Splice Pro
+  (`AZ_Type_Nom_Clé_BPM`, ≤ 64 car.), range par l'organisateur de l'app,
+  normalise (−18 LUFS one-shot / −14 boucle, plafond true peak −0,5 dBFS,
+  réécrit en 24-bit **au taux natif** — jamais de rééchantillonnage), journal
+  l'entrée au format du manifeste et **n'efface la source qu'après écriture
+  relue**. `--rebuild-manifest` reconstruit le manifeste depuis le disque
+  (via `entryFromPath` de l'app).
+- sondage avant la passe : sur 300 sons, le verdict mot-clé l'emporte sur
+  l'acoustique quand ils divergent (les kicks « 808BD »/« 909kick » sont des
+  kicks) — la machine garde donc le classifieur de l'app, avec une seconde
+  passe bornée qui ne rejette le verdict générique « 808 » que si un vrai
+  mot-clé de famille survit au retrait du préfixe de pack.
+- passe réelle sur 01_ONE_SHOTS/01_DRUMS : **18 432 sons en 296 s** —
+  6 320 kicks, 3 722 hats, 3 058 snares, **1 575 claps** (le « 3 claps » du
+  manifeste était un artefact du nommage), 1 536 cymbales, 1 216 percs,
+  369 808. Manifeste reconstruit : 55 123 sons.
+- incident assumé : deux passes ont tourné **en même temps** (la première,
+  lancée par erreur, tournait encore quand la deuxième a repris) — 5 560
+  doublons identiques supprimés par le journal, mais ~965 sons écrasés par
+  la course des deux écritures. Récupérables : les packs Vengeance d'origine
+  sont dans `Sample Pax RAR BackUPs` (20 Go) et `_DOUBLONS-SONS` (D:, 14 153
+  wav) — extraire et re-trier pour les faire revenir.
+
+**Les kits de batterie de l'OP-1 réel ont été remplacés** (mode disque,
+sur ordre de l'opérateur) : les 19 kits d'origine (369 tranches, identiques
+à l'étude du 2026-12-30, sauvegardés une seule fois dans
+`PROJETS/OP1/machine-f-2026-12-31/drum-user/`) ont été remplacés par
+**5 kits mesurés** fabriqués par la vraie app depuis la bibliothèque
+triée : AZ_808_KIT, AZ_VENGE_KIT, AZ_CYCDH_KIT, AZ_BASS_KIT, AZ_MIX_KIT
+(16-24 sons, tables de convention 6/6 vérifiées par l'outil de l'atelier,
+relecture du disque OK, éjection propre). Les tables
+`convention-pads.json` de chaque kit sont dans
+`PROJETS/OP1/machine-f-2026-12-31/conventions/` (le séquenceur `rythmes`
+s'y règle). Harnas : `tools/fabrique-vague-kits.js` (pools par dossier
+famille de la tri + préfixe de pack, évalué dans l'app vivante par CDP).
+**Rien n'a été écouté sur la machine** — les kits sont conformes et
+mesurés, mais l'oreille reste l'essai opérateur.
+
 ### Session 2026-12-31 — le placement mesuré des kits OP-1
 
 La fabrication de kits reposait sur les tags de noms de fichiers : le
