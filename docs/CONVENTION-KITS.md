@@ -1,0 +1,42 @@
+# Convention des kits batterie AZ (OP-1 disk mode)
+
+Un kit = un `.aif` 16-bit/44,1 kHz/mono de **12,00 s** (529 200 échantillons,
+marqueurs en ticks `× 12,0 / 2³¹`, chunk `APPL/op-1` drum_version 2) + un
+`.pack.json` (sources des pads) + une `convention-pads.json` (table du
+séquenceur `rythmes`).
+
+## Remplissage des 24 pads (règle pro, inspirée des kits concurrents)
+
+Les 24 pads sont remplis **par zones de familles**, du grave vers l'aigu
+(miroir de `OP1_DEFAULT_CATEGORIES` dans `src/services/op1Composite.ts`) :
+
+| Pads (1-based) | Zone | Famille visée |
+|---|---|---|
+| 1–3 | Kicks | `grave` |
+| 4–5 | Snares | `grave-médium` |
+| 6–7 | Claps | `médium bruité` |
+| 8–10 | Hi-hats (fermé ×2, ouvert) | `aigu court` / `aigu long` |
+| 11 | Cymbale | `aigu long` |
+| 12–14 | Percussions | `perc` |
+| 15–16 | 808 / basse | `grave` |
+| 17–24 | Pad / lead / vocal / FX / loop | `aigu long` |
+
+Règles, dans l'ordre (`planKitPlacement`) :
+
+1. **Les 6 lignes du séquenceur** (`kick, snare, chat, ohat, clap, tom`) sont
+   mesurées et placées sur leurs pads documentés `ROLE_PADS` (kick=1, snare=4,
+   clap=6, chat=8, ohat=10, tom=12) — jamais au hasard.
+2. **Chaque pad restant reçoit un son réel et utile de sa famille de zone**,
+   meilleur candidat d'abord ; si la famille est épuisée, la famille la plus
+   proche qui a encore des sons.
+3. **Aucun pad ne reste vide** : si le kit a moins de 24 sons distincts, les
+   derniers pads pointent sur la tranche d'un autre pad (convention firmware :
+   `end = start` ou alias), en tournant dans la famille visée pour répartir.
+
+La table `convention-pads.json` livrée avec le kit est mesurée sur le
+composite final (les 6 lignes = les pads retenus, lus dans le fichier qui part).
+
+## Vérification
+
+`fabrique-pack-batterie.mts --check` : 24 marqueurs, 12,00 s, APPL/op-1,
+sources toutes résolues. `analyse-machine-op1.mts F:` relit la machine.

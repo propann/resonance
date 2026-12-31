@@ -498,21 +498,61 @@ export function planKitPlacement(sounds: PlaceableSound[]): {
     }
   }
 
-  // The rest flows low to high over the remaining pads.
-  const rest = sounds
-    .filter((s) => !placed.has(s.id))
-    .sort((a, b) => soundSortKey(a) - soundSortKey(b));
-  let cursor = 0;
-  for (const sound of rest) {
-    while (cursor < 24 && pads[cursor] !== null) cursor++;
-    if (cursor >= 24) break;
-    pads[cursor] = sound.id;
-    placed.add(sound.id);
+  // Family each pad asks for — mirror of OP1_DEFAULT_CATEGORIES in
+  // op1Composite.ts (kick zone low, snare, clap, hats, cymbal, percs, 808/bass,
+  // then pad/lead/vocal/fx high).
+  const PAD_SUGGESTED_FAMILY: Op1SoundFamily[] = [
+    'grave', 'grave', 'grave', // kicks 1-3
+    'grave-médium', 'grave-médium', // snares
+    'médium bruité', 'médium bruité', // claps
+    'aigu court', 'aigu court', 'aigu long', // hats c/c/o
+    'aigu long', // cymbal
+    'perc', 'perc', 'perc', // percs
+    'grave', 'grave', // 808 / bass
+    'aigu long', 'aigu long', 'aigu long', 'aigu long', 'aigu long', // pad/lead/vocal
+    'aigu long', 'aigu long', 'aigu long', // fx / loop
+  ];
+  const familyOf = (s: PlaceableSound): Op1SoundFamily =>
+    s.measurement ? classifySound(s.measurement) : s.fallbackFamily ?? 'perc';
+
+  // Remaining pads are filled zone by zone — every pad gets a useful, real
+  // sound of its own family, best candidate first. Only when a family runs
+  // out do we take the nearest family with sounds left; aliasing (below) is
+  // the last resort, never the first move.
+  const pools = new Map<Op1SoundFamily, PlaceableSound[]>();
+  for (const s of sounds) {
+    if (placed.has(s.id)) continue;
+    const fam = familyOf(s);
+    if (fam === 'silence') continue;
+    const arr = pools.get(fam) ?? [];
+    arr.push(s);
+    pools.set(fam, arr);
+  }
+  for (const arr of pools.values()) arr.sort((a, b) => soundSortKey(a) - soundSortKey(b));
+  for (let i = 0; i < 24; i++) {
+    if (pads[i] !== null) continue;
+    const want = PAD_SUGGESTED_FAMILY[i] ?? 'perc';
+    let fam: Op1SoundFamily | undefined = pools.get(want)?.length ? want : undefined;
+    if (!fam) {
+      let bestDist = Infinity;
+      for (const candidate of pools.keys()) {
+        if (!pools.get(candidate)?.length) continue;
+        const d = Math.abs(FAMILY_ORDER[candidate] - FAMILY_ORDER[want]);
+        if (d < bestDist) {
+          bestDist = d;
+          fam = candidate;
+        }
+      }
+    }
+    const pool = fam ? pools.get(fam)! : [];
+    if (pool.length === 0) continue; // left for the alias fill below
+    pads[i] = pool.shift()!.id;
+    placed.add(pads[i]!);
   }
 
   // The convention of the layout as it will ship: measured pads, real numbers.
-  // Computed BEFORE the empty-pad fill below: the six sequencer lines document
-  // the role pads, fillers are just "this pad points at that slice".
+  // Computed BEFORE the alias fill below: the six sequencer lines document
+  // the role pads, aliases are just "this pad points at that slice".
   const finalPads: PadCandidate[] = [];
   pads.forEach((soundId, index) => {
     if (!soundId) return;
@@ -531,23 +571,11 @@ export function planKitPlacement(sounds: PlaceableSound[]): {
 
   // No pad ships empty: the firmware convention is that a pad without a
   // sound points at another pad's slice, so a short kit reuses its best sounds
-  // on the leftover pads — the family each pad asks for first (mirror of
-  // OP1_DEFAULT_CATEGORIES in op1Composite.ts), rotating through that family
-  // so the pads don't all land on the same slice.
-  const PAD_SUGGESTED_FAMILY: Op1SoundFamily[] = [
-    'grave', 'grave', 'grave', // kicks 1-3
-    'grave-médium', 'grave-médium', // snares
-    'médium bruité', 'médium bruité', // claps
-    'aigu court', 'aigu court', 'aigu long', // hats c/c/o
-    'aigu long', // cymbal
-    'perc', 'perc', 'perc', // percs
-    'grave', 'grave', // 808 / bass
-    'aigu long', 'aigu long', 'aigu long', 'aigu long', 'aigu long', // pad/lead/vocal
-    'aigu long', 'aigu long', 'aigu long', // fx / loop
-  ];
+  // on the leftover pads — the family each pad asks for first, rotating through
+  // that family so the pads don't all land on the same slice.
   const byFamily = new Map<Op1SoundFamily, PlaceableSound[]>();
   for (const s of sounds) {
-    const fam = s.measurement ? classifySound(s.measurement) : s.fallbackFamily ?? 'perc';
+    const fam = familyOf(s);
     if (fam === 'silence') continue;
     const arr = byFamily.get(fam) ?? [];
     arr.push(s);
@@ -569,7 +597,7 @@ export function planKitPlacement(sounds: PlaceableSound[]): {
         }
       }
     }
-    const pool = (fam && byFamily.get(fam)) || sounds.filter((s) => !s.measurement || classifySound(s.measurement) !== 'silence');
+    const pool = (fam && byFamily.get(fam)) || sounds.filter((s) => familyOf(s) !== 'silence');
     if (pool.length === 0) break;
     const n = rotation.get(fam ?? want) ?? 0;
     rotation.set(fam ?? want, n + 1);

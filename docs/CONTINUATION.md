@@ -1352,3 +1352,19 @@ déclarés « percussion » et bien dans 06_PERCS).
   l'AutoSlicer (découpe par transitoires) — campagne de découpe possible vers
   00_RECEPTION puis tri. 1 kit = 12 s mono 16 bits ≈ 1 Mo.
 - Portes : tsc OK · eslint 0 erreur (65 warnings) · vitest 340/340 · build OK · selftest 15/15.
+
+## Session 2026-12-31 (nuit 3) — kits pro : répartition par zones, 24 pads remplis, convention documentée
+
+- `planKitPlacement` remplit maintenant les pads **par zones de familles**
+  (kick 1-3, snare 4-5, clap 6-7, hats 8-10, cymbale 11, percs 12-14, 808/basse
+  15-16, pad/lead/vocal/fx 17-24) : chaque pad reçoit le meilleur son réel de
+  sa famille, famille la plus proche sinon ; l'alias (pad qui pointe sur la
+  tranche d'un autre pad) n'est que le dernier recours quand un kit a moins
+  de 24 sons distincts. Les 6 lignes du séquenceur (ROLE_PADS) restent mesurées
+  et placées avant, la table de convention est calculée avant le remplissage par
+  alias.
+- **50/50 kits à 24 pads**, `fabrique --check` : tout conforme (12,00 s, APPL/op-1,
+  24 marqueurs, sources résolues).
+- Nouveau document de référence : `docs/CONVENTION-KITS.md` (format kit, table des
+  zones des 24 pads, règles de remplissage, vérification).
+- Portes : tsc OK · eslint 0 erreur (55 warnings) · vitest 344/344 · build OK · selftest 15/15.
