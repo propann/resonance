@@ -105,6 +105,8 @@ async function main(): Promise<void> {
   const from = fromArg >= 0 ? args[fromArg + 1] : '02_LOOPS/01_DRUM_LOOPS';
   const limitArg = args.indexOf('--limit');
   const LIMIT = limitArg >= 0 ? parseInt(args[limitArg + 1], 10) : Infinity;
+  const skipArg = args.indexOf('--skip');
+  const SKIP = skipArg >= 0 ? parseInt(args[skipArg + 1], 10) : 0;
 
   const srcDir = path.join(root, from);
   const outBase = path.join(root, RECEPTION, SLICES_DIR);
@@ -115,7 +117,7 @@ async function main(): Promise<void> {
     process.exit(2);
   }
 
-  const files = (await walkWavs(srcDir)).slice(0, LIMIT);
+  const files = (await walkWavs(srcDir)).slice(SKIP, SKIP + LIMIT);
   console.log(`  ${files.length} loops à traiter`);
   let loops = 0;
   let slices = 0;

@@ -1183,6 +1183,15 @@ déclarés « percussion » et bien dans 06_PERCS).
   des images (Drive) ».
 - Portes : tsc OK · eslint 0 erreur (65 warnings) · vitest 340/340 · build OK · selftest 15/15.
 
+## Session 2026-12-31 (soir 8) — campagne de découpe 2 (17 936 slices de plus)
+
+- `decoupe-loops.mts` : ajout de `--skip N` pour reprendre la campagne là où
+  elle s'est arrêtée. Campagne 2 : loops 800→2300 = **1 474 loops → 17 936
+  slices triés et rangés** (cumul slices : ~31 000 one-shots dans 01_ONE_SHOTS).
+- 50 kits reconstruits conformes. CARTOON SAMPLES.7z toujours verrouillé
+  (sync Drive) → repris auto. F: toujours non montée.
+- Portes : tsc OK · eslint 0 erreur · vitest 343/343 · build OK · selftest 15/15.
+
 ## Session 2026-12-31 (soir 7) — découpe intelligente des loops en one-shots
 
 - Nouvel outil `tools/decoupe-loops.mts` (OUTILS : « Découper les loops batterie
