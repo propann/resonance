@@ -1148,6 +1148,25 @@ déclarés « percussion » et bien dans 06_PERCS).
   des images (Drive) ».
 - Portes : tsc OK · eslint 0 erreur (65 warnings) · vitest 340/340 · build OK · selftest 15/15.
 
+## Session 2026-12-31 (soir 3) — réception des nouveaux téléchargements
+
+- Nouvel outil `tools/reception-downloads.mts` (OUTILS : « Réceptionner les
+  téléchargements ») : extrait les archives .zip/.rar/.7z récents de
+  ~/Downloads vers `00_RECEPTION/` via 7z, marqueur de dernier run
+  (incrémental, idempotent), archives verrouillées/illisibles ignorées et
+  retraitées au run suivant.
+- Reçu et trié (`machine-tri --from 00_RECEPTION --apply`) : **952 sons rangés**
+  (JazzFunkKit 208, pack Acid/Acoustic/Reggae/Xtreme 642, Reggae Sample Pack
+  145). 137 WAV non PCM restent en réception (à convertir plus tard).
+  `Ivy Audio - Piano in 162.zip` (6,1 Go) ignoré : encore en téléchargement
+  (fichier verrouillé) — à retraiter quand le sync Drive sera fini.
+- Vérificateur : TP 280/280, type/nom 278/280, 0 non décodable (mêmes scores
+  que la baseline).
+- **+AZ_REGGAE_KIT** (17 pads, boucles skank/one-drop) — sa pochette Drive
+  était déjà là : gamme **50 kits, 48/50 pochettes** (il manque seulement
+  GUITAR + PIANO). Orphelines restantes : AFRO, DRILL, TRAP.
+- Portes : tsc OK · eslint 0 erreur (65 warnings) · vitest 340/340 · build OK · selftest 15/15.
+
 ## Session 2026-12-31 (soir 2) — remplacement des kits de base de la machine (ordre n°1)
 
 - Nouveau flag fabrique `--purge-machine` (avec `--machine X:`) : supprime de

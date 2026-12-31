@@ -431,6 +431,11 @@ const TOOLS = {
     electron: true, // natif (nativeImage) : pas de ELECTRON_RUN_AS_NODE
     args: (root) => [root, coversDriveDir()],
   },
+  reception: {
+    label: 'Réceptionner les téléchargements (décompresser → 00_RECEPTION)',
+    script: 'tools/reception-downloads.mts',
+    args: (root) => [root],
+  },
   verifier: {
     label: 'Vérifier le tri (lecture seule)',
     script: 'tools/verifier-tri.mts',

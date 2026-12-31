@@ -137,6 +137,15 @@ const GUITAR_FAMILIES: Array<[folder: string, quota: number]> = [
   ['01_ONE_SHOTS/05_FX_TEXTURES', 2],
 ];
 
+/** Familles reggae/dancehall : boucles skank/one-drop en tête. */
+const REGGAE_FAMILIES: Array<[folder: string, quota: number]> = [
+  ['02_LOOPS/02_MELODIC_LOOPS', 14],
+  ['02_LOOPS/01_DRUM_LOOPS', 4],
+  ['01_ONE_SHOTS/02_BASS_808', 3],
+  ['01_ONE_SHOTS/01_DRUMS/06_PERCS', 2],
+  ['01_ONE_SHOTS/05_FX_TEXTURES', 1],
+];
+
 /** Familles piano/claviers : boucles mélodiques en tête. */
 const PIANO_FAMILIES: Array<[folder: string, quota: number]> = [
   ['02_LOOPS/02_MELODIC_LOOPS', 14],
@@ -285,6 +294,7 @@ const KIT_DEFS: KitDef[] = [
   // --- Dub / reggae / latin / garage ---
   { name: 'AZ_AMBIENT_KIT', style: 'Ambient / cinématique', pack: /(atmo|ambient|cinematic|drone|pad|texture)/i, families: TEXTURES_FAMILIES },
   { name: 'AZ_LATIN_KIT', style: 'Latin', pack: /(latin|moomba|dembow|reggaeton|dancehall)/i, families: LATIN_FAMILIES },
+  { name: 'AZ_REGGAE_KIT', style: 'Reggae / dancehall (one drop)', pack: /(reggae|dancehall|dembow|one.?drop|steppers|skank)/i, families: REGGAE_FAMILIES },
   { name: 'AZ_GARAGE_KIT', style: 'Garage / 2-step', pack: /(garage|2.?step|uk.?garage|bassline|swing|shuffle)/i, families: GARAGE_FAMILIES },
   // --- Club / dance / vub ---
   { name: 'AZ_CLUB_KIT', style: 'Club', pack: /(_VES|club.?sounds)/i, families: FAMILIES },
