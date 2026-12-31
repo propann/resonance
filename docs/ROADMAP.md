@@ -80,8 +80,9 @@ de son dossier. Ajouter un moteur : un shim C, un `case` dans
 — Plaits 16, Rings 6, Clouds 3, Elements 4 modèles, zéro erreur console —
 et un rendu réel de Plaits aboutit de bout en bout : sample sur l'onde,
 `PLAITS_*.wav` écrit et classé dans `01_ONE_SHOTS/05_FX_TEXTURES`,
-manifeste mis à jour, table +1. Reste à confirmer dans l'app packagée
-(app.asar).
+manifeste mis à jour, table +1. **Confirmé le 2026-12-31 dans l'app installée**
+(asar) : `tools/tester-app-installee.mjs` passe — page moteurs par clic réel,
+bridge Plaits `v1.0.0 · 16 modèles` depuis l'asar, clavier joué, zéro erreur.
 
 ### Hardware
 
@@ -165,11 +166,10 @@ d'abord.
   du rack se chargent au démarrage. C'est le prix du temps réel permanent.
 - **Dexed** : pas compilé. JUCE est une autre affaire que Plaits. Le contrat
   `EngineBridge` le nomme déjà, la place est prête.
-- **Moteurs natifs dans l'app installée** : chargement réparé et **vérifié
-  dans le build de production** le 2026-12-31 (les 4 moteurs listent leurs
-  modèles, un rendu Plaits aboutit jusqu'au WAV sur disque). Reste à
-  vérifier dans l'app **packagée** (app.asar), qui n'a jamais servi pour
-  de vrai.
+- **Moteurs natifs dans l'app installée** : chargement réparé, vérifié dans le
+  build de production **puis dans l'app packagée** le 2026-12-31 (réinstall
+  fraîche, `tools/tester-app-installee.mjs` vert : les 4 moteurs dans
+  l'asar, Plaits chargé et joué au clic réel depuis l'exe installé).
 - **65 warnings eslint**, 0 erreur (157 avant le chantier interface).
   Concentrés dans `synthRackEngine` (19), `op1PatchEncoder` (12),
   `WaveformCanvas` (5), `AutoCuratorModal` (5), `App` (5).

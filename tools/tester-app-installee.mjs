@@ -85,7 +85,8 @@ async function connecter(portCdp) {
     if (msg.id && pending.has(msg.id)) {
       const { resolve, reject } = pending.get(msg.id);
       pending.delete(msg.id);
-      msg.error ? reject(new Error(msg.error.message)) : resolve(msg.result);
+      if (msg.error) reject(new Error(msg.error.message));
+      else resolve(msg.result);
     } else if (msg.method === 'Runtime.consoleAPICalled' && msg.params.type === 'error') {
       consoleErrors.push(msg.params.args.map((a) => a.value ?? a.description).join(' '));
     } else if (msg.method === 'Runtime.exceptionThrown') {
@@ -205,7 +206,10 @@ async function main() {
   if (enfant) {
     // Le script a lancé l'exe : il la referme. Un test sur une app lancée à la
     // main la laisse tourner.
-    try { process.platform === 'win32' ? spawn('taskkill', ['/PID', String(enfant.pid), '/T', '/F']) : enfant.kill(); } catch { /* déjà partie */ }
+    try {
+      if (process.platform === 'win32') spawn('taskkill', ['/PID', String(enfant.pid), '/T', '/F']);
+      else enfant.kill();
+    } catch { /* déjà partie */ }
   }
 
   log(ok ? '\n=== TEST APP INSTALLÉE : OK ===' : '\n=== TEST APP INSTALLÉE : ÉCHEC ===');

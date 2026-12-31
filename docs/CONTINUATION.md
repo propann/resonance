@@ -18,12 +18,14 @@ npx tsc --noEmit && npx eslint . && npx vitest run && npx vite build
 # doit tout passer : 0 erreur, 338 tests
 ```
 
-- `main` @ `84865b7` (2026-12-29), 5 commits non poussés. Build installé depuis
+- `main` poussé à chaque étape. Build installé depuis
   `C:\Users\azoth\resonance-release\Resonance-1.0.0-x64.exe`
   (electron-builder avec `-c.directories.output` hors du dépôt : dans le dépôt,
   le rename de `release\win-unpacked.tmp` échoue en EPERM).
-- App installée : `%LOCALAPPDATA%\Programs\Resonance\` — exe du 29/12 à 20:07, **sans** le correctif de
-  geôle `fs`. Bibliothèque configurée : `C:\Users\azoth\Music\AZOTHWAVE`
+- App installée : `C:\Program Files\Resonance\` (installateur NSIS **all-users**,
+  clé HKLM `…\Uninstall\{255cb0c7…}` — pas `%LOCALAPPDATA%`). Exe du
+  **2026-12-31 18:35** : page moteurs, MIDI, clavier redessiné, geôle fs,
+  CSP. Bibliothèque configurée : `C:\Users\azoth\Music\AZOTHWAVE`
   (**55 450 sons**, index reconstruit depuis le disque, 0 doublon). Config :
   `%APPDATA%\Resonance\resonance-config.json` (sauvegarde `.bak-2026-12-29`).
 - Rebuild + réinstall :
@@ -33,15 +35,24 @@ npx tsc --noEmit && npx eslint . && npx vitest run && npx vite build
   npx electron-builder --win -c.electronVersion=37.10.3 -c.directories.output=C:/Users/azoth/resonance-release
   node tools/verifier-paquet.mjs        # refuse un app.asar incomplet (module desktop/ oublié)
   ./Resonance-1.0.0-x64.exe /S          # installateur silencieux
+  node tools/tester-app-installee.mjs   # test CDP de l'exe installé (boot, moteurs, clavier, MIDI)
   ```
 
   **Depuis un worktree**, `-c.electronVersion` est obligatoire : sans `node_modules` local,
   electron-builder ne sait pas résoudre la plage `^37.10.3`.
+- **Vérifié le 2026-12-31 dans l'app installée** (`tools/tester-app-installee.mjs`,
+  exit 0) : boot propre, page moteurs ouverte par **clic réel**, chunk
+  `EnginesPage` importé depuis l'asar, bridge Plaits chargé depuis l'asar
+  (`v1.0.0 · 16 modèles`), touche `Note 48` allumée puis relâchée par clic
+  réel, statut MIDI affiché, zéro erreur console, zéro exception. Les
+  moteurs wasm dans l'asar sont donc confirmés de bout en bout.
 - **Moteurs natifs** : `bash tools/build-engine.sh <plaits|rings|clouds|elements>`.
   Nécessite emsdk (`%LOCALAPPDATA%\emsdk`) — à lancer depuis bash, pas
   PowerShell, qui transforme le stderr d'emcc en erreur.
 - Test headless : lancer `Resonance.exe --remote-debugging-port=9222` et
-  piloter via CDP.
+  piloter via CDP (clics réels `Input.dispatchMouseEvent` press+release au
+  même point : un release ailleurs ne produit pas de `click`, et `.click()`
+  DOM ne prouve pas le hit-testing).
 
 ## État actuel
 
