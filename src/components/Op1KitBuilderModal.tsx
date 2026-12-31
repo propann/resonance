@@ -78,22 +78,24 @@ const KEYBOARD_SHORTCUTS = [
   'q', '2', 'w', '3', 'e', 'r', '5', 't', '6', 'y', '7', 'u', // Octave 2: C2 to B2
 ];
 
+// Familles de donnees DS 2.3 : tous les drums partagent le bleu de famille,
+// le role (kick, snare...) reste porte par le libelle.
 const TYPE_BADGES: Record<SampleType, { bg: string; text: string; label: string }> = {
-  kick: { bg: 'bg-[#00F0FF]/10 border-[#00F0FF]/30', text: 'text-[#00F0FF]', label: 'Kick' },
-  '808': { bg: 'bg-[#8B5CF6]/10 border-[#8B5CF6]/30', text: 'text-[#8B5CF6]', label: '808' },
-  snare: { bg: 'bg-[#EF4444]/10 border-[#EF4444]/30', text: 'text-[#EF4444]', label: 'Snare' },
-  hihat: { bg: 'bg-[#F59E0B]/10 border-[#F59E0B]/30', text: 'text-[#F59E0B]', label: 'Hi-Hat' },
-  clap: { bg: 'bg-[#F97316]/10 border-[#F97316]/30', text: 'text-[#F97316]', label: 'Clap' },
-  cymbal: { bg: 'bg-[#EAB308]/10 border-[#EAB308]/30', text: 'text-[#EAB308]', label: 'Cymbal' },
-  percussion: { bg: 'bg-[#14B8A6]/10 border-[#14B8A6]/30', text: 'text-[#14B8A6]', label: 'Perc' },
-  bass: { bg: 'bg-[#7C3AED]/10 border-[#7C3AED]/30', text: 'text-[#A78BFA]', label: 'Bass' },
-  lead: { bg: 'bg-[#3B82F6]/10 border-[#3B82F6]/30', text: 'text-[#60A5FA]', label: 'Lead' },
-  pad: { bg: 'bg-[#EC4899]/10 border-[#EC4899]/30', text: 'text-[#F472B6]', label: 'Pad' },
-  vocal: { bg: 'bg-[#D946EF]/10 border-[#D946EF]/30', text: 'text-[#E879F9]', label: 'Vocal' },
-  fx: { bg: 'bg-[#6366F1]/10 border-[#6366F1]/30', text: 'text-[#818CF8]', label: 'FX' },
-  loop: { bg: 'bg-[#10B981]/10 border-[#10B981]/30', text: 'text-[#34D399]', label: 'Loop' },
-  'multi-sound': { bg: 'bg-[#00F0FF]/15 border-[#00F0FF]/40', text: 'text-[#00F0FF]', label: 'Multi' },
-  other: { bg: 'bg-[#18181D] border-[#26262B]', text: 'text-[#A6A6B5]', label: 'Sample' },
+  kick: { bg: 'bg-(--drm)/10 border-(--drm)/30', text: 'text-(--drm)', label: 'Kick' },
+  '808': { bg: 'bg-(--bas)/10 border-(--bas)/30', text: 'text-(--bas)', label: '808' },
+  snare: { bg: 'bg-(--drm)/10 border-(--drm)/30', text: 'text-(--drm)', label: 'Snare' },
+  hihat: { bg: 'bg-(--drm)/10 border-(--drm)/30', text: 'text-(--drm)', label: 'Hi-Hat' },
+  clap: { bg: 'bg-(--drm)/10 border-(--drm)/30', text: 'text-(--drm)', label: 'Clap' },
+  cymbal: { bg: 'bg-(--drm)/10 border-(--drm)/30', text: 'text-(--drm)', label: 'Cymbal' },
+  percussion: { bg: 'bg-(--drm)/10 border-(--drm)/30', text: 'text-(--drm)', label: 'Perc' },
+  bass: { bg: 'bg-(--bas)/10 border-(--bas)/30', text: 'text-(--bas)', label: 'Bass' },
+  lead: { bg: 'bg-(--mel)/10 border-(--mel)/30', text: 'text-(--mel)', label: 'Lead' },
+  pad: { bg: 'bg-(--mel)/10 border-(--mel)/30', text: 'text-(--mel)', label: 'Pad' },
+  vocal: { bg: 'bg-(--vox)/10 border-(--vox)/30', text: 'text-(--vox)', label: 'Vocal' },
+  fx: { bg: 'bg-(--fx)/10 border-(--fx)/30', text: 'text-(--fx)', label: 'FX' },
+  loop: { bg: 'bg-(--loop)/10 border-(--loop)/30', text: 'text-(--loop)', label: 'Loop' },
+  'multi-sound': { bg: 'bg-(--aut)/10 border-(--aut)/30', text: 'text-(--aut)', label: 'Multi' },
+  other: { bg: 'bg-(--panel) border-(--line)', text: 'text-(--text-2)', label: 'Sample' },
 };
 
 export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
@@ -195,12 +197,13 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
     const bufferLength = compositeBuffer.length;
     const channelData = compositeBuffer.getChannelData(0);
 
-    // Clear background
-    ctx.fillStyle = '#08090E';
+    // Clear background — écran de mesure DS 2.2 (couleurs réelles : le canvas
+    // ne résout pas var()).
+    ctx.fillStyle = '#191F21';
     ctx.fillRect(0, 0, width, height);
 
     // Grid lines (seconds)
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+    ctx.strokeStyle = 'rgba(57, 69, 66, 0.4)';
     ctx.lineWidth = 1;
     for (let s = 1; s <= 12; s++) {
       const x = (s / 12) * width;
@@ -223,22 +226,22 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
       const baseColor = slice.color || OP1_KEY_COLORS[idx % OP1_KEY_COLORS.length];
 
       ctx.fillStyle = isPlaying
-        ? 'rgba(0, 240, 255, 0.35)'
+        ? 'rgba(147, 201, 255, 0.35)'
         : isHovered
-        ? 'rgba(255, 122, 0, 0.25)'
+        ? 'rgba(255, 154, 77, 0.25)'
         : isSelected
-        ? 'rgba(255, 255, 255, 0.12)'
+        ? 'rgba(178, 195, 192, 0.18)'
         : idx % 2 === 0
-        ? 'rgba(255, 255, 255, 0.02)'
+        ? 'rgba(57, 69, 66, 0.15)'
         : 'rgba(0, 0, 0, 0.15)';
       ctx.fillRect(startX, 0, sliceWidth, height);
 
       // Top colored indicator
-      ctx.fillStyle = isHovered ? '#FF7A00' : baseColor;
+      ctx.fillStyle = isHovered ? '#FF9A4D' : baseColor;
       ctx.fillRect(startX, 0, sliceWidth, isSelected || isHovered ? 3 : 2);
 
       // Slice divider line
-      ctx.strokeStyle = isSelected ? '#FFFFFF' : isHovered ? '#FF7A00' : 'rgba(255, 255, 255, 0.15)';
+      ctx.strokeStyle = isSelected ? '#DAE5DF' : isHovered ? '#FF9A4D' : 'rgba(104, 120, 115, 0.5)';
       ctx.lineWidth = isSelected || isHovered ? 2 : 1;
       ctx.beginPath();
       ctx.moveTo(startX, 0);
@@ -247,14 +250,14 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
 
       // Key label on canvas
       if (sliceWidth > 16) {
-        ctx.fillStyle = isSelected ? '#FFFFFF' : 'rgba(255, 255, 255, 0.65)';
-        ctx.font = '8px JetBrains Mono, monospace';
+        ctx.fillStyle = isSelected ? '#DAE5DF' : 'rgba(178, 195, 192, 0.8)';
+        ctx.font = '10px IBM Plex Mono, monospace';
         ctx.fillText(OP1_KEY_NAMES[idx], startX + 2, 11);
       }
     });
 
     // Draw Waveform (Crisp, compact)
-    ctx.strokeStyle = '#EDEDEE';
+    ctx.strokeStyle = '#64D9BC';
     ctx.lineWidth = 1.2;
     ctx.beginPath();
 
@@ -286,7 +289,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
     ctx.stroke();
 
     // End 12s line
-    ctx.strokeStyle = '#EF4444';
+    ctx.strokeStyle = '#FF9F9F';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(width - 1, 0);
@@ -872,20 +875,20 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
       open={isOpen}
       onClose={onClose}
       size="full"
-      accent="#FF5E00"
+      accent='var(--hw)'
       icon={<Music className="h-5 w-5" />}
       title="Studio Drum Kit OP-1"
       subtitle="Balisage temporel APPL JSON, glisser-déposer modulaire et export patch .AIF 12.0s"
       bodyClassName="flex flex-col overflow-hidden"
       headerRight={
         <>
-            <div className="flex bg-[#08090E] p-0.5 rounded-lg border border-[#272A38] text-xs font-mono">
+            <div className="flex bg-(--paper) p-0.5 rounded-lg border border-(--line) text-xs font-mono">
               <button
                 onClick={() => setActiveTab('editor')}
                 className={`px-3 py-1.5 rounded-md transition-all ${
                   activeTab === 'editor'
-                    ? 'bg-[#00F0FF] text-black font-bold shadow'
-                    : 'text-[#8A8A9C] hover:text-white'
+                    ? 'bg-(--focus) text-(--text-inv) font-bold shadow'
+                    : 'text-(--text-2) hover:text-(--ink)'
                 }`}
               >
                 Éditeur 24 Pads
@@ -894,8 +897,8 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                 onClick={() => setActiveTab('batch')}
                 className={`px-3 py-1.5 rounded-md transition-all ${
                   activeTab === 'batch'
-                    ? 'bg-[#FF5E00] text-white font-bold shadow'
-                    : 'text-[#8A8A9C] hover:text-white'
+                    ? 'bg-(--hw) text-(--text-inv) font-bold shadow'
+                    : 'text-(--text-2) hover:text-(--ink)'
                 }`}
               >
                 Générateur Multi-Kits ZIP
@@ -904,8 +907,8 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                 onClick={() => setActiveTab('packs')}
                 className={`px-3 py-1.5 rounded-md transition-all ${
                   activeTab === 'packs'
-                    ? 'bg-[#10B981] text-black font-bold shadow'
-                    : 'text-[#8A8A9C] hover:text-white'
+                    ? 'bg-(--focus) text-(--text-inv) font-bold shadow'
+                    : 'text-(--text-2) hover:text-(--ink)'
                 }`}
               >
                 Packs de données
@@ -914,8 +917,8 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                 onClick={() => setActiveTab('help')}
                 className={`px-3 py-1.5 rounded-md transition-all ${
                   activeTab === 'help'
-                    ? 'bg-[#272A38] text-white font-bold'
-                    : 'text-[#8A8A9C] hover:text-white'
+                    ? 'bg-(--rail) text-(--ink) font-bold'
+                    : 'text-(--text-2) hover:text-(--ink)'
                 }`}
               >
                 Guide OP-1
@@ -927,7 +930,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
     >
         {/* Status banner */}
         {statusMessage && (
-          <div className="bg-[#00F0FF]/15 border-b border-[#00F0FF]/30 px-5 py-1.5 text-xs font-mono text-[#00F0FF] flex items-center justify-between animate-in fade-in">
+          <div className="bg-(--sel)/15 border-b border-(--focus)/30 px-5 py-1.5 text-xs font-mono text-(--focus) flex items-center justify-between animate-in fade-in">
             <span className="flex items-center gap-2">
               <Zap className="w-3.5 h-3.5" />
               {statusMessage}
@@ -939,33 +942,33 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
         {activeTab === 'editor' && (
           <div className="flex-1 flex overflow-hidden">
             {/* LEFT COLUMN: Clean Somber Sample Library Drawer (Drag Source) */}
-            <div className="w-80 border-r border-[#272A38] bg-[#0C0E15] flex flex-col shrink-0">
+            <div className="w-80 border-r border-(--line) bg-(--paper) flex flex-col shrink-0">
               {/* Drawer Header */}
-              <div className="p-3.5 border-b border-[#272A38] space-y-2.5">
+              <div className="p-3.5 border-b border-(--line) space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-mono font-semibold text-white flex items-center gap-1.5">
-                    <FolderOpen className="w-3.5 h-3.5 text-[#00F0FF]" />
+                  <span className="text-xs font-mono font-semibold text-(--ink) flex items-center gap-1.5">
+                    <FolderOpen className="w-3.5 h-3.5 text-(--focus)" />
                     Base de Samples ({filteredLibrarySamples.length})
                   </span>
-                  <span className="text-[10px] font-mono text-[#8A8A9C] px-1.5 py-0.5 rounded bg-[#161824]">
+                  <span className="text-[10px] font-mono text-(--text-2) px-1.5 py-0.5 rounded bg-(--panel)">
                     Glisser vers les pads
                   </span>
                 </div>
 
                 {/* Search Field */}
                 <div className="relative">
-                  <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[#5A5F72]" />
+                  <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-(--text-2)" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Chercher un sample, kick, snare..."
-                    className="w-full bg-[#141724] border border-[#272A38] rounded-lg pl-8 pr-3 py-1.5 text-xs font-mono text-white placeholder-[#5A5F72] focus:outline-none focus:border-[#00F0FF]"
+                    className="w-full bg-(--panel) border border-(--line) rounded-lg pl-8 pr-3 py-1.5 text-xs font-mono text-(--ink) placeholder-(--text-2) focus:outline-none focus:border-(--focus)"
                   />
                   {searchQuery && (
                     <button
                       onClick={() => setSearchQuery('')}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 text-[#5A5F72] hover:text-white"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-(--text-2) hover:text-(--ink)"
                     >
                       <X className="w-3 h-3" />
                     </button>
@@ -980,8 +983,8 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                       onClick={() => setSelectedTypeFilter(t)}
                       className={`px-2 py-0.5 rounded text-[10px] font-mono uppercase transition-all ${
                         selectedTypeFilter === t
-                          ? 'bg-[#00F0FF] text-black font-bold'
-                          : 'bg-[#161824] text-[#8A8A9C] hover:text-white hover:bg-[#1E2232]'
+                          ? 'bg-(--focus) text-(--text-inv) font-bold'
+                          : 'bg-(--panel) text-(--text-2) hover:text-(--ink) hover:bg-(--rail)'
                       }`}
                     >
                       {t}
@@ -993,7 +996,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
               {/* Sample List (Draggable Items) */}
               <div className="flex-1 overflow-y-auto p-2 space-y-1.5">
                 {filteredLibrarySamples.length === 0 ? (
-                  <div className="p-6 text-center text-xs font-mono text-[#5A5F72]">
+                  <div className="p-6 text-center text-xs font-mono text-(--text-2)">
                     Aucun sample correspondant.
                   </div>
                 ) : (
@@ -1019,13 +1022,13 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                         }}
                         className={`group p-2 rounded-lg border flex items-center justify-between cursor-grab active:cursor-grabbing select-none transition-all ${
                           isCurrent
-                            ? 'bg-[#181B28] border-[#00F0FF]/40'
-                            : 'bg-[#12141F] border-[#222533] hover:bg-[#1A1D2C] hover:border-[#323648]'
+                            ? 'bg-(--rail) border-(--focus)/40'
+                            : 'bg-(--panel) border-(--line) hover:bg-(--rail) hover:border-(--control)'
                         }`}
                         title="Cliquez pour écouter, glissez sur une touche pour l'assigner"
                       >
                         <div className="flex items-center gap-2 min-w-0">
-                          <GripVertical className="w-3 h-3 text-[#4A4F62] group-hover:text-[#00F0FF] shrink-0" />
+                          <GripVertical className="w-3 h-3 text-(--text-2) group-hover:text-(--focus) shrink-0" />
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
@@ -1035,15 +1038,15 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                                 });
                               }
                             }}
-                            className="w-5 h-5 rounded bg-[#1D2132] hover:bg-[#00F0FF] hover:text-black text-[#8A8A9C] flex items-center justify-center shrink-0 transition-colors"
+                            className="w-5 h-5 rounded bg-(--rail) hover:bg-(--focus) hover:text-(--ink) text-(--text-2) flex items-center justify-center shrink-0 transition-colors"
                           >
                             <Play className="w-2.5 h-2.5 fill-current" />
                           </button>
                           <div className="min-w-0 flex-1">
-                            <p className="text-xs font-medium text-white truncate group-hover:text-[#00F0FF]">
+                            <p className="text-xs font-medium text-(--ink) truncate group-hover:text-(--focus)">
                               {sample.name}
                             </p>
-                            <div className="flex items-center gap-1 text-[10px] font-mono text-[#7A7F92]">
+                            <div className="flex items-center gap-1 text-[10px] font-mono text-(--text-2)">
                               <span>{sample.duration.toFixed(2)}s</span>
                               <span>•</span>
                               <span>{sample.lufs ? `${sample.lufs.toFixed(0)} LUFS` : 'WAV'}</span>
@@ -1072,28 +1075,28 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
               </div>
 
               {/* Bottom Quick Ingest button */}
-              <div className="p-3 border-t border-[#272A38] bg-[#0C0E15]">
+              <div className="p-3 border-t border-(--line) bg-(--paper)">
                 <button
                   onClick={() => folderInputRef.current?.click()}
-                  className="w-full py-2 rounded-lg bg-[#181B28] hover:bg-[#222638] border border-[#272A38] text-xs font-mono text-white flex items-center justify-center gap-1.5 transition-all"
+                  className="w-full py-2 rounded-lg bg-(--rail) hover:bg-(--rail) border border-(--line) text-xs font-mono text-(--ink) flex items-center justify-center gap-1.5 transition-all"
                 >
-                  <Plus className="w-3.5 h-3.5 text-[#00F0FF]" />
+                  <Plus className="w-3.5 h-3.5 text-(--focus)" />
                   Importer d'autres fichiers
                 </button>
               </div>
             </div>
 
             {/* RIGHT MAIN AREA: Waveform + 24 Pad Matrix + Pad Controls */}
-            <div className="flex-1 overflow-y-auto p-5 space-y-4 flex flex-col bg-[#10121A]">
+            <div className="flex-1 overflow-y-auto p-5 space-y-4 flex flex-col bg-(--panel)">
               {/* Top Toolbar: Kit Name & Actions */}
-              <div className="flex flex-wrap items-center justify-between gap-3 bg-[#08090E] p-3 rounded-xl border border-[#272A38]">
+              <div className="flex flex-wrap items-center justify-between gap-3 bg-(--paper) p-3 rounded-xl border border-(--line)">
                 <div className="flex items-center gap-2.5">
-                  <span className="text-xs font-mono text-[#8A8A9C] uppercase tracking-wider">Kit :</span>
+                  <span className="text-xs font-mono text-(--text-2) uppercase tracking-wider">Kit :</span>
                   <input
                     type="text"
                     value={kitName}
                     onChange={(e) => setKitName(e.target.value)}
-                    className="bg-[#141724] border border-[#272A38] rounded-lg px-3 py-1 text-xs font-mono text-[#EDEDEE] focus:outline-none focus:border-[#00F0FF] w-52"
+                    className="bg-(--panel) border border-(--line) rounded-lg px-3 py-1 text-xs font-mono text-(--ink) focus:outline-none focus:border-(--focus) w-52"
                     placeholder="Mon_Kit_OP1"
                   />
                 </div>
@@ -1110,7 +1113,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
 
                   <button
                     onClick={handleAutoArrange}
-                    className="px-3 py-1.5 rounded-lg bg-gradient-to-r from-[#00F0FF]/20 to-[#00F0FF]/10 hover:from-[#00F0FF]/30 hover:to-[#00F0FF]/20 border border-[#00F0FF]/40 text-xs font-mono text-[#00F0FF] flex items-center gap-1.5 transition-all"
+                    className="px-3 py-1.5 rounded-lg bg-gradient-to-r from-(--sel)/20 to-(--sel)/10 hover:from-(--sel)/30 hover:to-(--sel)/20 border border-(--focus)/40 text-xs font-mono text-(--focus) flex items-center gap-1.5 transition-all"
                     title="Mesure chaque sample (fréquence dominante, durée, bruit) et range les 6 rôles de la convention sur leurs pads : kick 1, snare 4, clap 6, charleston fermé 8, ouvert 10, tom 12 — le reste du grave à l'aigu"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
@@ -1119,14 +1122,14 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
 
                   <button
                     onClick={handleAutoSliceSelectedSample}
-                    className="px-3 py-1.5 rounded-lg bg-[#181B28] hover:bg-[#222638] border border-[#272A38] text-xs font-mono text-[#F59E0B] flex items-center gap-1.5 transition-all"
+                    className="px-3 py-1.5 rounded-lg bg-(--rail) hover:bg-(--rail) border border-(--line) text-xs font-mono text-(--hw) flex items-center gap-1.5 transition-all"
                     title="Découpe le sample sélectionné en 24 tranches régulières sur tout le clavier"
                   >
                     <Scissors className="w-3.5 h-3.5" />
                     Découpe 24 Tranches
                   </button>
 
-                  <label className="flex items-center gap-1.5 text-xs font-mono text-[#8A8A9C] cursor-pointer ml-1">
+                  <label className="flex items-center gap-1.5 text-xs font-mono text-(--text-2) cursor-pointer ml-1">
                     <input
                       type="checkbox"
                       checked={loudnessMatch}
@@ -1134,13 +1137,13 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                         setLoudnessMatch(e.target.checked);
                         rebuildCompositeBuffer(slices);
                       }}
-                      className="rounded bg-[#141724] border-[#272A38] text-[#00F0FF] focus:ring-0"
+                      className="rounded bg-(--panel) border-(--line) text-(--focus) focus:ring-0"
                     />
                     Égalisation LUFS (-14dB)
                   </label>
 
                   <label
-                    className="flex items-center gap-1.5 text-xs font-mono text-[#8A8A9C] cursor-pointer ml-1"
+                    className="flex items-center gap-1.5 text-xs font-mono text-(--text-2) cursor-pointer ml-1"
                     title="Bande mono : deux fois moins de données par son — le geste d'économie de place avant création et envoi"
                   >
                     <input
@@ -1150,7 +1153,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                         setUseMono(e.target.checked);
                         rebuildCompositeBuffer(slices);
                       }}
-                      className="rounded bg-[#141724] border-[#272A38] text-[#00F0FF] focus:ring-0"
+                      className="rounded bg-(--panel) border-(--line) text-(--focus) focus:ring-0"
                     />
                     Mono (économie de place)
                   </label>
@@ -1158,11 +1161,11 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
               </div>
 
               {/* Compact Visual Tape & Waveform Strip (Reduced Height) */}
-              <div className="bg-[#08090E] p-3 rounded-xl border border-[#272A38] space-y-1.5">
+              <div className="bg-(--paper) p-3 rounded-xl border border-(--line) space-y-1.5">
                 <div className="flex items-center justify-between text-xs font-mono">
                   <div className="flex items-center gap-2.5">
-                    <span className="text-[#8A8A9C] flex items-center gap-1.5 text-xs">
-                      <Sliders className="w-3 h-3 text-[#00F0FF]" />
+                    <span className="text-(--text-2) flex items-center gap-1.5 text-xs">
+                      <Sliders className="w-3 h-3 text-(--focus)" />
                       Bande Master OP-1 12.0s (44.1 kHz / 16-bit)
                     </span>
                     <span
@@ -1179,7 +1182,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                   <div className="flex items-center gap-2">
                     <button
                       onClick={togglePlayFullKit}
-                      className="px-2.5 py-1 rounded bg-[#00F0FF] hover:bg-[#00D8E6] text-black font-mono font-bold text-xs flex items-center gap-1.5 transition-all shadow"
+                      className="px-2.5 py-1 rounded bg-(--focus) hover:opacity-90 text-(--text-inv) font-mono font-bold text-xs flex items-center gap-1.5 transition-all shadow"
                     >
                       {isPlayingFullKit ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3 fill-current" />}
                       {isPlayingFullKit ? 'Pause' : 'Écouter Master'}
@@ -1188,7 +1191,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                 </div>
 
                 {/* Compact Waveform Canvas (Reduced to 60px height) */}
-                <div className="relative rounded-lg overflow-hidden border border-[#272A38]">
+                <div className="relative rounded-lg overflow-hidden border border-(--line)">
                   <canvas
                     ref={canvasRef}
                     width={1000}
@@ -1214,12 +1217,12 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
 
               {/* 24-Pad Hardware Keyboard Visualizer (C1 to B2) with Drag & Drop */}
               <div className="space-y-2">
-                <div className="flex items-center justify-between text-xs font-mono text-[#8A8A9C]">
-                  <span className="flex items-center gap-1.5 text-white font-medium">
-                    <Music className="w-3.5 h-3.5 text-[#00F0FF]" />
+                <div className="flex items-center justify-between text-xs font-mono text-(--text-2)">
+                  <span className="flex items-center gap-1.5 text-(--ink) font-medium">
+                    <Music className="w-3.5 h-3.5 text-(--focus)" />
                     CLAVIER OP-1 (2 OCTAVES : 24 TOUCHES PHYSIQUES)
                   </span>
-                  <span className="text-[11px] text-[#7A7F92]">
+                  <span className="text-[11px] text-(--text-2)">
                     Glisser un sample de la colonne de gauche ou réorganiser entre touches
                   </span>
                 </div>
@@ -1246,31 +1249,31 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                         onClick={() => triggerPad(idx)}
                         style={{
                           borderColor: isDropTarget
-                            ? '#FF7A00'
+                            ? 'var(--hw)'
                             : isPlaying
-                            ? '#00F0FF'
+                            ? 'var(--focus)'
                             : isSelected
-                            ? '#FFFFFF'
-                            : '#272A38',
+                            ? 'var(--ink)'
+                            : 'var(--rail)',
                           boxShadow: isPlaying
-                            ? `0 0 12px ${baseColor}`
+                            ? `inset 0 0 0 2px ${baseColor}`
                             : isDropTarget
-                            ? '0 0 12px #FF7A00'
+                            ? 'inset 0 0 0 2px var(--hw)'
                             : 'none',
                         }}
                         className={`group relative p-2 rounded-xl border flex flex-col justify-between cursor-pointer transition-all min-h-[96px] select-none ${
                           isPlaying
-                            ? 'bg-[#00F0FF]/25 scale-95'
+                            ? 'bg-(--sel)/25 scale-95'
                             : isDropTarget
-                            ? 'bg-[#FF7A00]/20 border-[#FF7A00]'
+                            ? 'bg-(--hw)/20 border-(--hw)'
                             : isSelected
-                            ? 'bg-[#1C1F2E]'
-                            : 'bg-[#12141F] hover:bg-[#181B2A]'
+                            ? 'bg-(--rail)'
+                            : 'bg-(--panel) hover:bg-(--rail)'
                         }`}
                       >
                         {/* Top Bar with Key Note & Color Pill & Clear Button */}
                         <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold font-mono text-white flex items-center gap-1">
+                          <span className="text-xs font-bold font-mono text-(--ink) flex items-center gap-1">
                             <span
                               className="w-2 h-2 rounded-full inline-block"
                               style={{ backgroundColor: baseColor }}
@@ -1278,13 +1281,13 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                             {keyName}
                           </span>
                           <div className="flex items-center gap-1">
-                            <span className="text-[10px] font-mono px-1 py-0.2 rounded bg-[#272A38] text-[#8A8A9C]">
+                            <span className="text-[10px] font-mono px-1 py-0.2 rounded bg-(--rail) text-(--text-2)">
                               {shortcut}
                             </span>
                             {hasSample && (
                               <button
                                 onClick={(e) => handleClearPad(idx, e)}
-                                className="opacity-0 group-hover:opacity-100 p-0.5 rounded text-[#8A8A9C] hover:text-red-400 transition-opacity"
+                                className="opacity-0 group-hover:opacity-100 p-0.5 rounded text-(--text-2) hover:text-red-400 transition-opacity"
                                 title="Réinitialiser ce pad"
                               >
                                 <Trash2 className="w-2.5 h-2.5" />
@@ -1295,17 +1298,17 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
 
                         {/* Sound Name & Type */}
                         <div className="my-1">
-                          <p className="text-[11px] font-semibold text-[#EDEDEE] truncate" title={slice.name}>
+                          <p className="text-[11px] font-semibold text-(--ink) truncate" title={slice.name}>
                             {slice.name}
                           </p>
-                          <span className="text-[10px] font-mono uppercase text-[#00F0FF] tracking-wider block">
+                          <span className="text-[10px] font-mono uppercase text-(--focus) tracking-wider block">
                             {slice.type}
                           </span>
                         </div>
 
                         {/* Waveform du son posé sur le pad */}
                         {(slice.audioBuffer || slice.sampleItem?.audioBuffer) && (
-                          <div className="my-1 rounded-md overflow-hidden bg-[#08090E]/70 border border-[#272A38]/60">
+                          <div className="my-1 rounded-md overflow-hidden bg-(--paper)/70 border border-(--line)/60">
                             <MiniWaveform
                               audioBuffer={slice.audioBuffer || slice.sampleItem!.audioBuffer}
                               sampleId={slice.id}
@@ -1319,7 +1322,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                         )}
 
                         {/* Footer: Duration & Pitch */}
-                        <div className="flex items-center justify-between text-[10px] font-mono text-[#8A8A9C] border-t border-[#272A38]/50 pt-1">
+                        <div className="flex items-center justify-between text-[10px] font-mono text-(--text-2) border-t border-(--line)/50 pt-1">
                           <span>{sliceDuration}s</span>
                           <span>{slice.pitch !== 0 ? `${slice.pitch > 0 ? '+' : ''}${slice.pitch}st` : '0st'}</span>
                         </div>
@@ -1330,15 +1333,15 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
               </div>
 
               {/* Strike Convention: one sequencer line, one pad — measured on the layout */}
-              <div className="bg-[#08090E] p-3 rounded-xl border border-[#272A38] space-y-2">
+              <div className="bg-(--paper) p-3 rounded-xl border border-(--line) space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-mono text-[#8A8A9C] uppercase tracking-wider flex items-center gap-1.5">
-                    <Zap className="w-3 h-3 text-[#00F0FF]" />
+                  <span className="text-xs font-mono text-(--text-2) uppercase tracking-wider flex items-center gap-1.5">
+                    <Zap className="w-3 h-3 text-(--focus)" />
                     Convention du kit — une ligne du séquenceur = un pad (mesuré)
                   </span>
                   <button
                     onClick={handleExportConvention}
-                    className="px-2.5 py-1 rounded bg-[#181B28] hover:bg-[#222638] border border-[#272A38] text-[10px] font-mono text-[#8A8A9C] hover:text-white transition-all"
+                    className="px-2.5 py-1 rounded bg-(--rail) hover:bg-(--rail) border border-(--line) text-[10px] font-mono text-(--text-2) hover:text-(--ink) transition-all"
                     title="Télécharge la table du kit au format convention-pads.json (dépôt Az-OP-1-firmware-)"
                   >
                     convention-pads.json
@@ -1354,8 +1357,8 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                         onClick={() => pad > 0 && setSelectedPadIndex(pad - 1)}
                         className={`p-2 rounded-lg border text-left transition-all ${
                           pad > 0
-                            ? 'bg-[#12141F] border-[#272A38] hover:border-[#00F0FF]/50 cursor-pointer'
-                            : 'bg-[#0C0E15] border-dashed border-[#272A38] opacity-70'
+                            ? 'bg-(--panel) border-(--line) hover:border-(--focus)/50 cursor-pointer'
+                            : 'bg-(--paper) border-dashed border-(--line) opacity-70'
                         }`}
                         title={
                           proof
@@ -1363,13 +1366,13 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                             : 'Aucun son mesuré ne remplit cette ligne'
                         }
                       >
-                        <p className="text-[10px] font-mono uppercase text-[#7A7F92] truncate">
+                        <p className="text-[10px] font-mono uppercase text-(--text-2) truncate">
                           {CONVENTION_ROLE_LABELS[role]}
                         </p>
-                        <p className="text-xs font-bold font-mono text-white mt-0.5">
+                        <p className="text-xs font-bold font-mono text-(--ink) mt-0.5">
                           {pad > 0 ? `Pad ${pad}` : '—'}
                         </p>
-                        <p className="text-[10px] font-mono text-[#00F0FF] truncate">
+                        <p className="text-[10px] font-mono text-(--focus) truncate">
                           {proof ? `${proof.dominant} Hz · ${Math.round(proof.ms)} ms` : 'non réglé'}
                         </p>
                       </div>
@@ -1377,7 +1380,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                   })}
                 </div>
                 {kitConvention.notes.length > 0 && (
-                  <p className="text-[10px] font-mono text-[#F59E0B]">
+                  <p className="text-[10px] font-mono text-(--hw)">
                     {kitConvention.notes.join(' · ')}
                   </p>
                 )}
@@ -1385,14 +1388,14 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
 
               {/* Individual Pad Fine-Tuning Deck */}
               {selectedSlice && (
-                <div className="bg-[#08090E] p-4 rounded-xl border border-[#272A38] space-y-3 mt-auto">
-                  <div className="flex items-center justify-between border-b border-[#272A38] pb-2.5">
+                <div className="bg-(--paper) p-4 rounded-xl border border-(--line) space-y-3 mt-auto">
+                  <div className="flex items-center justify-between border-b border-(--line) pb-2.5">
                     <div className="flex items-center gap-2.5">
                       <span
                         className="w-3 h-3 rounded-full"
                         style={{ backgroundColor: selectedSlice.color || OP1_KEY_COLORS[selectedPadIndex] }}
                       />
-                      <h3 className="text-xs font-bold font-mono text-white">
+                      <h3 className="text-xs font-bold font-mono text-(--ink)">
                         Paramètres Touche {OP1_KEY_NAMES[selectedPadIndex]} : {selectedSlice.name}
                       </h3>
                     </div>
@@ -1400,19 +1403,19 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => triggerPad(selectedPadIndex)}
-                        className="px-2.5 py-1 rounded bg-[#181B28] hover:bg-[#222638] text-xs font-mono text-white flex items-center gap-1 border border-[#272A38]"
+                        className="px-2.5 py-1 rounded bg-(--rail) hover:bg-(--rail) text-xs font-mono text-(--ink) flex items-center gap-1 border border-(--line)"
                       >
-                        <Play className="w-3 h-3 text-[#00F0FF] fill-current" /> Tester
+                        <Play className="w-3 h-3 text-(--focus) fill-current" /> Tester
                       </button>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
                     {/* Pitch Semi-tones */}
-                    <div className="bg-[#12141F] p-2.5 rounded-lg border border-[#272A38] space-y-1">
+                    <div className="bg-(--panel) p-2.5 rounded-lg border border-(--line) space-y-1">
                       <div className="flex justify-between text-xs font-mono">
-                        <span className="text-[#8A8A9C]">Hauteur (Pitch) :</span>
-                        <span className="text-[#00F0FF] font-bold">
+                        <span className="text-(--text-2)">Hauteur (Pitch) :</span>
+                        <span className="text-(--focus) font-bold">
                           {selectedSlice.pitch > 0 ? `+${selectedSlice.pitch}` : selectedSlice.pitch} st
                         </span>
                       </div>
@@ -1423,15 +1426,15 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                         step="1"
                         value={selectedSlice.pitch}
                         onChange={(e) => handleUpdateSelectedSlice({ pitch: Number(e.target.value) })}
-                        className="w-full accent-[#00F0FF] h-1.5 bg-[#272A38] rounded-lg"
+                        className="w-full accent-(--focus) h-1.5 bg-(--rail) rounded-lg"
                       />
                     </div>
 
                     {/* Volume (OP-1 Scale: 0 to 8192) */}
-                    <div className="bg-[#12141F] p-2.5 rounded-lg border border-[#272A38] space-y-1">
+                    <div className="bg-(--panel) p-2.5 rounded-lg border border-(--line) space-y-1">
                       <div className="flex justify-between text-xs font-mono">
-                        <span className="text-[#8A8A9C]">Volume OP-1 :</span>
-                        <span className="text-[#F59E0B] font-bold">{selectedSlice.volume}</span>
+                        <span className="text-(--text-2)">Volume OP-1 :</span>
+                        <span className="text-(--hw) font-bold">{selectedSlice.volume}</span>
                       </div>
                       <input
                         type="range"
@@ -1440,22 +1443,22 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                         step="64"
                         value={selectedSlice.volume}
                         onChange={(e) => handleUpdateSelectedSlice({ volume: Number(e.target.value) })}
-                        className="w-full accent-[#F59E0B] h-1.5 bg-[#272A38] rounded-lg"
+                        className="w-full accent-(--hw) h-1.5 bg-(--rail) rounded-lg"
                       />
                     </div>
 
                     {/* Reverse Toggle */}
-                    <div className="bg-[#12141F] p-2.5 rounded-lg border border-[#272A38] flex items-center justify-between">
+                    <div className="bg-(--panel) p-2.5 rounded-lg border border-(--line) flex items-center justify-between">
                       <div>
-                        <span className="text-xs font-mono text-[#8A8A9C] block">Mode Reverse :</span>
-                        <span className="text-[10px] text-[#5A5F72]">Lecture Inversée</span>
+                        <span className="text-xs font-mono text-(--text-2) block">Mode Reverse :</span>
+                        <span className="text-[10px] text-(--text-2)">Lecture Inversée</span>
                       </div>
                       <button
                         onClick={() => handleUpdateSelectedSlice({ reverse: !selectedSlice.reverse })}
                         className={`px-3 py-1 rounded text-xs font-mono font-bold transition-all ${
                           selectedSlice.reverse
-                            ? 'bg-[#FF5E00] text-white'
-                            : 'bg-[#272A38] text-[#8A8A9C] hover:text-white'
+                            ? 'bg-(--hw) text-(--text-inv)'
+                            : 'bg-(--rail) text-(--text-2) hover:text-(--ink)'
                         }`}
                       >
                         {selectedSlice.reverse ? 'ACTIF' : 'NORMAL'}
@@ -1463,10 +1466,10 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                     </div>
 
                     {/* Play Mode (One-Shot vs Loop) */}
-                    <div className="bg-[#12141F] p-2.5 rounded-lg border border-[#272A38] flex items-center justify-between">
+                    <div className="bg-(--panel) p-2.5 rounded-lg border border-(--line) flex items-center justify-between">
                       <div>
-                        <span className="text-xs font-mono text-[#8A8A9C] block">Mode Lecture :</span>
-                        <span className="text-[10px] text-[#5A5F72]">Trigger vs Gate/Loop</span>
+                        <span className="text-xs font-mono text-(--text-2) block">Mode Lecture :</span>
+                        <span className="text-[10px] text-(--text-2)">Trigger vs Gate/Loop</span>
                       </div>
                       <button
                         onClick={() =>
@@ -1476,8 +1479,8 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                         }
                         className={`px-3 py-1 rounded text-xs font-mono font-bold transition-all ${
                           selectedSlice.playmode === 1
-                            ? 'bg-[#00F0FF] text-black'
-                            : 'bg-[#272A38] text-white'
+                            ? 'bg-(--focus) text-(--text-inv)'
+                            : 'bg-(--rail) text-(--ink)'
                         }`}
                       >
                         {selectedSlice.playmode === 1 ? 'LOOP / GATE' : 'ONE-SHOT'}
@@ -1493,36 +1496,36 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
         {/* Batch Pack Generator Tab */}
         {activeTab === 'batch' && (
           <div className="flex-1 overflow-y-auto p-6 space-y-6">
-            <div className="bg-[#08090E] p-6 rounded-2xl border border-[#272A38] space-y-4">
+            <div className="bg-(--paper) p-6 rounded-2xl border border-(--line) space-y-4">
               <div className="flex items-center gap-3">
-                <div className="p-3 bg-[#FF5E00]/15 rounded-xl border border-[#FF5E00]/30 text-[#FF5E00]">
+                <div className="p-3 bg-(--hw)/15 rounded-xl border border-(--hw)/30 text-(--hw)">
                   <Layers className="w-6 h-6" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-white">Générateur Automatique de Banques OP-1 (Multi-Kits)</h3>
-                  <p className="text-xs text-[#8A8A9C] font-mono">
+                  <h3 className="text-base font-bold text-(--ink)">Générateur Automatique de Banques OP-1 (Multi-Kits)</h3>
+                  <p className="text-xs text-(--text-2) font-mono">
                     Transforme automatiquement l'intégralité de vos {availableSamples.length} samples en kits OP-1 prêts à l'emploi.
                   </p>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t border-[#272A38]">
-                <div className="bg-[#12141F] p-4 rounded-xl border border-[#272A38]">
-                  <span className="text-xs font-mono text-[#8A8A9C] block">Samples Détectés :</span>
-                  <span className="text-2xl font-bold font-mono text-white mt-1 block">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t border-(--line)">
+                <div className="bg-(--panel) p-4 rounded-xl border border-(--line)">
+                  <span className="text-xs font-mono text-(--text-2) block">Samples Détectés :</span>
+                  <span className="text-2xl font-bold font-mono text-(--ink) mt-1 block">
                     {availableSamples.length}
                   </span>
                 </div>
 
-                <div className="bg-[#12141F] p-4 rounded-xl border border-[#272A38]">
-                  <span className="text-xs font-mono text-[#8A8A9C] block">Kits OP-1 Générés (24 pads/kit) :</span>
-                  <span className="text-2xl font-bold font-mono text-[#00F0FF] mt-1 block">
+                <div className="bg-(--panel) p-4 rounded-xl border border-(--line)">
+                  <span className="text-xs font-mono text-(--text-2) block">Kits OP-1 Générés (24 pads/kit) :</span>
+                  <span className="text-2xl font-bold font-mono text-(--focus) mt-1 block">
                     {Math.max(1, Math.ceil(availableSamples.length / 24))} Kits
                   </span>
                 </div>
 
-                <div className="bg-[#12141F] p-4 rounded-xl border border-[#272A38]">
-                  <span className="text-xs font-mono text-[#8A8A9C] block">Format de Sortie :</span>
+                <div className="bg-(--panel) p-4 rounded-xl border border-(--line)">
+                  <span className="text-xs font-mono text-(--text-2) block">Format de Sortie :</span>
                   <span className="text-xs font-mono text-emerald-400 mt-2 block">
                     AIFF 16-bit 44.1kHz + APPL Chunk
                   </span>
@@ -1532,12 +1535,12 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
               {isBatchExporting && (
                 <div className="space-y-2 py-4">
                   <div className="flex justify-between text-xs font-mono">
-                    <span className="text-[#8A8A9C]">Progression de l'export :</span>
-                    <span className="text-[#00F0FF]">{batchProgress}%</span>
+                    <span className="text-(--text-2)">Progression de l'export :</span>
+                    <span className="text-(--focus)">{batchProgress}%</span>
                   </div>
-                  <div className="w-full bg-[#12141F] h-2 rounded-full overflow-hidden border border-[#272A38]">
+                  <div className="w-full bg-(--panel) h-2 rounded-full overflow-hidden border border-(--line)">
                     <div
-                      className="bg-gradient-to-r from-[#FF5E00] to-[#00F0FF] h-full transition-all duration-300"
+                      className="bg-gradient-to-r from-(--hw) to-(--focus) h-full transition-all duration-300"
                       style={{ width: `${batchProgress}%` }}
                     />
                   </div>
@@ -1548,7 +1551,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                 <button
                   disabled={isBatchExporting || availableSamples.length === 0}
                   onClick={handleBatchExportZip}
-                  className="px-6 py-3 rounded-xl bg-gradient-to-r from-[#FF5E00] to-[#E05200] hover:from-[#FF6E1A] hover:to-[#EB5907] text-white font-mono font-bold text-sm flex items-center gap-2 shadow-lg transition-all disabled:opacity-50"
+                  className="px-6 py-3 rounded-xl bg-gradient-to-r from-(--hw) to-(--hw) hover:from-(--hw) hover:to-(--hw) text-(--ink) font-mono font-bold text-sm flex items-center gap-2 shadow-lg transition-all disabled:opacity-50"
                 >
                   <Download className="w-4 h-4" />
                   {isBatchExporting ? 'Génération en cours...' : 'Générer & Télécharger le Pack OP-1 (.ZIP)'}
@@ -1562,23 +1565,23 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
         {/* Packs de données tab: the kits as data files, sent to the machine on demand */}
         {activeTab === 'packs' && (
           <div className="flex-1 overflow-y-auto p-6 space-y-4">
-            <div className="bg-[#08090E] p-4 rounded-2xl border border-[#272A38] space-y-2">
-              <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                <HardDrive className="w-4 h-4 text-[#10B981]" />
+            <div className="bg-(--paper) p-4 rounded-2xl border border-(--line) space-y-2">
+              <h3 className="text-sm font-bold text-(--ink) flex items-center gap-2">
+                <HardDrive className="w-4 h-4 text-(--focus)" />
                 Packs de données — fichiers .pack.json, pas du son
               </h3>
-              <p className="text-xs text-[#8A8A9C] font-mono">
+              <p className="text-xs text-(--text-2) font-mono">
                 Un pack ne référence que des sons de la bibliothèque (quelques ko). Le .aif est fabriqué
-                au moment de l&apos;envoi sur l&apos;OP-1, puis copié dans <code className="text-[#00F0FF]">drum/user</code> avec sa
-                table de convention dans <code className="text-[#00F0FF]">conventions/</code>.
+                au moment de l&apos;envoi sur l&apos;OP-1, puis copié dans <code className="text-(--focus)">drum/user</code> avec sa
+                table de convention dans <code className="text-(--focus)">conventions/</code>.
               </p>
               <div className="flex items-center gap-2 pt-1">
-                <span className={`text-[10px] font-mono ${op1Status === 'connected' ? 'text-[#10B981]' : 'text-[#8A8A9C]'}`}>
+                <span className={`text-[10px] font-mono ${op1Status === 'connected' ? 'text-(--focus)' : 'text-(--text-2)'}`}>
                   {op1Status === 'connected' ? `OP-1 connectée : ${op1Root} (${op1Packs.length} pack(s) dans drum/user)` : 'OP-1 non détectée — SHIFT+COM → DISK sur la machine'}
                 </span>
                 <button
                   onClick={() => void listPackFiles().then(setPackFiles)}
-                  className="ml-auto px-2 py-1 rounded bg-[#181B28] hover:bg-[#222638] border border-[#272A38] text-[10px] font-mono text-[#8A8A9C] hover:text-white"
+                  className="ml-auto px-2 py-1 rounded bg-(--rail) hover:bg-(--rail) border border-(--line) text-[10px] font-mono text-(--text-2) hover:text-(--ink)"
                   title="Recharger la liste des packs"
                 >
                   <RefreshCw className="w-3 h-3 inline mr-1" />Recharger
@@ -1587,29 +1590,29 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
             </div>
 
             {previewWave && (
-              <div className="bg-[#08090E] p-4 rounded-2xl border border-[#00F0FF]/30 space-y-2">
+              <div className="bg-(--paper) p-4 rounded-2xl border border-(--focus)/30 space-y-2">
                 <div className="flex items-center justify-between text-xs font-mono">
-                  <span className="text-[#00F0FF] flex items-center gap-1.5">
+                  <span className="text-(--focus) flex items-center gap-1.5">
                     <Activity className="w-3.5 h-3.5" />
                     Onde du pack « {previewWave.name} » — exactement ce qui sera envoyé (.aif, 12 s)
                   </span>
-                  <span className="text-[#8A8A9C]">{previewWave.buffer.duration.toFixed(2)} s / 12.00 s</span>
+                  <span className="text-(--text-2)">{previewWave.buffer.duration.toFixed(2)} s / 12.00 s</span>
                 </div>
-                <div className="rounded-lg overflow-hidden border border-[#272A38]">
+                <div className="rounded-lg overflow-hidden border border-(--line)">
                   <MiniWaveform
                     audioBuffer={previewWave.buffer}
                     sampleId={`preview-${previewWave.name}`}
                     width={920}
                     height={56}
                     slices={previewWave.slices}
-                    color="#00F0FF"
+                    color='var(--focus)'
                   />
                 </div>
               </div>
             )}
 
             {packFiles.length === 0 ? (
-              <div className="text-xs font-mono text-[#8A8A9C] bg-[#08090E] border border-[#272A38] rounded-2xl p-6">
+              <div className="text-xs font-mono text-(--text-2) bg-(--paper) border border-(--line) rounded-2xl p-6">
                 Aucun pack de données. Assemblez un kit dans l&apos;onglet Éditeur, puis « Bibliothèque » dans le pied de page.
               </div>
             ) : (
@@ -1617,19 +1620,19 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                 {packFiles.map((rel) => {
                   const name = rel.split('/').pop()!.replace(/\.pack\.json$/, '');
                   return (
-                    <div key={rel} className="flex items-center gap-3 bg-[#08090E] border border-[#272A38] rounded-xl px-4 py-3">
-                      <FileCode2 className="w-4 h-4 text-[#10B981] shrink-0" />
+                    <div key={rel} className="flex items-center gap-3 bg-(--paper) border border-(--line) rounded-xl px-4 py-3">
+                      <FileCode2 className="w-4 h-4 text-(--focus) shrink-0" />
                       <div className="min-w-0">
-                        <div className="text-xs font-mono text-white truncate">{name}</div>
-                        <div className="text-[10px] font-mono text-[#8A8A9C] truncate">{rel}</div>
+                        <div className="text-xs font-mono text-(--ink) truncate">{name}</div>
+                        <div className="text-[10px] font-mono text-(--text-2) truncate">{rel}</div>
                       </div>
                       {coverUrls[rel] && (
-                        <img src={coverUrls[rel]} alt={`pochette ${name}`} className="w-9 h-9 rounded-lg object-cover border border-[#272A38] shrink-0" />
+                        <img src={coverUrls[rel]} alt={`pochette ${name}`} className="w-9 h-9 rounded-lg object-cover border border-(--line) shrink-0" />
                       )}
                       <button
                         disabled={sendingPack !== null || previewingPack !== null}
                         onClick={() => void handlePackCover(rel)}
-                        className="shrink-0 p-1.5 rounded-lg bg-[#181B28] hover:bg-[#222638] text-[#8A8A9C] hover:text-[#00F0FF] border border-[#272A38] transition-all"
+                        className="shrink-0 p-1.5 rounded-lg bg-(--rail) hover:bg-(--rail) text-(--text-2) hover:text-(--focus) border border-(--line) transition-all"
                         title={coverUrls[rel] ? 'Changer la pochette du kit (format vendeur, covers/)' : 'Ajouter une pochette au kit (format vendeur, covers/)'}
                       >
                         <ImagePlus className="w-3.5 h-3.5" />
@@ -1637,7 +1640,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                       <button
                         disabled={sendingPack !== null || previewingPack !== null}
                         onClick={() => void handlePreviewPack(rel)}
-                        className="shrink-0 px-3 py-1.5 rounded-lg bg-[#00F0FF]/10 hover:bg-[#00F0FF]/25 text-[#00F0FF] border border-[#00F0FF]/30 font-mono font-bold text-[10px] flex items-center gap-1.5 transition-all disabled:opacity-50"
+                        className="shrink-0 px-3 py-1.5 rounded-lg bg-(--sel)/10 hover:bg-(--sel)/25 text-(--focus) border border-(--focus)/30 font-mono font-bold text-[10px] flex items-center gap-1.5 transition-all disabled:opacity-50"
                         title="Matérialiser ce pack en mémoire et l'écouter ici, avant l'envoi (même son que le .aif)"
                       >
                         {previewingPack === rel ? <Square className="w-3 h-3" /> : <Play className="w-3 h-3 fill-current" />}
@@ -1646,7 +1649,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                       <button
                         disabled={sendingPack !== null || op1Status !== 'connected'}
                         onClick={() => void handleSendPackFile(rel)}
-                        className="ml-auto shrink-0 px-3 py-1.5 rounded-lg bg-[#10B981]/20 hover:bg-[#10B981]/40 text-[#34D399] border border-[#10B981]/40 font-mono font-bold text-[10px] flex items-center gap-1.5 transition-all disabled:opacity-50"
+                        className="ml-auto shrink-0 px-3 py-1.5 rounded-lg bg-(--focus)/20 hover:bg-(--focus)/40 text-(--success) border border-(--focus)/40 font-mono font-bold text-[10px] flex items-center gap-1.5 transition-all disabled:opacity-50"
                         title={op1Status === 'connected' ? "Matérialiser ce pack (.aif) et l'envoyer sur la machine OP-1" : 'OP-1 non détectée'}
                       >
                         <Send className="w-3 h-3" />
@@ -1662,28 +1665,28 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
 
         {/* Guide OP-1 Installation Tab */}
         {activeTab === 'help' && (
-          <div className="flex-1 overflow-y-auto p-6 space-y-6 text-sm text-[#8A8A9C]">
-            <div className="bg-[#08090E] p-6 rounded-2xl border border-[#272A38] space-y-4">
-              <h3 className="text-base font-bold text-white flex items-center gap-2">
-                <HardDrive className="w-5 h-5 text-[#00F0FF]" />
+          <div className="flex-1 overflow-y-auto p-6 space-y-6 text-sm text-(--text-2)">
+            <div className="bg-(--paper) p-6 rounded-2xl border border-(--line) space-y-4">
+              <h3 className="text-base font-bold text-(--ink) flex items-center gap-2">
+                <HardDrive className="w-5 h-5 text-(--focus)" />
                 Comment transférer vos patchs sur le Teenage Engineering OP-1 ?
               </h3>
 
-              <ol className="space-y-3 font-mono text-xs text-[#EDEDEE] list-decimal list-inside">
+              <ol className="space-y-3 font-mono text-xs text-(--ink) list-decimal list-inside">
                 <li>
                   Allumez votre <strong>OP-1</strong> et connectez-le à votre ordinateur avec le câble USB.
                 </li>
                 <li>
-                  Sur l'OP-1, appuyez sur <kbd className="px-2 py-0.5 bg-[#272A38] rounded">Shift + COM</kbd>, puis appuyez sur la touche <kbd className="px-2 py-0.5 bg-[#272A38] rounded">3</kbd> pour passer en <strong>Disk Mode</strong>.
+                  Sur l'OP-1, appuyez sur <kbd className="px-2 py-0.5 bg-(--rail) rounded">Shift + COM</kbd>, puis appuyez sur la touche <kbd className="px-2 py-0.5 bg-(--rail) rounded">3</kbd> pour passer en <strong>Disk Mode</strong>.
                 </li>
                 <li>
                   Le disque de stockage <strong>OP-1</strong> apparaît sur votre ordinateur.
                 </li>
                 <li>
-                  Ouvrez le dossier <code className="text-[#00F0FF]">/drum/user/</code> et déposez simplement vos fichiers <code className="text-[#00F0FF]">.aif</code> créés ici.
+                  Ouvrez le dossier <code className="text-(--focus)">/drum/user/</code> et déposez simplement vos fichiers <code className="text-(--focus)">.aif</code> créés ici.
                 </li>
                 <li>
-                  Éjectez le disque OP-1 en toute sécurité, puis appuyez sur la touche <kbd className="px-2 py-0.5 bg-[#272A38] rounded">DRUM</kbd> de la machine.
+                  Éjectez le disque OP-1 en toute sécurité, puis appuyez sur la touche <kbd className="px-2 py-0.5 bg-(--rail) rounded">DRUM</kbd> de la machine.
                 </li>
                 <li>
                   Sélectionnez votre kit dans le sous-dossier <em>user</em> : toutes les 24 touches sont instantanément calées et balisées sans découpe manuelle nécessaire !
@@ -1694,14 +1697,14 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
         )}
 
         {/* Footer actions */}
-        <div className="flex items-center justify-between px-5 py-3 border-t border-[#272A38] bg-[#141722]">
-          <div className="flex items-center gap-3 text-xs font-mono text-[#8A8A9C]">
+        <div className="flex items-center justify-between px-5 py-3 border-t border-(--line) bg-(--panel)">
+          <div className="flex items-center gap-3 text-xs font-mono text-(--text-2)">
             <span className="flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
               Moteur Audio OP-1 Prêt
             </span>
             <span
-              className={`flex items-center gap-1.5 ${op1Status === 'connected' ? 'text-[#10B981]' : 'text-[#8A8A9C]'}`}
+              className={`flex items-center gap-1.5 ${op1Status === 'connected' ? 'text-(--focus)' : 'text-(--text-2)'}`}
               title={op1Status === 'connected'
                 ? `OP-1 détectée : ${op1Root} — ${op1Packs.length} pack(s) dans drum/user (${op1Packs.slice(0, 4).join(', ')}${op1Packs.length > 4 ? ', …' : ''})`
                 : 'OP-1 non détectée — brancher la machine en mode disque (SHIFT+COM → DISK)'}
@@ -1714,7 +1717,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
           <div className="flex items-center gap-3">
             <button
               onClick={onClose}
-              className="px-4 py-2 rounded-lg text-xs font-mono text-[#8A8A9C] hover:text-white hover:bg-[#272A38] transition-colors"
+              className="px-4 py-2 rounded-lg text-xs font-mono text-(--text-2) hover:text-(--ink) hover:bg-(--rail) transition-colors"
             >
               Fermer
             </button>
@@ -1722,7 +1725,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
             <button
               disabled={isCompiling || !compositeBuffer || !isDesktop()}
               onClick={() => void handleSaveToLibrary()}
-              className="px-4 py-2.5 rounded-lg bg-[#A855F7]/20 hover:bg-[#A855F7]/40 text-[#C084FC] border border-[#A855F7]/40 font-mono font-bold text-xs flex items-center gap-2 transition-all disabled:opacity-50"
+              className="px-4 py-2.5 rounded-lg bg-(--bas)/20 hover:bg-(--bas)/40 text-(--bas) border border-(--bas)/40 font-mono font-bold text-xs flex items-center gap-2 transition-all disabled:opacity-50"
               title="Écrire le pack dans la bibliothèque : 03_HARDWARE/OP-1_DRUM_PATCHES (.aif + convention-pads.json)"
             >
               <Save className="w-4 h-4" />
@@ -1732,7 +1735,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
             <button
               disabled={isCompiling || !compositeBuffer || isSending || op1Status !== 'connected'}
               onClick={() => void handleSendToMachine()}
-              className="px-4 py-2.5 rounded-lg bg-[#10B981]/20 hover:bg-[#10B981]/40 text-[#34D399] border border-[#10B981]/40 font-mono font-bold text-xs flex items-center gap-2 transition-all disabled:opacity-50"
+              className="px-4 py-2.5 rounded-lg bg-(--focus)/20 hover:bg-(--focus)/40 text-(--success) border border-(--focus)/40 font-mono font-bold text-xs flex items-center gap-2 transition-all disabled:opacity-50"
               title={op1Status === 'connected'
                 ? `Copier le pack sur l'OP-1 (${op1Root}): drum/user + conventions/`
                 : 'OP-1 non détectée : brancher la machine en mode disque (SHIFT+COM → DISK)'}
@@ -1744,7 +1747,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
             <button
               disabled={isCompiling || !compositeBuffer}
               onClick={handleExportAiff}
-              className="px-5 py-2.5 rounded-lg bg-gradient-to-r from-[#00F0FF] to-[#00D0DF] hover:from-[#1AF2FF] hover:to-[#00E5F5] text-black font-mono font-bold text-xs flex items-center gap-2 shadow-lg transition-all disabled:opacity-50"
+              className="px-5 py-2.5 rounded-lg bg-gradient-to-r from-(--focus) to-(--focus) hover:from-(--focus) hover:to-(--focus) text-(--ink) font-mono font-bold text-xs flex items-center gap-2 shadow-lg transition-all disabled:opacity-50"
             >
               <Download className="w-4 h-4" />
               Exporter Patch OP-1 (.AIF)
