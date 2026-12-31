@@ -511,6 +511,8 @@ export function planKitPlacement(sounds: PlaceableSound[]): {
   }
 
   // The convention of the layout as it will ship: measured pads, real numbers.
+  // Computed BEFORE the empty-pad fill below: the six sequencer lines document
+  // the role pads, fillers are just "this pad points at that slice".
   const finalPads: PadCandidate[] = [];
   pads.forEach((soundId, index) => {
     if (!soundId) return;
@@ -527,5 +529,52 @@ export function planKitPlacement(sounds: PlaceableSound[]): {
     );
   }
 
-  return { pads, convention, unplaced: sounds.filter((s) => !placed.has(s.id)).map((s) => s.id) };
+  // No pad ships empty: the firmware convention is that a pad without a
+  // sound points at another pad's slice, so a short kit reuses its best sounds
+  // on the leftover pads — the family each pad asks for first (mirror of
+  // OP1_DEFAULT_CATEGORIES in op1Composite.ts), rotating through that family
+  // so the pads don't all land on the same slice.
+  const PAD_SUGGESTED_FAMILY: Op1SoundFamily[] = [
+    'grave', 'grave', 'grave', // kicks 1-3
+    'grave-médium', 'grave-médium', // snares
+    'médium bruité', 'médium bruité', // claps
+    'aigu court', 'aigu court', 'aigu long', // hats c/c/o
+    'aigu long', // cymbal
+    'perc', 'perc', 'perc', // percs
+    'grave', 'grave', // 808 / bass
+    'aigu long', 'aigu long', 'aigu long', 'aigu long', 'aigu long', // pad/lead/vocal
+    'aigu long', 'aigu long', 'aigu long', // fx / loop
+  ];
+  const byFamily = new Map<Op1SoundFamily, PlaceableSound[]>();
+  for (const s of sounds) {
+    const fam = s.measurement ? classifySound(s.measurement) : s.fallbackFamily ?? 'perc';
+    if (fam === 'silence') continue;
+    const arr = byFamily.get(fam) ?? [];
+    arr.push(s);
+    byFamily.set(fam, arr);
+  }
+  for (const arr of byFamily.values()) arr.sort((a, b) => soundSortKey(a) - soundSortKey(b));
+  const rotation = new Map<Op1SoundFamily, number>();
+  for (let i = 0; i < 24; i++) {
+    if (pads[i] !== null) continue;
+    const want = PAD_SUGGESTED_FAMILY[i] ?? 'perc';
+    let fam: Op1SoundFamily | undefined = byFamily.has(want) ? want : undefined;
+    if (!fam) {
+      let bestDist = Infinity;
+      for (const candidate of byFamily.keys()) {
+        const d = Math.abs(FAMILY_ORDER[candidate] - FAMILY_ORDER[want]);
+        if (d < bestDist) {
+          bestDist = d;
+          fam = candidate;
+        }
+      }
+    }
+    const pool = (fam && byFamily.get(fam)) || sounds.filter((s) => !s.measurement || classifySound(s.measurement) !== 'silence');
+    if (pool.length === 0) break;
+    const n = rotation.get(fam ?? want) ?? 0;
+    rotation.set(fam ?? want, n + 1);
+    pads[i] = pool[n % pool.length].id;
+  }
+
+  return { pads, convention, unplaced: sounds.filter((s) => !pads.includes(s.id)).map((s) => s.id) };
 }

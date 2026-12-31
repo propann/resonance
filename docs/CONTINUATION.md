@@ -1183,6 +1183,19 @@ déclarés « percussion » et bien dans 06_PERCS).
   des images (Drive) ».
 - Portes : tsc OK · eslint 0 erreur (65 warnings) · vitest 340/340 · build OK · selftest 15/15.
 
+## Session 2026-12-31 (soir 11) — convention kit complétée : les 24 pads toujours remplis
+
+- `planKitPlacement` (op1KitPlacement.ts) : après les 6 rôles sur leurs pads
+  documentés et le reste de bas en haut, **plus aucun pad ne reste vide** —
+  convention firmware : un pad sans son pointe sur la tranche d'un autre pad.
+  Le remplissage prend la famille visée par le pad (miroir de
+  OP1_DEFAULT_CATEGORIES), en rotation pour répartir. La table des 6 lignes du
+  séquenceur reste calculée AVANT le remplissage (elle documente les rôles).
+- Résultat : **50/50 kits de la gamme à 24 pads**, `--check` conforme.
+  +2 tests (344 au total). Les 2 vieux packs legacy (CYCDH/VDX1) restent à
+  12/13 pads — hors gamme, remplacés sur la machine par le purge.
+- Portes : tsc OK · eslint 0 erreur · vitest 344/344 · build OK · selftest 15/15.
+
 ## Session 2026-12-31 (soir 10) — audit des boucles mal rangées (BPM) : 428 déplacements
 
 - Nouvel outil `tools/audit-boucles.mts` (OUTILS : « Auditer les boucles mal

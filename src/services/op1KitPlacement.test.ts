@@ -257,12 +257,32 @@ describe('planKitPlacement', () => {
     expect(unplaced).toHaveLength(6);
   });
 
-  it('writes 0 for the roles it cannot fill, never a random pad', () => {
+  it('writes 0 for the roles it cannot fill, and fills every pad with a real slice', () => {
     const { convention, pads } = planKitPlacement([measuredSound('only', 90, 2048)]);
-    expect(pads.filter(Boolean)).toHaveLength(1);
+    // Firmware convention: a pad without a sound points at another pad's slice,
+    // so all 24 pads ring — none stays null.
+    expect(pads).toHaveLength(24);
+    expect(pads.every((p) => p === 'only')).toBe(true);
+    // …but the sequencer table still documents only what was measured: the
+    // unfillable roles stay 0, never a random pad.
     expect(convention.rows.kick).toBeGreaterThan(0);
     expect(convention.rows.snare).toBe(0);
     expect(convention.rows.chat).toBe(0);
-    expect(convention.notes.some((n) => n.includes('aucun pad'))).toBe(true);
+  });
+
+  it('fills leftover pads from the pad’s own family, rotating through it', () => {
+    const sounds = [
+      measuredSound('kick', 60, 2048),
+      measuredSound('hat1', 9000, 2048),
+      measuredSound('hat2', 8000, 2048),
+    ];
+    const { pads } = planKitPlacement(sounds);
+    expect(pads).toHaveLength(24);
+    expect(pads.every(Boolean)).toBe(true);
+    // Only real sounds are referenced, the kick keeps its role pad, and the
+    // hats fill several pads (rotation), never all 24 on one slice.
+    expect(new Set(pads)).toEqual(new Set(['kick', 'hat1', 'hat2']));
+    expect(pads[ROLE_PADS.kick - 1]).toBe('kick');
+    expect(pads.filter((p) => p === 'hat1' || p === 'hat2').length).toBeGreaterThan(1);
   });
 });

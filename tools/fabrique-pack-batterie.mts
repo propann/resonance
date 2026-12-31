@@ -9,6 +9,10 @@
  * Pour chaque pack nommé (les AZ_*_KIT), la fabrique choisit un pool de
  * one-shots dans les familles de dossiers (filtré par préfixe de pack), mesure
  * chaque son avec le port DSP de l'app, place les 24 pads par la mesure (les 6
+ * lignes du séquenceur sur leurs pads documentés ROLE_PADS, le reste de bas en
+ * haut) — et **remplit toujours les 24 pads** : un pad sans son pointe sur la
+ * tranche d'un autre pad (convention firmware), en prenant la famille visée
+ * par le pad, en rotation.
  * rôles de la convention sur leurs pads documentés, le reste du grave à l'aigu)
  * et écrit le pack + sa table `convention-pads.json`.
  *
