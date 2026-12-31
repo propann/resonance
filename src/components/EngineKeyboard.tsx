@@ -137,23 +137,23 @@ export const EngineKeyboard: React.FC<EngineKeyboardProps> = ({
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-center justify-between gap-3 px-1">
-        <span className="min-w-0 truncate font-mono text-[10px] uppercase tracking-widest text-[#8A8A9C]">
+        <span className="min-w-0 truncate font-mono text-[10px] uppercase tracking-widest text-(--text-2)">
           Clavier — rangée du bas : touches blanches · rangée du haut : noires {midiStatus ? `· ${midiStatus}` : ''}
         </span>
-        <div className="flex shrink-0 items-center gap-1 font-mono text-[10px] text-[#A6A6B5]">
+        <div className="flex shrink-0 items-center gap-1 font-mono text-[10px] text-(--text-2)">
           <button
             onClick={() => onOctaveChange(Math.max(MIN_OCTAVE, octave - 1))}
             disabled={octave <= MIN_OCTAVE}
-            className="border border-[#2A2438] px-1.5 hover:border-[#A855F7] disabled:opacity-30"
+            className="border border-(--control) px-1.5 hover:border-(--ink) disabled:opacity-30"
             title="Octave en dessous"
           >
             −
           </button>
-          <span className="w-8 text-center font-bold text-[#C4B5FD]">C{octave}</span>
+          <span className="w-8 text-center font-bold text-(--bas)">C{octave}</span>
           <button
             onClick={() => onOctaveChange(Math.min(MAX_OCTAVE, octave + 1))}
             disabled={octave >= MAX_OCTAVE}
-            className="border border-[#2A2438] px-1.5 hover:border-[#A855F7] disabled:opacity-30"
+            className="border border-(--control) px-1.5 hover:border-(--ink) disabled:opacity-30"
             title="Octave au-dessus"
           >
             +
@@ -163,7 +163,7 @@ export const EngineKeyboard: React.FC<EngineKeyboardProps> = ({
 
       {/* The keyboard: keys slide under the burgundy felt at the back, the
           way they do on the instrument. Pressing a key sinks it. */}
-      <div className="relative select-none rounded-md bg-[#08080C] p-[3px] shadow-[inset_0_2px_8px_rgba(0,0,0,0.9)]" style={{ touchAction: 'none' }}>
+      <div className="relative select-none rounded-md bg-(--display-bg) p-[3px] shadow-[inset_0_2px_8px_rgba(0,0,0,0.5)]" style={{ touchAction: 'none' }}>
         {/* felt strip */}
         <div className="absolute inset-x-[3px] top-[3px] z-20 h-[7px] rounded-t-[3px] bg-gradient-to-b from-[#9E1B2E] via-[#6E0F1F] to-[#3B0812] shadow-[0_2px_5px_rgba(0,0,0,0.7)]" />
 
@@ -180,8 +180,8 @@ export const EngineKeyboard: React.FC<EngineKeyboardProps> = ({
                   title={`Note ${note}`}
                   className={`relative flex flex-1 items-end justify-center rounded-b-[4px] border-x border-b pb-1 font-mono text-[10px] transition-[transform,filter] duration-75 ${
                     held
-                      ? 'translate-y-[2px] border-[#8E7BB8] bg-gradient-to-b from-[#D9CBEA] via-[#C4B0DE] to-[#A88FC9] text-[#2A1F3D] shadow-[0_0_12px_rgba(168,85,247,0.45),inset_0_1px_3px_rgba(0,0,0,0.25)]'
-                      : 'border-[#B9B5AC] bg-gradient-to-b from-[#FBFAF6] via-[#F2F0EA] to-[#DBD7CC] text-[#8A857A] shadow-[inset_0_-3px_5px_rgba(0,0,0,0.12),0_2px_3px_rgba(0,0,0,0.5)] hover:from-[#FFFFFF]'
+                      ? 'translate-y-[2px] border-[#005CAA] bg-gradient-to-b from-[#DFEDF9] via-[#C9E0F5] to-[#A8CBEA] text-[#0E4473] shadow-[inset_0_1px_3px_rgba(0,0,0,0.2)]'
+                      : 'border-[#B9B5AC] bg-gradient-to-b from-[#FBFAF6] via-[#F2F0EA] to-[#DBD7CC] text-[#202321] shadow-[inset_0_-3px_5px_rgba(0,0,0,0.12),0_2px_3px_rgba(0,0,0,0.5)] hover:from-[#FFFFFF]'
                   }`}
                 >
                   {labelForNote(note, octave + octaveIndex)}
@@ -208,8 +208,8 @@ export const EngineKeyboard: React.FC<EngineKeyboardProps> = ({
                   title={`Note ${note}`}
                   className={`pointer-events-auto absolute top-0 flex -translate-x-1/2 items-end justify-center rounded-b-[3px] border border-black/90 font-mono text-[10px] transition-[transform,filter] duration-75 ${
                     held
-                      ? 'translate-y-[2px] bg-gradient-to-b from-[#6E56A0] via-[#4A3A75] to-[#241B3E] text-[#D8CCF2] shadow-[0_0_12px_rgba(168,85,247,0.5)]'
-                      : 'bg-gradient-to-b from-[#43424E] via-[#232228] to-[#0A0A0E] text-[#6E6A7E] shadow-[0_3px_4px_rgba(0,0,0,0.8),inset_0_1px_1px_rgba(255,255,255,0.14)] hover:from-[#55545F]'
+                      ? 'translate-y-[2px] bg-gradient-to-b from-[#1B4E82] via-[#14436E] to-[#0D3050] text-[#93C9FF] shadow-[0_3px_4px_rgba(0,0,0,0.8)]'
+                      : 'bg-gradient-to-b from-[#43424E] via-[#232228] to-[#0A0A0E] text-[#B2C3C0] shadow-[0_3px_4px_rgba(0,0,0,0.8),inset_0_1px_1px_rgba(255,255,255,0.14)] hover:from-[#55545F]'
                   }`}
                   style={{
                     left: `${left}%`,
