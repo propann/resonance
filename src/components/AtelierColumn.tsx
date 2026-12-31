@@ -226,7 +226,10 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
   const player = usePlayableEngine(open.engines, live);
 
   // What plays the engines when your hands are elsewhere.
-  const drivers = useNoteDrivers(player.heldNotes, (player.octave + 1) * 12);
+  const drivers = useNoteDrivers(player.heldNotes, (player.octave + 1) * 12, {
+    noteOn: live.noteOn,
+    noteOff: live.noteOff,
+  });
 
   /**
    * A model rendered by one of the compiled engines becomes a sample on the

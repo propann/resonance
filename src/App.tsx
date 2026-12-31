@@ -20,7 +20,7 @@ import {
 } from './services/audioBufferCache';
 import { folderIdForPath, folderMatcher } from './services/libraryFolders';
 import { usePatchStore } from './stores/patchStore';
-import { SampleItem, FolderItem, SliceRegion } from './types/sample';
+import { SampleItem, SliceRegion } from './types/sample';
 import { AppMenuBar } from './components/AppMenuBar';
 import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
@@ -68,6 +68,7 @@ import {
   getDirectoryForPath,
   writeUniqueFile,
   writeLibraryManifest,
+  deleteLibrarySamples,
   readLibraryAudioFile,
   getLastSampleId,
   setLastSampleId,
@@ -78,7 +79,6 @@ export default function App() {
   const samples = useLibraryStore((s) => s.samples);
   const setSamples = useLibraryStore((s) => s.setSamples);
   const folders = useLibraryStore((s) => s.folders);
-  const setFolders = useLibraryStore((s) => s.setFolders);
   const selectedSampleId = useLibraryStore((s) => s.selectedSampleId);
   const setSelectedSampleId = useLibraryStore((s) => s.setSelectedSampleId);
   const selectedSampleIds = useLibraryStore((s) => s.selectedSampleIds);
@@ -238,6 +238,13 @@ export default function App() {
 
   // The library intentionally starts empty: users import their own source material.
 
+/** Extracts the root note ("C", "F#"...) from a key string like "F# min". */
+const rootNoteOf = (key?: string): string | null => {
+  if (!key) return null;
+  const match = key.trim().match(/^([A-G])([#b]?)/);
+  return match ? match[1] + match[2] : null;
+};
+
   // Filtered and Sorted Samples list
   // The typed query drives the input; the filter waits for it to settle.
   const searchQuery = useDebouncedValue(filterState.searchQuery, 200);
@@ -281,8 +288,9 @@ export default function App() {
           }
         }
 
-        // Key
-        if (filterState.selectedKey !== 'all' && s.key !== filterState.selectedKey) {
+        // Key — the sidebar buttons carry the root note ("C"); a sample's key
+        // is "C min", "F# maj"... so match the root note, not the whole string.
+        if (filterState.selectedKey !== 'all' && rootNoteOf(s.key) !== filterState.selectedKey) {
           return false;
         }
 
@@ -501,17 +509,39 @@ export default function App() {
     );
   };
 
-  const handleDeleteSample = (sampleId: string) => {
-    setSamples((prev) => prev.filter((s) => s.id !== sampleId));
-    if (selectedSampleId === sampleId) {
-      setSelectedSampleId(null);
+  /**
+   * Deleting used to be a memory-only trick: the sound came back at the next
+   * manifest hydrate. It now removes the file and its manifest entry — the
+   * same contract as the de-duplication tool — after an explicit confirm.
+   */
+  const deleteSamplesFromLibrary = async (ids: string[]) => {
+    if (ids.length === 0) return;
+    const label = ids.length === 1 ? 'ce son' : `${ids.length} sons`;
+    if (!window.confirm(`Supprimer ${label} du dossier de travail ? Les fichiers seront perdus.`)) {
+      return;
+    }
+    const doomed = useLibraryStore.getState().samples.filter((s) => ids.includes(s.id));
+    const diskPaths = doomed.map((s) => s.diskPath).filter((p): p is string => !!p);
+    setSamples((prev) => prev.filter((s) => !ids.includes(s.id)));
+    setSelectedSampleIds((prev) => prev.filter((id) => !ids.includes(id)));
+    if (selectedSampleId && ids.includes(selectedSampleId)) setSelectedSampleId(null);
+    if (!libraryRoot || diskPaths.length === 0) return;
+    try {
+      await deleteLibrarySamples(libraryRoot, diskPaths);
+      await refreshLibrary();
+    } catch (error) {
+      console.error('Suppression impossible', error);
+      toast.error("Le fichier n'a pas pu être supprimé du dossier de travail.");
+      await refreshLibrary();
     }
   };
 
+  const handleDeleteSample = (sampleId: string) => {
+    void deleteSamplesFromLibrary([sampleId]);
+  };
+
   const handleDeleteSelectedSamples = () => {
-    if (selectedSampleIds.length === 0) return;
-    setSamples((prev) => prev.filter((s) => !selectedSampleIds.includes(s.id)));
-    setSelectedSampleIds([]);
+    void deleteSamplesFromLibrary(selectedSampleIds);
   };
 
   /**
@@ -742,24 +772,6 @@ export default function App() {
     }
   };
 
-  const handleCreateFolder = (name: string, color: string) => {
-    const newF: FolderItem = {
-      id: `folder-${Date.now().toString(36)}`,
-      name,
-      path: `/${name}`,
-      color,
-      count: 0,
-    };
-    setFolders((prev) => [...prev, newF]);
-  };
-
-  const handleDeleteFolder = (folderId: string) => {
-    setFolders((prev) => prev.filter((f) => f.id !== folderId));
-    if (filterState.selectedFolderId === folderId) {
-      setFilterState((prev) => ({ ...prev, selectedFolderId: null }));
-    }
-  };
-
   const handleToggleSelectSample = (sampleId: string) => {
     setSelectedSampleIds((prev) =>
       prev.includes(sampleId) ? prev.filter((id) => id !== sampleId) : [...prev, sampleId]
@@ -857,8 +869,6 @@ export default function App() {
           samples={samples}
           filterState={filterState}
           onFilterChange={(newF) => setFilterState((prev) => ({ ...prev, ...newF }))}
-          onCreateFolder={handleCreateFolder}
-          onDeleteFolder={handleDeleteFolder}
           onAutoOrganizeLibrary={handleAutoOrganizeLibrary}
           activeView={activeView}
           onViewChange={setActiveView}
@@ -1047,10 +1057,9 @@ export default function App() {
       <AudioRecorderModal
         isOpen={modals.recorder}
         onClose={() => closeModal('recorder')}
-        onSaveRecordedSample={(newS) => {
-          setSamples((prev) => [newS, ...prev]);
-          setSelectedSampleId(newS.id);
-        }}
+        // A take used to live in memory only and vanished on the next launch;
+        // it now lands in the work folder through the standard render path.
+        onSaveRecordedSample={(newS) => void handleSaveProcessedAsNew(newS)}
       />
 
       {/* Professional Batch Naming & Organization Modal */}

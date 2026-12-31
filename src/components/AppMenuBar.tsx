@@ -226,7 +226,6 @@ export const AppMenuBar: React.FC<AppMenuBarProps> = ({
                     <Download className="w-3.5 h-3.5" />
                     <span>Exporter la Sélection en ZIP...</span>
                   </div>
-                  <span className="text-[8px] opacity-60">Ctrl+E</span>
                 </button>
               )}
               <button
@@ -320,7 +319,7 @@ export const AppMenuBar: React.FC<AppMenuBarProps> = ({
                   <FolderTree className="w-3.5 h-3.5 text-[#A855F7]" />
                   <span>Convention de Nommage Pro...</span>
                 </div>
-                <span className="text-[8px] opacity-60">Ctrl+R</span>
+                <span className="text-[8px] opacity-60">Ctrl+N</span>
               </button>}
               {onDeleteSelected && (
                 <>
@@ -336,7 +335,6 @@ export const AppMenuBar: React.FC<AppMenuBarProps> = ({
                       <Trash2 className="w-3.5 h-3.5" />
                       <span>Supprimer la sélection</span>
                     </div>
-                    <span className="text-[8px] opacity-60">Suppr</span>
                   </button>
                 </>
               )}
@@ -372,7 +370,6 @@ export const AppMenuBar: React.FC<AppMenuBarProps> = ({
                 }`}
               >
                 <span>Vue Bibliothèque & Onde</span>
-                <span className="text-[8px]">F1</span>
               </button>
               <button
                 onClick={() => {
@@ -617,7 +614,6 @@ export const AppMenuBar: React.FC<AppMenuBarProps> = ({
                   <HelpCircle className="w-3.5 h-3.5 text-[#00F0FF]" />
                   <span>Raccourcis Clavier Pro...</span>
                 </div>
-                <span className="text-[8px]">?</span>
               </button>
               <button
                 onClick={() => {
@@ -633,9 +629,7 @@ export const AppMenuBar: React.FC<AppMenuBarProps> = ({
               </button>
               <div className="h-px bg-[#1E1E2C] my-1" />
               <div className="px-2 py-1 text-[8px] text-[#8E8E98]">
-                Resonance Pro Studio v2.4 Master
-                <br />
-                Convention de nommage & arborescence
+                Resonance — convention de nommage & arborescence
               </div>
             </div>
           )}

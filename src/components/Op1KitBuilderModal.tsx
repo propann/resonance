@@ -135,14 +135,18 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
   const folderInputRef = useRef<HTMLInputElement | null>(null);
   const animationFrameRef = useRef<number | null>(null);
 
-  // Initialize or re-populate 24 slots on open
+  // Populate the 24 slots when the studio OPENS — not on every library
+  // change while it is open: re-populating mid-editing wiped whatever the
+  // user had dragged onto the pads.
+  const wasOpenRef = useRef(false);
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && !wasOpenRef.current) {
       const initialSlots = autoPopulate24Op1Slots(availableSamples);
       setSlices(initialSlots);
       rebuildCompositeBuffer(initialSlots);
     }
-  }, [isOpen, availableSamples]);
+    wasOpenRef.current = isOpen;
+  }, [isOpen]);
 
   // Rebuild the stitched 12.0s buffer whenever slices or audio settings change
   const rebuildCompositeBuffer = async (currentSlices: Op1DrumSlice[]) => {
@@ -1107,6 +1111,22 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                       className="rounded bg-[#141724] border-[#272A38] text-[#00F0FF] focus:ring-0"
                     />
                     Égalisation LUFS (-14dB)
+                  </label>
+
+                  <label
+                    className="flex items-center gap-1.5 text-xs font-mono text-[#8A8F9E] cursor-pointer ml-1"
+                    title="Bande mono : deux fois moins de données par son — le geste d'économie de place avant création et envoi"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={useMono}
+                      onChange={(e) => {
+                        setUseMono(e.target.checked);
+                        rebuildCompositeBuffer(slices);
+                      }}
+                      className="rounded bg-[#141724] border-[#272A38] text-[#00F0FF] focus:ring-0"
+                    />
+                    Mono (économie de place)
                   </label>
                 </div>
               </div>

@@ -6,12 +6,10 @@ import {
   Zap,
   Mic,
   Radio,
-  Trash2,
   ChevronRight,
   ChevronDown,
   Layers,
   FolderTree,
-  Plus,
   Wand2,
   BookOpen,
 } from 'lucide-react';
@@ -25,8 +23,6 @@ interface SidebarProps {
   samples: SampleItem[];
   filterState: FilterState;
   onFilterChange: (newFilter: Partial<FilterState>) => void;
-  onCreateFolder: (name: string, color: string) => void;
-  onDeleteFolder: (folderId: string) => void;
   onAutoOrganizeLibrary?: () => void;
   activeView: 'library' | 'timbre';
   onViewChange: (view: 'library' | 'timbre') => void;
@@ -69,8 +65,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
   samples,
   filterState,
   onFilterChange,
-  onCreateFolder,
-  onDeleteFolder,
   onAutoOrganizeLibrary,
   activeView,
   onViewChange,
@@ -89,9 +83,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
     const loaded = samples.filter(inFolder).length;
     return Math.max(loaded, diskFolderCounts[diskPathForFolder(folder)] || 0);
   };
-  const [isCreatingFolder, setIsCreatingFolder] = useState<boolean>(false);
-  const [newFolderName, setNewFolderName] = useState<string>('');
-  const [newFolderColor, setNewFolderColor] = useState<string>('#00F0FF');
   const [expandedFolders, setExpandedFolders] = useState<Record<string, boolean>>({
     'f-root-oneshots': true,
     'f-root-loops': true,
@@ -105,15 +96,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
       ...prev,
       [folderId]: !prev[folderId],
     }));
-  };
-
-  const handleCreateFolderSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (newFolderName.trim()) {
-      onCreateFolder(newFolderName.trim(), newFolderColor);
-      setNewFolderName('');
-      setIsCreatingFolder(false);
-    }
   };
 
   // Group folders by root vs children
@@ -312,63 +294,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <span>AUTO-TRI</span>
                   </button>
                 )}
-                <button
-                  id="add-folder-btn"
-                  onClick={() => setIsCreatingFolder(true)}
-                  className="px-1.5 py-0.5 bg-[#FFE600]/10 hover:bg-[#FFE600]/20 text-[#FFE600] border border-[#FFE600]/40 text-[8px] font-pixel flex items-center gap-1 transition pixel-btn"
-                  title="Créer un nouveau dossier personnalisé"
-                >
-                  <Plus className="w-2.5 h-2.5" />
-                  <span>+ DOSSIER</span>
-                </button>
               </div>
             </div>
-
-            {/* Folder Creation Form */}
-            {isCreatingFolder && (
-              <form
-                onSubmit={handleCreateFolderSubmit}
-                className="p-2.5 bg-[#121218] border-2 border-[#FFE600] space-y-2 pixel-box"
-              >
-                <div className="text-[9px] font-pixel text-[#FFE600]">NOUVEAU DOSSIER :</div>
-                <input
-                  type="text"
-                  placeholder="ex: Kicks_Analog_Pack"
-                  value={newFolderName}
-                  onChange={(e) => setNewFolderName(e.target.value)}
-                  autoFocus
-                  className="w-full bg-[#08080C] border-2 border-[#2B2B38] px-2 py-1 text-xs text-white focus:outline-none focus:border-[#FFE600] font-mono"
-                />
-                <div className="flex items-center justify-between pt-1">
-                  <div className="flex items-center gap-1">
-                    {['#00F0FF', '#FFE600', '#FF7A00', '#A855F7', '#10B981', '#EC4899'].map((c) => (
-                      <button
-                        key={c}
-                        type="button"
-                        onClick={() => setNewFolderColor(c)}
-                        className={`w-4 h-4 border ${newFolderColor === c ? 'border-white scale-110' : 'border-black'}`}
-                        style={{ backgroundColor: c }}
-                      />
-                    ))}
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setIsCreatingFolder(false)}
-                      className="px-2 py-0.5 text-[9px] text-[#8E8E93] hover:text-white"
-                    >
-                      Annuler
-                    </button>
-                    <button
-                      type="submit"
-                      className="px-2.5 py-0.5 bg-[#FFE600] text-black font-pixel text-[9px] font-bold"
-                    >
-                      CRÉER
-                    </button>
-                  </div>
-                </div>
-              </form>
-            )}
 
             {/* Folder Tree List */}
             <div className="space-y-1">
@@ -459,15 +386,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         >
                           {totalCount}
                         </span>
-                        {!rootFolder.id.startsWith('f-') && (
-                          <button
-                            onClick={() => onDeleteFolder(rootFolder.id)}
-                            className="opacity-0 group-hover:opacity-100 text-[#8E8E93] hover:text-[#EF4444] p-0.5 transition"
-                            title="Supprimer ce dossier"
-                          >
-                            <Trash2 className="w-3 h-3" />
-                          </button>
-                        )}
                       </div>
                     </div>
 
@@ -531,15 +449,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                                   >
                                   {subCount}
                                   </span>
-                                  {!subFolder.id.startsWith('f-') && (
-                                    <button
-                                      onClick={() => onDeleteFolder(subFolder.id)}
-                                      className="opacity-0 group-hover:opacity-100 text-[#8E8E93] hover:text-[#EF4444] p-0.5 transition"
-                                      title="Supprimer ce dossier"
-                                    >
-                                      <Trash2 className="w-2.5 h-2.5" />
-                                    </button>
-                                  )}
                                 </div>
                               </div>
 

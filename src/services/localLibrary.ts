@@ -537,6 +537,26 @@ export async function removeWorkFolderFiles(_root: LibraryRoot, sourcePaths: str
 }
 
 /**
+ * Remove samples from the work folder and prune their manifest entries — the
+ * same contract the de-duplication tool applies to the copies it drops.
+ */
+export async function deleteLibrarySamples(
+  root: LibraryRoot,
+  relPaths: string[]
+): Promise<{ removedFiles: number; prunedEntries: number }> {
+  if (relPaths.length === 0) return { removedFiles: 0, prunedEntries: 0 };
+  const removedFiles = await removeWorkFolderFiles(root, [...new Set(relPaths)]);
+
+  const manifest = await readLibraryManifest(root);
+  const doomed = new Set(relPaths);
+  const kept = manifest.filter((entry) => !doomed.has(`${String(entry.path ?? '').replace(/^\//, '')}/${String(entry.fileName ?? entry.name ?? '')}`));
+  const prunedEntries = manifest.length - kept.length;
+  if (prunedEntries > 0) await replaceLibraryManifest(root, kept);
+
+  return { removedFiles, prunedEntries };
+}
+
+/**
  * Remove the folders left standing empty once their sounds have been filed.
  *
  * `00_RECEPTION` is walked too, and that is the point: a pack dropped there
