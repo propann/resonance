@@ -484,10 +484,10 @@ async function main(): Promise<void> {
     const md = [
       '# Pochettes à générer — gamme AZ kits batterie',
       '',
-      'Format vendeur (docs/POCHETTES-KITS.md) : master **PNG 3000×3000 sRGB ≤ 5 Mo**, web **JPG 1500×1500 q90 sRGB ≤ 300 Ko**.',
+      'Format vendeur (docs/POCHETTES-KITS.md) : master **PNG carré 2048–3000 px sRGB ≤ 5 Mo** (3000×3000 si la source le permet), web **JPG 1500×1500 q90 sRGB ≤ 300 Ko**.',
       'Nommage : `AZ_<KIT>.png` / `AZ_<KIT>.jpg` dans `covers/`.',
       '',
-      '| Kit | JPG web (1500×1500, ≤300 Ko) | PNG master (3000×3000, ≤5 Mo) | JPG | PNG |',
+      '| Kit | JPG web (1500×1500, ≤300 Ko) | PNG master (carré 2048–3000 px, ≤5 Mo) | JPG | PNG |',
       '|---|---|---|---|---|',
       ...lines,
       '',
@@ -521,7 +521,7 @@ async function main(): Promise<void> {
     await fsp.mkdir(repoDocs, { recursive: true });
     await fsp.writeFile(path.join(repoDocs, 'GAMME-KITS.md'), gamme, 'utf8');
     console.log('doc de gamme écrite : docs/GAMME-KITS.md');
-    return;
+    if (!args.includes('--apply') && !args.includes('--check')) return;
   }
   const APPLY = args.includes('--apply');
   const WANT_AIF = args.includes('--aif');

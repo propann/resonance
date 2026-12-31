@@ -1066,3 +1066,24 @@ déclarés « percussion » et bien dans 06_PERCS).
 - 40 packs `--apply` + `--check` OK, envoyés sur F: ; ré-analyse : **40 kits,
   0 non conforme, 40/40 à 12,00 s**. Espace restant : **61,2 Mo libres**.
 - Portes : tsc OK · eslint 0 erreur · vitest OK (0 échec) · build OK · selftest 15/15.
+
+## Session 2026-12-31 (soir) — pochettes réelles assignées aux kits
+
+- 22 images reçues dans `Desktop/op-1 sond kit/` : **15 vraies pochettes carrées**
+  (texte `AZ_*_KIT` dans l'image) converties au format vendeur dans
+  `covers/` (JPG 1500×1500 q75–90 ≤ 300 Ko + PNG master carré 2048 px ≤ 5 Mo,
+  source native 2048² — un upscale 3000² dépassait les 5 Mo sans ajouter
+  d'info, le format vendeur accepte désormais 2048–3000 px) :
+  808, hiphop, lofi, house, house2, tech_house, disco, future_house, electro,
+  electro_club, techno, techno2, acid, industrial, bass.
+- **Exclues (maquettes)** : 4 captures du site « OP-1 SOUND LAB » (groupe
+  `afb22…` + `cfa6644…`), `les.png` (sticker pack), `72590…(4)` (doublon
+  byte-identique d'industrial), `c01d1c72…` (pochette générique « OP-1 SOUND
+  KIT », non conforme au contenu vendeur — AZ_MIX_KIT reste sans pochette).
+- Fix fabrique : `--covers-list` faisait `return` avant la boucle → combiné
+  à `--apply` il n'écrivait jamais les packs ; il ne return maintenant que
+  sans `--apply`/`--check`. Texte du format aligné dans la liste générée.
+- Re-génération : **40 packs écrits, 15 avec champ `cover`**, liste
+  `POCHETTES-A-GENERER.md` à 15 ✅ jpg / 25 ❌. Machine F: inchangée
+  (la pochette est un métadonnée bibliothèque, pas un fichier OP-1).
+- Portes : tsc OK · eslint 0 erreur (65 warnings) · vitest 340/340 · build OK · selftest 15/15.

@@ -8,7 +8,7 @@ dans `03_HARDWARE/OP-1_DRUM_PATCHES/covers/`.
 
 | Élément | Valeur |
 |---|---|
-| Master | **PNG 3000 × 3000 px**, sRGB, ≤ 5 Mo → `AZ_<KIT>.png` |
+| Master | **PNG carré 2048–3000 px** (3000 × 3000 recommandé quand la source le permet ; ne jamais upscale au-delà de la source si ça dépasse 5 Mo), sRGB, ≤ 5 Mo → `AZ_<KIT>.png` |
 | Web / aperçu | **JPG 1500 × 1500 px**, qualité 90, sRGB, **≤ 300 Ko** → `AZ_<KIT>.jpg` |
 | Nom de fichier | `AZ_<NOM_DU_KIT>.<ext>` (ex. `AZ_808_KIT.jpg`) — exactement le nom du kit |
 | Dossier | `03_HARDWARE/OP-1_DRUM_PATCHES/covers/` (racine bibliothèque) |
@@ -24,4 +24,4 @@ dans `03_HARDWARE/OP-1_DRUM_PATCHES/covers/`.
 
 ## Liste à générer
 Voir `covers/POCHETTES-A-GENERER.md` dans la bibliothèque (généré par
-`fabrique-pack-batterie.mts --covers-list`) : les 31 kits de la gamme actuelle.
+`fabrique-pack-batterie.mts --covers-list`) : les 40 kits de la gamme actuelle.
