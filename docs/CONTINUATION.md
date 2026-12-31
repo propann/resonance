@@ -1454,3 +1454,5 @@ op1KitPlacement, op1QuickKit, fabrique-*, desktop/main.cjs (menu Outils).
   gamme conformes** ; les 4 anciens hors gamme (CYCDH/MINIMAL/VDX1/VENGE) listés,
   purgés au transfert. Rapport JSON : `RAPPORT-AUDIT-KITS-2027-01-01.json`.
 - Portes : tsc OK · eslint 0 erreur · vitest 347/347 · build OK · selftest 15/15 · fabrique --check 50/50.
+
+- Correction lint (no-explicit-any) dans audit-kits-zones.mts — 0 erreur.

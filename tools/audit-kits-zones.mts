@@ -94,7 +94,7 @@ for (const file of packFiles) {
   let distinct: number | null = null;
   try {
     const conv = JSON.parse(await fsp.readFile(path.join(outDir, file.replace(/\.pack\.json$/i, '.convention-pads.json')), 'utf8'));
-    const kit = conv.kits?.find((k: any) => k.name === name) ?? conv.kits?.[0];
+    const kit = conv.kits?.find((k: { name?: string }) => k.name === name) ?? conv.kits?.[0];
     roles = kit?.rows ?? {};
     distinct = kit?.distinct ?? null;
     for (const role of CONVENTION_ROLES) {
