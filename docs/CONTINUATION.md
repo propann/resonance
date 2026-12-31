@@ -1368,3 +1368,16 @@ déclarés « percussion » et bien dans 06_PERCS).
 - Nouveau document de référence : `docs/CONVENTION-KITS.md` (format kit, table des
   zones des 24 pads, règles de remplissage, vérification).
 - Portes : tsc OK · eslint 0 erreur (55 warnings) · vitest 344/344 · build OK · selftest 15/15.
+
+## Session 2027-01-01 (matin) — placement par zones verrouillé pour TOUS les kits
+
+- `PAD_SUGGESTED_FAMILY` (table des 24 zones) est désormais exportée depuis
+  `op1KitPlacement.ts` : c'est la source unique du placement, utilisée par tous
+  les chemins de fabrication (CLI `fabrique`, rangement auto de l'app via
+  `autoPopulate24Op1Slots`, encodeur de patch) — tous passent par
+  `planKitPlacement`.
+- +3 tests de verrouillage (« zone convention (locked) ») : la table des 24 zones
+  est exacte, chaque pad de rôle `ROLE_PADS` est dans sa zone, et un kit
+  synthétique atterrit zone par zone avec 24/24 pads remplis. 347 tests.
+- `docs/CONVENTION-KITS.md` : section « Placement unique et obligatoire ».
+- Portes : tsc OK · eslint 0 erreur · vitest 347/347 · build OK · selftest 15/15 · fabrique --check 50/50 conformes.

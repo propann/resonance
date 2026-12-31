@@ -40,3 +40,15 @@ composite final (les 6 lignes = les pads retenus, lus dans le fichier qui part).
 
 `fabrique-pack-batterie.mts --check` : 24 marqueurs, 12,00 s, APPL/op-1,
 sources toutes résolues. `analyse-machine-op1.mts F:` relit la machine.
+
+## Placement unique et obligatoire (verrouillé)
+
+Quel que soit l'outil qui fabrique un kit — CLI `fabrique-pack-batterie.mts`,
+rangement auto du kit builder dans l'app (`autoPopulate24Op1Slots`), ou
+l'encodeur de patch (`op1PatchEncoder`) — tous passent par
+`planKitPlacement` (`src/services/op1KitPlacement.ts`) et donc par
+**`PAD_SUGGESTED_FAMILY`**, la table des zones ci-dessus, exportée et testée
+(`op1KitPlacement.test.ts` : « zone convention (locked) » vérifie la table des
+24 zones, la cohérence avec `ROLE_PADS`, et qu'un kit synthétique atterrit
+zone par zone, 24/24 pads remplis). Aucun kit ne sort sans ses 24 pads remplis
+par zones ; `fabrique --check` le revérifie sur les 50 kits de la gamme.

@@ -4,8 +4,11 @@ import {
   classifySound,
   CONVENTION_ROLES,
   measureSound,
+  PAD_SUGGESTED_FAMILY,
   planKitPlacement,
   ROLE_PADS,
+  type ConventionRole,
+  type Op1SoundFamily,
   type PadCandidate,
   type PlaceableSound,
   type SoundMeasurement,
@@ -284,5 +287,57 @@ describe('planKitPlacement', () => {
     expect(new Set(pads)).toEqual(new Set(['kick', 'hat1', 'hat2']));
     expect(pads[ROLE_PADS.kick - 1]).toBe('kick');
     expect(pads.filter((p) => p === 'hat1' || p === 'hat2').length).toBeGreaterThan(1);
+  });
+});
+
+describe('zone convention (locked: every kit we fabricate uses this placement)', () => {
+  it('PAD_SUGGESTED_FAMILY documents the 24 zones, low to high', () => {
+    expect(PAD_SUGGESTED_FAMILY).toEqual([
+      'grave', 'grave', 'grave', // kicks 1-3
+      'grave-médium', 'grave-médium', // snares 4-5
+      'médium bruité', 'médium bruité', // claps 6-7
+      'aigu court', 'aigu court', 'aigu long', // hats 8-10
+      'aigu long', // cymbal 11
+      'perc', 'perc', 'perc', // percs 12-14
+      'grave', 'grave', // 808 / bass 15-16
+      'aigu long', 'aigu long', 'aigu long', 'aigu long', 'aigu long', // pad/lead/vocal 17-21
+      'aigu long', 'aigu long', 'aigu long', // fx / loop 22-24
+    ]);
+  });
+
+  it('every sequencer role pad sits in its own zone', () => {
+    const ROLE_ZONE: Record<ConventionRole, Op1SoundFamily> = {
+      kick: 'grave',
+      snare: 'grave-médium',
+      clap: 'médium bruité',
+      chat: 'aigu court',
+      ohat: 'aigu long',
+      tom: 'perc',
+    };
+    for (const role of CONVENTION_ROLES) {
+      expect(PAD_SUGGESTED_FAMILY[ROLE_PADS[role] - 1]).toBe(ROLE_ZONE[role]);
+    }
+  });
+
+  it('a synthetic kit lands every sound in its own zone, 24/24 pads filled', () => {
+    const counts: [Op1SoundFamily, number][] = [
+      ['grave', 5], // kicks 1-3 + 808/bass 15-16
+      ['grave-médium', 2], // snares 4-5
+      ['médium bruité', 2], // claps 6-7
+      ['aigu court', 2], // hats fermes 8-9
+      ['aigu long', 10], // ho 10, cymbale 11, pad/lead/vocal/fx 17-24
+      ['perc', 3], // percs 12-14
+    ];
+    const sounds: PlaceableSound[] = [];
+    for (const [fam, count] of counts) {
+      for (let i = 0; i < count; i++) sounds.push({ id: `${fam}#${i}`, fallbackFamily: fam });
+    }
+    const { pads } = planKitPlacement(sounds);
+    expect(pads).toHaveLength(24);
+    expect(pads.every(Boolean)).toBe(true);
+    const familyOf = (id: string | null) => sounds.find((s) => s.id === id)?.fallbackFamily;
+    pads.forEach((id, i) => {
+      expect(familyOf(id)).toBe(PAD_SUGGESTED_FAMILY[i]);
+    });
   });
 });

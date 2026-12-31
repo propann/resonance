@@ -102,6 +102,25 @@ export const ROLE_PADS: Record<ConventionRole, number> = {
   tom: 12,
 };
 
+/**
+ * The zone each of the 24 pads asks for, low to high — mirror of
+ * OP1_DEFAULT_CATEGORIES in op1Composite.ts (kick zone low, snare, clap, hats,
+ * cymbal, percs, 808/bass, then pad/lead/vocal/fx high). This is THE placement
+ * convention for every kit we fabricate (fabrique CLI, app auto-arrange,
+ * patch encoder — all go through planKitPlacement); the tests lock it.
+ */
+export const PAD_SUGGESTED_FAMILY: Op1SoundFamily[] = [
+  'grave', 'grave', 'grave', // kicks 1-3
+  'grave-médium', 'grave-médium', // snares
+  'médium bruité', 'médium bruité', // claps
+  'aigu court', 'aigu court', 'aigu long', // hats c/c/o
+  'aigu long', // cymbal
+  'perc', 'perc', 'perc', // percs
+  'grave', 'grave', // 808 / bass
+  'aigu long', 'aigu long', 'aigu long', 'aigu long', 'aigu long', // pad/lead/vocal
+  'aigu long', 'aigu long', 'aigu long', // fx / loop
+];
+
 /** Families read low to high across the keyboard, leftovers fill in that order. */
 const FAMILY_ORDER: Record<Op1SoundFamily, number> = {
   grave: 0,
@@ -498,20 +517,6 @@ export function planKitPlacement(sounds: PlaceableSound[]): {
     }
   }
 
-  // Family each pad asks for — mirror of OP1_DEFAULT_CATEGORIES in
-  // op1Composite.ts (kick zone low, snare, clap, hats, cymbal, percs, 808/bass,
-  // then pad/lead/vocal/fx high).
-  const PAD_SUGGESTED_FAMILY: Op1SoundFamily[] = [
-    'grave', 'grave', 'grave', // kicks 1-3
-    'grave-médium', 'grave-médium', // snares
-    'médium bruité', 'médium bruité', // claps
-    'aigu court', 'aigu court', 'aigu long', // hats c/c/o
-    'aigu long', // cymbal
-    'perc', 'perc', 'perc', // percs
-    'grave', 'grave', // 808 / bass
-    'aigu long', 'aigu long', 'aigu long', 'aigu long', 'aigu long', // pad/lead/vocal
-    'aigu long', 'aigu long', 'aigu long', // fx / loop
-  ];
   const familyOf = (s: PlaceableSound): Op1SoundFamily =>
     s.measurement ? classifySound(s.measurement) : s.fallbackFamily ?? 'perc';
 
