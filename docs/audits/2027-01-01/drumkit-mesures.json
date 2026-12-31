@@ -1,0 +1,55 @@
+{
+  "retiming": {
+    "inputHz": 440,
+    "shortSourceSec": 0.1,
+    "shortSlotSec": 0.49999999999999983,
+    "shortEstimatedHz": 89.99999999999999,
+    "longSourceSec": 1,
+    "longSlotSec": 0.5,
+    "longEstimatedHz": 876.6666666666665
+  },
+  "gain": {
+    "zeroVolumePeak": 0.3999998867511749,
+    "plus6dBPeak": 1,
+    "fullScaleSamples": 296544,
+    "sampleCount": 529200
+  },
+  "savedPad": {
+    "pad": 1,
+    "source": "audit/0.wav",
+    "gainDb": 0
+  },
+  "reopened": {
+    "pitch": 0,
+    "reverse": false,
+    "playmode": 0,
+    "volume": 8192
+  },
+  "emptyValidation": [],
+  "missing": {
+    "missing": 24,
+    "outputConforms": true,
+    "seconds": 12,
+    "peak": 0,
+    "rows": {
+      "kick": 0,
+      "snare": 0,
+      "chat": 0,
+      "ohat": 0,
+      "clap": 0,
+      "tom": 0
+    }
+  },
+  "oneSource": {
+    "assigned": 24,
+    "distinct": 1,
+    "rows": {
+      "kick": 0,
+      "snare": 0,
+      "chat": 0,
+      "ohat": 0,
+      "clap": 0,
+      "tom": 0
+    }
+  }
+}
