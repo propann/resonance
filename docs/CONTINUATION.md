@@ -77,6 +77,13 @@ de découpes (branche `interface-atelier`, 5 commits) :
   (app.asar), jamais servie pour de vrai.
 - Leçon : la vérification en conditions réelles (lancer, cliquer,
   écouter) trouve ce que tsc/eslint/vitest ne montreront jamais.
+- **Moteurs vérifiés un à un** (build de production, CDP) : Plaits 16,
+  Rings 6, Clouds 3, Elements 4 modèles chargés, zéro erreur — et un
+  rendu réel de Plaits aboutit de bout en bout : sample sur l'onde,
+  `PLAITS_Paire_d_oscillateurs.wav` (576 Ko) écrit et classé dans
+  `01_ONE_SHOTS/05_FX_TEXTURES`, manifeste à jour, table +1. Dexed
+  reste le seul absent (JUCE, roadmap). Reste aussi l'app packagée
+  (app.asar), jamais servie pour de vrai.
 
 ### Session 2026-12-31 (interface) — simplification, code mort, doc alignée
 

@@ -60,7 +60,7 @@ Portes de vérification à chaque commit :
 - [x] Arpégiateur (5 modes, 1–4 octaves) et séquenceur 16 pas, calés sur
       l'horloge audio.
 
-### Moteurs natifs — débloqués le 2026-09-04
+### Moteurs natifs — débloqués le 2026-09-04, vérifiés dans le build le 2026-12-31
 
 Le blocage ne venait pas d'Emscripten mais de `stmlib`, sous-module git vide.
 
@@ -74,6 +74,14 @@ Le blocage ne venait pas d'Emscripten mais de `stmlib`, sous-module git vide.
 29 modèles, aucun dans le bundle : chacun est chargé à la première ouverture
 de son dossier. Ajouter un moteur : un shim C, un `case` dans
 `tools/build-engine.sh`, un `bridge.js`, une ligne dans `NATIVE_ENGINES`.
+
+**Vérifié le 2026-12-31 sur le build de production** (avant le correctif
+`engineBridge`, ils ne chargeaient qu'en dev) : les 4 moteurs chargent
+— Plaits 16, Rings 6, Clouds 3, Elements 4 modèles, zéro erreur console —
+et un rendu réel de Plaits aboutit de bout en bout : sample sur l'onde,
+`PLAITS_*.wav` écrit et classé dans `01_ONE_SHOTS/05_FX_TEXTURES`,
+manifeste mis à jour, table +1. Reste à confirmer dans l'app packagée
+(app.asar).
 
 ### Hardware
 
@@ -157,10 +165,11 @@ d'abord.
   du rack se chargent au démarrage. C'est le prix du temps réel permanent.
 - **Dexed** : pas compilé. JUCE est une autre affaire que Plaits. Le contrat
   `EngineBridge` le nomme déjà, la place est prête.
-- **Moteurs natifs dans l'app installée** : le chargement est réparé depuis
-  le 2026-12-31 (l'URL résolvait contre la racine du disque en production),
-  vérifié en direct sur le build. Reste à vérifier dans l'app **packagée**
-  (app.asar), qui n'a jamais servi pour de vrai.
+- **Moteurs natifs dans l'app installée** : chargement réparé et **vérifié
+  dans le build de production** le 2026-12-31 (les 4 moteurs listent leurs
+  modèles, un rendu Plaits aboutit jusqu'au WAV sur disque). Reste à
+  vérifier dans l'app **packagée** (app.asar), qui n'a jamais servi pour
+  de vrai.
 - **65 warnings eslint**, 0 erreur (157 avant le chantier interface).
   Concentrés dans `synthRackEngine` (19), `op1PatchEncoder` (12),
   `WaveformCanvas` (5), `AutoCuratorModal` (5), `App` (5).
