@@ -1,5 +1,6 @@
 import type { ParamValues, RackModuleDef, RackNode } from '../types';
 import { createAmpEnvelope, ENVELOPE_PARAMS } from '../envelope';
+import { disposeNodes, stopNodes } from './_shared';
 
 const noteHz = (semitones: number): number => 440 * Math.pow(2, semitones / 12);
 
@@ -62,20 +63,8 @@ export const fmVoiceModule: RackModuleDef = {
       },
       noteOff: () => envelope.noteOff(),
       dispose: () => {
-        for (const osc of [carrier, modulator]) {
-          try {
-            osc.stop();
-            osc.disconnect();
-          } catch {
-            /* already stopped */
-          }
-        }
-        try {
-          modDepth.disconnect();
-          output.disconnect();
-        } catch {
-          /* noop */
-        }
+        stopNodes(carrier, modulator);
+        disposeNodes(modDepth, output);
       },
     };
   },

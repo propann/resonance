@@ -1,4 +1,5 @@
 import type { ParamValues, RackModuleDef, RackNode } from '../types';
+import { disposeNodes } from './_shared';
 
 /** Mid/side width control. width 1 = unchanged, 0 = mono, 2 = extra wide. */
 export const stereoImagerModule: RackModuleDef = {
@@ -59,15 +60,7 @@ export const stereoImagerModule: RackModuleDef = {
       input,
       output,
       update: apply,
-      dispose: () => {
-        for (const n of [input, output, splitter, merger, midL, midR, mid, sideL, sideR, side, sidePos, sideNeg]) {
-          try {
-            n.disconnect();
-          } catch {
-            /* noop */
-          }
-        }
-      },
+      dispose: () => disposeNodes(input,output,splitter,merger,midL,midR,mid,sideL,sideR,side,sidePos,sideNeg),
     };
   },
 };

@@ -1,4 +1,5 @@
 import type { ParamValues, RackModuleDef, RackNode } from '../types';
+import { disposeNodes } from './_shared';
 
 export const autoPanModule: RackModuleDef = {
   type: 'fx.autopan',
@@ -34,13 +35,7 @@ export const autoPanModule: RackModuleDef = {
         } catch {
           /* noop */
         }
-        for (const n of [panner, lfo, lfoGain]) {
-          try {
-            n.disconnect();
-          } catch {
-            /* noop */
-          }
-        }
+        disposeNodes(panner,lfo,lfoGain);
       },
     };
   },

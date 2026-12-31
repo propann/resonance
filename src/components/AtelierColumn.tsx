@@ -38,12 +38,9 @@ import { useRackStore } from '../stores/rackStore';
 import { useAudition } from '../stores/transportStore';
 import { toast } from '../stores/toastStore';
 import {
-  listRackPatches,
-  saveRackPatch,
-  deleteRackPatch,
   cleanPatchName,
-  type RackPatch,
 } from '../services/rackPatches';
+import { usePatchStore } from '../stores/patchStore';
 import { audioBufferToWavBlob } from '../services/audioConverter';
 import { calculateAudioMetrics } from '../services/audioAnalyzer';
 import { usePlayableEngine } from '../hooks/usePlayableEngine';
@@ -109,6 +106,36 @@ const SYNTH_SAMPLE_BASE = {
   lufs: 0,
   loudnessGainDb: 0,
   zeroCrossingRate: 0,
+};
+
+/**
+ * A buffer that came out of the rack becomes a library sample: the shared
+ * base, a blob URL, the measured metrics. The three producers below each
+ * hand-rolled this object before.
+ */
+const makeRackSample = (
+  base: Partial<SampleItem>,
+  id: string,
+  name: string,
+  rendered: AudioBuffer,
+  extra: Partial<SampleItem> = {}
+): SampleItem => {
+  const blob = audioBufferToWavBlob(rendered, { bitDepth: 24, normalize: false });
+  const metrics = calculateAudioMetrics(rendered);
+  return {
+    ...base,
+    id,
+    name,
+    originalFileName: `${name}.wav`,
+    audioBuffer: rendered,
+    blobUrl: URL.createObjectURL(blob),
+    size: blob.size,
+    duration: rendered.duration,
+    sampleRate: rendered.sampleRate,
+    channels: rendered.numberOfChannels,
+    ...metrics,
+    ...extra,
+  } as SampleItem;
 };
 
 /** A folder row, drawn like the library tree's. */
@@ -194,7 +221,6 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
   const setParams = useRackStore((s) => s.setParams);
   const applyTemplate = useRackStore((s) => s.applyTemplate);
   const resetRack = useRackStore((s) => s.reset);
-  const importJson = useRackStore((s) => s.importJson);
 
   const [open, setOpen] = useState<Record<CategoryId, boolean>>(() => {
     try {
@@ -237,23 +263,16 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
    */
   const handleEngineRendered = useCallback(
     (engineId: NativeEngineId, modelName: string, rendered: AudioBuffer) => {
-      const blob = audioBufferToWavBlob(rendered, { bitDepth: 24, normalize: false });
-      const metrics = calculateAudioMetrics(rendered);
       const prefix = engineId.replace('mutable-', '').toUpperCase();
       const label = modelName.replace(/[^\p{L}\p{N}]+/gu, '_');
-      onSaveAsNewSample({
-        ...SYNTH_SAMPLE_BASE,
-        id: `${engineId}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
-        name: `${prefix}_${label}`,
-        originalFileName: `${prefix}_${label}.wav`,
-        audioBuffer: rendered,
-        blobUrl: URL.createObjectURL(blob),
-        size: blob.size,
-        duration: rendered.duration,
-        sampleRate: rendered.sampleRate,
-        channels: rendered.numberOfChannels,
-        ...metrics,
-      } as SampleItem);
+      onSaveAsNewSample(
+        makeRackSample(
+          SYNTH_SAMPLE_BASE,
+          `${engineId}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+          `${prefix}_${label}`,
+          rendered
+        )
+      );
     },
     [onSaveAsNewSample]
   );
@@ -271,28 +290,17 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
     ) => {
       try {
         const kit = await buildOp1QuickKit(sounds, label);
-        const blob = audioBufferToWavBlob(kit.buffer, { bitDepth: 24, normalize: false });
-        const metrics = calculateAudioMetrics(kit.buffer);
-        onSaveAsNewSample({
-          ...SYNTH_SAMPLE_BASE,
-          id: `op1kit-${engineId}-${Date.now().toString(36)}`,
-          name: `${kit.name}_KIT`,
-          originalFileName: `${kit.name}_KIT.wav`,
-          type: 'multi-sound',
-          category: 'multi-sound',
-          isMultiSound: true,
-          tags: ['op-1', 'kit', 'moteur'],
-          audioBuffer: kit.buffer,
-          blobUrl: URL.createObjectURL(blob),
-          size: blob.size,
-          duration: kit.buffer.duration,
-          sampleRate: kit.buffer.sampleRate,
-          channels: kit.buffer.numberOfChannels,
-          // The markers travel with the sound, so the editor can draw and move
-          // them instead of the kit arriving as a finished, opaque file.
-          slices: kit.slices,
-          ...metrics,
-        } as SampleItem);
+        onSaveAsNewSample(
+          makeRackSample(SYNTH_SAMPLE_BASE, `op1kit-${engineId}-${Date.now().toString(36)}`, `${kit.name}_KIT`, kit.buffer, {
+            type: 'multi-sound',
+            category: 'multi-sound',
+            isMultiSound: true,
+            tags: ['op-1', 'kit', 'moteur'],
+            // The markers travel with the sound, so the editor can draw and move
+            // them instead of the kit arriving as a finished, opaque file.
+            slices: kit.slices,
+          })
+        );
         onSaveOp1Kit(kit.name, kit.aiff);
         toast.success(`Kit OP-1 « ${kit.name} » : ${kit.slices.length} pads sur l'onde.`);
       } catch (error) {
@@ -318,12 +326,17 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
     [effectDefs]
   );
 
-  const [patches, setPatches] = useState<RackPatch[]>([]);
+  // Patches: the same list the PATCHS menu and the patch window show. Saving,
+  // loading or deleting from any of the three reaches the other two.
+  const patches = usePatchStore((s) => s.patches);
+  const refreshPatches = usePatchStore((s) => s.refresh);
+  const saveCurrentPatch = usePatchStore((s) => s.saveCurrent);
+  const applyRackPatch = usePatchStore((s) => s.apply);
+  const removeRackPatch = usePatchStore((s) => s.remove);
   const [patchName, setPatchName] = useState('');
   useEffect(() => {
-    if (!open.effects) return;
-    void listRackPatches().then(setPatches).catch(() => setPatches([]));
-  }, [open.effects]);
+    if (open.effects) void refreshPatches();
+  }, [open.effects, refreshPatches]);
 
   const handleSavePatch = async () => {
     const name = cleanPatchName(patchName);
@@ -331,14 +344,8 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
       toast.info('Donne un nom au patch avant de l’enregistrer.');
       return;
     }
-    try {
-      setPatches(await saveRackPatch(name, rack));
-      setPatchName('');
-      toast.success(`Patch « ${name} » enregistré.`);
-    } catch (error) {
-      console.error('Enregistrement du patch impossible', error);
-      toast.error("Impossible d'enregistrer le patch.");
-    }
+    setPatchName('');
+    await saveCurrentPatch(name);
   };
 
   /** Render every effect over a reference signal and report what it changes. */
@@ -369,23 +376,14 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
         toast.info('Rien à rendre : choisis un sample ou ajoute un moteur.');
         return;
       }
-      const blob = audioBufferToWavBlob(rendered, { bitDepth: 24, normalize: false });
-      const metrics = calculateAudioMetrics(rendered);
       const baseName = sample ? sample.name.replace(/\.[^/.]+$/, '') : 'Moteur';
-      onSaveAsNewSample({
-        ...(sample ?? SYNTH_SAMPLE_BASE),
-        id: `rack-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
-        name: `${baseName}_RACK`,
-        originalFileName: sample?.originalFileName || `${baseName}.wav`,
-        audioBuffer: rendered,
-        blobUrl: URL.createObjectURL(blob),
-        size: blob.size,
-        duration: rendered.duration,
-        sampleRate: rendered.sampleRate,
-        channels: rendered.numberOfChannels,
-        format: 'wav',
-        ...metrics,
-      } as SampleItem);
+      onSaveAsNewSample(
+        makeRackSample(sample ?? SYNTH_SAMPLE_BASE, `rack-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`, `${baseName}_RACK`, rendered, {
+          // A rendered chain keeps the name of the file it came from.
+          originalFileName: sample?.originalFileName || `${baseName}.wav`,
+          format: 'wav',
+        })
+      );
       toast.success('Rendu ajouté à la bibliothèque.');
     } catch (error) {
       console.error('Rendu du rack impossible', error);
@@ -558,14 +556,11 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
                     <LeafRow
                       label={patch.name}
                       title="Charger ce patch dans la chaîne"
-                      onClick={() => {
-                        importJson(JSON.stringify(patch.state));
-                        toast.success(`Patch « ${patch.name} » chargé.`);
-                      }}
+                      onClick={() => void applyRackPatch(patch.id)}
                     />
                   </div>
                   <button
-                    onClick={() => void deleteRackPatch(patch.id).then(setPatches)}
+                    onClick={() => void removeRackPatch(patch.id)}
                     title="Supprimer"
                     className="shrink-0 text-[#55556A] hover:text-[#EF4444]"
                   >

@@ -1,4 +1,5 @@
 import type { ParamValues, RackModuleDef, RackNode } from '../types';
+import { disposeNodes } from './_shared';
 
 export const compressorModule: RackModuleDef = {
   type: 'fx.compressor',
@@ -32,15 +33,7 @@ export const compressorModule: RackModuleDef = {
       input: comp,
       output: makeup,
       update: apply,
-      dispose: () => {
-        for (const n of [comp, makeup]) {
-          try {
-            n.disconnect();
-          } catch {
-            /* noop */
-          }
-        }
-      },
+      dispose: () => disposeNodes(comp,makeup),
     };
   },
 };

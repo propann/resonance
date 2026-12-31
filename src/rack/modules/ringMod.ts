@@ -1,4 +1,5 @@
 import type { ParamValues, RackModuleDef, RackNode } from '../types';
+import { disposeNodes, wetDry } from './_shared';
 
 export const ringModModule: RackModuleDef = {
   type: 'fx.ringmod',
@@ -12,23 +13,19 @@ export const ringModModule: RackModuleDef = {
   createNode(ctx: BaseAudioContext, params: ParamValues): RackNode {
     const input = ctx.createGain();
     const output = ctx.createGain();
-    const dry = ctx.createGain();
-    const wet = ctx.createGain();
     const ring = ctx.createGain();
     ring.gain.value = 0; // multiplied entirely by the carrier
     const carrier = ctx.createOscillator();
     carrier.type = 'sine';
 
-    input.connect(dry).connect(output);
-    input.connect(ring).connect(wet).connect(output);
+    const dw = wetDry(ctx, input, output);
+    input.connect(ring).connect(dw.wet);
     carrier.connect(ring.gain);
     carrier.start();
 
     const apply = (p: ParamValues) => {
       carrier.frequency.value = p.frequency as number;
-      const mix = p.mix as number;
-      wet.gain.value = mix;
-      dry.gain.value = 1 - mix;
+      dw.setMix(p.mix as number);
     };
     apply(params);
 
@@ -42,13 +39,7 @@ export const ringModModule: RackModuleDef = {
         } catch {
           /* noop */
         }
-        for (const n of [input, output, dry, wet, ring, carrier]) {
-          try {
-            n.disconnect();
-          } catch {
-            /* noop */
-          }
-        }
+        disposeNodes(input,output,dw.dry,dw.wet,ring,carrier);
       },
     };
   },

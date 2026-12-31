@@ -1,5 +1,6 @@
 import type { ParamValues, RackModuleDef, RackNode } from '../types';
 import { tanhDriveCurve } from '../curves';
+import { disposeNodes } from './_shared';
 
 /** Adds high-frequency harmonic sparkle: HP -> soft clip -> blend back in. */
 export const exciterModule: RackModuleDef = {
@@ -37,15 +38,7 @@ export const exciterModule: RackModuleDef = {
       input,
       output,
       update: apply,
-      dispose: () => {
-        for (const n of [input, output, hp, pre, shaper, post]) {
-          try {
-            n.disconnect();
-          } catch {
-            /* noop */
-          }
-        }
-      },
+      dispose: () => disposeNodes(input,output,hp,pre,shaper,post),
     };
   },
 };

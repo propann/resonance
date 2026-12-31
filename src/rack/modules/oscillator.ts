@@ -1,5 +1,6 @@
 import type { ParamValues, RackModuleDef, RackNode } from '../types';
 import { createAmpEnvelope, ENVELOPE_PARAMS } from '../envelope';
+import { disposeNodes, stopNodes } from './_shared';
 
 /** Semitones → frequency, A4 = 440 Hz. */
 const noteHz = (semitones: number): number => 440 * Math.pow(2, semitones / 12);
@@ -68,19 +69,8 @@ export const oscillatorModule: RackModuleDef = {
       },
       noteOff: () => envelope.noteOff(),
       dispose: () => {
-        for (const osc of [a, b]) {
-          try {
-            osc.stop();
-            osc.disconnect();
-          } catch {
-            /* already stopped */
-          }
-        }
-        try {
-          output.disconnect();
-        } catch {
-          /* noop */
-        }
+        stopNodes(a, b);
+        disposeNodes(output);
       },
     };
   },

@@ -1,5 +1,6 @@
 import type { ParamValues, RackModuleDef, RackNode } from '../types';
 import { tanhDriveCurve } from '../curves';
+import { disposeNodes, wetDry } from './_shared';
 
 /** Resonant lowpass with drive and an optional cutoff LFO — 303-flavoured. */
 export const acidModule: RackModuleDef = {
@@ -18,8 +19,6 @@ export const acidModule: RackModuleDef = {
   createNode(ctx: BaseAudioContext, params: ParamValues): RackNode {
     const input = ctx.createGain();
     const output = ctx.createGain();
-    const dry = ctx.createGain();
-    const wet = ctx.createGain();
     const pre = ctx.createGain();
     const shaper = ctx.createWaveShaper();
     shaper.oversample = '4x';
@@ -31,8 +30,8 @@ export const acidModule: RackModuleDef = {
     lfo.type = 'sine';
     const lfoGain = ctx.createGain();
 
-    input.connect(dry).connect(output);
-    input.connect(pre).connect(shaper).connect(lp).connect(post).connect(wet).connect(output);
+    const dw = wetDry(ctx, input, output);
+    input.connect(pre).connect(shaper).connect(lp).connect(post).connect(dw.wet);
     lfo.connect(lfoGain).connect(lp.frequency);
     lfo.start();
 
@@ -43,9 +42,7 @@ export const acidModule: RackModuleDef = {
       lp.Q.value = p.resonance as number;
       lfo.frequency.value = p.lfoRate as number;
       lfoGain.gain.value = p.lfoDepth as number;
-      const mix = p.mix as number;
-      wet.gain.value = mix;
-      dry.gain.value = 1 - mix;
+      dw.setMix(p.mix as number);
     };
     apply(params);
 
@@ -59,13 +56,7 @@ export const acidModule: RackModuleDef = {
         } catch {
           /* noop */
         }
-        for (const n of [input, output, dry, wet, pre, shaper, lp, post, lfo, lfoGain]) {
-          try {
-            n.disconnect();
-          } catch {
-            /* noop */
-          }
-        }
+        disposeNodes(input,output,dw.dry,dw.wet,pre,shaper,lp,post,lfo,lfoGain);
       },
     };
   },

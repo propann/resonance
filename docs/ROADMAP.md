@@ -124,17 +124,12 @@ hook, `WaveformToolbar`/`WaveformVu`/`SlicePads` en composants.
 
 Le chantier interface a sorti les services purs et les montages de modales ;
 reste le même travail dans les gros composants, par ordre d'urgence (détails
-et chiffrage dans `docs/AUDIT-2026-12-31.md` §9) :
+et chiffrage dans `docs/AUDIT-2026-12-31.md` §9). Fait le 2026-12-31
+(chantier atelier) : patches rack ×3, `ColumnHeader`, `makeRackSample`,
+dry/wet ×9 (`rack/modules/_shared.ts`). Reste :
 
-- **Patches rack ×3** : l'atelier garde son système local alors que
-  `patchStore` + `PatchesModal` existent — router l'atelier sur le store.
 - **`curatorPipeline`** : sortir la pipeline du composant vers un service.
 - **`Op1KitBuilder`** : sous-composants (table des pads, jauge, compression).
-- **`ColumnHeader`** : 8 blocs d'en-tête identiques dans `SampleTable`.
-- **`makeRackSample`** : 3 constructeurs quasi identiques dans
-  `AtelierColumn`.
-- **dry/wet ×9** : le motif se répète dans 9 modules du rack —
-  `_shared.ts`.
 - Perf : le spectrogramme entier est redessiné à ~60 fps pendant la lecture
   alors que seule la tête bouge.
 
@@ -162,6 +157,10 @@ d'abord.
   du rack se chargent au démarrage. C'est le prix du temps réel permanent.
 - **Dexed** : pas compilé. JUCE est une autre affaire que Plaits. Le contrat
   `EngineBridge` le nomme déjà, la place est prête.
+- **Moteurs natifs dans l'app installée** : le chargement est réparé depuis
+  le 2026-12-31 (l'URL résolvait contre la racine du disque en production),
+  vérifié en direct sur le build. Reste à vérifier dans l'app **packagée**
+  (app.asar), qui n'a jamais servi pour de vrai.
 - **65 warnings eslint**, 0 erreur (157 avant le chantier interface).
   Concentrés dans `synthRackEngine` (19), `op1PatchEncoder` (12),
   `WaveformCanvas` (5), `AutoCuratorModal` (5), `App` (5).

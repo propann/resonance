@@ -1,5 +1,6 @@
 import { ensureWorklet, workletUrl } from '../Rack';
 import type { ParamValues, RackModuleDef, RackNode } from '../types';
+import { disposeNodes } from './_shared';
 
 const WORKLET_URL = workletUrl('subbass.worklet.js');
 
@@ -32,13 +33,7 @@ export const subBassModule: RackModuleDef = {
       input: node,
       output: node,
       update: apply,
-      dispose: () => {
-        try {
-          node.disconnect();
-        } catch {
-          /* noop */
-        }
-      },
+      dispose: () => disposeNodes(node),
     };
   },
 };

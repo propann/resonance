@@ -1,4 +1,5 @@
 import type { ParamValues, RackModuleDef, RackNode } from '../types';
+import { disposeNodes } from './_shared';
 
 const FILTER_TYPES = [
   'lowpass',
@@ -34,13 +35,7 @@ export const filterModule: RackModuleDef = {
       input: node,
       output: node,
       update: apply,
-      dispose: () => {
-        try {
-          node.disconnect();
-        } catch {
-          /* noop */
-        }
-      },
+      dispose: () => disposeNodes(node),
     };
   },
 };

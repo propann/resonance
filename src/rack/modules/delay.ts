@@ -1,4 +1,5 @@
 import type { ParamValues, RackModuleDef, RackNode } from '../types';
+import { disposeNodes, wetDry } from './_shared';
 
 export const delayModule: RackModuleDef = {
   type: 'fx.delay',
@@ -13,22 +14,18 @@ export const delayModule: RackModuleDef = {
   createNode(ctx: BaseAudioContext, params: ParamValues): RackNode {
     const input = ctx.createGain();
     const output = ctx.createGain();
-    const dry = ctx.createGain();
-    const wet = ctx.createGain();
     const delay = ctx.createDelay(2);
     const feedback = ctx.createGain();
 
-    input.connect(dry).connect(output);
+    const dw = wetDry(ctx, input, output);
     input.connect(delay);
-    delay.connect(wet).connect(output);
+    delay.connect(dw.wet);
     delay.connect(feedback).connect(delay);
 
     const apply = (p: ParamValues) => {
       delay.delayTime.value = p.time as number;
       feedback.gain.value = p.feedback as number;
-      const mix = p.mix as number;
-      wet.gain.value = mix;
-      dry.gain.value = 1 - mix;
+      dw.setMix(p.mix as number);
     };
     apply(params);
 
@@ -36,15 +33,7 @@ export const delayModule: RackModuleDef = {
       input,
       output,
       update: apply,
-      dispose: () => {
-        for (const n of [input, output, dry, wet, delay, feedback]) {
-          try {
-            n.disconnect();
-          } catch {
-            /* noop */
-          }
-        }
-      },
+      dispose: () => disposeNodes(input,output,dw.dry,dw.wet,delay,feedback),
     };
   },
 };
