@@ -413,18 +413,24 @@ export async function scanManagedLibrary(_root: LibraryRoot): Promise<LibrarySca
   const folderCounts: Record<string, number> = {};
   let totalSamples = 0;
 
+  // Le scan ne compte que des noms : `stats: false` épargne un fs.stat par
+  // fichier (74 000 appels séquentiels sur une grosse bibliothèque), et les
+  // sous-dossiers se parcourent en parallèle — le disque local s'en nourrit.
   const scan = async (rel: string): Promise<number> => {
-    let count = 0;
     let entries;
     try {
-      entries = await fs.readDir(rel);
+      entries = await fs.readDir(rel, { stats: false });
     } catch {
       return 0;
     }
+    let count = 0;
+    const subDirs: string[] = [];
     for (const entry of entries) {
       if (entry.isFile && AUDIO_FILE.test(entry.name)) count++;
-      else if (entry.isDir) count += await scan(j(rel, entry.name));
+      else if (entry.isDir) subDirs.push(entry.name);
     }
+    const subCounts = await Promise.all(subDirs.map((name) => scan(j(rel, name))));
+    for (const c of subCounts) count += c;
     folderCounts[rel] = count;
     return count;
   };

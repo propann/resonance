@@ -1183,6 +1183,19 @@ déclarés « percussion » et bien dans 06_PERCS).
   des images (Drive) ».
 - Portes : tsc OK · eslint 0 erreur (65 warnings) · vitest 340/340 · build OK · selftest 15/15.
 
+## Session 2026-12-31 (soir 6) — audit chaîne réception→tri→reconnaissance→format + réparation WAV
+
+- Audit des 32 WAV non décodables restants : 31 AIFF + 19 ADPCM 4-bit (RIFF
+  codec 2/17) + 1 corrompu. Fix : la réception convertit aussi les
+  `.aif/.aiff` et **répare tout .wav que decodeWav refuse** (ffmpeg → WAV 24-bit,
+  remplacé après vérification). Résultat : 51 conversions + 19 réparations,
+  0 échec sauf 1 fichier corrompu (WU_PI.WAV, laissé de côté).
+- Vérificateur (échantillon 280) : **TP ≤ −0,5 dBFS 280/280**, non décodables
+  **0/280**, type ok 274/280 (98 %), nom ok 278/280. LUFS sous la cible
+  (moy −25) = plafonnement TP prioritaire sur la cible −18 (comportement voulu).
+- 50 kits reconstruits conformes après le dernier tri (91 WAV).
+- Portes : tsc OK · eslint 0 erreur (65 warnings) · vitest 343/343 · build OK · selftest 15/15.
+
 ## Session 2026-12-31 (soir 5) — Drum Samples.zip + Piano 162 reçus et triés (16k sons)
 
 - `Drum Samples.zip` (2,1 Go) et `Ivy Audio - Piano in 162.zip` (6,1 Go) extraits

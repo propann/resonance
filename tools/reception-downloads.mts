@@ -12,9 +12,11 @@
  *   (profondeur 3). Un archive verrouillé ou illisible (téléchargement encore
  *   en cours) est signalé et ignoré, retraité au run suivant.
  * - Conversion ffmpeg (binaire local `<libRoot>/tools/ffmpeg-local/`, sinon
- *   PATH, surchargeable via FFMPEG_BIN) : tout le son non-WAV (mp3/flac/ogg/…)
- *   est converti en WAV 24-bit PCM, taux de la source conservé ; la source
- *   n'est supprimée qu'après conversion vérifiée.
+ *   PATH, surchargeable via FFMPEG_BIN) : tout le son non-WAV (mp3/flac/ogg/
+ *   aif/…) est converti en WAV 24-bit PCM, taux de la source conservé ; la
+ *   source n'est supprimée qu'après conversion vérifiée. Les .wav illisibles
+ *   pour notre décodeur (ADPCM, codecs exotiques) sont réparés de la même
+ *   façon (remplacés après vérification).
  * - Idempotent : une destination déjà remplie n'est pas ré-extraite.
  * - Ensuite : `machine-tri.mts <lib> --from 00_RECEPTION --apply` range tout.
  */
@@ -24,8 +26,11 @@ import path from 'node:path';
 import os from 'node:os';
 import { spawn, spawnSync } from 'node:child_process';
 
-const AUDIO_RE = /\.(wav|aif|aiff|flac)$/i;
-const CONVERTIBLE_RE = /\.(mp3|flac|ogg|oga|opus|m4a|aac|wma)$/i; // -> WAV via ffmpeg
+import { decodeWav } from './wav-node.mts';
+
+const AUDIO_RE = /\.(wav|aif|aiff|flac|mp3)$/i;
+const CONVERTIBLE_RE = /\.(mp3|flac|ogg|oga|opus|m4a|aac|wma|aif|aiff)$/i; // -> WAV via ffmpeg
+const WAV_RE = /\.wav$/i;
 const ARCHIVE_RE = /\.(zip|rar|7z)$/i;
 const MARKER = '.reception-last-run';
 
@@ -97,6 +102,46 @@ function runFfmpeg(ffmpeg: string, args: string[]): Promise<number> {
     c.on('error', () => resolve(1));
     c.on('close', (code) => resolve(code ?? 1));
   });
+}
+
+/**
+ * Répare les .wav que notre décodeur refuse (ADPCM, codecs exotiques, tronqués) :
+ * test decodeWav d'abord, sinon conversion ffmpeg en WAV 24-bit PCM (l'original
+ * est remplacé seulement après conversion vérifiée).
+ */
+async function repairWavs(dir: string, ffmpeg: string): Promise<{ ok: number; ko: number }> {
+  const files = (await walkFiles(dir)).filter((f) => WAV_RE.test(f));
+  let ok = 0;
+  let ko = 0;
+  await pPool(files, 8, async (src) => {
+    let bad = false;
+    try {
+      bad = decodeWav(await fsp.readFile(src)) === null;
+    } catch {
+      bad = true;
+    }
+    if (!bad) return;
+    const tmp = src.replace(WAV_RE, '.repaired.wav');
+    const code = await runFfmpeg(ffmpeg, ['-hide_banner', '-loglevel', 'error', '-y', '-i', src, '-vn', '-c:a', 'pcm_s24le', '-f', 'wav', tmp]);
+    let good = code === 0;
+    if (good) {
+      try {
+        good = decodeWav(await fsp.readFile(tmp)) !== null;
+      } catch {
+        good = false;
+      }
+    }
+    if (good) {
+      await fsp.rm(src).catch(() => {});
+      await fsp.rename(tmp, src);
+      ok++;
+    } else {
+      await fsp.rm(tmp).catch(() => {});
+      ko++;
+      console.log(`  ⚠ WAV irréparable : ${path.relative(dir, src)}`);
+    }
+  });
+  return { ok, ko };
 }
 
 async function pPool<T>(items: T[], limit: number, fn: (t: T) => Promise<void>): Promise<void> {
@@ -240,7 +285,9 @@ async function main(): Promise<void> {
   if (nested) console.log(`  archives imbriquées extraites : ${nested}`);
   const ffmpeg = findFfmpeg(libRoot);
   const conv = await convertAudio(reception, ffmpeg);
-  console.log(`  conversion ffmpeg -> WAV 24-bit : ${conv.ok} ok, ${conv.ko} échec(s) (${path.basename(ffmpeg)})`);
+  console.log(`  conversion ffmpeg -> WAV 24-bit : ${conv.ok} ok, ${conv.ko} échec(s)`);
+  const rep = await repairWavs(reception, ffmpeg);
+  if (rep.ok || rep.ko) console.log(`  réparation WAV illisibles (ADPCM/AIFF-in-WAV…) : ${rep.ok} ok, ${rep.ko} échec(s)`);
 
   // Si une archive a échoué (verrouillée), le marqueur reste juste avant : elle
   // sera retentée au prochain run au lieu d'être sautée définitivement.

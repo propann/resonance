@@ -145,21 +145,24 @@ ipcMain.handle('fs:readDir', async (_e, rel, options) => {
   const dir = resolveInRoot(rel);
   const withStats = !options || options.stats !== false;
   const entries = await fs.readdir(dir, { withFileTypes: true });
-  const out = [];
-  for (const entry of entries) {
-    let size = 0;
-    let mtimeMs = 0;
-    if (withStats && entry.isFile()) {
-      try {
-        const st = await fs.stat(path.join(dir, entry.name));
-        size = st.size;
-        mtimeMs = st.mtimeMs;
-      } catch {
-        /* ignore */
+  // Les stat par fichier partent en parallèle : à 74 000 fichiers, la boucle
+  // séquentielle faisait du scan disque une attente de plusieurs minutes.
+  const out = await Promise.all(
+    entries.map(async (entry) => {
+      let size = 0;
+      let mtimeMs = 0;
+      if (withStats && entry.isFile()) {
+        try {
+          const st = await fs.stat(path.join(dir, entry.name));
+          size = st.size;
+          mtimeMs = st.mtimeMs;
+        } catch {
+          /* ignore */
+        }
       }
-    }
-    out.push({ name: entry.name, isDir: entry.isDirectory(), isFile: entry.isFile(), size, mtimeMs });
-  }
+      return { name: entry.name, isDir: entry.isDirectory(), isFile: entry.isFile(), size, mtimeMs };
+    })
+  );
   return out;
 });
 
