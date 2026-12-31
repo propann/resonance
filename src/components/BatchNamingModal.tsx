@@ -245,7 +245,11 @@ export const BatchNamingModal: React.FC<BatchNamingModalProps> = ({
             <div className="col-span-2">Dossier Cible</div>
           </div>
 
-          {diffList.map((item) => (
+          {/* 73 000 lignes rendues d'un coup montaient la modale pendant de
+              longues secondes : la table n'affiche que les premières — le
+              compte complet et l'application des changements restent
+              intacts, la recherche se fait au-dessus. */}
+          {diffList.slice(0, 100).map((item) => (
             <div
               key={item.id}
               className={`grid grid-cols-12 px-4 py-2 items-center text-xs font-mono transition select-none ${

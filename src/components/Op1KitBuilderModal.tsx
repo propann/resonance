@@ -997,7 +997,11 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                     Aucun sample correspondant.
                   </div>
                 ) : (
-                  filteredLibrarySamples.map((sample) => {
+                  /* 73 000 lignes rendues d'un coup montaient la modale en
+                     70 s (un canvas MiniWaveform par sample) : sans filtre
+                     ni recherche, on n'affiche que les premiers — la
+                     recherche et le filtre par type affinent le reste. */
+                  filteredLibrarySamples.slice(0, 100).map((sample) => {
                     const badge = TYPE_BADGES[sample.type] || TYPE_BADGES.other;
                     const isCurrent = currentSelectedSample?.id === sample.id;
 
