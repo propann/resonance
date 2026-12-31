@@ -1,4 +1,5 @@
 import type { ParamValues, RackModuleDef, RackNode } from '../types';
+import { disposeNodes } from './_shared';
 
 /** Highpass just above DC — kills offset and sub-rumble on the monitor path. */
 export const dcRemoveModule: RackModuleDef = {
@@ -21,13 +22,7 @@ export const dcRemoveModule: RackModuleDef = {
       input: hp,
       output: hp,
       update: apply,
-      dispose: () => {
-        try {
-          hp.disconnect();
-        } catch {
-          /* noop */
-        }
-      },
+      dispose: () => disposeNodes(hp),
     };
   },
 };

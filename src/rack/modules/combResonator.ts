@@ -1,4 +1,5 @@
 import type { ParamValues, RackModuleDef, RackNode } from '../types';
+import { disposeNodes, wetDry } from './_shared';
 
 export const combResonatorModule: RackModuleDef = {
   type: 'fx.comb',
@@ -14,15 +15,13 @@ export const combResonatorModule: RackModuleDef = {
   createNode(ctx: BaseAudioContext, params: ParamValues): RackNode {
     const input = ctx.createGain();
     const output = ctx.createGain();
-    const dry = ctx.createGain();
-    const wet = ctx.createGain();
     const delay = ctx.createDelay(0.1);
     const tone = ctx.createBiquadFilter();
     tone.type = 'lowpass';
     const fb = ctx.createGain();
 
-    input.connect(dry).connect(output);
-    input.connect(delay).connect(wet).connect(output);
+    const dw = wetDry(ctx, input, output);
+    input.connect(delay).connect(dw.wet);
     delay.connect(tone).connect(fb).connect(delay);
 
     const minDelay = 1 / ctx.sampleRate;
@@ -30,9 +29,7 @@ export const combResonatorModule: RackModuleDef = {
       delay.delayTime.value = Math.max(minDelay, 1 / (p.frequency as number));
       fb.gain.value = p.resonance as number;
       tone.frequency.value = p.tone as number;
-      const mix = p.mix as number;
-      wet.gain.value = mix;
-      dry.gain.value = 1 - mix;
+      dw.setMix(p.mix as number);
     };
     apply(params);
 
@@ -40,15 +37,7 @@ export const combResonatorModule: RackModuleDef = {
       input,
       output,
       update: apply,
-      dispose: () => {
-        for (const n of [input, output, dry, wet, delay, tone, fb]) {
-          try {
-            n.disconnect();
-          } catch {
-            /* noop */
-          }
-        }
-      },
+      dispose: () => disposeNodes(input,output,dw.dry,dw.wet,delay,tone,fb),
     };
   },
 };

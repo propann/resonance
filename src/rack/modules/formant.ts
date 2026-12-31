@@ -1,4 +1,5 @@
 import type { ParamValues, RackModuleDef, RackNode } from '../types';
+import { disposeNodes, wetDry } from './_shared';
 
 const VOWELS = ['a', 'e', 'i', 'o', 'u'] as const;
 type Vowel = (typeof VOWELS)[number];
@@ -26,8 +27,6 @@ export const formantModule: RackModuleDef = {
   createNode(ctx: BaseAudioContext, params: ParamValues): RackNode {
     const input = ctx.createGain();
     const output = ctx.createGain();
-    const dry = ctx.createGain();
-    const wet = ctx.createGain();
     const sum = ctx.createGain();
     sum.gain.value = 0.5;
 
@@ -38,8 +37,8 @@ export const formantModule: RackModuleDef = {
       return bp;
     });
 
-    input.connect(dry).connect(output);
-    sum.connect(wet).connect(output);
+    const dw = wetDry(ctx, input, output);
+    sum.connect(dw.wet);
 
     const apply = (p: ParamValues) => {
       const table = FORMANTS[p.vowel as Vowel] ?? FORMANTS.a;
@@ -48,9 +47,7 @@ export const formantModule: RackModuleDef = {
         bp.frequency.value = Math.max(20, Math.min(12000, table[k] * shift));
         bp.Q.value = p.resonance as number;
       });
-      const mix = p.mix as number;
-      wet.gain.value = mix;
-      dry.gain.value = 1 - mix;
+      dw.setMix(p.mix as number);
     };
     apply(params);
 
@@ -58,15 +55,7 @@ export const formantModule: RackModuleDef = {
       input,
       output,
       update: apply,
-      dispose: () => {
-        for (const n of [input, output, dry, wet, sum, ...bands]) {
-          try {
-            n.disconnect();
-          } catch {
-            /* noop */
-          }
-        }
-      },
+      dispose: () => disposeNodes(input,output,dw.dry,dw.wet,sum,...bands),
     };
   },
 };

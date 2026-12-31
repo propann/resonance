@@ -1,4 +1,5 @@
 import type { ParamValues, RackModuleDef, RackNode } from '../types';
+import { disposeNodes, wetDry } from './_shared';
 
 /** Synthetic decaying-noise impulse response. */
 function buildImpulse(ctx: BaseAudioContext, seconds: number): AudioBuffer {
@@ -29,15 +30,13 @@ export const reverbModule: RackModuleDef = {
   createNode(ctx: BaseAudioContext, params: ParamValues): RackNode {
     const input = ctx.createGain();
     const output = ctx.createGain();
-    const dry = ctx.createGain();
-    const wet = ctx.createGain();
     const preDelay = ctx.createDelay(0.5);
     const convolver = ctx.createConvolver();
     const damp = ctx.createBiquadFilter();
     damp.type = 'lowpass';
 
-    input.connect(dry).connect(output);
-    input.connect(preDelay).connect(convolver).connect(damp).connect(wet).connect(output);
+    const dw = wetDry(ctx, input, output);
+    input.connect(preDelay).connect(convolver).connect(damp).connect(dw.wet);
 
     let currentSize = -1;
     const apply = (p: ParamValues) => {
@@ -48,9 +47,7 @@ export const reverbModule: RackModuleDef = {
       }
       preDelay.delayTime.value = p.preDelay as number;
       damp.frequency.value = 20000 * (1 - (p.damp as number) * 0.92) + 400;
-      const mix = p.mix as number;
-      wet.gain.value = mix;
-      dry.gain.value = 1 - mix;
+      dw.setMix(p.mix as number);
     };
     apply(params);
 
@@ -58,15 +55,7 @@ export const reverbModule: RackModuleDef = {
       input,
       output,
       update: apply,
-      dispose: () => {
-        for (const n of [input, output, dry, wet, preDelay, convolver, damp]) {
-          try {
-            n.disconnect();
-          } catch {
-            /* noop */
-          }
-        }
-      },
+      dispose: () => disposeNodes(input,output,dw.dry,dw.wet,preDelay,convolver,damp),
     };
   },
 };

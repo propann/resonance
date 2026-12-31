@@ -1,4 +1,5 @@
 import type { ParamValues, RackModuleDef, RackNode } from '../types';
+import { disposeNodes, wetDry } from './_shared';
 
 const STAGES = 4;
 
@@ -17,8 +18,6 @@ export const phaserModule: RackModuleDef = {
   createNode(ctx: BaseAudioContext, params: ParamValues): RackNode {
     const input = ctx.createGain();
     const output = ctx.createGain();
-    const dry = ctx.createGain();
-    const wet = ctx.createGain();
     const fb = ctx.createGain();
     const lfo = ctx.createOscillator();
     lfo.type = 'sine';
@@ -32,10 +31,10 @@ export const phaserModule: RackModuleDef = {
       stages.push(ap);
     }
 
-    input.connect(dry).connect(output);
+    const dw = wetDry(ctx, input, output);
     input.connect(stages[0]);
     for (let i = 0; i < STAGES - 1; i++) stages[i].connect(stages[i + 1]);
-    stages[STAGES - 1].connect(wet).connect(output);
+    stages[STAGES - 1].connect(dw.wet);
     stages[STAGES - 1].connect(fb).connect(stages[0]);
     lfo.connect(lfoGain);
     lfo.start();
@@ -45,9 +44,7 @@ export const phaserModule: RackModuleDef = {
       lfoGain.gain.value = p.depth as number;
       for (const ap of stages) ap.frequency.value = p.centre as number;
       fb.gain.value = p.feedback as number;
-      const mix = p.mix as number;
-      wet.gain.value = mix;
-      dry.gain.value = 1 - mix;
+      dw.setMix(p.mix as number);
     };
     apply(params);
 
@@ -61,13 +58,7 @@ export const phaserModule: RackModuleDef = {
         } catch {
           /* noop */
         }
-        for (const n of [input, output, dry, wet, fb, lfo, lfoGain, ...stages]) {
-          try {
-            n.disconnect();
-          } catch {
-            /* noop */
-          }
-        }
+        disposeNodes(input,output,dw.dry,dw.wet,fb,lfo,lfoGain,...stages);
       },
     };
   },

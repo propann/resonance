@@ -1,4 +1,5 @@
 import type { ParamValues, RackModuleDef, RackNode } from '../types';
+import { disposeNodes } from './_shared';
 
 const dbToLin = (db: number) => Math.pow(10, db / 20);
 
@@ -18,13 +19,7 @@ export const gainModule: RackModuleDef = {
       input: node,
       output: node,
       update: apply,
-      dispose: () => {
-        try {
-          node.disconnect();
-        } catch {
-          /* noop */
-        }
-      },
+      dispose: () => disposeNodes(node),
     };
   },
 };

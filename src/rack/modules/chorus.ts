@@ -1,4 +1,5 @@
 import type { ParamValues, RackModuleDef, RackNode } from '../types';
+import { disposeNodes, wetDry } from './_shared';
 
 export const chorusModule: RackModuleDef = {
   type: 'fx.chorus',
@@ -14,15 +15,13 @@ export const chorusModule: RackModuleDef = {
   createNode(ctx: BaseAudioContext, params: ParamValues): RackNode {
     const input = ctx.createGain();
     const output = ctx.createGain();
-    const dry = ctx.createGain();
-    const wet = ctx.createGain();
     const delay = ctx.createDelay(0.1);
     const lfo = ctx.createOscillator();
     lfo.type = 'sine';
     const lfoGain = ctx.createGain();
 
-    input.connect(dry).connect(output);
-    input.connect(delay).connect(wet).connect(output);
+    const dw = wetDry(ctx, input, output);
+    input.connect(delay).connect(dw.wet);
     lfo.connect(lfoGain).connect(delay.delayTime);
     lfo.start();
 
@@ -30,9 +29,7 @@ export const chorusModule: RackModuleDef = {
       lfo.frequency.value = p.rate as number;
       lfoGain.gain.value = p.depth as number;
       delay.delayTime.value = p.base as number;
-      const mix = p.mix as number;
-      wet.gain.value = mix;
-      dry.gain.value = 1 - mix;
+      dw.setMix(p.mix as number);
     };
     apply(params);
 
@@ -46,13 +43,7 @@ export const chorusModule: RackModuleDef = {
         } catch {
           /* noop */
         }
-        for (const n of [input, output, dry, wet, delay, lfo, lfoGain]) {
-          try {
-            n.disconnect();
-          } catch {
-            /* noop */
-          }
-        }
+        disposeNodes(input,output,dw.dry,dw.wet,delay,lfo,lfoGain);
       },
     };
   },

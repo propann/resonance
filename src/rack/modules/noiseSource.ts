@@ -1,5 +1,6 @@
 import type { ParamValues, RackModuleDef, RackNode } from '../types';
 import { createAmpEnvelope, ENVELOPE_PARAMS } from '../envelope';
+import { disposeNodes, stopNodes } from './_shared';
 
 /** Two seconds of noise, looped: enough not to hear the seam. */
 function buildNoise(ctx: BaseAudioContext, colour: 'white' | 'pink'): AudioBuffer {
@@ -74,18 +75,8 @@ export const noiseSourceModule: RackModuleDef = {
       noteOn: (_note, velocity) => envelope.noteOn(velocity / 127),
       noteOff: () => envelope.noteOff(),
       dispose: () => {
-        try {
-          source.stop();
-          source.disconnect();
-        } catch {
-          /* already stopped */
-        }
-        try {
-          tone.disconnect();
-          output.disconnect();
-        } catch {
-          /* noop */
-        }
+        stopNodes(source);
+        disposeNodes(tone, output);
       },
     };
   },

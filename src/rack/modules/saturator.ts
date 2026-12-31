@@ -1,4 +1,5 @@
 import type { ParamValues, RackModuleDef, RackNode } from '../types';
+import { disposeNodes, wetDry } from './_shared';
 
 const SHAPES = ['tube', 'tape', 'hardclip', 'fuzz'] as const;
 type Shape = (typeof SHAPES)[number];
@@ -42,16 +43,14 @@ export const saturatorModule: RackModuleDef = {
   createNode(ctx: BaseAudioContext, params: ParamValues): RackNode {
     const input = ctx.createGain();
     const output = ctx.createGain();
-    const dry = ctx.createGain();
-    const wet = ctx.createGain();
     const pre = ctx.createGain();
     const shaper = ctx.createWaveShaper();
     shaper.oversample = '4x';
     const post = ctx.createGain();
 
-    input.connect(dry).connect(output);
+    const dw = wetDry(ctx, input, output);
     input.connect(pre);
-    pre.connect(shaper).connect(post).connect(wet).connect(output);
+    pre.connect(shaper).connect(post).connect(dw.wet);
 
     let currentShape: Shape | null = null;
     const apply = (p: ParamValues) => {
@@ -62,9 +61,7 @@ export const saturatorModule: RackModuleDef = {
       }
       pre.gain.value = p.drive as number;
       post.gain.value = Math.pow(10, (p.output as number) / 20);
-      const mix = p.mix as number;
-      wet.gain.value = mix;
-      dry.gain.value = 1 - mix;
+      dw.setMix(p.mix as number);
     };
     apply(params);
 
@@ -72,15 +69,7 @@ export const saturatorModule: RackModuleDef = {
       input,
       output,
       update: apply,
-      dispose: () => {
-        for (const n of [input, output, dry, wet, pre, shaper, post]) {
-          try {
-            n.disconnect();
-          } catch {
-            /* noop */
-          }
-        }
-      },
+      dispose: () => disposeNodes(input,output,dw.dry,dw.wet,pre,shaper,post),
     };
   },
 };
