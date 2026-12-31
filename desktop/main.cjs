@@ -449,6 +449,11 @@ const TOOLS = {
     script: 'tools/decoupe-loops.mts',
     args: (root) => [root, '--apply', '--limit', '800'],
   },
+  auditBoucles: {
+    label: 'Auditer les boucles mal rangées (BPM) et déplacer',
+    script: 'tools/audit-boucles.mts',
+    args: (root) => [root, '--apply'],
+  },
   verifier: {
     label: 'Vérifier le tri (lecture seule)',
     script: 'tools/verifier-tri.mts',

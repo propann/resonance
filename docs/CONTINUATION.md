@@ -1183,6 +1183,16 @@ déclarés « percussion » et bien dans 06_PERCS).
   des images (Drive) ».
 - Portes : tsc OK · eslint 0 erreur (65 warnings) · vitest 340/340 · build OK · selftest 15/15.
 
+## Session 2026-12-31 (soir 10) — audit des boucles mal rangées (BPM) : 428 déplacements
+
+- Nouvel outil `tools/audit-boucles.mts` (OUTILS : « Auditer les boucles mal
+  rangées ») : pré-filtre par taille, detectBpm (30 s max) + detectLoopVsOneShot.
+  Résultat : **378 boucles dans 01_ONE_SHOTS** (ex. kicks « Bassdrums_FX » 5–8 s
+  à 98–164 BPM) + one-shots dans 02_LOOPS → **428 déplacements** avec nommage
+  AZ_ standard, journal `audit-boucles.journal.ndjson`. Manifeste resynchronisé
+  (106 039 fichiers). 50 kits reconstruits conformes.
+- Portes : tsc OK · eslint 0 erreur · vitest 343/343 · build OK · selftest 15/15.
+
 ## Session 2026-12-31 (soir 9) — nettoyage place + tri complet de la bibliothèque + audit rangement
 
 - Nouvel outil OUTILS « Nettoyer » (`reception-downloads.mts --clean-only`) :
