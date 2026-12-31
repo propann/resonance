@@ -165,6 +165,7 @@ export const AppModals: React.FC<AppModalsProps> = ({
           isOpen={modals.engines}
           onClose={() => closeModal('engines')}
           sample={selectedSample}
+          samples={samples}
           onSaveAsNewSample={(s) => void onSaveRecordedSample(s)}
           onSaveOp1Kit={onSaveOp1Kit}
         />

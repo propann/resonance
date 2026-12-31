@@ -31,6 +31,7 @@ import { SampleItem, SampleType, SliceRegion } from '../types/sample';
 import { audioEngine } from '../services/audioEngine';
 import { useAudition } from '../stores/transportStore';
 import { useMidiInput } from '../hooks/useMidiInput';
+import { KitBrowserColumn } from './KitBrowserColumn';
 import {
   Op1DrumSlice,
   OP1_KEY_NAMES,
@@ -1517,6 +1518,20 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                 </div>
               )}
             </div>
+
+            {/* RIGHT COLUMN: the sound kits — covers, sort, quick listen
+                (same spirit as the engines window; full pack ops stay in
+                the packs tab, one primary action per zone). */}
+            <KitBrowserColumn
+              packs={packFiles}
+              covers={coverUrls}
+              previewing={previewingPack}
+              onPreview={(rel) => void handlePreviewPack(rel)}
+              onSend={op1Status === 'connected' ? (rel) => void handleSendPackFile(rel) : null}
+              sending={sendingPack}
+              machineConnected={op1Status === 'connected'}
+              onOpenManager={() => setActiveTab('packs')}
+            />
           </div>
         )}
 
