@@ -407,11 +407,29 @@ ipcMain.handle('op1:sendPack', async (_e, payload) => {
 
 const { spawn } = require('child_process');
 
+// Dossier Drive où arrivent les pochettes renommées (AZ_<KIT>.jpg).
+function coversDriveDir() {
+  if (process.env.RESONANCE_COVERS_DRIVE) return process.env.RESONANCE_COVERS_DRIVE;
+  const os = require('node:os');
+  const fsSync = require('node:fs');
+  const candidates = [];
+  for (const d of ['G:', 'H:', 'I:']) candidates.push(path.join(d, 'Mon Drive', 'OP-1_DRUM_PATCHES_COVERS'));
+  candidates.push(path.join(os.homedir(), 'Google Drive', 'Mon Drive', 'OP-1_DRUM_PATCHES_COVERS'));
+  candidates.push(path.join(os.homedir(), 'Mon Drive', 'OP-1_DRUM_PATCHES_COVERS'));
+  return candidates.find((c) => fsSync.existsSync(c)) || candidates[0];
+}
+
 const TOOLS = {
   tri: {
     label: 'Trier la bibliothèque (hors-ligne)',
     script: 'tools/machine-tri.mts',
     args: (root) => [root, '--apply'],
+  },
+  pochettes: {
+    label: 'Synchroniser les pochettes (Drive → bibliothèque)',
+    script: 'tools/sync-pochettes.cjs',
+    electron: true, // natif (nativeImage) : pas de ELECTRON_RUN_AS_NODE
+    args: (root) => [root, coversDriveDir()],
   },
   verifier: {
     label: 'Vérifier le tri (lecture seule)',
@@ -442,11 +460,15 @@ ipcMain.handle('tools:run', (_e, id) => {
   if (id === 'analyse' && !op1Root) return { ok: false, error: 'Aucune OP-1 détectée (SHIFT+COM → DISK).' };
   const repoRoot = path.join(__dirname, '..');
   // process.execPath is electron here: ELECTRON_RUN_AS_NODE=1 makes it a plain node.
-  const child = spawn(
-    process.execPath,
-    ['--import', 'tsx', path.join(repoRoot, t.script), ...t.args(root)],
-    { cwd: repoRoot, env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } }
-  );
+  // Les outils marqués `electron` (ex. sync-pochettes.cjs) ont besoin de
+  // nativeImage : on les lance comme vrai process main electron, sans le flag.
+  const child = t.electron
+    ? spawn(process.execPath, [path.join(repoRoot, t.script), ...t.args(root)], { cwd: repoRoot, env: process.env })
+    : spawn(
+        process.execPath,
+        ['--import', 'tsx', path.join(repoRoot, t.script), ...t.args(root)],
+        { cwd: repoRoot, env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } }
+      );
   runningTools.set(id, child);
   const send = (line) => { if (mainWindow) mainWindow.webContents.send('tools:output', { id, line }); };
   child.stdout.on('data', (d) => String(d).split(/\r?\n/).filter(Boolean).forEach(send));

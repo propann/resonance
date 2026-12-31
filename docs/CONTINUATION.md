@@ -1087,3 +1087,27 @@ déclarés « percussion » et bien dans 06_PERCS).
   `POCHETTES-A-GENERER.md` à 15 ✅ jpg / 25 ❌. Machine F: inchangée
   (la pochette est un métadonnée bibliothèque, pas un fichier OP-1).
 - Portes : tsc OK · eslint 0 erreur (65 warnings) · vitest 340/340 · build OK · selftest 15/15.
+
+## Session 2026-12-31 (nuit) — pipeline pochettes Drive + 2 nouveaux kits
+
+- **Source des images = Drive** : `G:\Mon Drive\OP-1_DRUM_PATCHES_COVERS`
+  (images déjà renommées `AZ_<KIT>.jpg`, 1024²). Nouveau outil
+  `tools/sync-pochettes.cjs` (electron natif, `nativeImage`) : convertit au
+  format vendeur (JPG 1500×1500 q90→q70 ≤ 300 Ko, PNG master résolution native
+  ≤ 5 Mo) et copie dans `covers/`. Enregistré dans le registre OUTILS
+  (`desktop/main.cjs`, branche `electron: true` sans ELECTRON_RUN_AS_NODE) →
+  bouton « Synchroniser les pochettes (Drive → bibliothèque) ». Chemin Drive
+  surchargeable via `RESONANCE_COVERS_DRIVE`.
+- **31 pochettes synchronisées** : 24 kits existants recouverts + 7 styles sans
+  kit (AFRO, DRILL, REGGAE, SYNTHWAVE, TRAP, PERC, ACOUSTIC) — installées et
+  listées dans `POCHETTES-A-GENERER.md` (nouvelle section « sans kit
+  correspondant » ajoutée au `--covers-list`).
+- **+2 kits** avec matière suffisante : `AZ_PERC_KIT` (24 pads, regex percs,
+  PERC_FAMILIES 06_PERCS en tête) et `AZ_ACOUSTIC_KIT` (18 pads, regex
+  acoustic/live, ACOUSTIC_FAMILIES). Gamme = **42 kits**. Poussés sur F:
+  (`--machine F: --kits …`) ; ré-analyse : **42 kits, 0 non conforme, 42/42 à
+  12,00 s**.
+- 26 packs avec champ `cover` ; format vendeur : master PNG = résolution
+  native (jamais d'upscale), doc `docs/POCHETTES-KITS.md` + section « Source
+  des images (Drive) ».
+- Portes : tsc OK · eslint 0 erreur (65 warnings) · vitest 340/340 · build OK · selftest 15/15.

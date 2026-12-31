@@ -66,6 +66,26 @@ const FAMILIES: Array<[folder: string, quota: number]> = [
   ['01_ONE_SHOTS/02_BASS_808', 2],
 ];
 
+/** Familles percussions (latines/monde) : 06_PERCS en tête. */
+const PERC_FAMILIES: Array<[folder: string, quota: number]> = [
+  ['01_ONE_SHOTS/01_DRUMS/06_PERCS', 12],
+  ['01_ONE_SHOTS/01_DRUMS/03_HATS', 4],
+  ['01_ONE_SHOTS/01_DRUMS/05_CYMBALS', 3],
+  ['01_ONE_SHOTS/01_DRUMS/04_CLAPS', 3],
+  ['01_ONE_SHOTS/01_DRUMS/02_SNARES', 1],
+  ['01_ONE_SHOTS/01_DRUMS/01_KICKS', 1],
+];
+
+/** Familles acoustic/live : caisse claire acoustique + boucles live/mélodiques. */
+const ACOUSTIC_FAMILIES: Array<[folder: string, quota: number]> = [
+  ['01_ONE_SHOTS/01_DRUMS/02_SNARES', 7],
+  ['02_LOOPS/02_MELODIC_LOOPS', 10],
+  ['01_ONE_SHOTS/01_DRUMS/06_PERCS', 3],
+  ['01_ONE_SHOTS/01_DRUMS/05_CYMBALS', 1],
+  ['01_ONE_SHOTS/01_DRUMS/01_KICKS', 2],
+  ['01_ONE_SHOTS/01_DRUMS/03_HATS', 1],
+];
+
 const BASS_FAMILIES: Array<[folder: string, quota: number]> = [
   ['01_ONE_SHOTS/01_DRUMS/01_KICKS', 3],
   ['01_ONE_SHOTS/01_DRUMS/02_SNARES', 2],
@@ -246,10 +266,12 @@ const KIT_DEFS: KitDef[] = [
   { name: 'AZ_VOX_KIT', style: 'Vocal chops', pack: /(vocal|vox|chant|chop)/i, families: VOX_FAMILIES },
   { name: 'AZ_FX_KIT', style: 'FX / design sonore', pack: /(riser|sweep|impact|downlifter|texture|atmo)/i, families: FX_FAMILIES },
   { name: 'AZ_JAZZ_KIT', style: 'Jazz acoustique', pack: /(jazz|acoustic|brush|ride|live.?drum)/i, families: FAMILIES },
+  { name: 'AZ_ACOUSTIC_KIT', style: 'Acoustic / live', pack: /(acoustic|live)/i, families: ACOUSTIC_FAMILIES },
   // --- Horizons supplémentaires ---
   { name: 'AZ_TRANCE_KIT', style: 'Trance / psytrance', pack: /(trance|psytrance|uplifting)/i, families: FAMILIES },
   { name: 'AZ_METAL_KIT', style: 'Metal', pack: /(metal|double.?pedal|blast|heavy)/i, families: FAMILIES },
   { name: 'AZ_TOMS_KIT', style: 'Percussions monde (toms/congas)', pack: /(toms|conga|bongo|djembe|timbale)/i, families: FAMILIES },
+  { name: 'AZ_PERC_KIT', style: 'Percussions (latines/monde)', pack: /(^|_)(perc|conga|bongo|shaker|tambourine|clave|woodblock|guiro|timbale|jembe|agogo|cowbell|bell)/i, families: PERC_FAMILIES },
   { name: 'AZ_BRUSHES_KIT', style: 'Jazz brushes / rim', pack: /(rim|stick|brush)/i, families: FAMILIES },
   { name: 'AZ_SALSA_KIT', style: 'Salsa / latin dance', pack: /(cumbia|salsa|bossa|samba|zouk|kuduro|soca|dancehall)/i, families: LATIN_FAMILIES },
   { name: 'AZ_CRACKLE_KIT', style: 'Vinyle / crackle', pack: /(vinyl|crackle|tape.?hiss)/i, families: FAMILIES },
@@ -484,18 +506,32 @@ async function main(): Promise<void> {
     const md = [
       '# Pochettes à générer — gamme AZ kits batterie',
       '',
-      'Format vendeur (docs/POCHETTES-KITS.md) : master **PNG carré 2048–3000 px sRGB ≤ 5 Mo** (3000×3000 si la source le permet), web **JPG 1500×1500 q90 sRGB ≤ 300 Ko**.',
+      'Format vendeur (docs/POCHETTES-KITS.md) : master **PNG carré, résolution native sRGB ≤ 5 Mo** (3000×3000 pour l’impression si la source le permet, jamais d’upscale), web **JPG 1500×1500 q90 sRGB ≤ 300 Ko**.',
       'Nommage : `AZ_<KIT>.png` / `AZ_<KIT>.jpg` dans `covers/`.',
       '',
-      '| Kit | JPG web (1500×1500, ≤300 Ko) | PNG master (carré 2048–3000 px, ≤5 Mo) | JPG | PNG |',
+      '| Kit | JPG web (1500×1500, ≤300 Ko) | PNG master (carré, rés. native, ≤5 Mo) | JPG | PNG |',
       '|---|---|---|---|---|',
       ...lines,
       '',
       `Total : ${KIT_DEFS.length} kits — ${lines.filter((l) => l.includes('✅ jpg')).length} jpg présents, ${lines.filter((l) => l.includes('✅ png')).length} png présents.`,
       '',
-    ].join('\n');
+    ];
+    // Pochettes reçues (Drive) dont aucun kit ne porte le nom : à créer si le style est retenu.
+    const knownJpgs = new Set(KIT_DEFS.map((d) => coverFileName(d.name, 'jpg')));
+    const orphans = fs.existsSync(coversDir)
+      ? fs.readdirSync(coversDir).filter((f) => /\.jpe?g$/i.test(f) && !knownJpgs.has(f)).sort()
+      : [];
+    if (orphans.length) {
+      md.push(
+        '## Pochettes reçues sans kit correspondant (à créer dans la fabrique si le style est retenu)',
+        '',
+        ...orphans.map((f) => `- covers/${f}`),
+        ''
+      );
+    }
+    const mdText = md.join('\n');
     const listPath = path.join(coversDir, 'POCHETTES-A-GENERER.md');
-    await fsp.writeFile(listPath, md, 'utf8');
+    await fsp.writeFile(listPath, mdText, 'utf8');
     console.log(`liste des pochettes écrite : ${path.relative(root, listPath)} (${KIT_DEFS.length} kits)`);
     // Doc de gamme alignée dans le dépôt : un tableau style -> kits.
     const repoDocs = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'docs');

@@ -1,6 +1,6 @@
 # Gamme de kits batterie AZ — tous styles
 
-Généré par `fabrique-pack-batterie.mts --covers-list` — 40 kits, chacun 24 pads, timeline 12,00 s pleine, punch intégré, convention de frappe mesurée.
+Généré par `fabrique-pack-batterie.mts --covers-list` — 42 kits, chacun 24 pads, timeline 12,00 s pleine, punch intégré, convention de frappe mesurée.
 Pochettes : voir `docs/POCHETTES-KITS.md` (format vendeur) et `covers/POCHETTES-A-GENERER.md` dans la bibliothèque (statut ✅/❌).
 
 | Style | Kits |
@@ -35,9 +35,11 @@ Pochettes : voir `docs/POCHETTES-KITS.md` (format vendeur) et `covers/POCHETTES-
 | Vocal chops | AZ_VOX_KIT |
 | FX / design sonore | AZ_FX_KIT |
 | Jazz acoustique | AZ_JAZZ_KIT |
+| Acoustic / live | AZ_ACOUSTIC_KIT |
 | Trance / psytrance | AZ_TRANCE_KIT |
 | Metal | AZ_METAL_KIT |
 | Percussions monde (toms/congas) | AZ_TOMS_KIT |
+| Percussions (latines/monde) | AZ_PERC_KIT |
 | Jazz brushes / rim | AZ_BRUSHES_KIT |
 | Salsa / latin dance | AZ_SALSA_KIT |
 | Vinyle / crackle | AZ_CRACKLE_KIT |
@@ -46,4 +48,4 @@ Pochettes : voir `docs/POCHETTES-KITS.md` (format vendeur) et `covers/POCHETTES-
 | IDM / glitch expérimental | AZ_GLITCH_KIT |
 | Best-of transversal | AZ_MIX_KIT |
 
-Total : 40 kits.
+Total : 42 kits.
