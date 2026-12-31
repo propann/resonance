@@ -71,7 +71,16 @@ export interface EngineBridge {
 const importAtRuntime = (url: string): Promise<Record<string, unknown>> =>
   import(/* @vite-ignore */ url);
 
+/**
+ * One bridge instance per engine, kept once loaded: a WASM module takes
+ * seconds to fetch and compile (Elements is 556 ko), and closing the page
+ * should not throw the work away.
+ */
+const bridgeCache = new Map<NativeEngineId, EngineBridge>();
+
 export async function loadEngineBridge(id: NativeEngineId): Promise<EngineBridge> {
+  const cached = bridgeCache.get(id);
+  if (cached) return cached;
   // Root-relative ("/engines/…") breaks in production: a file:// page
   // resolves it against the drive root (file:///C:/engines/…), not the
   // folder the app lives in. Resolving against the page keeps dev
@@ -81,7 +90,9 @@ export async function loadEngineBridge(id: NativeEngineId): Promise<EngineBridge
   try {
     const module = await importAtRuntime(moduleUrl) as { createEngineBridge?: () => Promise<EngineBridge> | EngineBridge };
     if (!module.createEngineBridge) throw new Error(`Bridge invalide pour ${id}`);
-    return await module.createEngineBridge();
+    const bridge = await module.createEngineBridge();
+    bridgeCache.set(id, bridge);
+    return bridge;
   } catch (error) {
     throw new Error(`Le moteur ${id} n'est pas encore compile pour cette plateforme. (${String(error)})`);
   }

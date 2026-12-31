@@ -192,10 +192,14 @@ Un module de **déduplication** (menu `Édition`) détecte les doublons dans la 
 
 ---
 
-## 🔊 8. Outils Sonores : Rack, Patches & Enregistreur
+## 🔊 8. Outils Sonores : Moteurs, Rack, Patches & Enregistreur
 
+- **Page Moteurs** *(bouton PAGE MOTEURS dans l'atelier)* : chaque instrument natif a son panneau, présenté comme un plugin — liste des moteurs à gauche, modèles et réglages du moteur choisi au centre, **clavier jouable** en bas (souris ou clavier PC : la rangée du bas donne les touches blanches, celle du dessus les noires, sur AZERTY comme sur QWERTY).
+  - Plaits (16 modèles), Rings (6), Clouds (3, transforme le sample chargé), Elements (4) — et Dexed, dont l'emplacement est déclaré mais le moteur pas encore compilé.
+  - Un modèle s'envoie sur l'onde d'un clic (rendu 2 s, nommé, classé dans la bibliothèque) ; le bouton **→ Kit OP-1** pose les 16 modèles sur les 24 pads en un patch.
+  - **Ajouter un moteur** (un VST passerait par là) : un bridge dans `public/engines/<id>/` + une ligne dans le registre (`src/services/engineRegistry.ts`) — la page, l'atelier et le kit builder le prennent en compte sans rien savoir de lui.
 - **Rack de modules** : filtres, compresseur et autres effets branchés en chaîne dans l'atelier. Chaque module expose ses réglages dry/wet et ses mesures.
-- **Patches** : des chaînes d'effets prédéfinies, sauvegardées et rechargeables ; le pilotage clavier joue les notes à travers la chaîne, l'arpégiateur et le séquenceur entraînent aussi le rack.
+- **Patches** : des chaînes d'effets prédéfinies, sauvegardées et rechargeables — l'atelier, le menu PATCHS et la fenêtre partagent la même liste ; le pilotage clavier joue les notes à travers la chaîne, l'arpégiateur et le séquenceur entraînent aussi le rack.
 - **Enregistreur** : capture micro depuis la fenêtre principale, la prise est sauvegardée sur disque et rangée dans la bibliothèque via le chemin de rendu standard.
 - **VU-mètre honnête** : l'affichage montre ce qui sort réellement de la chaîne (mono = canal unique).
 

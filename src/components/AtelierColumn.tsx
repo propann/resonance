@@ -41,15 +41,12 @@ import {
   cleanPatchName,
 } from '../services/rackPatches';
 import { usePatchStore } from '../stores/patchStore';
-import { audioBufferToWavBlob } from '../services/audioConverter';
-import { calculateAudioMetrics } from '../services/audioAnalyzer';
+import { makeRackSample, SYNTH_SAMPLE_BASE } from '../services/rackSamples';
+import { useUiStore } from '../stores/uiStore';
 import { usePlayableEngine } from '../hooks/usePlayableEngine';
 import { testAllModules, type ModuleTestResult } from '../rack/selfTest';
 import { useNoteDrivers } from '../hooks/useNoteDrivers';
 import { STEP_COUNT, type ArpMode } from '../services/noteDrivers';
-import type { NativeEngineId } from '../services/engineBridge';
-import { NativeEngineFolder } from './NativeEngineFolder';
-import { buildOp1QuickKit } from '../services/op1QuickKit';
 
 type CategoryId = 'engines' | 'effects' | 'arp' | 'seq';
 
@@ -70,73 +67,7 @@ const CATEGORIES: Category[] = [
   { id: 'seq', label: 'SÉQUENCEUR', color: '#FF7A00' },
 ];
 
-/**
- * Firmware compiled to WebAssembly, fetched on demand. Adding one is a line
- * here plus its bridge under public/engines — see tools/build-engine.sh.
- */
-const NATIVE_ENGINES: Array<{ id: NativeEngineId; label: string }> = [
-  { id: 'mutable-plaits', label: 'Plaits (Mutable)' },
-  { id: 'mutable-rings', label: 'Rings (Mutable)' },
-  { id: 'mutable-clouds', label: 'Clouds (Mutable)' },
-  { id: 'mutable-elements', label: 'Elements (Mutable)' },
-];
-
 const OPEN_KEY = 'resonance-atelier-tree-v3';
-
-/** Fields a chain that made its own sound needs to become a sample. */
-const SYNTH_SAMPLE_BASE = {
-  format: 'wav' as const,
-  type: 'other' as const,
-  category: 'one-shot' as const,
-  isLoop: false,
-  genre: 'Universal / Multi-Genre' as const,
-  tags: ['moteur', 'synthese'],
-  folderId: 'f-os-fx',
-  folderPath: '/01_ONE_SHOTS/05_FX_TEXTURES',
-  favorite: false,
-  rating: 0,
-  bitDepth: 24,
-  channels: 2,
-  slices: [],
-  dateAdded: 0,
-  spectralCentroid: 0,
-  dynamicRangeDb: 0,
-  peakDb: 0,
-  rmsDb: 0,
-  lufs: 0,
-  loudnessGainDb: 0,
-  zeroCrossingRate: 0,
-};
-
-/**
- * A buffer that came out of the rack becomes a library sample: the shared
- * base, a blob URL, the measured metrics. The three producers below each
- * hand-rolled this object before.
- */
-const makeRackSample = (
-  base: Partial<SampleItem>,
-  id: string,
-  name: string,
-  rendered: AudioBuffer,
-  extra: Partial<SampleItem> = {}
-): SampleItem => {
-  const blob = audioBufferToWavBlob(rendered, { bitDepth: 24, normalize: false });
-  const metrics = calculateAudioMetrics(rendered);
-  return {
-    ...base,
-    id,
-    name,
-    originalFileName: `${name}.wav`,
-    audioBuffer: rendered,
-    blobUrl: URL.createObjectURL(blob),
-    size: blob.size,
-    duration: rendered.duration,
-    sampleRate: rendered.sampleRate,
-    channels: rendered.numberOfChannels,
-    ...metrics,
-    ...extra,
-  } as SampleItem;
-};
 
 /** A folder row, drawn like the library tree's. */
 const FolderRow: React.FC<{
@@ -200,20 +131,15 @@ interface AtelierColumnProps {
   onSaveAsNewSample: (sample: SampleItem) => void;
   /** Empty the edit window, to build an engine sound on a clean wave. */
   onClearSample: () => void;
-  /**
-   * Write a finished OP-1 patch into 03_HARDWARE/OP-1_DRUM_PATCHES. The
-   * column builds the kit; only App knows how to reach the disk.
-   */
-  onSaveOp1Kit: (name: string, aiff: Blob) => void;
 }
 
 export const AtelierColumn: React.FC<AtelierColumnProps> = ({
   sample,
   onSaveAsNewSample,
   onClearSample,
-  onSaveOp1Kit,
 }) => {
   const rack = useRackStore((s) => s.rack);
+  const openEngines = useUiStore((s) => s.openModal);
   const addModule = useRackStore((s) => s.addModule);
   const removeModule = useRackStore((s) => s.removeModule);
   const toggleModule = useRackStore((s) => s.toggleModule);
@@ -256,60 +182,6 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
     noteOn: live.noteOn,
     noteOff: live.noteOff,
   });
-
-  /**
-   * A model rendered by one of the compiled engines becomes a sample on the
-   * wave, named after the engine and the model so it can be found again.
-   */
-  const handleEngineRendered = useCallback(
-    (engineId: NativeEngineId, modelName: string, rendered: AudioBuffer) => {
-      const prefix = engineId.replace('mutable-', '').toUpperCase();
-      const label = modelName.replace(/[^\p{L}\p{N}]+/gu, '_');
-      onSaveAsNewSample(
-        makeRackSample(
-          SYNTH_SAMPLE_BASE,
-          `${engineId}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
-          `${prefix}_${label}`,
-          rendered
-        )
-      );
-    },
-    [onSaveAsNewSample]
-  );
-
-  /**
-   * Every model of an engine, laid across the OP-1's twenty-four pads: the
-   * composite lands on the wave with its markers showing, and the patch is
-   * written beside it.
-   */
-  const handleEngineKit = useCallback(
-    async (
-      engineId: NativeEngineId,
-      label: string,
-      sounds: Array<{ label: string; buffer: AudioBuffer }>
-    ) => {
-      try {
-        const kit = await buildOp1QuickKit(sounds, label);
-        onSaveAsNewSample(
-          makeRackSample(SYNTH_SAMPLE_BASE, `op1kit-${engineId}-${Date.now().toString(36)}`, `${kit.name}_KIT`, kit.buffer, {
-            type: 'multi-sound',
-            category: 'multi-sound',
-            isMultiSound: true,
-            tags: ['op-1', 'kit', 'moteur'],
-            // The markers travel with the sound, so the editor can draw and move
-            // them instead of the kit arriving as a finished, opaque file.
-            slices: kit.slices,
-          })
-        );
-        onSaveOp1Kit(kit.name, kit.aiff);
-        toast.success(`Kit OP-1 « ${kit.name} » : ${kit.slices.length} pads sur l'onde.`);
-      } catch (error) {
-        console.error('Kit OP-1 impossible', error);
-        toast.error("Le kit OP-1 n'a pas pu être construit.");
-      }
-    },
-    [onSaveAsNewSample, onSaveOp1Kit]
-  );
 
   const [selfTest, setSelfTest] = useState<ModuleTestResult[] | null>(null);
   const [testProgress, setTestProgress] = useState<string | null>(null);
@@ -461,21 +333,19 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
             ))}
 
             {/*
-              Compiled firmware, not part of the bundle: Mutable Instruments'
-              own code built by tools/build-engine.sh and fetched the first
-              time its folder is opened.
+              The native engines live on their own page now — one
+              plugin-like panel each, with a playable keyboard. This button
+              is the way in.
             */}
-            {NATIVE_ENGINES.map((engine) => (
-              <NativeEngineFolder
-                key={engine.id}
-                id={engine.id}
-                label={engine.label}
-                note={(player.octave + 1) * 12}
-                sampleBuffer={sample?.audioBuffer}
-                onRendered={handleEngineRendered}
-                onKit={(id, label, sounds) => void handleEngineKit(id, label, sounds)}
-              />
-            ))}
+            <button
+              onClick={() => openEngines('engines')}
+              title="Page moteurs : un panneau par instrument natif, modèles, réglages et clavier"
+              className="flex w-full items-center gap-1.5 border border-[#A855F7]/40 bg-[#12101A] px-2 py-0.5 text-left text-[#C4B5FD] transition hover:border-[#A855F7]"
+            >
+              <span className="text-[9px]">→</span>
+              <span className="truncate text-[10px] font-semibold">PAGE MOTEURS</span>
+              <span className="ml-auto font-pixel text-[8px] text-[#77778A]">4</span>
+            </button>
           </div>
         )}
 

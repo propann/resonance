@@ -12,6 +12,7 @@ const DocumentationModal = lazy(() => import('./DocumentationModal').then((m) =>
 const KeyboardShortcutsModal = lazy(() => import('./KeyboardShortcutsModal').then((m) => ({ default: m.KeyboardShortcutsModal })));
 const MarketBenchmarkModal = lazy(() => import('./MarketBenchmarkModal').then((m) => ({ default: m.MarketBenchmarkModal })));
 const Op1KitBuilderModal = lazy(() => import('./Op1KitBuilderModal').then((m) => ({ default: m.Op1KitBuilderModal })));
+const EnginesPage = lazy(() => import('./EnginesPage').then((m) => ({ default: m.EnginesPage })));
 const LibraryDedupeModal = lazy(() => import('./LibraryDedupeModal').then((m) => ({ default: m.LibraryDedupeModal })));
 const PatchesModal = lazy(() => import('./PatchesModal').then((m) => ({ default: m.PatchesModal })));
 
@@ -55,6 +56,8 @@ export interface AppModalsProps {
   onExtractSlicesToLibrary: (extracted: SampleItem[]) => void;
   onImportNewSamples: (newSamples: SampleItem[]) => void;
   onSaveRecordedSample: (sample: SampleItem) => void;
+  /** Le moteur rendu devient un sample ; le kit OP-1 part sur la machine. */
+  onSaveOp1Kit: (name: string, aiff: Blob) => void;
   onApplyBatchRename: (updatedSamples: SampleItem[]) => void;
 }
 
@@ -84,6 +87,7 @@ export const AppModals: React.FC<AppModalsProps> = ({
   onExtractSlicesToLibrary,
   onImportNewSamples,
   onSaveRecordedSample,
+  onSaveOp1Kit,
   onApplyBatchRename,
 }) => {
   const modals = useUiStore((s) => s.modals);
@@ -152,6 +156,17 @@ export const AppModals: React.FC<AppModalsProps> = ({
           availableSamples={samples}
           currentSelectedSample={selectedSample}
           onImportNewSamples={onImportNewSamples}
+        />
+      </LazyModal>
+
+      {/* Engines Page — the native instruments, one plugin-like panel each */}
+      <LazyModal open={modals.engines}>
+        <EnginesPage
+          isOpen={modals.engines}
+          onClose={() => closeModal('engines')}
+          sample={selectedSample}
+          onSaveAsNewSample={(s) => void onSaveRecordedSample(s)}
+          onSaveOp1Kit={onSaveOp1Kit}
         />
       </LazyModal>
 

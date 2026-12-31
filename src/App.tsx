@@ -880,6 +880,7 @@ export default function App() {
           if (newS.length > 0) setSelectedSampleId(newS[0].id);
         }}
         onSaveRecordedSample={(newS) => void handleSaveProcessedAsNew(newS)}
+        onSaveOp1Kit={handleSaveOp1Kit}
         onApplyBatchRename={handleApplyBatchRename}
       />
 
