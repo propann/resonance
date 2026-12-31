@@ -46,7 +46,7 @@ export interface UseWorkFolderOptions {
   /** The curator is mid-transfer — pause the background reception scan. */
   isCuratorProcessing: boolean;
   /** Merge manifest entries read from disk into the in-memory library. */
-  onManifestSamples: (entries: Array<Record<string, unknown>>) => void;
+  onManifestSamples: (entries: Array<Record<string, unknown>>, root: DirectoryHandle) => void;
   /**
    * New source files found in the work folder, ready for curation.
    * `openCurator` is true for an explicit "process reception" action, false
@@ -102,16 +102,30 @@ export function useWorkFolder(options: UseWorkFolderOptions): WorkFolderApi {
 
   const optionsRef = useRef(options);
   optionsRef.current = options;
+  const activeRootRef = useRef<DirectoryHandle | null>(null);
+  const publishRoot = useCallback((root: DirectoryHandle) => {
+    if (activeRootRef.current !== root) {
+      activeRootRef.current = root;
+      // Remove the old root's disk metadata immediately, not after a slow
+      // manifest scan. The originals on disk are of course untouched.
+      optionsRef.current.onManifestSamples([], root);
+    }
+    setLibraryRoot(root);
+    setLibraryName(folderDisplayName(root));
+  }, []);
 
   const refreshLibrary = useCallback(async () => {
-    if (!libraryRoot) return;
+    if (!libraryRoot || activeRootRef.current !== libraryRoot) return;
     try {
       const scan = await scanManagedLibrary(libraryRoot);
+      const entries = await readLibraryManifest(libraryRoot);
+      if (activeRootRef.current !== libraryRoot) return;
       setDiskSampleCount(scan.totalSamples);
       setDiskFolderCounts(scan.folderCounts);
-      optionsRef.current.onManifestSamples(await readLibraryManifest(libraryRoot));
+      optionsRef.current.onManifestSamples(entries, libraryRoot);
       setWorkFolderStatus('connected');
     } catch (error) {
+      if (activeRootRef.current !== libraryRoot) return;
       setWorkFolderStatus('error');
       console.error('Erreur rafraîchissement bibliothèque', error);
       toast.error('Impossible de lire le dossier de travail. Reconnectez-le depuis Fichier.');
@@ -125,15 +139,20 @@ export function useWorkFolder(options: UseWorkFolderOptions): WorkFolderApi {
       );
       return;
     }
+    if (optionsRef.current.isCuratorProcessing) {
+      toast.info('Le rangement est en cours : attendez la fin avant de changer de bibliothèque.');
+      return;
+    }
     try {
       setWorkFolderStatus('connecting');
       const root = await chooseLibraryRoot();
-      setLibraryRoot(root);
-      setLibraryName(folderDisplayName(root));
+      publishRoot(root);
       const scan = await scanManagedLibrary(root);
+      const entries = await readLibraryManifest(root);
+      if (activeRootRef.current !== root) return;
       setDiskSampleCount(scan.totalSamples);
       setDiskFolderCounts(scan.folderCounts);
-      optionsRef.current.onManifestSamples(await readLibraryManifest(root));
+      optionsRef.current.onManifestSamples(entries, root);
       setWorkFolderStatus('connected');
     } catch (error) {
       setWorkFolderStatus(libraryRoot ? 'connected' : 'error');
@@ -146,7 +165,7 @@ export function useWorkFolder(options: UseWorkFolderOptions): WorkFolderApi {
         );
       }
     }
-  }, [libraryRoot]);
+  }, [libraryRoot, publishRoot]);
 
   const reactivateWorkFolder = useCallback(async () => {
     if (!libraryRoot) {
@@ -207,32 +226,34 @@ export function useWorkFolder(options: UseWorkFolderOptions): WorkFolderApi {
   }, [libraryRoot]);
 
   const adoptExternalRoot = useCallback((root: DirectoryHandle) => {
-    void adoptLibraryRoot(root);
-    setLibraryRoot(root);
-    setLibraryName(folderDisplayName(root));
-  }, []);
+    // The curator has already chosen the root in the main process. Adopt the
+    // same authorized directory and publish it only on successful adoption.
+    void adoptLibraryRoot(root).then((adopted) => {
+      if (adopted) publishRoot(adopted);
+    }).catch(() => toast.error('Impossible de réactiver le dossier de travail.'));
+  }, [publishRoot]);
 
   // Restore a previously connected work folder on mount, so the user does not
   // have to re-pick it every launch.
   useEffect(() => {
     void restoreLibraryRoot()
       .then((root) => {
-        if (!root) return;
-        setLibraryRoot(root);
-        setLibraryName(folderDisplayName(root));
+        if (!root || activeRootRef.current) return;
+        publishRoot(root);
         setWorkFolderStatus('connected');
         void scanManagedLibrary(root)
           .then((scan) => {
+            if (activeRootRef.current !== root) return;
             setDiskSampleCount(scan.totalSamples);
             setDiskFolderCounts(scan.folderCounts);
           })
           .catch((error) => console.error('[library] restore: scan failed', error));
         void readLibraryManifest(root)
-          .then((entries) => optionsRef.current.onManifestSamples(entries))
+          .then((entries) => { if (activeRootRef.current === root) optionsRef.current.onManifestSamples(entries, root); })
           .catch((error) => console.error('[library] restore: manifest read failed', error));
       })
       .catch((error) => console.error('[library] restore failed', error));
-  }, []);
+  }, [publishRoot]);
 
   // Background reception scan: pick up new source files while idle.
   useEffect(() => {

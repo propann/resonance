@@ -10,6 +10,8 @@
 
 const fsSync = require('node:fs');
 const path = require('node:path');
+const fs = require('node:fs/promises');
+const { createHash } = require('node:crypto');
 
 const EST_WINDOWS = process.platform === 'win32';
 
@@ -37,6 +39,17 @@ function realPathOf(cible) {
 }
 
 const normalise = (p) => (EST_WINDOWS ? p.toLowerCase() : p);
+
+/** A read started from the renderer must not follow a different active root.
+ * Optional for existing IPC callers. This assertion never adopts a path. */
+function assertExpectedRoot(current, expected) {
+  if (expected === undefined) return;
+  if (typeof expected !== 'string' || !expected || !current ||
+      normalise(path.resolve(expected)) !== normalise(path.resolve(current))) {
+    throw new Error('Dossier de bibliothèque changé.');
+  }
+}
+
 
 /**
  * Construit la fonction de résolution pour une racine mobile.
@@ -73,8 +86,27 @@ function makeJail(lireRacine, label = 'dossier de travail') {
   };
 }
 
+/** Retire uniquement le fichier ordinaire qui a réellement été traité.
+ * Appelé sous le verrou du lot : si le contenu, l’identité ou la racine
+ * ont changé, la source reste en réception. Pas de suppression récursive. */
+async function verifyAndRemoveFile(abs, expectedSha, assertCurrent = () => {}) {
+  if (typeof expectedSha !== 'string' || !/^[0-9a-f]{64}$/i.test(expectedSha)) return false;
+  assertCurrent();
+  const before = await fs.lstat(abs);
+  if (!before.isFile() || before.isSymbolicLink()) return false;
+  const actual = createHash('sha256').update(await fs.readFile(abs)).digest('hex');
+  if (actual !== expectedSha.toLowerCase()) return false;
+  const after = await fs.lstat(abs);
+  if (!after.isFile() || after.isSymbolicLink() ||
+      before.dev !== after.dev || before.ino !== after.ino || before.size !== after.size ||
+      before.mtimeMs !== after.mtimeMs || before.ctimeMs !== after.ctimeMs) return false;
+  assertCurrent();
+  await fs.unlink(abs);
+  return true;
+}
+
 const makeResolveInRoot = (lireRacine) => makeJail(lireRacine, 'dossier de travail');
 /** Geôle pour la racine d'un périphérique détecté (ex. le disque de l'OP-1). */
 const makeResolveInDevice = (lireRacine) => makeJail(lireRacine, 'périphérique');
 
-module.exports = { makeResolveInRoot, makeResolveInDevice, makeJail, realPathOf };
+module.exports = { makeResolveInRoot, makeResolveInDevice, makeJail, realPathOf, assertExpectedRoot, verifyAndRemoveFile };

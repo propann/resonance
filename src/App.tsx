@@ -11,11 +11,12 @@ import { useOp1Store } from './stores/op1Store';
 import { activeAudition } from './stores/transportStore';
 import { useDebouncedValue } from './hooks/useDebouncedValue';
 import { sortLibrary } from './services/librarySorter';
-import { hydrateManifestEntries } from './services/libraryManifest';
+import { hydrateManifestEntries, reconcileManifestSamples } from './services/libraryManifest';
 import { filterAndSortSamples } from './services/sampleFilter';
 import {
   getCachedBlobUrl,
   getCachedBuffer,
+  libraryAudioCacheKey,
 } from './services/audioBufferCache';
 import { usePatchStore } from './stores/patchStore';
 import { SampleItem, SliceRegion } from './types/sample';
@@ -106,13 +107,19 @@ export default function App() {
     audioEngine.isAutoLoudnessEnabled()
   );
 
-  const hydrateManifestSamples = (entries: Array<Record<string, unknown>>) => {
+  const manifestRootRef = useRef<string | null>(null);
+  const hydrateManifestSamples = (entries: Array<Record<string, unknown>>, sourceRoot: string) => {
+    const rootChanged = manifestRootRef.current !== null && manifestRootRef.current !== sourceRoot;
+    manifestRootRef.current = sourceRoot;
     const hydrated = hydrateManifestEntries(entries);
-    setSamples((previous) => {
-      const byId = new Map(previous.map((sample) => [sample.id, sample]));
-      hydrated.forEach((sample) => { if (!byId.has(sample.id)) byId.set(sample.id, sample); });
-      return [...byId.values()];
-    });
+    if (rootChanged) {
+      rootRef.current = sourceRoot;
+      playRequest.current++;
+      audioEngine.stop();
+      setSelectedSampleId(null);
+      setSelectedSampleIds([]);
+    }
+    setSamples((previous) => reconcileManifestSamples(previous, hydrated, rootChanged));
   };
 
   const {
@@ -164,7 +171,7 @@ export default function App() {
   useEffect(() => {
     if (!selectedSampleId || !libraryRoot) return;
     const selected = useLibraryStore.getState().samples.find((sample) => sample.id === selectedSampleId);
-    if (!selected || selected.audioBuffer || !selected.diskPath || getCachedBuffer(selected.diskPath)) return;
+    if (!selected || selected.audioBuffer || !selected.diskPath || getCachedBuffer(libraryAudioCacheKey(libraryRoot, selected.diskPath))) return;
     let cancelled = false;
     void resolveAudio(selected).then(() => {
       if (!cancelled) setLoadedAudioVersion((v) => v + 1);
@@ -208,10 +215,11 @@ export default function App() {
    */
   const withLoadedAudio = useCallback(
     (sample: SampleItem | null): SampleItem | null => {
-      if (!sample?.diskPath || sample.audioBuffer) return sample;
-      const buffer = getCachedBuffer(sample.diskPath);
+      if (!libraryRoot || !sample?.diskPath || sample.audioBuffer) return sample;
+      const key = libraryAudioCacheKey(libraryRoot, sample.diskPath);
+      const buffer = getCachedBuffer(key);
       if (!buffer) return sample;
-      const blob = getCachedBlobUrl(sample.diskPath);
+      const blob = getCachedBlobUrl(key);
       return {
         ...sample,
         audioBuffer: buffer,
@@ -223,7 +231,7 @@ export default function App() {
       };
     },
     // Recomputed when a load lands, which is what makes the buffer appear.
-    [loadedAudioVersion]
+    [loadedAudioVersion, libraryRoot]
   );
 
   const selectedSample = useMemo(
@@ -581,7 +589,7 @@ export default function App() {
     }
     try {
       const directory = await getDirectoryForPath(libraryRoot, '/03_HARDWARE/OP-1_DRUM_PATCHES');
-      const fileName = await writeUniqueFile(directory, `${name}.aif`, aiff);
+      const fileName = await writeUniqueFile(directory, `${name}.aif`, aiff, libraryRoot);
       await writeLibraryManifest(libraryRoot, [
         {
           path: '/03_HARDWARE/OP-1_DRUM_PATCHES',
@@ -610,7 +618,7 @@ export default function App() {
       const folder = classifySampleForLibrary(newSample);
       const directory = await getDirectoryForPath(libraryRoot, folder.folderPath);
       const blob = audioBufferToWavBlob(newSample.audioBuffer, { bitDepth: 24, normalize: false });
-      const fileName = await writeUniqueFile(directory, `${newSample.name}.wav`, blob);
+      const fileName = await writeUniqueFile(directory, `${newSample.name}.wav`, blob, libraryRoot);
       await writeLibraryManifest(libraryRoot, [{
         name: newSample.name,
         fileName,

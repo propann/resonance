@@ -27,7 +27,7 @@ export function asAudioBuffer(wav: DecodedWav): AudioBuffer {
 
 /** Read a PCM WAV (16/24-bit integer, 32-bit float). Anything else is refused. */
 export function decodeWav(buf: Buffer): DecodedWav | null {
-  if (buf.length < 44 || buf.readUInt32BE(0) !== 0x52494646) return null; // "RIFF"
+  if (buf.length < 44 || buf.readUInt32BE(0) !== 0x52494646 || buf.toString('ascii', 8, 12) !== 'WAVE' || buf.readUInt32LE(4) + 8 > buf.length) return null; // "RIFF"
   let pos = 12;
   let codec = 0;
   let channels = 0;
@@ -38,7 +38,8 @@ export function decodeWav(buf: Buffer): DecodedWav | null {
   while (pos + 8 <= buf.length) {
     const tag = buf.toString('ascii', pos, pos + 4);
     const size = buf.readUInt32LE(pos + 4);
-    if (tag === 'fmt ' && pos + 8 + 16 <= buf.length) {
+    if (pos + 8 + size > buf.length || pos + 8 + size > buf.readUInt32LE(4) + 8) return null;
+    if (tag === 'fmt ' && size >= 16 && pos + 8 + 16 <= buf.length) {
       codec = buf.readUInt16LE(pos + 8);
       // WAVE_FORMAT_EXTENSIBLE (0xFFFE) : le vrai codec est dans le SubFormat
       // (GUID, 2 premiers octets) — 1 = PCM, 3 = float. Écrit par ffmpeg pour
@@ -51,17 +52,19 @@ export function decodeWav(buf: Buffer): DecodedWav | null {
       bits = buf.readUInt16LE(pos + 22);
     } else if (tag === 'data') {
       dataStart = pos + 8;
-      dataEnd = Math.min(buf.length, pos + 8 + size);
+      dataEnd = pos + 8 + size;
     }
     pos += 8 + size + (size & 1);
     if (tag === 'data') break;
   }
-  if (dataStart < 0 || channels < 1 || rate < 1) return null;
+  if (dataStart < 0 || channels < 1 || channels > 32 || rate < 1 || rate > 768000) return null;
   if (codec !== 1 && codec !== 3) return null; // PCM or float only
-  if (bits !== 16 && bits !== 24 && !(codec === 3 && bits === 32)) return null;
+  if (codec === 1 ? bits !== 16 && bits !== 24 : bits !== 32) return null;
 
   const bytesPerSample = bits / 8;
-  const frames = Math.floor((dataEnd - dataStart) / (bytesPerSample * channels));
+  const bytes = dataEnd - dataStart;
+  if (!bytes || bytes % (bytesPerSample * channels)) return null;
+  const frames = bytes / (bytesPerSample * channels);
   const out: Float32Array[] = [];
   for (let c = 0; c < channels; c++) out.push(new Float32Array(frames));
   for (let i = 0; i < frames; i++) {
@@ -75,6 +78,7 @@ export function decodeWav(buf: Buffer): DecodedWav | null {
       } else {
         v = buf.readIntLE(o, 3) / 8388608;
       }
+      if (!Number.isFinite(v)) return null;
       out[c][i] = v;
     }
   }
@@ -87,9 +91,9 @@ export function encodeWav24(channels: Float32Array[], sampleRate: number): Buffe
   const numChannels = channels.length;
   const bytesPerFrame = 3 * numChannels;
   const dataSize = frames * bytesPerFrame;
-  const out = Buffer.alloc(44 + dataSize);
+  const out = Buffer.alloc(44 + dataSize + (dataSize & 1));
   out.write('RIFF', 0, 'ascii');
-  out.writeUInt32LE(36 + dataSize, 4);
+  out.writeUInt32LE(out.length - 8, 4);
   out.write('WAVE', 8, 'ascii');
   out.write('fmt ', 12, 'ascii');
   out.writeUInt32LE(16, 16);

@@ -145,7 +145,7 @@ export function classifySampleForLibrary(sample: SampleItem): { folderPath: stri
     if (sample.type === 'pad' || /ambient|texture|drone|atmo/.test(name)) {
       return { folderPath: '/02_LOOPS/04_TEXTURES', folderId: 'f-lp-atmo', category: 'loop' };
     }
-    if (sample.type === 'kick' || sample.type === 'snare' || sample.type === 'hihat' || sample.type === 'clap' || sample.type === 'percussion' || /drum|beat|break|groove|perc/.test(name)) {
+    if (sample.type === 'kick' || sample.type === 'snare' || sample.type === 'hihat' || sample.type === 'clap' || sample.type === 'cymbal' || sample.type === 'percussion' || /drum|beat|break|groove|perc/.test(name)) {
       return { folderPath: '/02_LOOPS/01_DRUM_LOOPS', folderId: 'f-lp-drums', category: 'loop' };
     }
     return { folderPath: '/02_LOOPS/02_MELODIC_LOOPS', folderId: 'f-lp-melodic', category: 'loop' };

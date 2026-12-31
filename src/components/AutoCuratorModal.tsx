@@ -43,6 +43,9 @@ import { classifySampleForLibrary } from '../services/proFolderOrganizer';
 import { parseOp1AiffPatch } from '../services/op1PatchEncoder';
 import {
   archiveIncomingFiles,
+  acquireLibraryMutation,
+  releaseLibraryMutation,
+  type LibraryMutationLease,
   chooseLibraryRoot,
   folderDisplayName,
   getDirectoryForPath,
@@ -52,7 +55,8 @@ import {
   getLibraryContentHashes,
   getProcessedSourceFingerprints,
   hashFileContent,
-  removeWorkFolderFiles,
+  removeVerifiedWorkFolderFiles,
+  readLibraryFileBlob,
   reserveUniqueFileName,
   runWithConcurrency,
   writeFileAt,
@@ -669,8 +673,10 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
       return;
     }
 
+    let mutationLease: LibraryMutationLease | undefined;
     try {
       const exportRoot = libraryRoot || await chooseLibraryRoot();
+      mutationLease = await acquireLibraryMutation(exportRoot);
       if (!libraryRoot) {
         setLibraryRoot(exportRoot);
         setLibraryName(exportRoot.name);
@@ -678,9 +684,9 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
 
       const processedFingerprints = await getProcessedSourceFingerprints(exportRoot);
       const knownContentHashes = await getLibraryContentHashes(exportRoot);
-      const transferredSourceFiles: string[] = [];
+      const transferredSourceFiles = new Map<string, string>();
       const pendingManifest: Array<Record<string, unknown>> = [];
-      const pendingWrites: Array<{ relPath: string; blob: Blob }> = [];
+      const pendingWrites: Array<{ relPath: string; blob: Blob; sha: string }> = [];
       let duplicatesSkipped = 0;
       const transferStart = performance.now();
       // The destination listings are deliberately NOT reset here.
@@ -716,17 +722,18 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
           ? `${item.sourcePath}:${item.file.size}:${item.file.lastModified}`
           : undefined;
         if (sourceFingerprint && processedFingerprints.has(sourceFingerprint)) {
-          transferredSourceFiles.push(item.sourcePath!);
+          duplicatesSkipped++;
+          // A manifest reference is not proof the actual output still exists.
+          // Keep the duplicate source for review rather than deleting it.
           continue;
         }
-        // Same bytes as something already filed: drop the source instead of
-        // writing a second copy under a "_2" name.
+        // Same bytes as a source already recorded: preserve the duplicate
+        // for inspection; do not write another output or delete the only copy.
         const hashStart = performance.now();
         const contentHash = item.file ? await hashFileContent(item.file) : undefined;
         hashMs += performance.now() - hashStart;
         if (contentHash && knownContentHashes.has(contentHash)) {
           duplicatesSkipped++;
-          if (item.sourcePath) transferredSourceFiles.push(item.sourcePath);
           continue;
         }
         const targetDirectory = await getDirectoryForPath(exportRoot, item.targetFolderPath);
@@ -740,8 +747,10 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
         const filename = `${item.sampleItem!.name.replace(/\.(wav|aif|aiff)$/i, '')}${extension}`;
         // Name claimed now, bytes written later: the writes go out in parallel
         // once every destination is decided.
-        const writtenFileName = await reserveUniqueFileName(targetDirectory, filename);
-        pendingWrites.push({ relPath: `${targetDirectory}/${writtenFileName}`, blob: sourceBlob });
+        const writtenFileName = await reserveUniqueFileName(targetDirectory, filename, exportRoot);
+        const outputHash = await hashFileContent(sourceBlob);
+        if (!outputHash) throw new Error('Impossible de vérifier le contenu de sortie : source conservée.');
+        pendingWrites.push({ relPath: `${targetDirectory}/${writtenFileName}`, blob: sourceBlob, sha: outputHash });
         const manifestItem: Record<string, unknown> = {
           name: item.sampleItem!.name,
           fileName: writtenFileName,
@@ -758,26 +767,29 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
           format: item.isOp1Patch ? 'op-1-aiff' : 'wav',
           sourceFingerprint,
           contentHash,
+          outputContentHash: outputHash,
         };
         // Collected, then committed once for the whole batch: rewriting the
         // full manifest per file made every batch slower as the library grew.
         pendingManifest.push(manifestItem);
         if (sourceFingerprint) processedFingerprints.add(sourceFingerprint);
         if (contentHash) knownContentHashes.add(contentHash);
-        if (item.sourcePath) transferredSourceFiles.push(item.sourcePath);
+        if (item.sourcePath && contentHash) transferredSourceFiles.set(item.sourcePath, contentHash);
       }
       // Writes overlap: one file at a time spent its life waiting on the disk.
       const writeStart = performance.now();
       await runWithConcurrency(pendingWrites, WRITE_CONCURRENCY, async (write) => {
-        await writeFileAt(write.relPath, write.blob);
+        await writeFileAt(write.relPath, write.blob, exportRoot);
+        const verified = await hashFileContent(await readLibraryFileBlob(write.relPath, exportRoot));
+        if (verified !== write.sha) throw new Error('Empreinte de sortie incorrecte : sources conservées.');
       });
       writeMs = performance.now() - writeStart;
 
       // The sources only go once their destination *and* the manifest are on
       // disk — that order is the guarantee the working folder never loses a
       // sound.
-      if (pendingManifest.length > 0) await writeLibraryManifest(exportRoot, pendingManifest);
-      const removedCount = await removeWorkFolderFiles(exportRoot, transferredSourceFiles);
+      if (pendingManifest.length > 0) await writeLibraryManifest(exportRoot, pendingManifest, mutationLease);
+      const removedCount = await removeVerifiedWorkFolderFiles(exportRoot, transferredSourceFiles);
       onLibraryChanged?.();
 
       if (autoTransfer && !isOpen) {
@@ -791,13 +803,15 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
           `(hachage ${Math.round(hashMs)} ms, blob ${Math.round(blobMs)} ms, écriture ${Math.round(writeMs)} ms)`
       );
       setNotification(
-        `${written} son(s) rangé(s), ${removedCount} source(s) retirée(s) de la réception` +
-          (duplicatesSkipped > 0 ? `, ${duplicatesSkipped} doublon(s) déjà en bibliothèque ignoré(s).` : '.')
+        `${written} son(s) rangé(s) et vérifié(s), ${removedCount} source(s) vérifiée(s) retirée(s) de la réception` +
+          (duplicatesSkipped > 0 ? `, ${duplicatesSkipped} doublon(s) possible(s) conservé(s) en réception.` : '.')
       );
     } catch (err: unknown) {
       if (err instanceof DOMException && err.name === 'AbortError') return;
       console.error('Erreur export vers dossier', err);
-      setNotification("Impossible d'écrire dans ce dossier. Vérifiez l'autorisation puis réessayez.");
+      setNotification(err instanceof Error ? err.message : "Impossible d'écrire dans ce dossier. Vérifiez l'autorisation puis réessayez.");
+    } finally {
+      if (mutationLease) await releaseLibraryMutation(mutationLease).catch((error) => toast.error(String(error)));
     }
   };
 

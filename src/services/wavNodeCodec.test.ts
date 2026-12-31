@@ -60,3 +60,13 @@ describe('decodeWav', () => {
     expect(decodeWav(buf)).toBeNull();
   });
 });
+
+it('refuses truncated, foreign and empty WAV rather than silently accepting part of a source', () => {
+  const wav = encodeWav24([new Float32Array([0.3, -0.5, 0.7])], 24000);
+  expect(wav.length % 2).toBe(0);
+  expect(decodeWav(wav)?.channels[0].length).toBe(3);
+  expect(decodeWav(wav.subarray(0, -3))).toBeNull();
+  const alien = Buffer.from(wav); alien.write('NOPE', 8);
+  expect(decodeWav(alien)).toBeNull();
+  expect(decodeWav(encodeWav24([new Float32Array(0)], 24000))).toBeNull();
+});

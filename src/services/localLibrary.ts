@@ -77,10 +77,10 @@ export const folderDisplayName = (root: string): string =>
   root.split(/[/\\]/).filter(Boolean).pop() ?? root;
 const dirName = (p: string): string => p.split('/').filter(Boolean).slice(0, -1).join('/');
 
-async function bytesToFile(rel: string): Promise<File> {
+async function bytesToFile(rel: string, expectedRoot?: string): Promise<File> {
   const fs = desktopFS();
-  const buf = await fs.readFile(rel);
-  const stat = await fs.stat(rel);
+  const buf = await fs.readFile(rel, expectedRoot);
+  const stat = await fs.stat(rel, expectedRoot);
   return new File([buf], baseName(rel), { lastModified: stat.mtimeMs || Date.now() });
 }
 
@@ -191,25 +191,26 @@ export function resetDirectoryNameCache(): void {
   takenNamesByDir.clear();
 }
 
-async function takenNames(dirRel: string): Promise<Set<string>> {
-  const cached = takenNamesByDir.get(dirRel);
+async function takenNames(dirRel: string, root?: LibraryRoot): Promise<Set<string>> {
+  const cacheKey = JSON.stringify([root ?? null, dirRel]);
+  const cached = takenNamesByDir.get(cacheKey);
   if (cached) return cached;
   // Names only: the destination folders hold hundreds of samples, and their
   // sizes are of no use here.
   const entries = await desktopFS().readDir(dirRel, { stats: false }).catch(() => []);
   const names = new Set(entries.map((entry) => entry.name.toLowerCase()));
-  takenNamesByDir.set(dirRel, names);
+  takenNamesByDir.set(cacheKey, names);
   return names;
 }
 
-async function uniqueFileName(dirRel: string, desiredName: string): Promise<string> {
+async function uniqueFileName(dirRel: string, desiredName: string, root?: LibraryRoot): Promise<string> {
   const fs = desktopFS();
   const clean = cleanFileName(desiredName);
   const dot = clean.lastIndexOf('.');
   const stem = dot > 0 ? clean.slice(0, dot) : clean;
   const ext = dot > 0 ? clean.slice(dot) : '';
 
-  const taken = await takenNames(dirRel);
+  const taken = await takenNames(dirRel, root);
   let candidate = clean;
   let index = 2;
   while (taken.has(candidate.toLowerCase())) {
@@ -219,7 +220,7 @@ async function uniqueFileName(dirRel: string, desiredName: string): Promise<stri
   // The listing can be stale (a file added behind our back): confirm the one
   // name we settled on, and only then walk forward. Overwriting a file the
   // user just dropped is exactly what must never happen.
-  while ((await fs.stat(j(dirRel, candidate))).exists) {
+  while ((await fs.stat(j(dirRel, candidate), root)).exists) {
     taken.add(candidate.toLowerCase());
     candidate = `${stem}_${index++}${ext}`;
   }
@@ -228,9 +229,9 @@ async function uniqueFileName(dirRel: string, desiredName: string): Promise<stri
 }
 
 /** Ensures a managed subfolder exists and returns its relative path. */
-export async function getDirectoryForPath(_root: LibraryRoot, relPath: string): Promise<string> {
+export async function getDirectoryForPath(root: LibraryRoot, relPath: string): Promise<string> {
   const rel = j(relPath);
-  await desktopFS().mkdirp(rel);
+  await desktopFS().mkdirp(rel, root);
   return rel;
 }
 
@@ -239,13 +240,15 @@ export async function getDirectoryForPath(_root: LibraryRoot, relPath: string): 
  * every destination name first (cheap, sequential) and then write the files in
  * parallel without two of them racing for the same name.
  */
-export async function reserveUniqueFileName(dirRel: string, fileName: string): Promise<string> {
-  return uniqueFileName(dirRel, fileName);
+export async function reserveUniqueFileName(dirRel: string, fileName: string, root?: LibraryRoot): Promise<string> {
+  return uniqueFileName(dirRel, fileName, root);
 }
 
 /** Write one blob to an already-reserved path. */
-export async function writeFileAt(relPath: string, contents: Blob): Promise<void> {
-  await desktopFS().writeFile(j(relPath), await contents.arrayBuffer());
+export async function writeFileAt(relPath: string, contents: Blob, root?: LibraryRoot): Promise<void> {
+  const fs = desktopFS(), bytes = await contents.arrayBuffer();
+  const ok = fs.writeFileExclusive ? await fs.writeFileExclusive(j(relPath), bytes, root) : await fs.writeFile(j(relPath), bytes, root);
+  if (!ok) throw new Error('Écriture de source refusée.');
 }
 
 /**
@@ -264,19 +267,21 @@ export async function runWithConcurrency<T>(
       await task(items[index], index);
     }
   };
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, () => worker()));
+  const results = await Promise.allSettled(Array.from({ length: Math.min(limit, items.length) }, () => worker()));
+  const failed = results.find((result): result is PromiseRejectedResult => result.status === 'rejected');
+  if (failed) throw failed.reason;
 }
 
-export async function writeUniqueFile(dirRel: string, fileName: string, contents: Blob): Promise<string> {
-  const name = await uniqueFileName(dirRel, fileName);
-  await desktopFS().writeFile(j(dirRel, name), await contents.arrayBuffer());
+export async function writeUniqueFile(dirRel: string, fileName: string, contents: Blob, root?: LibraryRoot): Promise<string> {
+  const name = await uniqueFileName(dirRel, fileName, root);
+  await writeFileAt(j(dirRel, name), contents, root);
   return name;
 }
 
-export async function archiveIncomingFiles(_root: LibraryRoot, files: File[]): Promise<string[]> {
-  await desktopFS().mkdirp('00_RECEPTION');
+export async function archiveIncomingFiles(root: LibraryRoot, files: File[]): Promise<string[]> {
+  await desktopFS().mkdirp('00_RECEPTION', root);
   const written: string[] = [];
-  for (const file of files) written.push(await writeUniqueFile('00_RECEPTION', file.name, file));
+  for (const file of files) written.push(await writeUniqueFile('00_RECEPTION', file.name, file, root));
   return written;
 }
 
@@ -399,8 +404,8 @@ export async function readWorkFolderAudioFiles(
   return out.filter(Boolean);
 }
 
-export async function readLibraryAudioFile(_root: LibraryRoot, relativePath: string): Promise<File> {
-  return bytesToFile(j(relativePath));
+export async function readLibraryAudioFile(root: LibraryRoot, relativePath: string): Promise<File> {
+  return bytesToFile(j(relativePath), root);
 }
 
 export interface LibraryScanResult {
@@ -486,14 +491,17 @@ export async function listManagedLibraryFiles(_root?: LibraryRoot): Promise<Mana
 export async function moveLibraryFileInto(
   fromRel: string,
   targetDirRel: string,
-  name: string
+  name: string,
+  root?: LibraryRoot
 ): Promise<string> {
   const fs = desktopFS();
   const dir = j(targetDirRel);
-  await fs.mkdirp(dir);
-  const finalName = await uniqueFileName(dir, name);
+  await fs.mkdirp(dir, root);
+  const finalName = await uniqueFileName(dir, name, root);
   const toRel = j(dir, finalName);
-  await fs.rename(j(fromRel), toRel);
+  if (fs.moveFileExclusive) {
+    if (!(await fs.moveFileExclusive(j(fromRel), toRel, root))) throw new Error('Déplacement refusé.');
+  } else await fs.rename(j(fromRel), toRel);
   return toRel;
 }
 
@@ -509,20 +517,19 @@ export async function readLibraryFileHead(relPath: string, bytes: number): Promi
 }
 
 /** Read one library file's bytes for hashing. */
-export async function readLibraryFileBlob(relPath: string): Promise<Blob> {
-  return new Blob([await desktopFS().readFile(j(relPath))]);
+export async function readLibraryFileBlob(relPath: string, root?: LibraryRoot): Promise<Blob> {
+  return new Blob([await desktopFS().readFile(j(relPath), root)]);
 }
 
 // --- deletion / cleanup -----------------------------------------------------
 
-export async function removeWorkFolderFiles(_root: LibraryRoot, sourcePaths: string[]): Promise<number> {
+export async function removeWorkFolderFiles(root: LibraryRoot, sourcePaths: string[]): Promise<number> {
   const fs = desktopFS();
   let removed = 0;
   for (const sourcePath of new Set(sourcePaths)) {
     const rel = j(sourcePath);
     try {
-      await fs.remove(rel);
-      removed++;
+      if (await fs.remove(rel, root)) removed++; else continue;
     } catch {
       continue;
     }
@@ -535,9 +542,23 @@ export async function removeWorkFolderFiles(_root: LibraryRoot, sourcePaths: str
         ? await fs.isDirEmpty(parent).catch(() => false)
         : (await fs.readDir(parent, { stats: false }).catch(() => [{ name: '' }])).length === 0;
       if (!empty) break;
-      await fs.remove(parent).catch(() => undefined);
+      const removedParent = fs.removeEmptyDir ? await fs.removeEmptyDir(parent, root).catch(() => false) : await fs.remove(parent, root).catch(() => false);
+      if (!removedParent) break;
       parent = dirName(parent);
     }
+  }
+  return removed;
+}
+
+/** Auto-curation only: remove the exact source proven to have produced the
+ * checked output. Older bridges cannot verify this safely, so retain it. */
+export async function removeVerifiedWorkFolderFiles(root: LibraryRoot, sourceHashes: ReadonlyMap<string, string>): Promise<number> {
+  const fs = desktopFS();
+  if (!fs.removeFileIfSha256) return 0;
+  let removed = 0;
+  for (const [source, hash] of sourceHashes) {
+    try { if (await fs.removeFileIfSha256(j(source), hash, root)) removed++; }
+    catch { /* Source changed/inaccessible: preserve it. */ }
   }
   return removed;
 }
@@ -551,15 +572,17 @@ export async function deleteLibrarySamples(
   relPaths: string[]
 ): Promise<{ removedFiles: number; prunedEntries: number }> {
   if (relPaths.length === 0) return { removedFiles: 0, prunedEntries: 0 };
-  const removedFiles = await removeWorkFolderFiles(root, [...new Set(relPaths)]);
-
-  const manifest = await readLibraryManifest(root);
-  const doomed = new Set(relPaths);
-  const kept = manifest.filter((entry) => !doomed.has(`${String(entry.path ?? '').replace(/^\//, '')}/${String(entry.fileName ?? entry.name ?? '')}`));
-  const prunedEntries = manifest.length - kept.length;
-  if (prunedEntries > 0) await replaceLibraryManifest(root, kept);
-
-  return { removedFiles, prunedEntries };
+  const lease = await acquireLibraryMutation(root);
+  try {
+    const manifest = await readLibraryManifest(root);
+    const removedFiles = await removeWorkFolderFiles(root, [...new Set(relPaths)]);
+    const doomed = new Set<string>();
+    for (const rel of new Set(relPaths)) if (!(await desktopFS().stat(rel, root)).exists) doomed.add(rel);
+    const kept = manifest.filter((entry) => !doomed.has(`${String(entry.path ?? '').replace(/^\//, '')}/${String(entry.fileName ?? entry.name ?? '')}`));
+    const prunedEntries = manifest.length - kept.length;
+    if (prunedEntries > 0) await replaceLibraryManifest(root, kept, lease);
+    return { removedFiles, prunedEntries };
+  } finally { await releaseLibraryMutation(lease); }
 }
 
 /**
@@ -571,7 +594,7 @@ export async function deleteLibrarySamples(
  * along with every other folder the library creates at startup — they are
  * expected to be there whether or not they hold anything.
  */
-export async function removeEmptyManagedFolders(_root: LibraryRoot): Promise<number> {
+export async function removeEmptyManagedFolders(root: LibraryRoot): Promise<number> {
   const fs = desktopFS();
   const protectedFolders = new Set<string>(LIBRARY_FOLDERS);
   let removed = 0;
@@ -592,8 +615,8 @@ export async function removeEmptyManagedFolders(_root: LibraryRoot): Promise<num
       const childRel = j(rel, entry.name);
       const childEmpty = await clean(childRel);
       if (childEmpty && !protectedFolders.has(childRel)) {
-        await fs.remove(childRel).catch(() => undefined);
-        removed++;
+        const removedChild = fs.removeEmptyDir ? await fs.removeEmptyDir(childRel, root).catch(() => false) : await fs.remove(childRel, root).catch(() => false);
+        if (removedChild) removed++; else hasEntries = true;
       } else {
         hasEntries = true;
       }
@@ -609,160 +632,159 @@ export async function removeEmptyManagedFolders(_root: LibraryRoot): Promise<num
 
 const MANIFEST_FILE = '_MANIFEST/resonance-library.json';
 
-async function readJsonFile(rel: string): Promise<unknown> {
-  try {
-    const buf = await desktopFS().readFile(rel);
-    return JSON.parse(new TextDecoder().decode(buf));
-  } catch {
-    return null;
-  }
-}
-
-async function writeJsonFile(rel: string, value: unknown): Promise<void> {
-  await desktopFS().mkdirp(dirName(rel));
-  await desktopFS().writeFile(rel, new TextEncoder().encode(JSON.stringify(value, null, 2)));
-}
-
 /**
- * The manifest is the library's record: one entry per filed sound. It is kept
- * as a snapshot (`resonance-library.json`) plus a journal of appended entries
- * (`.journal.ndjson`).
- *
- * Rewriting the snapshot on every ingest batch meant reading, merging and
- * writing ~86 Mo of JSON dozens of times an hour once the library grew past
- * 200 000 sounds. Batches now append a few kilobytes to the journal, and the
- * snapshot is rebuilt only when the journal gets long.
+ * A work folder's manifest is a snapshot + append-only journal. The cache is
+ * scoped to the authorized root and invalidated by external file changes.
+ * Operations are serialized because the renderer shares a single bridge root.
  */
 const MANIFEST_JOURNAL = '_MANIFEST/resonance-library.journal.ndjson';
-/** Journal entries tolerated before folding them back into the snapshot. */
 const JOURNAL_COMPACT_THRESHOLD = 5000;
-
 const manifestKey = (sample: Record<string, unknown>): string =>
   `${sample.path || ''}/${sample.fileName || sample.name || ''}`;
 
-/** Loaded index, shared by every reader for the life of the session. */
-let manifestIndex: Map<string, Record<string, unknown>> | null = null;
-let journalEntryCount = 0;
-
-/**
- * Snapshot entries, or null when the file exists but cannot be read. The
- * difference matters: an empty library and an unreadable manifest look the
- * same to a merge, and treating the second as the first rewrites the file with
- * only the newest batch — which is how a 2 000-entry manifest became a
- * 1 500-entry one while the folder held 110 000 files.
- */
-async function readSnapshotSamples(): Promise<Array<Record<string, unknown>> | null> {
-  const stat = await desktopFS().stat(MANIFEST_FILE);
-  if (!stat.exists) return [];
-  const parsed = (await readJsonFile(MANIFEST_FILE)) as { samples?: unknown } | null;
-  if (!parsed || !Array.isArray(parsed.samples)) return null;
-  return parsed.samples as Array<Record<string, unknown>>;
+export interface LibraryMutationLease { root: LibraryRoot; token?: string; }
+export async function acquireLibraryMutation(root: LibraryRoot): Promise<LibraryMutationLease> {
+  const fs = desktopFS();
+  return { root, token: fs.lockLibraryMutation ? await fs.lockLibraryMutation(root) : undefined };
+}
+export async function releaseLibraryMutation(lease: LibraryMutationLease): Promise<void> {
+  if (lease.token && !(await desktopFS().unlockLibraryMutation?.(lease.token))) throw new Error('Verrou bibliothèque non libéré.');
+}
+async function usingMutationLease<T>(root: LibraryRoot, held: LibraryMutationLease | undefined, action: () => Promise<T>): Promise<T> {
+  if (held) {
+    if (held.root !== root) throw new Error('Verrou d’une autre bibliothèque.');
+    return action();
+  }
+  const lease = await acquireLibraryMutation(root);
+  try { return await action(); } finally { await releaseLibraryMutation(lease); }
 }
 
-/** Journal lines, skipping anything that no longer parses. */
-async function readJournalSamples(): Promise<Array<Record<string, unknown>>> {
-  const stat = await desktopFS().stat(MANIFEST_JOURNAL);
-  if (!stat.exists) return [];
+type ManifestState = {
+  root: LibraryRoot;
+  index: Map<string, Record<string, unknown>>;
+  journalEntryCount: number;
+  stamp: string;
+};
+let manifestState: ManifestState | null = null;
+let manifestQueue: Promise<void> = Promise.resolve();
+function withManifest<T>(action: () => Promise<T>): Promise<T> {
+  const task = manifestQueue.then(action);
+  manifestQueue = task.then(() => undefined, () => undefined);
+  return task;
+}
+
+async function manifestStamp(root: LibraryRoot) {
+  const fs = desktopFS();
+  const [snapshot, journal] = await Promise.all([
+    fs.stat(MANIFEST_FILE, root), fs.stat(MANIFEST_JOURNAL, root),
+  ]);
+  const stamp = JSON.stringify([snapshot.exists, snapshot.size, snapshot.mtimeMs, journal.exists, journal.size, journal.mtimeMs]);
+  return { stamp, snapshot, journal };
+}
+
+async function readSnapshotSamples(root: LibraryRoot, exists: boolean): Promise<Array<Record<string, unknown>>> {
+  if (!exists) return [];
   try {
-    const text = new TextDecoder().decode(await desktopFS().readFile(MANIFEST_JOURNAL));
-    return text
-      .split('\n')
-      .filter((line) => line.trim().length > 0)
-      .flatMap((line) => {
-        try {
-          return [JSON.parse(line) as Record<string, unknown>];
-        } catch {
-          return [];
-        }
-      });
+    const parsed: unknown = JSON.parse(new TextDecoder().decode(await desktopFS().readFile(MANIFEST_FILE, root)));
+    if (!parsed || typeof parsed !== 'object' || !('samples' in parsed) || !Array.isArray(parsed.samples)) throw new Error('schema');
+    if (parsed.samples.some((item) => !item || typeof item !== 'object' || Array.isArray(item))) throw new Error('entrée');
+    return parsed.samples as Array<Record<string, unknown>>;
   } catch {
-    return [];
+    throw new Error('Manifeste illisible ou dossier changé : aucune réécriture autorisée.');
   }
 }
 
-/** Build (once) the in-memory index of every manifest entry. */
-async function loadManifestIndex(): Promise<Map<string, Record<string, unknown>>> {
-  if (manifestIndex) return manifestIndex;
-  const snapshot = await readSnapshotSamples();
-  if (snapshot === null) {
-    throw new Error('Manifeste illisible : la bibliothèque ne peut pas être lue sans risque.');
+async function readJournalSamples(root: LibraryRoot, exists: boolean): Promise<Array<Record<string, unknown>>> {
+  if (!exists) return [];
+  const text = new TextDecoder().decode(await desktopFS().readFile(MANIFEST_JOURNAL, root));
+  const entries: Array<Record<string, unknown>> = [];
+  for (const [index, line] of text.split('\n').entries()) {
+    if (!line.trim()) continue;
+    try {
+      const entry: unknown = JSON.parse(line);
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) throw new Error('entrée');
+      entries.push(entry as Record<string, unknown>);
+    } catch { throw new Error(`Journal de manifeste illisible à la ligne ${index + 1} : aucune réécriture autorisée.`); }
   }
-  const journal = await readJournalSamples();
-  journalEntryCount = journal.length;
+  return entries;
+}
+
+async function loadManifestState(root: LibraryRoot): Promise<ManifestState> {
+  const before = await manifestStamp(root);
+  if (manifestState?.root === root && manifestState.stamp === before.stamp) return manifestState;
+  const snapshot = await readSnapshotSamples(root, before.snapshot.exists);
+  const journal = await readJournalSamples(root, before.journal.exists);
+  const after = await manifestStamp(root);
+  if (before.stamp !== after.stamp) throw new Error('Manifeste modifié pendant sa lecture : relancez le contrôle.');
   const index = new Map<string, Record<string, unknown>>();
   for (const entry of snapshot) index.set(manifestKey(entry), entry);
   for (const entry of journal) index.set(manifestKey(entry), entry);
-  manifestIndex = index;
-  return index;
+  return (manifestState = { root, index, journalEntryCount: journal.length, stamp: after.stamp });
 }
 
-/** Write the snapshot from the index and drop the journal. */
-async function compactManifest(index: Map<string, Record<string, unknown>>): Promise<void> {
-  await writeJsonFile(MANIFEST_FILE, {
-    generatedAt: new Date().toISOString(),
-    schemaVersion: 1,
-    samples: [...index.values()],
-  });
-  await desktopFS().remove(MANIFEST_JOURNAL).catch(() => undefined);
-  journalEntryCount = 0;
-}
-
-/**
- * Add or update entries. Appends to the journal — callers delete source files
- * once this resolves, so it must be durable, but it must not cost a full
- * rewrite of the library's record.
- */
-export async function writeLibraryManifest(
-  _root: LibraryRoot,
-  samples: Array<Record<string, unknown>>
-): Promise<void> {
-  if (samples.length === 0) return;
-  const index = await loadManifestIndex();
-  for (const sample of samples) index.set(manifestKey(sample), sample);
-
-  const lines = `${samples.map((sample) => JSON.stringify(sample)).join('\n')}\n`;
-  const bytes = new TextEncoder().encode(lines);
+/** Snapshot is published before dropping the journal; replaying the journal
+ * after an interruption is idempotent by manifest key. */
+async function compactManifest(root: LibraryRoot, index: Map<string, Record<string, unknown>>): Promise<ManifestState> {
   const fs = desktopFS();
-  if (fs.appendFile) {
-    await fs.appendFile(MANIFEST_JOURNAL, bytes);
-    journalEntryCount += samples.length;
-    if (journalEntryCount >= JOURNAL_COMPACT_THRESHOLD) await compactManifest(index);
-  } else {
-    // No append on this bridge: fall back to rewriting the snapshot.
-    await compactManifest(index);
-  }
+  const value = new TextEncoder().encode(JSON.stringify({ generatedAt: new Date().toISOString(), schemaVersion: 1, samples: [...index.values()] }, null, 2));
+  if (!(await fs.mkdirp(dirName(MANIFEST_FILE), root))) throw new Error('Dossier du manifeste non créé.');
+  // The new desktop bridge publishes the snapshot atomically. Legacy test
+  // bridges keep the old write method for backward compatibility only.
+  const written = fs.writeFileAtomic ? await fs.writeFileAtomic(MANIFEST_FILE, value, root) : await fs.writeFile(MANIFEST_FILE, value, root);
+  if (!written) throw new Error('Écriture du manifeste refusée.');
+  if (!(await fs.remove(MANIFEST_JOURNAL, root))) throw new Error('Journal du manifeste non retiré : réessayez, les données restent présentes.');
+  const stamp = (await manifestStamp(root)).stamp;
+  return (manifestState = { root, index, journalEntryCount: 0, stamp });
 }
 
-export async function readLibraryManifest(_root: LibraryRoot): Promise<Array<Record<string, unknown>>> {
-  return [...(await loadManifestIndex()).values()];
+/** Add/update records only after all corresponding bytes are written. */
+export async function writeLibraryManifest(root: LibraryRoot, samples: Array<Record<string, unknown>>, held?: LibraryMutationLease): Promise<void> {
+  if (samples.length === 0) return;
+  return withManifest(() => usingMutationLease(root, held, async () => {
+    try {
+      const state = await loadManifestState(root);
+      const fs = desktopFS();
+      if (fs.appendFile) {
+        const bytes = new TextEncoder().encode(`${samples.map((sample) => JSON.stringify(sample)).join('\n')}\n`);
+        if (!(await fs.appendFile(MANIFEST_JOURNAL, bytes, root))) throw new Error('Journal non écrit : sources conservées.');
+        for (const sample of samples) state.index.set(manifestKey(sample), sample);
+        state.journalEntryCount += samples.length;
+        state.stamp = (await manifestStamp(root)).stamp;
+        if (state.journalEntryCount >= JOURNAL_COMPACT_THRESHOLD) await compactManifest(root, state.index);
+      } else {
+        const next = new Map(state.index);
+        for (const sample of samples) next.set(manifestKey(sample), sample);
+        await compactManifest(root, next);
+      }
+    } catch (error) { manifestState = null; throw error; }
+  }));
 }
 
-/**
- * Replace the manifest with `samples` exactly (unlike `writeLibraryManifest`,
- * which merges). Used when entries have to disappear, e.g. after removing
- * duplicate files.
- */
-export async function replaceLibraryManifest(
-  _root: LibraryRoot,
-  samples: Array<Record<string, unknown>>
-): Promise<void> {
-  const index = new Map<string, Record<string, unknown>>();
-  for (const sample of samples) index.set(manifestKey(sample), sample);
-  manifestIndex = index;
-  await compactManifest(index);
+export async function readLibraryManifest(root: LibraryRoot): Promise<Array<Record<string, unknown>>> {
+  return withManifest(async () => [...(await loadManifestState(root)).index.values()]);
 }
 
-/**
- * Content hashes of everything already in the library. A source dropped twice
- * — renamed, moved, re-downloaded — has a different path fingerprint but the
- * same bytes, and must not land a second time as `..._2`.
- */
-export async function getLibraryContentHashes(_root: LibraryRoot): Promise<Set<string>> {
-  const hashes = new Set<string>();
-  for (const entry of (await loadManifestIndex()).values()) {
-    if (typeof entry.contentHash === 'string') hashes.add(entry.contentHash);
-  }
-  return hashes;
+/** Replace precisely, only if the previous manifest is readable. */
+export async function replaceLibraryManifest(root: LibraryRoot, samples: Array<Record<string, unknown>>, held?: LibraryMutationLease): Promise<void> {
+  return withManifest(() => usingMutationLease(root, held, async () => {
+    try {
+      await loadManifestState(root);
+      const index = new Map<string, Record<string, unknown>>();
+      for (const sample of samples) index.set(manifestKey(sample), sample);
+      await compactManifest(root, index);
+    } catch (error) { manifestState = null; throw error; }
+  }));
+}
+
+/** A renamed or re-downloaded source with identical bytes is still a duplicate. */
+export async function getLibraryContentHashes(root: LibraryRoot): Promise<Set<string>> {
+  return withManifest(async () => {
+    const hashes = new Set<string>();
+    for (const entry of (await loadManifestState(root)).index.values()) {
+      if (typeof entry.contentHash === 'string') hashes.add(entry.contentHash);
+    }
+    return hashes;
+  });
 }
 
 /** SHA-256 of the source bytes, as hex. Identity of the audio on disk. */
@@ -778,10 +800,12 @@ export async function hashFileContent(file: Blob): Promise<string | undefined> {
   }
 }
 
-export async function getProcessedSourceFingerprints(_root: LibraryRoot): Promise<Set<string>> {
-  const fingerprints = new Set<string>();
-  for (const entry of (await loadManifestIndex()).values()) {
-    if (typeof entry.sourceFingerprint === 'string') fingerprints.add(entry.sourceFingerprint);
-  }
-  return fingerprints;
+export async function getProcessedSourceFingerprints(root: LibraryRoot): Promise<Set<string>> {
+  return withManifest(async () => {
+    const fingerprints = new Set<string>();
+    for (const entry of (await loadManifestState(root)).index.values()) {
+      if (typeof entry.sourceFingerprint === 'string') fingerprints.add(entry.sourceFingerprint);
+    }
+    return fingerprints;
+  });
 }
