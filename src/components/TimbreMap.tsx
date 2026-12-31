@@ -9,22 +9,24 @@ interface TimbreMapProps {
   onSelectSample: (sample: SampleItem) => void;
 }
 
+// Familles de donnees DS 2.3 (rendu clair) : couleur famille + etiquette,
+// jamais de role d'etat.
 const TYPE_COLORS: Record<SampleType, string> = {
-  kick: '#06b6d4', // cyan
-  '808': '#8b5cf6', // purple
-  snare: '#f43f5e', // rose
-  hihat: '#eab308', // yellow
-  clap: '#f97316', // orange
-  cymbal: '#f59e0b', // amber
-  percussion: '#14b8a6', // teal
-  bass: '#a855f7', // violet
-  lead: '#3b82f6', // blue
-  pad: '#ec4899', // pink
-  vocal: '#d946ef', // fuchsia
-  fx: '#6366f1', // indigo
-  loop: '#10b981', // emerald
-  'multi-sound': '#06b6d4',
-  other: '#94a3b8',
+  kick: '#155A96',
+  '808': '#694B8B',
+  snare: '#155A96',
+  hihat: '#155A96',
+  clap: '#155A96',
+  cymbal: '#155A96',
+  percussion: '#155A96',
+  bass: '#694B8B',
+  lead: '#3D6D45',
+  pad: '#3D6D45',
+  vocal: '#A14F51',
+  fx: '#8A611E',
+  loop: '#496777',
+  'multi-sound': '#155A96',
+  other: '#5D625C',
 };
 
 export const TimbreMap: React.FC<TimbreMapProps> = ({
@@ -81,12 +83,12 @@ export const TimbreMap: React.FC<TimbreMapProps> = ({
     canvas.height = height * dpr;
     ctx.scale(dpr, dpr);
 
-    // Background Galaxy
-    ctx.fillStyle = '#0b0f19';
+    // Planche d'essai claire (DA 7.2)
+    ctx.fillStyle = '#FCFAF4';
     ctx.fillRect(0, 0, width, height);
 
-    // Background Grid & Radial Glow
-    ctx.strokeStyle = '#1e293b';
+    // Grille de mesure
+    ctx.strokeStyle = '#E9E5DB';
     ctx.lineWidth = 1;
     for (let x = 0; x < width; x += 60) {
       ctx.beginPath();
@@ -102,8 +104,8 @@ export const TimbreMap: React.FC<TimbreMapProps> = ({
     }
 
     // Quadrant / Axis Labels
-    ctx.fillStyle = '#475569';
-    ctx.font = '11px "JetBrains Mono", monospace';
+    ctx.fillStyle = '#595D59';
+    ctx.font = '11px "IBM Plex Mono", monospace';
     ctx.fillText('◄ BASS & SUB (Dark)', 20, height - 16);
     ctx.fillText('AIGUS & HATS (Bright) ►', width - 180, height - 16);
     ctx.fillText('▲ TRANSIENT / PUNCHY', width / 2 - 70, 24);
@@ -120,12 +122,11 @@ export const TimbreMap: React.FC<TimbreMapProps> = ({
       const { x, y } = getSampleCoordinates(sample, width, height);
       const isSelected = sample.id === selectedSampleId;
       const isHovered = sample.id === hoveredSample?.id;
-      const baseColor = TYPE_COLORS[sample.type] || '#06b6d4';
+      const baseColor = TYPE_COLORS[sample.type] || '#155A96';
       const radius = isSelected ? 9 : isHovered ? 8 : 6;
 
-      // Glow effect
-      ctx.shadowColor = baseColor;
-      ctx.shadowBlur = isSelected ? 16 : isHovered ? 12 : 6;
+      // Points mats : pas de halo permanent (DA 7.2)
+      ctx.shadowBlur = 0;
 
       // Fill Circle
       ctx.fillStyle = baseColor;
@@ -135,7 +136,7 @@ export const TimbreMap: React.FC<TimbreMapProps> = ({
 
       // Outer ring for selected
       if (isSelected || isHovered) {
-        ctx.strokeStyle = '#ffffff';
+        ctx.strokeStyle = '#005CAA';
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(x, y, radius + 4, 0, Math.PI * 2);
@@ -146,8 +147,8 @@ export const TimbreMap: React.FC<TimbreMapProps> = ({
 
       // Label text
       if (isSelected || isHovered || samples.length <= 15) {
-        ctx.fillStyle = isSelected ? '#ffffff' : '#94a3b8';
-        ctx.font = 'bold 10px "Plus Jakarta Sans", sans-serif';
+        ctx.fillStyle = isSelected ? '#202321' : '#595D59';
+        ctx.font = 'bold 10px "IBM Plex Sans", sans-serif';
         ctx.fillText(sample.name.slice(0, 16), x + radius + 5, y + 3);
       }
     });
@@ -223,21 +224,21 @@ export const TimbreMap: React.FC<TimbreMapProps> = ({
   ];
 
   return (
-    <div id="timbre-map-container" className="flex flex-col h-full bg-slate-950 rounded-2xl border border-slate-800 overflow-hidden shadow-2xl" ref={containerRef}>
+    <div id="timbre-map-container" className="flex flex-col h-full bg-(--panel) rounded-xl border border-(--line) overflow-hidden shadow-sm" ref={containerRef}>
       {/* Top Bar */}
-      <div className="flex items-center justify-between px-5 py-3 border-b border-slate-800 bg-slate-900/90">
+      <div className="flex items-center justify-between px-5 py-3 border-b border-(--line) bg-(--rail)">
         <div className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-lg bg-indigo-500/20 border border-indigo-500/40 flex items-center justify-center text-indigo-400">
             <Sparkles className="w-4 h-4" />
           </div>
           <div>
-            <h2 className="text-sm font-bold text-slate-100 flex items-center gap-2">
+            <h2 className="text-sm font-bold text-(--ink) flex items-center gap-2">
               <span>Espace Timbre 2D (Visual Similarity Galaxy)</span>
               <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
                 {samples.length} Samples
               </span>
             </h2>
-            <p className="text-[11px] text-slate-400 font-mono">
+            <p className="text-[11px] text-(--text-2) font-mono">
               Survolez les sphères pour écouter instantanément • Regroupement par brillance & dynamique
             </p>
           </div>
@@ -255,7 +256,7 @@ export const TimbreMap: React.FC<TimbreMapProps> = ({
                 className={`px-2 py-1 rounded-lg text-xs font-mono capitalize transition ${
                   isSel
                     ? 'bg-indigo-600 text-white font-bold shadow-md shadow-indigo-600/30'
-                    : 'bg-slate-800/80 text-slate-400 hover:text-slate-200 border border-slate-700'
+                    : 'bg-(--panel) text-(--text-2) hover:text-(--ink) border border-(--control)'
                 }`}
               >
                 {t}
@@ -266,7 +267,7 @@ export const TimbreMap: React.FC<TimbreMapProps> = ({
       </div>
 
       {/* Main Galaxy Canvas */}
-      <div className="relative flex-1 bg-slate-950 cursor-grab active:cursor-grabbing">
+      <div className="relative flex-1 bg-(--panel) cursor-grab active:cursor-grabbing">
         <canvas
           id="timbre-galaxy-canvas"
           ref={canvasRef}
@@ -278,15 +279,15 @@ export const TimbreMap: React.FC<TimbreMapProps> = ({
 
         {/* Hovered Sample Floating Card */}
         {hoveredSample && (
-          <div className="absolute top-4 left-4 bg-slate-900/95 backdrop-blur-md border border-cyan-500/40 p-3 rounded-xl shadow-2xl flex items-center gap-3 animate-in fade-in pointer-events-none">
+          <div className="absolute top-4 left-4 bg-(--panel)/95 backdrop-blur-md border border-(--control) p-3 rounded-xl shadow-2xl flex items-center gap-3 animate-in fade-in pointer-events-none">
             <div
               className="w-3.5 h-3.5 rounded-full shadow-lg"
-              style={{ backgroundColor: TYPE_COLORS[hoveredSample.type] || '#06b6d4' }}
+              style={{ backgroundColor: TYPE_COLORS[hoveredSample.type] || '#155A96' }}
             />
             <div>
-              <div className="text-xs font-bold text-slate-100">{hoveredSample.name}</div>
-              <div className="text-[10px] font-mono text-slate-400 mt-0.5 flex items-center gap-2">
-                <span className="text-cyan-400 capitalize">{hoveredSample.type}</span>
+              <div className="text-xs font-bold text-(--ink)">{hoveredSample.name}</div>
+              <div className="text-[10px] font-mono text-(--text-2) mt-0.5 flex items-center gap-2">
+                <span className="text-(--focus) capitalize">{hoveredSample.type}</span>
                 <span>•</span>
                 {hoveredSample.key && <span>Key: {hoveredSample.key}</span>}
                 {hoveredSample.bpm && <span>• {hoveredSample.bpm} BPM</span>}
@@ -297,18 +298,18 @@ export const TimbreMap: React.FC<TimbreMapProps> = ({
         )}
 
         {/* Zoom Controls Overlay */}
-        <div className="absolute bottom-4 right-4 flex items-center gap-1 bg-slate-900/90 backdrop-blur-md border border-slate-800 rounded-xl p-1 shadow-lg">
+        <div className="absolute bottom-4 right-4 flex items-center gap-1 bg-(--panel)/95 backdrop-blur-md border border-(--line) rounded-xl p-1 shadow-lg">
           <button
             onClick={() => setZoom((z) => Math.max(0.6, z - 0.2))}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-slate-800 transition"
+            className="p-1.5 rounded-lg text-(--text-2) hover:text-(--ink) hover:bg-(--hover) transition"
             title="Zoom out"
           >
             <ZoomOut className="w-4 h-4" />
           </button>
-          <span className="text-xs font-mono text-slate-300 px-1">{zoom.toFixed(1)}x</span>
+          <span className="text-xs font-mono text-(--text-2) px-1">{zoom.toFixed(1)}x</span>
           <button
             onClick={() => setZoom((z) => Math.min(3.0, z + 0.2))}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-slate-800 transition"
+            className="p-1.5 rounded-lg text-(--text-2) hover:text-(--ink) hover:bg-(--hover) transition"
             title="Zoom in"
           >
             <ZoomIn className="w-4 h-4" />
@@ -318,7 +319,7 @@ export const TimbreMap: React.FC<TimbreMapProps> = ({
               setZoom(1);
               setPanOffset({ x: 0, y: 0 });
             }}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-100 hover:bg-slate-800 transition text-xs font-mono"
+            className="p-1.5 rounded-lg text-(--text-2) hover:text-(--ink) hover:bg-(--hover) transition text-xs font-mono"
             title="Reset position"
           >
             Reset

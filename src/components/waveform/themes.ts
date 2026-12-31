@@ -1,6 +1,7 @@
 /** Colour palettes for the waveform / spectral renderer in WaveformCanvas. */
 
 export type WaveformColorTheme =
+  | 'signal-lab'
   | 'cyber-neon'
   | 'sunset-amber'
   | 'emerald-matrix'
@@ -17,6 +18,15 @@ export interface WaveformPalette {
 }
 
 export const WAVEFORM_THEMES: Record<WaveformColorTheme, WaveformPalette> = {
+  // Palette par défaut SIGNAL LAB (DS 2.2 : signal, selection, marqueur).
+  'signal-lab': {
+    primary: '#64D9BC',
+    secondary: '#93C9FF',
+    accent: '#FF9A4D',
+    gradientTop: 'rgba(100, 217, 188, 0.5)',
+    gradientBottom: 'rgba(100, 217, 188, 0.04)',
+    glow: 'rgba(100, 217, 188, 0.2)',
+  },
   'cyber-neon': {
     primary: '#00F0FF',
     secondary: '#A855F7',
@@ -60,5 +70,5 @@ export const WAVEFORM_THEMES: Record<WaveformColorTheme, WaveformPalette> = {
 };
 
 export function getWaveformPalette(theme: WaveformColorTheme): WaveformPalette {
-  return WAVEFORM_THEMES[theme] ?? WAVEFORM_THEMES['cyber-neon'];
+  return WAVEFORM_THEMES[theme] ?? WAVEFORM_THEMES['signal-lab'];
 }

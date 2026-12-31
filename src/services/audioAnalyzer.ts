@@ -1036,7 +1036,7 @@ export function detectAutoSlices(
         startSec: 0,
         endSec: totalDuration,
         label: 'Slice 1',
-        color: '#00F0FF',
+        color: '#93C9FF',
       },
     ];
   }
@@ -1094,15 +1094,15 @@ export function detectAutoSlices(
   slicePoints.sort((a, b) => a - b);
 
   const SLICE_COLORS = [
-    '#00F0FF', // cyan
-    '#3B82F6', // blue
-    '#8B5CF6', // purple
-    '#EC4899', // pink
-    '#EF4444', // red
-    '#F59E0B', // amber
-    '#10B981', // emerald
-    '#06B6D4', // teal
-    '#6366F1', // indigo
+    '#93C9FF', // cyan
+    '#93C9FF', // blue
+    '#C3ACEA', // purple
+    '#F0A5A6', // pink
+    '#FF9F9F', // red
+    '#FF9A4D', // amber
+    '#64D9BC', // emerald
+    '#93C9FF', // teal
+    '#C3ACEA', // indigo
   ];
 
   const slices: SliceRegion[] = [];
@@ -1130,7 +1130,7 @@ export function detectAutoSlices(
       startSec: 0,
       endSec: totalDuration,
       label: 'Full Hit',
-      color: '#00F0FF',
+      color: '#93C9FF',
     });
   }
 

@@ -7,9 +7,8 @@
  * Sauvegarde le PNG et affiche la répartition pixels clairs/sombres.
  */
 import { writeFileSync } from 'node:fs';
-import { execSync } from 'node:child_process';
 
-const PORT = 9222;
+const PORT = process.env.CDP_PORT ?? 9222;
 const name = process.argv[2] ?? 'capture';
 const waitSec = Number(process.argv[3] ?? 8);
 

@@ -56,22 +56,24 @@ function getPeaks(buffer: AudioBuffer, numBars: number, cacheKey?: string): Floa
   return peaks;
 }
 
+// Familles de donnees DS 2.3 (couleurs claires) : la forme et l'etiquette
+// portent le sens, la couleur famille reste secondaire.
 const TYPE_COLORS: Record<string, { primary: string; secondary: string }> = {
-  kick: { primary: '#00F0FF', secondary: '#0080FF' },
-  '808': { primary: '#8B5CF6', secondary: '#6366F1' },
-  snare: { primary: '#EF4444', secondary: '#F97316' },
-  hihat: { primary: '#F59E0B', secondary: '#EAB308' },
-  clap: { primary: '#F97316', secondary: '#EF4444' },
-  cymbal: { primary: '#EAB308', secondary: '#F59E0B' },
-  percussion: { primary: '#14B8A6', secondary: '#10B981' },
-  bass: { primary: '#A78BFA', secondary: '#7C3AED' },
-  lead: { primary: '#60A5FA', secondary: '#3B82F6' },
-  pad: { primary: '#F472B6', secondary: '#EC4899' },
-  vocal: { primary: '#E879F9', secondary: '#D946EF' },
-  fx: { primary: '#818CF8', secondary: '#6366F1' },
-  loop: { primary: '#34D399', secondary: '#10B981' },
-  'multi-sound': { primary: '#00F0FF', secondary: '#3B82F6' },
-  other: { primary: '#9CA3AF', secondary: '#6B7280' },
+  kick: { primary: '#155A96', secondary: '#0E4473' },
+  '808': { primary: '#694B8B', secondary: '#52336E' },
+  snare: { primary: '#155A96', secondary: '#0E4473' },
+  hihat: { primary: '#155A96', secondary: '#0E4473' },
+  clap: { primary: '#155A96', secondary: '#0E4473' },
+  cymbal: { primary: '#155A96', secondary: '#0E4473' },
+  percussion: { primary: '#155A96', secondary: '#0E4473' },
+  bass: { primary: '#694B8B', secondary: '#52336E' },
+  lead: { primary: '#3D6D45', secondary: '#2C5133' },
+  pad: { primary: '#3D6D45', secondary: '#2C5133' },
+  vocal: { primary: '#A14F51', secondary: '#833D3F' },
+  fx: { primary: '#8A611E', secondary: '#6C4B17' },
+  loop: { primary: '#496777', secondary: '#374F5C' },
+  'multi-sound': { primary: '#5D625C', secondary: '#464B45' },
+  other: { primary: '#5D625C', secondary: '#464B45' },
 };
 
 export const MiniWaveform: React.FC<MiniWaveformProps> = memo(({
@@ -116,7 +118,7 @@ export const MiniWaveform: React.FC<MiniWaveformProps> = memo(({
     if (slices && slices.length > 1 && audioBuffer.duration > 0) {
       slices.forEach((s) => {
         const xStart = (s.startSec / audioBuffer.duration) * width;
-        ctx.fillStyle = s.color || 'rgba(0, 240, 255, 0.4)';
+        ctx.fillStyle = s.color || 'rgba(0, 92, 170, 0.4)';
         ctx.fillRect(xStart, 0, 1, height);
       });
     }
@@ -130,12 +132,12 @@ export const MiniWaveform: React.FC<MiniWaveformProps> = memo(({
       const isPlayed = isPlaying && (x / width) <= progress;
 
       if (isPlayed) {
-        ctx.fillStyle = '#FFFFFF';
+        ctx.fillStyle = colors.secondary;
       } else if (isPlaying) {
         ctx.fillStyle = colors.primary;
       } else {
         ctx.fillStyle = colors.primary;
-        ctx.globalAlpha = 0.75;
+        ctx.globalAlpha = 0.55;
       }
 
       // Rounded pill bar
@@ -150,9 +152,9 @@ export const MiniWaveform: React.FC<MiniWaveformProps> = memo(({
     // Playhead line
     if (isPlaying && progress > 0) {
       const playheadX = Math.min(width - 1, progress * width);
-      ctx.fillStyle = '#FFFFFF';
+      ctx.fillStyle = '#B84608';
       ctx.shadowColor = colors.primary;
-      ctx.shadowBlur = 4;
+      ctx.shadowBlur = 0;
       ctx.fillRect(playheadX, 0, 1.5, height);
       ctx.shadowBlur = 0;
     }
@@ -162,9 +164,9 @@ export const MiniWaveform: React.FC<MiniWaveformProps> = memo(({
     return (
       <div
         style={{ width, height }}
-        className="bg-[#141418] rounded border border-[#222226] flex items-center justify-center"
+        className="bg-(--rail) rounded border border-(--line) flex items-center justify-center"
       >
-        <div className="w-8 h-[2px] bg-[#2A2A32] rounded" />
+        <div className="w-8 h-[2px] bg-(--control) rounded" />
       </div>
     );
   }
@@ -173,7 +175,7 @@ export const MiniWaveform: React.FC<MiniWaveformProps> = memo(({
     <div
       style={{ width, height }}
       onClick={onClick}
-      className="relative rounded overflow-hidden bg-[#0A0A0E] border border-[#20222C] hover:border-[#383B4C] transition-colors cursor-pointer shrink-0"
+      className="relative rounded overflow-hidden bg-(--paper) border border-(--line) hover:border-(--control) transition-colors cursor-pointer shrink-0"
       title="Aperçu forme d'onde acoustique"
     >
       <canvas
