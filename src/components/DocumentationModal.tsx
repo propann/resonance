@@ -61,7 +61,7 @@ export const DocumentationModal: React.FC<DocumentationModalProps> = ({
       accent='var(--focus)'
       icon={<BookOpen className="h-5 w-5" />}
       title="Documentation officielle & conventions studio"
-      subtitle="Nommage, architecture 7 dossiers, laboratoire DSP et conventions matériel"
+      subtitle="Nommage, dossiers, laboratoire DSP et conventions matériel"
       bodyClassName="flex flex-col overflow-hidden"
     >
         {/* Tab Navigation */}
@@ -378,7 +378,7 @@ export const DocumentationModal: React.FC<DocumentationModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="px-4 py-1.5 bg-gray-800 hover:bg-gray-700 text-(--ink) rounded font-pixel text-[10px] transition"
+            className="rounded border border-(--control) bg-(--panel) px-4 py-1.5 text-xs font-semibold text-(--ink) hover:bg-(--hover)"
           >
             FERMER
           </button>
