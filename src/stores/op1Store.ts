@@ -60,7 +60,7 @@ export const useOp1Store = create<Op1Store>((set, get) => ({
       const free=previous?.freeBytes ?? null;
       const policy=result.policy;
       set({storage:{root:get().root,totalBytes:previous?.totalBytes??null,freeBytes:free,packs:previous?.packs??[],
-        measuredAt:previous?.measuredAt??null,...policy,source:'usb-volume',
+        measuredAt:previous?.measuredAt??null,inventory:previous?.inventory??null,...policy,source:'usb-volume',
         usableForTransferBytes:free===null?null:Math.max(0,free-policy.reserveBytes),
         storageState:free===null?'unknown':free<policy.reserveBytes?'protected':free<policy.warningBytes?'low':'ok'}});
       void get().refresh();

@@ -27,6 +27,7 @@ export function Op1StorageReserve({compact=false}: {compact?:boolean}) {
     storage?.minimumReserveSeconds!=null && storage.maximumReserveSeconds!=null &&
     storage.reserveStepSeconds!=null && storage.reserveFloorBytes!=null && storage.fourTrackBytesPerSecond!=null;
   const selected=draft??actual;
+  const inventory=status==='connected' ? storage?.inventory : null;
   const preview=canEdit && selected!=null
     ? Math.max(storage!.reserveFloorBytes!,Math.ceil(selected*storage!.fourTrackBytesPerSecond!/MIB)*MIB)
     : reserve;
@@ -48,6 +49,13 @@ export function Op1StorageReserve({compact=false}: {compact?:boolean}) {
     </div><p>Réserve protégée : {mib(reserve)} · hors réserve : {mib(Math.max(0,free-reserve))} (avant coût temporaire).</p>
       {storage?.storageState==='protected' && <p className={tone}>Transfert bloqué : réserve d’enregistrement.</p>}
       {storage?.storageState==='low' && <p className={tone}>Réserve proche : ne chargez que les sons utiles.</p>}</>}
+    {status==='connected' && <div className="border-t border-(--line) pt-1">
+      {inventory ? <>
+        <p title={'Inventaire lu à '+new Date(inventory.scannedAt).toLocaleTimeString()}>Sons USB{inventory.status==='partial'?' (inventaire partiel)':''} : {inventory.families.drum.count} kits · {inventory.families.sampler.count} samplers · {inventory.families.preset.count} presets synthé déclarés</p>
+        <p>{inventory.families.unknown.count} à vérifier{inventory.skipped>0 ? ' · '+inventory.skipped+' accès ignorés' : ''}. Emplacements internes non mesurés.</p>
+      </> : <p>Sons USB : inventaire indisponible.</p>}
+      <p className="text-(--text-2)">Repères Hundekraft 3.3.3 : 256 kits / 54 samplers / 1 024 presets. Vérifier la version réelle.</p>
+    </div>}
     {canEdit && selected!=null && preview!=null && <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <label htmlFor={sliderId} className="font-semibold text-(--ink)">Réserver 4 pistes : {time(selected)}</label>
       <input id={sliderId} type="range" min={storage!.minimumReserveSeconds} max={storage!.maximumReserveSeconds} step={storage!.reserveStepSeconds}

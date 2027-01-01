@@ -28,6 +28,14 @@ export interface Op1ReservePolicy {
   maximumReserveSeconds: number;
   reserveStepSeconds: number;
 }
+export interface Op1Inventory {
+  source: 'usb-visible';
+  status: 'complete' | 'partial';
+  families: Record<'drum' | 'sampler' | 'preset' | 'unknown', {count:number;bytes:number}>;
+  skipped: number;
+  visited: number;
+  scannedAt: number;
+}
 export interface Op1Storage extends Partial<Op1ReservePolicy> {
   root: string | null;
   totalBytes: number | null;
@@ -38,6 +46,7 @@ export interface Op1Storage extends Partial<Op1ReservePolicy> {
   usableForTransferBytes?: number | null;
   storageState?: 'unknown' | 'protected' | 'low' | 'ok';
   measuredAt?: number | null;
+  inventory?: Op1Inventory | null;
 }
 
 export interface Op1SendResult {

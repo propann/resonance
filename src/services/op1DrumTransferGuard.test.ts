@@ -120,7 +120,12 @@ describe('OG drum IPC validation independent of renderer',()=>{
       low=true;expect.soft((await send()).ok).toBe(false);low=false;
       expect.soft(await readdir(path.join(first,'synth'))).toEqual([]);
       expect.soft(await readdir(path.join(second,'synth'))).toEqual([]);
+      await mkdir(path.join(first,'drum','user','fake.aif'));
+      expect(await scan()).toMatchObject({root:first,packs:[]});
+      const storage=()=>handlers.get('op1:storage')!(null);
+      expect(await storage()).toMatchObject({root:first,inventory:{source:'usb-visible',status:'complete',families:{sampler:{count:0}}}});
       expect.soft((await send()).ok).toBe(true);
+      expect(await storage()).toMatchObject({root:first,inventory:{families:{sampler:{count:1}}}});
       const dest=path.join(first,'synth','AZ_SAFE.aif');
       expect(await readFile(dest)).toEqual(Buffer.from(aif));
       expect((await send()).ok).toBe(false);

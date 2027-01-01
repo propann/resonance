@@ -469,8 +469,8 @@ async function op1PacksOnDevice() {
   if (!op1Root) return [];
   try {
     const dir = resolveInOp1('drum/user');
-    const entries = await fs.readdir(dir);
-    return entries.filter((n) => /\.aif$/i.test(n)).sort();
+    const entries = await fs.readdir(dir,{withFileTypes:true});
+    return entries.filter(e=>e.isFile() && /\.aif$/i.test(e.name)).map(e=>e.name).sort();
   } catch {
     return [];
   }
@@ -490,6 +490,7 @@ async function detectOp1() {
   const revision = ++op1ScanRevision;
   const candidates = liveOp1Candidates();
   const root = candidates.length === 1 ? candidates[0] : null;
+  if (op1Root !== root) invalidateOp1Inventory();
   op1Root = root;
   if (!root) return { root: null, packs: [], ambiguous: candidates.length > 1 };
   const packs = await op1PacksOnDevice();
@@ -506,8 +507,8 @@ async function op1PackSizes() {
   if (!op1Root) return [];
   try {
     const dir = resolveInOp1('drum/user');
-    const entries = await fs.readdir(dir);
-    const packs = entries.filter((n) => /\.aif$/i.test(n)).sort();
+    const entries = await fs.readdir(dir,{withFileTypes:true});
+    const packs = entries.filter(e=>e.isFile() && /\.aif$/i.test(e.name)).map(e=>e.name).sort();
     const out = [];
     for (const name of packs) {
       try {
@@ -544,6 +545,22 @@ ipcMain.handle('op1:setReserve', async (_e, seconds) => {
 async function checkReserve(root, sizes) {
   return assertRecordingReserve(await fs.statfs(root),sizes,await currentReserveSeconds());
 }
+const { inspectOp1Inventory } = require('./op1Inventory.cjs');
+// Inventory may require opening hundreds of preset headers. Cache and share a
+// single scan for 60 s; free-space measurements still refresh every 5 s.
+let inventoryCache = null;
+let inventoryGeneration = 0;
+function invalidateOp1Inventory() { inventoryCache=null; inventoryGeneration++; }
+async function currentOp1Inventory(root,base,stat) {
+  const identity=base+'|'+stat.dev+'|'+stat.ino;
+  if (inventoryCache?.identity===identity && (inventoryCache.pending || Date.now()-inventoryCache.completedAt<60000)) return inventoryCache.promise;
+  const generation=inventoryGeneration;
+  const entry={identity,pending:true,completedAt:0,promise:null};
+  entry.promise=inspectOp1Inventory(root).then(result=>generation===inventoryGeneration ? result : null,()=>null)
+    .finally(()=>{entry.pending=false;entry.completedAt=Date.now();});
+  inventoryCache=entry;
+  return entry.promise;
+}
 async function op1Storage() {
   const root = op1Root;
   const minutes = await currentReserveSeconds();
@@ -553,12 +570,13 @@ async function op1Storage() {
   try {
     const base = await fs.realpath(root);
     const before = await fs.stat(base);
-    const stats = await fs.statfs(root);
     const packs = await op1PackSizes();
+    const inventory = op1TransferBusy ? null : await currentOp1Inventory(root,base,before);
+    const stats = await fs.statfs(root);
     const after = await fs.stat(base);
     if (op1Root !== root || !hasUniqueOp1Root(root) || await fs.realpath(root) !== base || before.dev !== after.dev || before.ino !== after.ino) return { root: null, ...storageBudget(null,minutes), measuredAt: null, packs: [] };
     const budget = storageBudget(stats,minutes);
-    return { root, ...budget, measuredAt: budget.freeBytes === null ? null : Date.now(), packs };
+    return { root, ...budget, measuredAt: budget.freeBytes === null ? null : Date.now(), packs, inventory };
   } catch {
     return { root: op1Root === root && hasUniqueOp1Root(root) ? root : null, ...storageBudget(null,minutes), measuredAt: null, packs: [] };
   }
@@ -646,11 +664,12 @@ ipcMain.handle('op1:sendPack', async (_e, payload) => {
     await fs.mkdir(path.dirname(jsonAbs),{recursive:true});
     await recheck();
     await checkReserve(root,[aifBuf.length,jsonBuf.length]);
+    invalidateOp1Inventory();
     await publishNewDrumPair(aifAbs,aifBuf,jsonAbs,jsonBuf,recheck);
     return {ok:true,aif:aifRel,convention:jsonRel,bytes:aifBuf.length,packs:await op1PacksOnDevice()};
   } catch (err) {
     return {ok:false,error:err?.message || String(err)};
-  } finally { op1TransferBusy=false; }
+  } finally { op1TransferBusy=false; invalidateOp1Inventory(); }
 });
 
 /**
@@ -673,11 +692,12 @@ ipcMain.handle('op1:sendSynthPatch', async (_e, payload) => {
     await confirmOp1Transfer(root,aifName,'Un nouveau patch synthèse, aucun écrasement.');
     await recheck();
     await checkReserve(root,[aifBuf.length]);
+    invalidateOp1Inventory();
     await publishNewSampler(aifAbs,aifBuf,recheck);
     return {ok:true,aif:aifRel,bytes:aifBuf.length};
   } catch (err) {
     return {ok:false,error:err?.code==='EEXIST'?'Patch déjà présent : choisir un autre nom (aucun écrasement).':err?.message || String(err)};
-  } finally { op1TransferBusy=false; }
+  } finally { op1TransferBusy=false; invalidateOp1Inventory(); }
 });
 
 // ---- offline tools, run as background children from the UI ---------------

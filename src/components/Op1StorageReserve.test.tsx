@@ -17,6 +17,11 @@ it('shows unknown state without inventing full storage, then separate USB reserv
     expect(box.textContent).toContain('40.0 Mio');
     expect(box.textContent).toContain('64.0 Mio');
     expect(box.textContent).toContain('Transfert bloqué');
+    await act(async()=>useOp1Store.setState(s=>({storage:s.storage?{...s.storage,inventory:{source:'usb-visible',status:'partial',families:{drum:{count:7,bytes:123},sampler:{count:3,bytes:456},preset:{count:4,bytes:789},unknown:{count:2,bytes:12}},skipped:1,visited:17,scannedAt:Date.now()}}:null})));
+    expect(box.textContent).toContain('7 kits · 3 samplers · 4 presets synthé');
+    expect(box.textContent).toContain('2 à vérifier');
+    expect(box.textContent).toContain('inventaire partiel');
+    expect(box.textContent).toContain('Emplacements internes non mesurés');
     expect(box.textContent).toContain('Flash interne');
   } finally {await act(async()=>root.unmount());box.remove();useOp1Store.setState({status:'none',root:null,storage:null});}
 });
