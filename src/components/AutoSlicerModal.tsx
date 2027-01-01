@@ -1,14 +1,17 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Scissors, Download, Play, Trash2, Sparkles, Layers, FolderPlus, Check } from 'lucide-react';
 import { Modal } from './Modal';
 import { SampleItem, SliceRegion, SampleType } from '../types/sample';
-import { detectAutoSlices } from '../services/audioAnalyzer';
+import { planOneShots, validatedFrameRegions, type OneShotOptions } from '../services/oneShotPlan';
+import type { SampleAudioResolver } from '../services/sampleAudioResolver';
+import { toast } from '../stores/toastStore';
 import { audioEngine } from '../services/audioEngine';
 import { useAudition } from '../stores/transportStore';
 import { exportSlicesZip, triggerFileDownload, audioBufferToWavBlob } from '../services/audioConverter';
 
 interface AutoSlicerModalProps {
   sample: SampleItem;
+  resolveAudio?: SampleAudioResolver;
   isOpen: boolean;
   onClose: () => void;
   onUpdateSampleSlices: (sampleId: string, slices: SliceRegion[]) => void;
@@ -18,15 +21,28 @@ interface AutoSlicerModalProps {
 const PAD_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', 'Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I'];
 
 export const AutoSlicerModal: React.FC<AutoSlicerModalProps> = ({
-  sample,
+  sample: sourceSample,
+  resolveAudio,
   isOpen,
   onClose,
   onUpdateSampleSlices,
   onExtractSlicesToLibrary,
 }) => {
+  const [resolved,setResolved]=useState<SampleItem|null>(null);
+  const [loading,setLoading]=useState(false);
+  const [loadError,setLoadError]=useState<string|null>(null);
+  const sample=sourceSample.audioBuffer?sourceSample:resolved?.id===sourceSample.id?resolved:sourceSample;
+  useEffect(()=>{let current=true;setResolved(null);setLoadError(null);setLoading(false);
+    if(isOpen&&!sourceSample.audioBuffer&&resolveAudio){setLoading(true);void resolveAudio(sourceSample).then(s=>{if(current)setResolved(s);}).catch(e=>{if(current)setLoadError(e instanceof Error?e.message:String(e));}).finally(()=>{if(current)setLoading(false);});}
+    return()=>{current=false;};
+  },[sourceSample.id,sourceSample.audioBuffer,isOpen,resolveAudio]);
+  const previewTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
+  useEffect(()=>()=>{if(previewTimer.current)clearTimeout(previewTimer.current);},[]);
   const [sensitivity, setSensitivity] = useState<number>(0.6);
   const [minDurationMs, setMinDurationMs] = useState<number>(100);
   const [silenceThresholdDb, setSilenceThresholdDb] = useState<number>(-38);
+  const [lastPlanSettings,setLastPlanSettings]=useState<OneShotOptions|undefined>(undefined);
+  const [notice,setNotice] = useState<string[]>([]);
   const [slices, setSlices] = useState<SliceRegion[]>(sample.slices || []);
   const [activePlayingSliceId, setActivePlayingSliceId] = useState<string | null>(null);
   const [isExportingZip, setIsExportingZip] = useState<boolean>(false);
@@ -35,26 +51,26 @@ export const AutoSlicerModal: React.FC<AutoSlicerModalProps> = ({
   // Sync slices when sample changes
   useEffect(() => {
     if (sample.slices && sample.slices.length > 0) {
-      setSlices(sample.slices);
+      setSlices(sample.slices);setLastPlanSettings(undefined);setNotice(["Découpes enregistrées : vérifier les bornes avant export."]);
     } else if (sample.audioBuffer) {
-      const auto = detectAutoSlices(sample.audioBuffer, {
+      const auto = planOneShots(sample.audioBuffer, {
         sensitivity,
         minSliceDurationMs: minDurationMs,
         silenceThresholdDb,
       });
-      setSlices(auto);
-    }
+      setSlices(auto.regions);setLastPlanSettings(auto.settings);setNotice(auto.warnings);
+    } else { setSlices([]); setNotice([]); }
   }, [sample]);
 
   // Recalculate auto slices on parameter change
   const handleRecalculateSlices = () => {
     if (!sample.audioBuffer) return;
-    const detected = detectAutoSlices(sample.audioBuffer, {
+    const detected = planOneShots(sample.audioBuffer, {
       sensitivity,
       minSliceDurationMs: minDurationMs,
       silenceThresholdDb,
     });
-    setSlices(detected);
+    setSlices(detected.regions);setLastPlanSettings(detected.settings);setNotice(detected.warnings);
   };
 
   // Play specific slice
@@ -63,11 +79,12 @@ export const AutoSlicerModal: React.FC<AutoSlicerModalProps> = ({
     setActivePlayingSliceId(slice.id);
     audioEngine.play(sample.audioBuffer, sample.id, {
       startSec: slice.startSec,
-      endSec: slice.endSec,
+      endSec: slice.endSec, loop:false, reverse:false, pitchSemitones:0, loudnessGainDb:0,
     });
 
     const durationMs = (slice.endSec - slice.startSec) * 1000;
-    setTimeout(() => {
+    if(previewTimer.current)clearTimeout(previewTimer.current);
+    previewTimer.current=setTimeout(() => {
       setActivePlayingSliceId((curr) => (curr === slice.id ? null : curr));
     }, durationMs);
   };
@@ -78,7 +95,7 @@ export const AutoSlicerModal: React.FC<AutoSlicerModalProps> = ({
     if (audioEngine.getState().isPlaying) {
       audioEngine.pause();
     } else {
-      audioEngine.play(sample.audioBuffer, sample.id, sample.loudnessGainDb);
+      audioEngine.play(sample.audioBuffer, sample.id, {loop:false,reverse:false,pitchSemitones:0,loudnessGainDb:0});
     }
   };
 
@@ -116,6 +133,7 @@ export const AutoSlicerModal: React.FC<AutoSlicerModalProps> = ({
 
   // Save Slices to Sample
   const handleSaveSlices = () => {
+    if(sample.audioBuffer && slices.length){try{validatedFrameRegions(sample.audioBuffer,slices);}catch(error){toast.error(String(error));return;}}
     onUpdateSampleSlices(sample.id, slices);
     onClose();
   };
@@ -123,58 +141,18 @@ export const AutoSlicerModal: React.FC<AutoSlicerModalProps> = ({
   // 1-Click Extract Slices to New Library Samples
   const handleExtractToLibrary = () => {
     if (!sample.audioBuffer) return;
+    const source=sample.audioBuffer;
     const newItems: SampleItem[] = [];
-
-    slices.forEach((slice, idx) => {
-      const sliceDuration = slice.endSec - slice.startSec;
-      const wavBlob = audioBufferToWavBlob(sample.audioBuffer!, {
-        startSec: slice.startSec,
-        endSec: slice.endSec,
-        bitDepth: 24,
-        normalize: true,
-        targetPeakDb: -0.2,
-      });
-
-      const blobUrl = URL.createObjectURL(wavBlob);
-      const padIdx = String(idx + 1).padStart(2, '0');
-      const cleanName = `${sample.name}_Hit_${padIdx}`;
-
-      const sliceType = slice.detectedType || (sample.type === 'multi-sound' ? 'percussion' : sample.type);
-      newItems.push({
-        id: `extracted-${sample.id}-${idx + 1}-${Date.now().toString(36)}`,
-        name: cleanName,
-        originalFileName: `${cleanName}.wav`,
-        format: 'wav',
-        size: wavBlob.size,
-        duration: sliceDuration,
-        sampleRate: sample.sampleRate,
-        bitDepth: 24,
-        channels: sample.channels,
-        bpm: sample.bpm,
-        key: sample.key,
-        type: sliceType,
-        category: 'one-shot',
-        isLoop: false,
-        genre: sample.genre || 'Universal / Multi-Genre',
-        lufs: sample.lufs || -14.0,
-        loudnessGainDb: sample.loudnessGainDb || 0,
-        ep133Slot: Math.min(999, (sample.ep133Slot || 1) + idx),
-        tags: [...sample.tags.filter((t) => t !== 'multi-sound'), 'sliced-one-shot'],
-        folderId: sample.folderId,
-        folderPath: sample.folderPath,
-        favorite: false,
-        rating: 4,
-        spectralCentroid: sample.spectralCentroid,
-        dynamicRangeDb: sample.dynamicRangeDb,
-        peakDb: -0.2,
-        rmsDb: sample.rmsDb,
-        zeroCrossingRate: sample.zeroCrossingRate,
-        slices: [{ id: 's1', index: 1, startSec: 0, endSec: sliceDuration, label: 'Hit', color: slice.color }],
-        blobUrl,
-        dateAdded: Date.now(),
-      });
-    });
-
+    try {
+      const regions=validatedFrameRegions(source,slices);
+      for(const [idx,{slice,start,end}] of regions.entries()){
+        const audioBuffer=audioEngine.getAudioContext().createBuffer(source.numberOfChannels,end-start,source.sampleRate);
+        for(let c=0;c<source.numberOfChannels;c++)audioBuffer.copyToChannel(source.getChannelData(c).subarray(start,end),c);
+        const wavBlob=audioBufferToWavBlob(audioBuffer,{bitDepth:32,preservePcm:true});
+        const name=`${sample.name}_Hit_${String(idx+1).padStart(2,'0')}`;
+        newItems.push({...sample,id:`extracted-${sample.id}-${start}-${end}-${Date.now().toString(36)}`,name,originalFileName:`${name}.wav`,format:'wav',size:wavBlob.size,duration:audioBuffer.duration,sampleRate:source.sampleRate,bitDepth:32,channels:source.numberOfChannels,type:slice.detectedType??'other',category:'one-shot',isLoop:false,bpm:undefined,key:undefined,musicalMode:undefined,confidence:undefined,pitchHz:undefined,loopBars:undefined,isMultiSound:false,genre:'Universal / Multi-Genre',lufs:0,loudnessGainDb:0,measurementsAvailable:false,ep133Slot:undefined,tags:['sliced-one-shot','à vérifier'],folderId:'',folderPath:'',diskPath:undefined,sliceOrigin:{sourceId:sample.id,sourceName:sample.originalFileName,startFrame:start,endFrameExclusive:end,sampleRate:source.sampleRate},favorite:false,rating:0,spectralCentroid:0,dynamicRangeDb:0,peakDb:0,rmsDb:0,zeroCrossingRate:0,slices:[],blobUrl:URL.createObjectURL(wavBlob),audioBuffer,dateAdded:Date.now()});
+      }
+    } catch(error){for(const item of newItems)URL.revokeObjectURL(item.blobUrl);toast.error(error instanceof Error?error.message:String(error));return;}
     onExtractSlicesToLibrary(newItems);
     setExtractedSuccess(true);
     setTimeout(() => {
@@ -188,10 +166,10 @@ export const AutoSlicerModal: React.FC<AutoSlicerModalProps> = ({
     if (!sample.audioBuffer) return;
     try {
       setIsExportingZip(true);
-      const zipBlob = await exportSlicesZip(sample, slices);
+      const zipBlob = await exportSlicesZip(sample, slices,lastPlanSettings);
       triggerFileDownload(zipBlob, `${sample.name}_Slices_Pack.zip`);
     } catch (err) {
-      console.error('Error generating slices zip:', err);
+      toast.error(err instanceof Error?err.message:'Export impossible.');
     } finally {
       setIsExportingZip(false);
     }
@@ -204,8 +182,8 @@ export const AutoSlicerModal: React.FC<AutoSlicerModalProps> = ({
       size="xl"
       accent='var(--focus)'
       icon={<Scissors className="h-5 w-5" />}
-      title="Découpe automatique de multi-sons"
-      subtitle={`${sample.name} • ${sample.duration.toFixed(2)}s • ${sample.channels === 2 ? 'Stereo' : 'Mono'}`}
+      title="Assistant découpe — candidats one-shots"
+      subtitle={`${sample.name} • ${sample.audioBuffer?.duration.toFixed(2) ?? "—"}s • ${sample.audioBuffer?.numberOfChannels ?? "—"} canal(aux) PCM`}
       bodyClassName="flex flex-col overflow-hidden"
       headerRight={
         <span className="rounded border border-(--focus)/30 bg-(--sel)/15 px-2 py-0.5 font-mono text-[10px] text-(--focus)">
@@ -275,6 +253,7 @@ export const AutoSlicerModal: React.FC<AutoSlicerModalProps> = ({
             </div>
           </div>
 
+          <div role="status" className="text-xs text-(--text-2)">{loading&&<p>Chargement du son sélectionné…</p>}{loadError&&<p className="text-(--error)">{loadError}</p>}{!sample.audioBuffer&&!loading&&!loadError&&<p>PCM indisponible.</p>}Candidats à écouter et vérifier. Aucun classement automatique ; copie PCM intacte, aucun fichier source modifié.{notice.map((msg,i)=><p key={i} className="text-(--warning)">{msg}</p>)}</div>
           {/* 16-Pad MPC Drum Grid Visual Trigger */}
           <div>
             <div className="flex items-center justify-between mb-2">
@@ -333,6 +312,7 @@ export const AutoSlicerModal: React.FC<AutoSlicerModalProps> = ({
               </span>
               <button
                 id="recalc-slices-btn"
+                disabled={!sample.audioBuffer || loading}
                 onClick={handleRecalculateSlices}
                 className="flex items-center gap-1 text-xs text-(--focus) hover:text-(--focus) font-semibold transition font-mono"
               >
@@ -377,7 +357,7 @@ export const AutoSlicerModal: React.FC<AutoSlicerModalProps> = ({
 
                   <div className="flex items-center gap-2">
                     <select
-                      value={slice.detectedType || 'percussion'}
+                      value={slice.detectedType || 'other'}
                       onChange={(e) => {
                         const t = e.target.value as SampleType;
                         setSlices((prev) =>
@@ -386,6 +366,7 @@ export const AutoSlicerModal: React.FC<AutoSlicerModalProps> = ({
                       }}
                       className="bg-(--panel) text-[11px] text-(--ink) px-2 py-1 rounded border border-(--line) focus:outline-none font-mono"
                     >
+                      <option value="other">À vérifier</option>
                       <option value="kick">Kick</option>
                       <option value="snare">Snare</option>
                       <option value="hihat">HiHat</option>
@@ -418,21 +399,21 @@ export const AutoSlicerModal: React.FC<AutoSlicerModalProps> = ({
             <button
               id="export-zip-btn"
               onClick={handleExportZip}
-              disabled={isExportingZip}
+              disabled={isExportingZip || !slices.length || !sample.audioBuffer}
               className="flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-(--panel) hover:bg-(--rail) text-(--ink) border border-(--line) text-xs font-bold transition disabled:opacity-50 font-mono"
             >
               <Download className="w-3.5 h-3.5 text-(--focus)" />
-              <span>{isExportingZip ? 'Génération ZIP...' : 'Télécharger ZIP (WAV)'}</span>
+              <span>{isExportingZip ? 'Génération ZIP...' : 'Télécharger ZIP (WAV 32f + manifeste)'}</span>
             </button>
 
             <button
               id="extract-library-btn"
               onClick={handleExtractToLibrary}
-              disabled={extractedSuccess}
+              disabled={extractedSuccess || !slices.length || !sample.audioBuffer}
               className="flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-(--focus)/15 hover:bg-(--focus)/25 text-(--focus) border border-(--focus)/30 text-xs font-bold transition font-mono"
             >
               {extractedSuccess ? <Check className="w-3.5 h-3.5 text-(--focus)" /> : <FolderPlus className="w-3.5 h-3.5 text-(--focus)" />}
-              <span>{extractedSuccess ? 'Échantillons Ajoutés !' : 'Extraire dans la Bibliothèque'}</span>
+              <span>{extractedSuccess ? 'Échantillons Ajoutés !' : 'Extraire en session (sans écriture disque)'}</span>
             </button>
           </div>
 
