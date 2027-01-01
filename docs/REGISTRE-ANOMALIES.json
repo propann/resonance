@@ -2609,5 +2609,24 @@
       "coverageValidFamily": 0.06557377049180328
     },
     "realGpuRepeated": false
+  },
+  "latestVibe2FormatCounterRecipe": {
+    "sha": "0de893f2e485f40fe47a747810d660ea728067d6",
+    "report": "CONTRE-RECETTE-VIBE2-FORMAT-POCHEETTES-2027-01-01.md",
+    "tested": "46/46; 11 anciens contre-exemples refusés; vrais PNG/JPEG/WebP OK; 3 formats déguisés acceptés; garde OG identique",
+    "confirmedOpen": [
+      "N77"
+    ]
+  },
+  "assistantRoadmap": {
+    "pr": 19,
+    "sha": "8650d153337646cda828b365754da73d59d42f29",
+    "roadmap": "https://github.com/propann/resonance/blob/8650d153337646cda828b365754da73d59d42f29/docs/ASSISTANT-AUDIO-RESONANCE-2027-01-01.md",
+    "candidate": "435 tests; plan kit OG et remplacements, aucun raccordement réel",
+    "neighborPilot": {
+      "pr": 18,
+      "sha": "dcef5d838a3de9b62973864ff5e9eb9cab3b40c2",
+      "tested": "434 tests, navigateur simulé, vecteurs synthétiques importés"
+    }
   }
 }

@@ -54,6 +54,10 @@ Vibe 2 `ad12bed` : [contre-recette PCM et décodage pochettes](CONTRE-RECETTE-VI
 
 Vibe 1 / IA GPU PR #17 : [contre-recette](CONTRE-RECETTE-IA-AUDIO-GPU-2027-01-01.md), 4 nouveaux P0 reproduits (N88–N91), un P1 statique (N92). Small : 38/40 familles proposées correctes, couverture valide 6,56 %. Aucune intégration avant correction.
 
+Vibe 2 `0de893f` : [contre-recette format](CONTRE-RECETTE-VIBE2-FORMAT-POCHEETTES-2027-01-01.md), 46/46, 11 défauts historiques refusés, vrais JPEG/PNG/WebP validés. N77 reste ouvert seulement pour le contrat de format strict (GIF/TIFF/SVG déguisés .jpg acceptés) et la qualification finale.
+
+Assistant audio : [feuille de route A0–A7, PR #19](https://github.com/propann/resonance/blob/8650d153337646cda828b365754da73d59d42f29/docs/ASSISTANT-AUDIO-RESONANCE-2027-01-01.md), plan OG 435 tests ; [pilote voisins PR #18](https://github.com/propann/resonance/pull/18) 434 tests, recette sur vecteurs synthétiques. Pas de raccordement réel tant que PR17 n'est pas sûre. Statuts inchangés.
+
 ## 2. Registre détaillé
 
 Les ID historiques ne changent pas. N01–N05 reproduits, N06 statique; N07–N23 reproduits, N24–N26 statiques (audit 03); N27–N46 reproduits (audit 04); N47–N61 et S04 reproduits, N62–N67 constats complémentaires (audit 05). Liens vers preuves et code. Les critères de clôture ne sont pas déclarés exécutés sauf indication explicite.
