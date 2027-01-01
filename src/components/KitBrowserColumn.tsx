@@ -26,6 +26,14 @@ interface KitBrowserColumnProps {
   machineConnected?: boolean;
   /** Ouvrir le gestionnaire complet (onglet packs du builder). */
   onOpenManager?: (() => void) | null;
+  /** Libellés : le Studio Synth parle de patches, pas de kits. */
+  titleLabel?: string;
+  /** Extraction du nom affiché (défaut : nom de kit .pack.json). */
+  nameOf?: (rel: string) => string;
+  /** Indication d'écoute (infobulle du bouton lecture). */
+  previewHint?: string;
+  /** Indication d'envoi machine (infobulle du bouton USB). */
+  sendHint?: string;
 }
 
 export const KitBrowserColumn: FC<KitBrowserColumnProps> = ({
@@ -37,6 +45,10 @@ export const KitBrowserColumn: FC<KitBrowserColumnProps> = ({
   sending = null,
   machineConnected = false,
   onOpenManager = null,
+  titleLabel = 'Kits de sons',
+  nameOf = kitNameOf,
+  previewHint = 'Écouter ce kit (12 s)',
+  sendHint = 'Envoyer ce kit sur la machine OP-1 (drum/user)',
 }) => {
   const [query, setQuery] = useState('');
   const [desc, setDesc] = useState(false);
@@ -44,8 +56,8 @@ export const KitBrowserColumn: FC<KitBrowserColumnProps> = ({
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return packs
-      .filter((rel) => kitNameOf(rel).toLowerCase().includes(needle))
-      .sort((a, b) => kitNameOf(a).localeCompare(kitNameOf(b)) * (desc ? -1 : 1));
+      .filter((rel) => nameOf(rel).toLowerCase().includes(needle))
+      .sort((a, b) => nameOf(a).localeCompare(nameOf(b)) * (desc ? -1 : 1));
   }, [packs, query, desc]);
 
   return (
@@ -55,7 +67,7 @@ export const KitBrowserColumn: FC<KitBrowserColumnProps> = ({
         <div className="flex items-center justify-between">
           <span className="flex items-center gap-1.5 font-mono text-xs font-semibold text-(--ink)">
             <Disc3 className="h-3.5 w-3.5 text-(--focus)" />
-            Kits de sons ({packs.length})
+            {titleLabel} ({packs.length})
           </span>
           <button
             onClick={() => setDesc((d) => !d)}
@@ -100,7 +112,7 @@ export const KitBrowserColumn: FC<KitBrowserColumnProps> = ({
           </div>
         )}
         {visible.map((rel) => {
-          const name = kitNameOf(rel);
+          const name = nameOf(rel);
           const cover = covers[rel];
           const isPreviewing = previewing === rel;
           return (
@@ -147,7 +159,7 @@ export const KitBrowserColumn: FC<KitBrowserColumnProps> = ({
                     onClick={() => onSend(rel)}
                     disabled={sending !== null}
                     className="flex h-7 w-7 items-center justify-center rounded border border-(--hw)/40 bg-(--hw-surface) text-(--hw) transition hover:bg-(--hw) hover:text-(--text-inv) disabled:opacity-40"
-                    title={`Envoyer ce kit sur la machine OP-1 (${sending === rel ? 'envoi…' : 'drum/user'})`}
+                    title={sendHint}
                   >
                     <Usb className="h-3 w-3" />
                   </button>

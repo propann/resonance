@@ -260,6 +260,15 @@ async function main() {
   // ------------------------------------------------ 1. boot & état global
   log('— Boot & état global');
   await test('boot : atelier rendu, bouton PAGE MOTEURS présent', async () => {
+    // Le dossier MOTEURS se souvient de son état (localStorage) : un essai
+    // précédent a pu le replier. Comme un vrai utilisateur, on le rouvre.
+    const ouvert = await evalJs(`(() => {
+      if (document.querySelector('button[title^="Page moteurs"]')) return true;
+      const row = [...document.querySelectorAll('button')].find(b => /MOTEURS/.test(b.textContent) && !b.textContent.includes('PAGE'));
+      if (row) row.click();
+      return false;
+    })()`);
+    if (!ouvert) await sleep(400);
     await waitFor(`!!document.querySelector('button[title^="Page moteurs"]')`, {
       timeout: 45000, label: 'boot',
     });
@@ -419,6 +428,16 @@ async function main() {
     await waitFor(`document.body.textContent.includes('Studio Drum Kit OP-1')`, { timeout: 60000, label: 'op1Studio' });
     if (!(await toutFermer())) throw new Error('studio OP-1 non refermé');
     if (await modalOuverte('Studio Drum Kit OP-1')) throw new Error('studio OP-1 toujours ouvert');
+  });
+  await test('header ▸ Pack synthèse (Studio Synth OP-1)', async () => {
+    await clickText('Pack synthèse', { prefix: true, timeout: 20000 });
+    await waitFor(`document.body.textContent.includes('Studio Synth OP-1')`, { timeout: 60000, label: 'op1Synth' });
+    // les trois colonnes : base de sons, éditeur, patches existants
+    await waitFor(`document.body.textContent.includes('Base de sons') && document.body.textContent.includes('Patches synth')`, {
+      timeout: 20000, label: 'trois colonnes synth',
+    });
+    if (!(await toutFermer())) throw new Error('studio synth non refermé');
+    if (await modalOuverte('Studio Synth OP-1')) throw new Error('studio synth toujours ouvert');
   });
 
   // ------------------------------------------------------------ 5. moteurs

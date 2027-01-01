@@ -11,6 +11,7 @@ import {
   Sparkles,
   Wand2,
   Drum,
+  Waves,
   Usb,
 } from 'lucide-react';
 import { useAuditionLabel } from '../stores/transportStore';
@@ -230,6 +231,16 @@ export const Header: React.FC<HeaderProps> = ({
         >
           <Drum className="w-3.5 h-3.5" />
           <span>Pack batterie</span>
+        </button>
+
+        <button
+          id="main-pack-synthese-btn"
+          onClick={() => openModal('op1Synth')}
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-(--hw) text-(--text-inv) font-semibold text-xs hover:opacity-90 border border-(--hw-ink) rounded"
+          title="Fabriquer un patch synthèse OP-1 : mesure de la note, 6 s stéréo au format aeoner, envoi sur la machine"
+        >
+          <Waves className="w-3.5 h-3.5" />
+          <span>Pack synthèse</span>
         </button>
 
         {/* Offline tools (tri, vérif, fabrique, analyse OP-1) — one entry point */}

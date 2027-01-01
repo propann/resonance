@@ -7,6 +7,7 @@ export type ModalKey =
   | 'autoCurator'
   | 'benchmark'
   | 'op1Studio'
+  | 'op1Synth'
   | 'engines'
   | 'batchNaming'
   | 'shortcuts'
@@ -22,6 +23,7 @@ const ALL_CLOSED: Record<ModalKey, boolean> = {
   autoCurator: false,
   benchmark: false,
   op1Studio: false,
+  op1Synth: false,
   engines: false,
   batchNaming: false,
   shortcuts: false,

@@ -36,12 +36,13 @@ contextBridge.exposeInMainWorld('resonanceFS', {
 });
 
 // OP-1 machine bridge: detect the connected OP-1 disk and push packs onto it.
-// Writes only ever land in drum/user and conventions/ of the detected device
-// (enforced main-side by the device path jail).
+// Writes only ever land in drum/user, conventions/ and synth/ of the detected
+// device (enforced main-side by the device path jail).
 contextBridge.exposeInMainWorld('resonanceOP1', {
   detect: () => ipcRenderer.invoke('op1:detect'),
   storage: () => ipcRenderer.invoke('op1:storage'),
   sendPack: (payload) => ipcRenderer.invoke('op1:sendPack', payload),
+  sendSynthPatch: (payload) => ipcRenderer.invoke('op1:sendSynthPatch', payload),
 });
 
 contextBridge.exposeInMainWorld('resonanceTools', {

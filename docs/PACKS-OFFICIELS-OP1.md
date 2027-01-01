@@ -61,8 +61,16 @@ Lecture pour notre chaîne de fabrication :
 **Parallèle avec nos drum patches** : le studio kits écrit déjà le chunk
 `op-1 drum snapshot` (positions 0..4095) dans ses .aif. Le synth patch
 utilise la même idée — un chunk `APPL` signé `op-1` portant du JSON — avec
-la plage 0..32 767 et le budget **6,00 s stéréo**. Un futur « Studio Synth »
-qui fabrique des patches sampler Field = AIFF 6 s + APPL `op-1` + ce schéma.
+la plage 0..32 767 et le budget **6,00 s stéréo**.
+
+**Le Studio Synth est livré** (2027-01-01) : `src/services/op1SynthPatch.ts`
+encode et relit exactement ce format (AIFC `sowt`, 264 596 frames, JSON
+complété d'espaces à 1 024 octets), la fenêtre « Pack synthèse »
+(`SynthKitBuilderModal`, trois colonnes) mesure la note du son choisi
+(`base_freq`), cale l'audio au budget et fabrique le .aif ; l'envoi
+machine écrit dans `synth/` via le pont. Les 25 patches aeoner servent
+de vérification : 25/25 relus par le parseur, et un patch fabriqué fait
+exactement 1 059 532 octets comme eux.
 
 ## 2. snapspack — conventions d'un pack de samples instrumental
 

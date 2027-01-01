@@ -1471,3 +1471,30 @@ op1KitPlacement, op1QuickKit, fabrique-*, desktop/main.cjs (menu Outils).
   selftest 15/15 · fabrique --check 50/50 · audit kits 50/50 conformes.
 - Note : l'autre session de ce clone a des fichiers non commités en cours
   (op1SynthPatch*, SynthKitBuilderModal…) — laissés tels quels.
+
+## Session 2027-01-01 (matin) — Studio Synth : le jumeau sampler du Studio Kits
+
+Les 25 patches aeoner (OP-1_SYNTH_PATCHES) ont livré leur format : AIFC
+« sowt » (PCM 16 bits **petit-boutiste**), 264 596 frames stéréo (~6,00 s,
+le budget mémoire du sampler Field), chunk APPL « op-1 » + JSON complété
+d'espaces à exactement 1 024 octets. Mesuré sur 25/25 fichiers.
+
+- `src/services/op1SynthPatch.ts` : encodeur/décodeur du format (JSON
+  adsr/knobs/base_freq/fx/lfo, plage 0..32 767) + calage au budget
+  (`fitSynthFrames`). 12 tests unitaires, dont la structure octet par
+  octet — un patch fabriqué fait exactement 1 059 532 octets comme un
+  aeoner. `tools/verif-aeoner-parse.mts` relit les 25 officiels : 25/25.
+- `SynthKitBuilderModal` : trois colonnes (base de sons avec recherche et
+  écoute / éditeur : note mesurée → base_freq, budget 6 s, nom / patches
+  existants écoutables et envoyables). Bouton header « Pack synthèse ».
+  KitBrowserColumn gagne des libellés optionnels (patches vs kits).
+- Envoi machine : `op1:sendSynthPatch` écrit dans `synth/` (même jail
+  dispositif que drum/user). Enregistrement bibliothèque dans
+  03_HARDWARE/OP-1_SYNTH_PATCHES.
+- Vérifié en conditions réelles (CDP) : mesure D3 147 Hz sur un snap
+  SKOGSFIOL, fabrication + écriture disque, relecture du fichier par le
+  parseur — conforme aeoner. Suite app : 40/40 (nouveau test Pack
+  synthèse ; le dossier MOTEURS se rouvre s'il était replié, état
+  localStorage persistant).
+- Portes : vitest 389/389 · tsc 0 · eslint 0 erreur · installée sur la
+  machine. Doc intégrée : bloc OP-1 SYNTH PATCH BUILDER dans l'AIDE.

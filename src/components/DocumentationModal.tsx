@@ -432,6 +432,24 @@ export const DocumentationModal: React.FC<DocumentationModalProps> = ({
                   </div>
                 </div>
 
+                {/* OP-1 Synth Builder */}
+                <div className="bg-(--panel) border border-(--hw)/40 p-4 rounded-lg space-y-3">
+                  <div className="flex items-center gap-2">
+                    <div className="p-1.5 bg-(--hw)/20 text-(--hw) rounded font-pixel text-xs">OP-1</div>
+                    <h4 className="font-pixel text-sm text-(--ink)">OP-1 SYNTH PATCH BUILDER (.aif)</h4>
+                  </div>
+                  <ul className="text-xs text-gray-300 space-y-1.5 font-mono">
+                    <li>• <b className="text-(--ink)">Format :</b> AIFC « sowt » — PCM 16 bits petit-boutiste, 44,1 kHz stéréo.</li>
+                    <li>• <b className="text-(--ink)">Budget :</b> 6,00 s stéréo (264 596 frames), comme les patches officiels aeoner.</li>
+                    <li>• <b className="text-(--ink)">Chunk Métadonnées :</b> <code className="text-(--hw)">APPL « op-1 »</code> + JSON (note mesurée en base_freq, adsr, knobs 0..32767).</li>
+                    <li>• <b className="text-(--ink)">Mesure :</b> la note du son choisi est détectée automatiquement (D3 147 Hz dans l'exemple du guide).</li>
+                    <li>• <b className="text-(--ink)">Fenêtre :</b> « Pack synthèse » — trois colonnes, même esprit que le Studio Kits.</li>
+                  </ul>
+                  <div className="text-[11px] text-gray-400 bg-black/40 p-2.5 rounded border border-gray-800">
+                    Bouton « Envoyer sur la machine » : le patch part directement dans <code className="text-(--hw)">synth/</code> en mode Disk USB.
+                  </div>
+                </div>
+
                 {/* EP-133 KO II */}
                 <div className="bg-(--panel) border border-amber-500/40 p-4 rounded-lg space-y-3">
                   <div className="flex items-center gap-2">

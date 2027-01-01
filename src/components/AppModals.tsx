@@ -13,6 +13,7 @@ const DocumentationModal = lazy(() => import('./DocumentationModal').then((m) =>
 const KeyboardShortcutsModal = lazy(() => import('./KeyboardShortcutsModal').then((m) => ({ default: m.KeyboardShortcutsModal })));
 const MarketBenchmarkModal = lazy(() => import('./MarketBenchmarkModal').then((m) => ({ default: m.MarketBenchmarkModal })));
 const Op1KitBuilderModal = lazy(() => import('./Op1KitBuilderModal').then((m) => ({ default: m.Op1KitBuilderModal })));
+const SynthKitBuilderModal = lazy(() => import('./SynthKitBuilderModal').then((m) => ({ default: m.SynthKitBuilderModal })));
 const EnginesPage = lazy(() => import('./EnginesPage').then((m) => ({ default: m.EnginesPage })));
 const LibraryDedupeModal = lazy(() => import('./LibraryDedupeModal').then((m) => ({ default: m.LibraryDedupeModal })));
 const PatchesModal = lazy(() => import('./PatchesModal').then((m) => ({ default: m.PatchesModal })));
@@ -161,6 +162,16 @@ export const AppModals: React.FC<AppModalsProps> = ({
           availableSamples={samples}
           currentSelectedSample={selectedSample}
           onImportNewSamples={onImportNewSamples}
+        />
+      </LazyModal>
+
+      {/* OP-1 Synth Patch Builder — jumeau du Studio Kits, trois colonnes */}
+      <LazyModal open={modals.op1Synth}>
+        <SynthKitBuilderModal
+          resolveAudio={resolveAudio}
+          isOpen={modals.op1Synth}
+          onClose={() => closeModal('op1Synth')}
+          availableSamples={samples}
         />
       </LazyModal>
 

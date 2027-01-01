@@ -565,6 +565,30 @@ ipcMain.handle('op1:sendPack', async (_e, payload) => {
   }
 });
 
+/**
+ * Copy one synth patch onto the machine: the .aif goes into synth/ —
+ * the sampler slots. Same device jail and re-read check as sendPack.
+ */
+ipcMain.handle('op1:sendSynthPatch', async (_e, payload) => {
+  if (!op1Root || !looksLikeOp1(op1Root)) {
+    return { ok: false, error: 'Aucune OP-1 détectée (mode disque : SHIFT+COM puis DISK).' };
+  }
+  const aifName = safeDeviceFileName(payload && payload.fileName);
+  if (!aifName || !/\.aif$/i.test(aifName)) return { ok: false, error: 'nom de fichier .aif invalide' };
+  try {
+    const aifRel = path.join('synth', aifName).split(path.sep).join('/');
+    const aifAbs = resolveInOp1(aifRel);
+    await fs.mkdir(path.dirname(aifAbs), { recursive: true });
+    const aifBuf = Buffer.from(payload.aif);
+    await fs.writeFile(aifAbs, aifBuf);
+    const reread = await fs.stat(aifAbs);
+    if (reread.size !== aifBuf.length) throw new Error('taille relue différente après écriture');
+    return { ok: true, aif: aifRel, bytes: aifBuf.length };
+  } catch (err) {
+    return { ok: false, error: err && err.message ? err.message : String(err) };
+  }
+});
+
 // ---- offline tools, run as background children from the UI ---------------
 // One entry point for the CLI tools: the app runs the very same scripts
 // (tools/*.mts) with node --import tsx, so what runs from the UI is exactly
