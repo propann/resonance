@@ -74,3 +74,7 @@ par zones ; `fabrique --check` le revérifie sur les 50 kits de la gamme.
   == pads documentés, pochette. Résultat 2027-01-01 : **50/50 kits de la gamme
   conformes** (les 4 anciens packs hors gamme CYCDH/MINIMAL/VDX1/VENGE sont
   listés et purgés au transfert machine).
+
+## Évolution professionnelle (01/01/2027)
+
+Voir [AZ DRUM LAB — Convention professionnelle V2](CONVENTION-KITS-PRO-2027-01-01.md) : étude de dix références de fabricants/éditeurs, rôles musicaux précis, budget 24 pads, qualité sonore et 50 signatures AZ, contrôles et cinq défauts du moteur confirmés par fixtures. La convention de placement existante reste verrouillée ; les portes de qualité de cette étude devront être implémentées et validées avant tout remplacement des kits. L'ancien contrôle de structure seul ne certifie pas le contenu sonore.
