@@ -1,0 +1,14 @@
+{
+  "runner":"Vitest 2.1.9, jsdom, production hooks/components with artificial device boundaries",
+  "tests":10,
+  "passed_observations":10,
+  "N04":{"mounts":"React StrictMode dev","onOutputRegistrations":2,"onDoneRegistrations":2},
+  "N12":{"contextRate":44100,"inputHighRate":96000,"inputHighDuration":3,"thrown":"offset is out of bounds","lowRate":24000,"carrierDuration":7.35,"expected":4},
+  "N17":{"firstPortReceivesNote":true,"hotPlugHandler":false,"newPortShown":false},
+  "N18":{"hookReleaseOnDeactivate":false,"inputSwitchClearsHeldState":true,"rackNoteOffCalled":false},
+  "N19":{"fakeTrackAcquired":true,"constructorFailure":true,"trackStopCalled":false},
+  "N20":{"modalClosedBeforeFakePermission":true,"recordingStartedAfterClose":true,"trackStopCalled":false},
+  "N21":{"requestedModules":1,"setStateResolved":true,"actualModules":0},
+  "N22":{"disposedBeforeAsyncBuildFinished":true,"moduleCountAfterDispose":1,"moduleDisposeCalledBeforeSecondCleanup":false},
+  "N23":{"attemptedLoads":2,"actualAddModuleCalls":1,"secondRejectedWithFirstFailure":true}
+}

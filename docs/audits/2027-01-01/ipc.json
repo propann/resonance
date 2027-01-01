@@ -1,0 +1,21 @@
+{
+  "E13": {
+    "success": true,
+    "configExists": false,
+    "logged": true
+  },
+  "E14": {
+    "success": true,
+    "originalReplaced": true,
+    "invalidConventionAccepted": true
+  },
+  "E15": {
+    "includedFiles": [
+      "dist/**/*",
+      "desktop/main.cjs",
+      "desktop/preload.cjs",
+      "desktop/fsJail.cjs"
+    ],
+    "tsxOnlyDev": true
+  }
+}

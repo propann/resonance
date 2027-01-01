@@ -1,0 +1,9 @@
+# Contre-recette Vibe 2 — décodeur réel validé, format strict restant
+
+SHA PR14 : `0de893f2e485f40fe47a747810d660ea728067d6`. Sharp 0.35.6, libvips 8.18.8, résolution ESM réellement disponible. 46/46 tests Vitest indépendants. Les cinq anciens contre-exemples (dont symlink exécuté sous Linux), les trois AIF/PCM/PNG sans IDAT, et les trois images corrompues (WebP VP8X seul, JPEG scan incomplet, CRC PNG altéré) sont refusés. Images valides PNG, JPEG, WebP générées sur fixture acceptées. Absence de décodeur : pas de faux verdict qualite. Garde OG SHA256 byte-identique à PR16 `38a6ca9`.
+
+Dernière lacune ciblée N77 : GIF et TIFF réels et SVG texte, tous renommés .jpg, ressortent exit 0 / qualite / pro / coverValid=true. Sharp décode effectivement ces formats, mais le contrat n'autorise que PNG/JPEG/WebP. L'extension seule ne suffit pas. Le risque SVG actif dépend du rendu client ; aucun contenu actif ni attaque exécutés, seule fixture SVG rectangle statique.
+
+Mission Vibe2 : allowlist signatures binaires avant Sharp (pas de GIF/TIFF/SVG), cohérence format réellement décodé avec extension normalisée, bornes de décodage identiques pour chaque format. Rejouer les 46 tests et les 11 contre-exemples historiques, tests positifs et trois nouveaux négatifs. Ne pas refaire le PCM déjà validé. Puis reprendre le rapport de stock 54 kits sur copie en lecture seule, sans les réécrire. Garder les verdicts de pré-qualification distincts de l'audition et des preuves physiques.
+
+Preuves : [positifs et négatifs](audits/2027-01-01/vibe2-cover-decoded.json), [formats déguisés](audits/2027-01-01/vibe2-cover-format.json), `tools/audit-vibe2-cover-format-independent.mts` (Node/tsx, Python Pillow, Sharp installé, à exécuter dans le checkout PR14). Aucun fichier original, OP-1, service ou main touché. N77 ne change pas de statut avant convergence et recette.

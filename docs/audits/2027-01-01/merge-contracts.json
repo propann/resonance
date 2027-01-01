@@ -1,0 +1,37 @@
+{
+  "manifestIdentity": {
+    "rows": 24,
+    "expectedHash": "99b203575f22dafca9f0ea17cb0c89568860da2fc04067c09c112144195ecf48",
+    "actualHash": null,
+    "hashedRows": 0
+  },
+  "kitContract": {
+    "legacy": {
+      "exit": 0,
+      "verdict": "qualite",
+      "decodable": 24,
+      "audible": 24,
+      "missing": 0
+    },
+    "hashed": {
+      "exit": 2,
+      "verdict": "invalide",
+      "decodable": 24,
+      "audible": 24,
+      "missing": 24
+    },
+    "allShaCorrect": true
+  },
+  "ipcDrum": {
+    "conformantPCM": true,
+    "sampleRate": 44100,
+    "frames": null,
+    "error": "fs.existsSync is not a function",
+    "ok": false,
+    "written": false
+  },
+  "dryRun": {
+    "ok": false,
+    "error": "« Trier la bibliothèque (hors-ligne) » est une action destructive : cochez la case de confirmation pour l'exécuter réellement."
+  }
+}

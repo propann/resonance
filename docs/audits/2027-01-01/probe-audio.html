@@ -1,0 +1,13 @@
+<!doctype html><meta charset=utf-8><pre id=evidence>pending</pre><script type=module>
+import {audioEngine} from '/src/services/audioEngine.ts';
+import {audioBufferToWavBlob} from '/src/services/audioConverter.ts';
+
+try {
+ const b = new AudioBuffer({length:9600,numberOfChannels:1,sampleRate:96000}); b.getChannelData(0)[200]=.5;
+ const source = await audioBufferToWavBlob(b,{bitDepth:24,removeDc:false}).arrayBuffer();
+ const decoded = await audioEngine.decodeAudioData(source);
+ const exported = await audioBufferToWavBlob(decoded,{bitDepth:24,normalize:true}).arrayBuffer();
+ const raw = {sourceRate:new DataView(source).getUint32(24,true),contextRate:audioEngine.getAudioContext().sampleRate,decodedRate:decoded.sampleRate,exportedRate:new DataView(exported).getUint32(24,true),curatorRequestedRate:48000};
+ document.querySelector('#evidence').textContent=JSON.stringify(raw);
+} catch(e){document.querySelector('#evidence').textContent='ERROR '+e.stack;}
+</script>

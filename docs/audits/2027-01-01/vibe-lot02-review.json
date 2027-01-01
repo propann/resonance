@@ -1,0 +1,36 @@
+{
+  "base": "4e560f0ac0bfb8c380054cad5a9455e3d1bb4bfb",
+  "dc": {
+    "type": "kick",
+    "tags": [
+      "kick",
+      "courbe"
+    ],
+    "isMultiSound": false,
+    "acousticConfidence": 0.92,
+    "acousticDetails": "courbe: kick (sub 55Hz, pitchDrop 0Hz, attaque 0.0ms)"
+  },
+  "opposition": {
+    "peakDb": -6,
+    "rmsDb": -100,
+    "zeroCrossingRate": 0.501
+  },
+  "channelSwap": {
+    "leftZCR": 0.045,
+    "rightZCR": 0.501,
+    "leftCentroid": 992,
+    "rightCentroid": 11047
+  },
+  "keyword": {
+    "type": "kick",
+    "tags": [
+      "punch",
+      "low-end",
+      "drum",
+      "one-shot"
+    ],
+    "acousticConfidence": 0.98,
+    "acousticDetails": "Keyword: Kick Drum",
+    "isMultiSound": false
+  }
+}

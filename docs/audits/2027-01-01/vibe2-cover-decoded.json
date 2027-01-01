@@ -1,0 +1,113 @@
+{
+  "baseline": {
+    "exit": 0,
+    "verdict": "qualite",
+    "profile": "pro",
+    "audible": 24,
+    "coverValid": true,
+    "aif": {
+      "exists": true,
+      "rel": "03_HARDWARE/OP-1_DRUM_PATCHES/AZ_COUNTER_KIT.aif",
+      "problems": [],
+      "matchesRecipe": true
+    },
+    "problems": [],
+    "referenceDecoderExit": 0
+  },
+  "validJPEG": {
+    "exit": 0,
+    "verdict": "qualite",
+    "profile": "pro",
+    "audible": 24,
+    "coverValid": true,
+    "aif": {
+      "exists": true,
+      "rel": "03_HARDWARE/OP-1_DRUM_PATCHES/AZ_COUNTER_KIT.aif",
+      "problems": [],
+      "matchesRecipe": true
+    },
+    "problems": [],
+    "referenceDecoderExit": 0
+  },
+  "validWebP": {
+    "exit": 0,
+    "verdict": "qualite",
+    "profile": "pro",
+    "audible": 24,
+    "coverValid": true,
+    "aif": {
+      "exists": true,
+      "rel": "03_HARDWARE/OP-1_DRUM_PATCHES/AZ_COUNTER_KIT.aif",
+      "problems": [],
+      "matchesRecipe": true
+    },
+    "problems": [],
+    "referenceDecoderExit": 0
+  },
+  "validPNG": {
+    "exit": 0,
+    "verdict": "qualite",
+    "profile": "pro",
+    "audible": 24,
+    "coverValid": true,
+    "aif": {
+      "exists": true,
+      "rel": "03_HARDWARE/OP-1_DRUM_PATCHES/AZ_COUNTER_KIT.aif",
+      "problems": [],
+      "matchesRecipe": true
+    },
+    "problems": [],
+    "referenceDecoderExit": 0
+  },
+  "fakeWebp": {
+    "exit": 2,
+    "verdict": "invalide",
+    "profile": "invalide",
+    "audible": 24,
+    "coverValid": false,
+    "aif": {
+      "exists": true,
+      "rel": "03_HARDWARE/OP-1_DRUM_PATCHES/AZ_COUNTER_KIT.aif",
+      "problems": [],
+      "matchesRecipe": true
+    },
+    "problems": [
+      "pochette corrompue (indécodable : Input buffer has corrupt header: webp: unable to parse image) : 03_HARDWARE/OP-1_DRUM_PATCHES/covers/AZ_COUNTER_KIT.png"
+    ],
+    "referenceDecoderExit": 1
+  },
+  "fakeJpeg": {
+    "exit": 2,
+    "verdict": "invalide",
+    "profile": "invalide",
+    "audible": 24,
+    "coverValid": false,
+    "aif": {
+      "exists": true,
+      "rel": "03_HARDWARE/OP-1_DRUM_PATCHES/AZ_COUNTER_KIT.aif",
+      "problems": [],
+      "matchesRecipe": true
+    },
+    "problems": [
+      "pochette corrompue (indécodable : VipsJpeg: Quantization table 0x00 was not defined) : 03_HARDWARE/OP-1_DRUM_PATCHES/covers/AZ_COUNTER_KIT.png"
+    ],
+    "referenceDecoderExit": 1
+  },
+  "invalidCrc": {
+    "exit": 2,
+    "verdict": "invalide",
+    "profile": "invalide",
+    "audible": 24,
+    "coverValid": false,
+    "aif": {
+      "exists": true,
+      "rel": "03_HARDWARE/OP-1_DRUM_PATCHES/AZ_COUNTER_KIT.aif",
+      "problems": [],
+      "matchesRecipe": true
+    },
+    "problems": [
+      "pochette corrompue (CRC invalide au chunk IHDR) : 03_HARDWARE/OP-1_DRUM_PATCHES/covers/AZ_COUNTER_KIT.png"
+    ],
+    "referenceDecoderExit": 1
+  }
+}

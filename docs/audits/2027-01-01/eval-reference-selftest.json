@@ -1,0 +1,194 @@
+{
+  "selftest": "PASS",
+  "note": "synthetic signals only, not instrument recognition scores",
+  "matrixUnit": true,
+  "groupLeakRefused": true,
+  "duplicateRefused": true,
+  "escapeRefused": true,
+  "symlinkRefused": true,
+  "shaMismatchRefused": true,
+  "benchmark": {
+    "schemaVersion": 1,
+    "split": "test",
+    "qualification": "indicative-core-classifier-only-no-auto-filing",
+    "threshold": "illustrative 0.9 uncalibrated",
+    "groups": 4,
+    "rows": 4,
+    "named": {
+      "n": 4,
+      "accepted": 4,
+      "coverage": 1,
+      "precisionConditional": 0.25,
+      "accuracyAll": 0.25,
+      "autoFiled": 3,
+      "autoFilePrecision": 0,
+      "eligibleCoverage": 1,
+      "unsafeAcceptedReject": 1,
+      "matrix": {
+        "reject": {
+          "reject": 1,
+          "kick": 1
+        },
+        "other": {
+          "kick": 1,
+          "vocal": 1
+        }
+      },
+      "perClass": {
+        "kick": {
+          "support": 0,
+          "predicted": 2,
+          "tp": 0,
+          "precision": 0,
+          "recall": null,
+          "abstained": 0
+        },
+        "other": {
+          "support": 2,
+          "predicted": 0,
+          "tp": 0,
+          "precision": null,
+          "recall": 0,
+          "abstained": 0
+        },
+        "reject": {
+          "support": 2,
+          "predicted": 1,
+          "tp": 1,
+          "precision": 1,
+          "recall": 0.5,
+          "abstained": 0
+        },
+        "vocal": {
+          "support": 0,
+          "predicted": 1,
+          "tp": 0,
+          "precision": 0,
+          "recall": null,
+          "abstained": 0
+        }
+      }
+    },
+    "blind": {
+      "n": 4,
+      "accepted": 4,
+      "coverage": 1,
+      "precisionConditional": 0.25,
+      "accuracyAll": 0.25,
+      "autoFiled": 3,
+      "autoFilePrecision": 0,
+      "eligibleCoverage": 1,
+      "unsafeAcceptedReject": 1,
+      "matrix": {
+        "reject": {
+          "reject": 1,
+          "kick": 1
+        },
+        "other": {
+          "kick": 2
+        }
+      },
+      "perClass": {
+        "kick": {
+          "support": 0,
+          "predicted": 3,
+          "tp": 0,
+          "precision": 0,
+          "recall": null,
+          "abstained": 0
+        },
+        "other": {
+          "support": 2,
+          "predicted": 0,
+          "tp": 0,
+          "precision": null,
+          "recall": 0,
+          "abstained": 0
+        },
+        "reject": {
+          "support": 2,
+          "predicted": 1,
+          "tp": 1,
+          "precision": 1,
+          "recall": 0.5,
+          "abstained": 0
+        }
+      }
+    },
+    "guarded": {
+      "n": 4,
+      "accepted": 3,
+      "coverage": 0.75,
+      "precisionConditional": 0.6666666666666666,
+      "accuracyAll": 0.5,
+      "autoFiled": 1,
+      "autoFilePrecision": 0,
+      "eligibleCoverage": 0.5,
+      "unsafeAcceptedReject": 0,
+      "matrix": {
+        "reject": {
+          "reject": 2
+        },
+        "other": {
+          "kick": 1,
+          "abstain": 1
+        }
+      },
+      "perClass": {
+        "kick": {
+          "support": 0,
+          "predicted": 1,
+          "tp": 0,
+          "precision": 0,
+          "recall": null,
+          "abstained": 0
+        },
+        "other": {
+          "support": 2,
+          "predicted": 0,
+          "tp": 0,
+          "precision": null,
+          "recall": 0,
+          "abstained": 1
+        },
+        "reject": {
+          "support": 2,
+          "predicted": 2,
+          "tp": 2,
+          "precision": 1,
+          "recall": 1,
+          "abstained": 0
+        }
+      }
+    },
+    "nameDisagreement": [
+      "S3"
+    ],
+    "categoryLabeled": 0,
+    "categoryNamedCorrect": 0,
+    "categoryBlindCorrect": 0,
+    "disagreements": [
+      {
+        "id": "S2",
+        "truth": "other",
+        "named": "kick",
+        "blind": "kick",
+        "guarded": "kick"
+      },
+      {
+        "id": "S3",
+        "truth": "other",
+        "named": "vocal",
+        "blind": "kick",
+        "guarded": "abstain"
+      },
+      {
+        "id": "S5",
+        "truth": "reject",
+        "named": "kick",
+        "blind": "kick",
+        "guarded": "reject"
+      }
+    ]
+  }
+}
