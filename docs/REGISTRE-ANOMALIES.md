@@ -2,22 +2,22 @@
 
 **Date : 01/01/2027. Ne jamais fermer un problème sur une impression visuelle ou sur un total global de tests.**
 
-Référence corrigée en attente de fusion : `1a5751e84f2123d6d8f7f2ebe51e75aee1422f79` (PR #4). Main vérifié à `8cf0b6a`. Audit intégral : `eb2ed9a` (PR #6). Le registre est volontairement empilé sur le candidat, pas publié sur main.
+Référence des audits 02–05 : `1a5751e84f2123d6d8f7f2ebe51e75aee1422f79` (PR #4). Main vérifié à `5f1e39c` (audit 06); PR #4 et #5 intégrées, mais clôtures non déduites de la fusion. Audit intégral : `eb2ed9a` (PR #6). Le registre est volontairement empilé sur le candidat, pas publié sur main.
 
 ## 1. Tableau de bord
 
-**147 entrées de suivi**, avec liens et critères de clôture. Ce sont des tickets/constats, et non 147 bugs indépendants : plusieurs symptômes ont la même cause ; les références croisées évitent de compter deux fois une réparation. Les entrées historiques et roadmap sont exclues des anomalies ouvertes.
+**159 entrées de suivi**, avec liens et critères de clôture. Ce sont des tickets/constats, et non 147 bugs indépendants : plusieurs symptômes ont la même cause ; les références croisées évitent de compter deux fois une réparation. Les entrées historiques et roadmap sont exclues des anomalies ouvertes.
 
 | Statut | Nombre | Sens |
 |---|---:|---|
-| OUVERT | 101 | Correction à faire ou dette identifiée ; lire le niveau de preuve. |
-| CORRIGE_CANDIDAT | 19 | Correctif sur PR #4 (y compris partie #5), pas sur main et pas de qualification physique. |
+| OUVERT | 113 | Correction à faire ou dette identifiée ; lire le niveau de preuve. |
+| CORRIGE_CANDIDAT | 19 | Correctif sur PR #4 (y compris partie #5), intégrés depuis, clôtures non déduites de la fusion ; qualification physique manquante. |
 | PARTIEL | 7 | Une partie réparée, reste des critères de recette. |
 | A_QUALIFIER | 8 | Test/condition de sortie manquant, pas nécessairement un bug. |
 | HISTORIQUE | 9 | Correction/documentation antérieure conservée, ne pas refaire sans régression. |
 | ROADMAP | 3 | Fonction future, pas un défaut de version actuelle. |
 
-**34 entrées P0 ouvertes** (30 reproduites/mesurées dans les audits 02–05, 4 constats statiques de sûreté). Ne pas les confondre avec des incidents réellement survenus sur la bibliothèque de l'opérateur. P0 : blocage de la chaîne concernée; P1 : fonctionnement/qualité/fiabilité; P2 : dette/ergonomie. Une P0 à qualifier, Q03, impose aussi le contrôle matériel avant transfert réel.
+**36 entrées P0 ouvertes** (31 reproduites/mesurées, 5 constats statiques de sûreté). Ne pas les confondre avec des incidents réellement survenus sur la bibliothèque de l'opérateur. P0 : blocage de la chaîne concernée; P1 : fonctionnement/qualité/fiabilité; P2 : dette/ergonomie. Une P0 à qualifier, Q03, impose aussi le contrôle matériel avant transfert réel.
 
 ### Ordre de traitement impératif
 
@@ -216,16 +216,35 @@ Les ID historiques ne changent pas. N01–N05 reproduits, N06 statique; N07–N2
 | R02 | R | ROADMAP | Support VST — décision produit, pas un bug | Lot ultérieur après qualification de la chaîne; ne pas afficher disponible avant recette. | [source](https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/docs/ROADMAP.md) |
 | R03 | R | ROADMAP | Agents IA pilotant les services — décision produit, pas un bug | Lot ultérieur après qualification de la chaîne; ne pas afficher disponible avant recette. | [source](https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/docs/ROADMAP.md) |
 
+### Audit 06 — navigation et nouveaux patches synth
+
+| ID | Priorité | Statut | Problème et preuve | Critère de clôture | Référence |
+|---|---|---|---|---|---|
+| U13 | P1 | OUVERT | Explorateurs distincts ; 100/100/80 fichiers affichés dans les studios, pas de navigation de dossiers commune. — captures + code | Composant et filtre canonique communs, pagination/virtualisation, même sélection et drag/écoute; 105 sources et 2 niveaux. | [source](https://github.com/propann/resonance/blob/5f1e39c20283d1be1efba538e9c950d24809c2ef/src/components/Op1KitBuilderModal.tsx) |
+| U14 | P1 | OUVERT | Catalogue kits/patches plat, sans style ni clic d'édition; profondeur limitée. — captures + code | Arbre par type/style confirmé/chemin, clic charge le projet, aperçu séparé, réglages préservés, pas d'écrasement. | [source](https://github.com/propann/resonance/blob/5f1e39c20283d1be1efba538e9c950d24809c2ef/src/components/KitBrowserColumn.tsx) |
+| U15 | P1 | OUVERT | Carte 2D vide sur captures (0 mesuré); compteurs stock/index ambigus, navigation 3D demandée. — captures + décision opérateur | 3D orbitable, pan/zoom, axes mesurés, filtres, sélection/écoute et état vide utile, aucun point inventé. | [source](https://github.com/propann/resonance/blob/5f1e39c20283d1be1efba538e9c950d24809c2ef/src/components/TimbreMap.tsx) |
+| N68 | P1 | OUVERT | ID kicks périmé et chemin percs donnent deux feuilles. — reproduction fixture | Chemin connu prioritaire, ID secours si chemin absent; test d'exclusion. | [source](https://github.com/propann/resonance/blob/5f1e39c20283d1be1efba538e9c950d24809c2ef/src/services/libraryFolders.ts) |
+| N69 | P0 | OUVERT | AIFC tronqué 1152 octets (1 frame) accepté et décodé en 264596 frames. — reproduction fixture | Refus taille/chunks/PCM incohérents; pas de lecture ou export trompeur. | [source](https://github.com/propann/resonance/blob/5f1e39c20283d1be1efba538e9c950d24809c2ef/src/services/op1SynthPatch.ts) |
+| N70 | P1 | OUVERT | Codec fl32 accepté comme PCM16. — reproduction fixture | Refus des codecs non pris en charge, bits/canaux/taux bornés. | [source](https://github.com/propann/resonance/blob/5f1e39c20283d1be1efba538e9c950d24809c2ef/src/services/op1SynthPatch.ts) |
+| N71 | P1 | OUVERT | Patch avec fréquence négative, ADSR vide, version 99 et knob négatif encodé/relu. — reproduction fixture | Schéma strict + préserver réglages valides à la réouverture. | [source](https://github.com/propann/resonance/blob/5f1e39c20283d1be1efba538e9c950d24809c2ef/src/services/op1SynthPatch.ts) |
+| N72 | P1 | OUVERT | SSND offset=4 incohérent ignoré. — reproduction fixture | Refuser offset/contenu non conforme ou interpréter un offset valide. | [source](https://github.com/propann/resonance/blob/5f1e39c20283d1be1efba538e9c950d24809c2ef/src/services/op1SynthPatch.ts) |
+| N73 | P1 | OUVERT | 30 kHz/96 kHz donne RMS alias 0,519 à 44,1 kHz dans fitSynthFrames. — reproduction fixture | Rééchantillonnage anti-repliement, seuil mesuré et tests. | [source](https://github.com/propann/resonance/blob/5f1e39c20283d1be1efba538e9c950d24809c2ef/src/services/op1SynthPatch.ts) |
+| N74 | P0 | OUVERT | Studio Field stéréo alors que l'utilisateur n'a que l'OP-1 OG; IPC .aif arbitraire, écrase puis contrôle taille. — constat statique + décision opérateur | Cible OG uniquement, encodeur OG mono 6s, validation IPC, no-overwrite et intégrité, qualification réelle ultérieure. | [source](https://github.com/propann/resonance/blob/5f1e39c20283d1be1efba538e9c950d24809c2ef/desktop/main.cjs) |
+| N75 | P1 | OUVERT | chooseSample asynchrone sans génération, résultat tardif peut écraser nouveau projet. — constat statique | Test A/B résolutions inversées, annulation à fermeture. | [source](https://github.com/propann/resonance/blob/5f1e39c20283d1be1efba538e9c950d24809c2ef/src/components/SynthKitBuilderModal.tsx) |
+| N76 | P1 | OUVERT | --check appelle buildPack avant contrôle au lieu de lire fichier pack stocké. — constat statique | Séparer contrôle fichier existant et recette, test pack corrompu. | [source](https://github.com/propann/resonance/blob/5f1e39c20283d1be1efba538e9c950d24809c2ef/tools/fabrique-pack-batterie.mts) |
+
 ## 3. Protocole de suivi pour chaque agent
 
 - Lire le registre JSON et le rapport d'origine avant de coder. Vérifier `git fetch` et SHA de base ; créer une branche dédiée au lot. Ne pas écraser le travail des autres agents.
 - Pour chaque ID : preuve rouge sur source fictive, correction ciblée, test vert, contrôle de régression et preuve reproductible. Publier commit+PR, puis indiquer les IDs traités et les tests exacts.
 - Ne passer à CORRIGE_CANDIDAT qu'après relecture du code et réussite du test rouge→vert. PARTIEL si un critère manque. Clôture finale seulement au SHA intégré avec qualification correspondant au risque. Aucune clôture par simple fusion, ou parce qu'un ancien test passe.
-- Si une anomalie est un doublon de cause, conservez l'ID et le lien vers la correction commune. Si un nouveau problème apparaît, attribuez N68, N69… ; ne renumérotez pas les IDs existants.
+- Si une anomalie est un doublon de cause, conservez l'ID et le lien vers la correction commune. Si un nouveau problème apparaît, attribuez N77, N78… ; ne renumérotez pas les IDs existants.
 - Les 377 tests Vitest + 7 tests Node réussis sur le candidat ne couvrent pas les contre-exemples du rapport intégral. Les constats des audits 02 à 05 restent ouverts tant que les nouvelles assertions de conformité ne passent pas. Rejouer les tests des PR #4/#5 puis créer des tests de conformité (les scripts d'observation de #6 ne doivent pas devenir des tests qui exigent un bug).
 - Les tests audio utilisent signaux de mesure et/ou fichiers autorisés de l'opérateur sur copie. Pas de musique ou samples tiers ajoutés au dépôt. Aucune opération sur la collection réelle ou hardware avant sauvegarde, simulation et GO.
 
 ## 4. Fichier machine et sources
+
+- [Audit navigation, synthèse et choix OP-1 original (audit 06)](AUDIT-NAVIGATION-SYNTH-2027-01-01.md).
 
 - [Registre JSON](REGISTRE-ANOMALIES.json) : mêmes entrées, champs stables `id`, `priority`, `lot`, `status`, `evidence`, `problem`, `closure`, `source`, `related` et, lorsqu'il existe, `proof`. Un agent peut filtrer par lot ou priorité sans interpréter des titres de commit.
 - [Audit Desktop/IPC et distribution (audit 05)](AUDIT-DESKTOP-IPC-SECURITE-2027-01-01.md) · [ordre de mission agent](MISSION-AGENT-QUALITE-2027-01-01.md).

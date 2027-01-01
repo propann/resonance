@@ -4,9 +4,9 @@
   "repository": "propann/resonance",
   "auditedSha": "1a5751e84f2123d6d8f7f2ebe51e75aee1422f79",
   "auditSha": "eb2ed9a4400988bd1f1ca4d0a39eae545a681858",
-  "mainObserved": "8cf0b6adbbf824281a2df94cc21a2e706ab15cef",
+  "mainObserved": "5f1e39c20283d1be1efba538e9c950d24809c2ef",
   "counts": {
-    "OUVERT": 101,
+    "OUVERT": 113,
     "CORRIGE_CANDIDAT": 19,
     "PARTIEL": 7,
     "A_QUALIFIER": 8,
@@ -47,7 +47,9 @@
     "N54",
     "N55",
     "N56",
-    "N58"
+    "N58",
+    "N69",
+    "N74"
   ],
   "lots": {
     "0": "Historique et roadmap",
@@ -2037,8 +2039,178 @@
         "N62",
         "Q03"
       ]
+    },
+    {
+      "id": "U13",
+      "priority": "P1",
+      "lot": 5,
+      "status": "OUVERT",
+      "evidence": "captures + code",
+      "problem": "Explorateurs distincts ; 100/100/80 fichiers affichés dans les studios, pas de navigation de dossiers commune.",
+      "closure": "Composant et filtre canonique communs, pagination/virtualisation, même sélection et drag/écoute; 105 sources et 2 niveaux.",
+      "source": "https://github.com/propann/resonance/blob/5f1e39c20283d1be1efba538e9c950d24809c2ef/src/components/Op1KitBuilderModal.tsx",
+      "proof": "AUDIT-NAVIGATION-SYNTH-2027-01-01.md",
+      "related": []
+    },
+    {
+      "id": "U14",
+      "priority": "P1",
+      "lot": 5,
+      "status": "OUVERT",
+      "evidence": "captures + code",
+      "problem": "Catalogue kits/patches plat, sans style ni clic d'édition; profondeur limitée.",
+      "closure": "Arbre par type/style confirmé/chemin, clic charge le projet, aperçu séparé, réglages préservés, pas d'écrasement.",
+      "source": "https://github.com/propann/resonance/blob/5f1e39c20283d1be1efba538e9c950d24809c2ef/src/components/KitBrowserColumn.tsx",
+      "proof": "AUDIT-NAVIGATION-SYNTH-2027-01-01.md",
+      "related": [
+        "U13",
+        "N74"
+      ]
+    },
+    {
+      "id": "U15",
+      "priority": "P1",
+      "lot": 5,
+      "status": "OUVERT",
+      "evidence": "captures + décision opérateur",
+      "problem": "Carte 2D vide sur captures (0 mesuré); compteurs stock/index ambigus, navigation 3D demandée.",
+      "closure": "3D orbitable, pan/zoom, axes mesurés, filtres, sélection/écoute et état vide utile, aucun point inventé.",
+      "source": "https://github.com/propann/resonance/blob/5f1e39c20283d1be1efba538e9c950d24809c2ef/src/components/TimbreMap.tsx",
+      "proof": "AUDIT-NAVIGATION-SYNTH-2027-01-01.md",
+      "related": [
+        "U13"
+      ]
+    },
+    {
+      "id": "N68",
+      "priority": "P1",
+      "lot": 2,
+      "status": "OUVERT",
+      "evidence": "reproduction fixture",
+      "problem": "ID kicks périmé et chemin percs donnent deux feuilles.",
+      "closure": "Chemin connu prioritaire, ID secours si chemin absent; test d'exclusion.",
+      "source": "https://github.com/propann/resonance/blob/5f1e39c20283d1be1efba538e9c950d24809c2ef/src/services/libraryFolders.ts",
+      "proof": "AUDIT-NAVIGATION-SYNTH-2027-01-01.md",
+      "related": [
+        "N27",
+        "N30",
+        "U13"
+      ]
+    },
+    {
+      "id": "N69",
+      "priority": "P0",
+      "lot": 4,
+      "status": "OUVERT",
+      "evidence": "reproduction fixture",
+      "problem": "AIFC tronqué 1152 octets (1 frame) accepté et décodé en 264596 frames.",
+      "closure": "Refus taille/chunks/PCM incohérents; pas de lecture ou export trompeur.",
+      "source": "https://github.com/propann/resonance/blob/5f1e39c20283d1be1efba538e9c950d24809c2ef/src/services/op1SynthPatch.ts",
+      "proof": "AUDIT-NAVIGATION-SYNTH-2027-01-01.md",
+      "related": [
+        "N14",
+        "N74"
+      ]
+    },
+    {
+      "id": "N70",
+      "priority": "P1",
+      "lot": 4,
+      "status": "OUVERT",
+      "evidence": "reproduction fixture",
+      "problem": "Codec fl32 accepté comme PCM16.",
+      "closure": "Refus des codecs non pris en charge, bits/canaux/taux bornés.",
+      "source": "https://github.com/propann/resonance/blob/5f1e39c20283d1be1efba538e9c950d24809c2ef/src/services/op1SynthPatch.ts",
+      "proof": "AUDIT-NAVIGATION-SYNTH-2027-01-01.md",
+      "related": [
+        "N69"
+      ]
+    },
+    {
+      "id": "N71",
+      "priority": "P1",
+      "lot": 4,
+      "status": "OUVERT",
+      "evidence": "reproduction fixture",
+      "problem": "Patch avec fréquence négative, ADSR vide, version 99 et knob négatif encodé/relu.",
+      "closure": "Schéma strict + préserver réglages valides à la réouverture.",
+      "source": "https://github.com/propann/resonance/blob/5f1e39c20283d1be1efba538e9c950d24809c2ef/src/services/op1SynthPatch.ts",
+      "proof": "AUDIT-NAVIGATION-SYNTH-2027-01-01.md",
+      "related": [
+        "N74"
+      ]
+    },
+    {
+      "id": "N72",
+      "priority": "P1",
+      "lot": 4,
+      "status": "OUVERT",
+      "evidence": "reproduction fixture",
+      "problem": "SSND offset=4 incohérent ignoré.",
+      "closure": "Refuser offset/contenu non conforme ou interpréter un offset valide.",
+      "source": "https://github.com/propann/resonance/blob/5f1e39c20283d1be1efba538e9c950d24809c2ef/src/services/op1SynthPatch.ts",
+      "proof": "AUDIT-NAVIGATION-SYNTH-2027-01-01.md",
+      "related": [
+        "N69"
+      ]
+    },
+    {
+      "id": "N73",
+      "priority": "P1",
+      "lot": 3,
+      "status": "OUVERT",
+      "evidence": "reproduction fixture",
+      "problem": "30 kHz/96 kHz donne RMS alias 0,519 à 44,1 kHz dans fitSynthFrames.",
+      "closure": "Rééchantillonnage anti-repliement, seuil mesuré et tests.",
+      "source": "https://github.com/propann/resonance/blob/5f1e39c20283d1be1efba538e9c950d24809c2ef/src/services/op1SynthPatch.ts",
+      "proof": "AUDIT-NAVIGATION-SYNTH-2027-01-01.md",
+      "related": [
+        "E12"
+      ]
+    },
+    {
+      "id": "N74",
+      "priority": "P0",
+      "lot": 4,
+      "status": "OUVERT",
+      "evidence": "constat statique + décision opérateur",
+      "problem": "Studio Field stéréo alors que l'utilisateur n'a que l'OP-1 OG; IPC .aif arbitraire, écrase puis contrôle taille.",
+      "closure": "Cible OG uniquement, encodeur OG mono 6s, validation IPC, no-overwrite et intégrité, qualification réelle ultérieure.",
+      "source": "https://github.com/propann/resonance/blob/5f1e39c20283d1be1efba538e9c950d24809c2ef/desktop/main.cjs",
+      "proof": "AUDIT-NAVIGATION-SYNTH-2027-01-01.md",
+      "related": [
+        "E14",
+        "E07"
+      ]
+    },
+    {
+      "id": "N75",
+      "priority": "P1",
+      "lot": 5,
+      "status": "OUVERT",
+      "evidence": "constat statique",
+      "problem": "chooseSample asynchrone sans génération, résultat tardif peut écraser nouveau projet.",
+      "closure": "Test A/B résolutions inversées, annulation à fermeture.",
+      "source": "https://github.com/propann/resonance/blob/5f1e39c20283d1be1efba538e9c950d24809c2ef/src/components/SynthKitBuilderModal.tsx",
+      "proof": "AUDIT-NAVIGATION-SYNTH-2027-01-01.md",
+      "related": []
+    },
+    {
+      "id": "N76",
+      "priority": "P1",
+      "lot": 4,
+      "status": "OUVERT",
+      "evidence": "constat statique",
+      "problem": "--check appelle buildPack avant contrôle au lieu de lire fichier pack stocké.",
+      "closure": "Séparer contrôle fichier existant et recette, test pack corrompu.",
+      "source": "https://github.com/propann/resonance/blob/5f1e39c20283d1be1efba538e9c950d24809c2ef/tools/fabrique-pack-batterie.mts",
+      "proof": "AUDIT-NAVIGATION-SYNTH-2027-01-01.md",
+      "related": [
+        "N38"
+      ]
     }
   ],
-  "latestAudit": "AUDIT-DESKTOP-IPC-SECURITE-2027-01-01.md",
-  "mission": "MISSION-AGENT-QUALITE-2027-01-01.md"
+  "latestAudit": "AUDIT-NAVIGATION-SYNTH-2027-01-01.md",
+  "mission": "MISSION-AGENT-QUALITE-2027-01-01.md",
+  "latestAuditedSha": "5f1e39c20283d1be1efba538e9c950d24809c2ef"
 }
