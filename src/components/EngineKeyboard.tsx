@@ -9,6 +9,7 @@
  * keys disappear under the burgundy felt strip at the back.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { usePlayInputStore } from '../stores/playInputStore';
 import { shouldPlay, noteForKey, MIN_OCTAVE, MAX_OCTAVE } from '../services/playableKeys';
 
 /** The letter a typing key carries, shown on the key it plays. */
@@ -52,6 +53,7 @@ interface EngineKeyboardProps {
  * losing focus releases everything so no note rings forever.
  */
 function useTypingKeys(onPress: (note: number) => void, onRelease: (note: number) => void, octave: number) {
+  const enabled = usePlayInputStore(s => s.pcEnabled);
   const keyNotes = useRef(new Map<string, number>());
   const octaveRef = useRef(octave);
   octaveRef.current = octave;
@@ -61,8 +63,9 @@ function useTypingKeys(onPress: (note: number) => void, onRelease: (note: number
   releaseRef.current = onRelease;
 
   useEffect(() => {
+    if (!enabled) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (!shouldPlay(event)) return;
+      if (event.defaultPrevented || !shouldPlay(event)) return;
       const note = noteForKey(event.code, octaveRef.current);
       if (note === undefined || keyNotes.current.has(event.code)) return;
       event.preventDefault();
@@ -88,7 +91,7 @@ function useTypingKeys(onPress: (note: number) => void, onRelease: (note: number
       window.removeEventListener('blur', onBlur);
       onBlur();
     };
-  }, []);
+  }, [enabled]);
 }
 
 export const EngineKeyboard: React.FC<EngineKeyboardProps> = ({
@@ -124,7 +127,8 @@ export const EngineKeyboard: React.FC<EngineKeyboardProps> = ({
       (e.target as HTMLElement).releasePointerCapture?.(e.pointerId);
       pressMouse(note);
     },
-    onPointerUp: () => releaseMouse(note),
+    onPointerUp: () => mouseNote === note && releaseMouse(note),
+    onPointerCancel: () => mouseNote === note && releaseMouse(note),
     onPointerLeave: () => mouseNote === note && releaseMouse(note),
   });
 
@@ -171,7 +175,7 @@ export const EngineKeyboard: React.FC<EngineKeyboardProps> = ({
         <div className="flex h-32 pt-[7px]">
           {Array.from({ length: 2 }).flatMap((_, octaveIndex) =>
             WHITE_SEMITONES.map((semitone) => {
-              const note = (octave + octaveIndex) * 12 + semitone;
+              const note = (octave + octaveIndex + 1) * 12 + semitone;
               const held = heldNotes.has(note);
               return (
                 <button
@@ -197,7 +201,7 @@ export const EngineKeyboard: React.FC<EngineKeyboardProps> = ({
             WHITE_SEMITONES.flatMap((semitone, whiteIndex) => {
               const black = BLACK_AFTER_WHITE[semitone];
               if (black === undefined) return [];
-              const note = (octave + octaveIndex) * 12 + black;
+              const note = (octave + octaveIndex + 1) * 12 + black;
               const held = heldNotes.has(note);
               const unit = 100 / WHITE_COUNT;
               const left = (whiteIndex + 1 + octaveIndex * 7) * unit;

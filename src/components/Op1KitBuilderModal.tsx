@@ -32,6 +32,9 @@ import { audioEngine } from '../services/audioEngine';
 import { inspectOp1Kit } from '../services/op1Composite';
 import type { SampleAudioResolver } from '../services/sampleAudioResolver';
 import { useAudition } from '../stores/transportStore';
+import { PlayInputControls } from './PlayInputControls';
+import { usePlayInputStore } from '../stores/playInputStore';
+import { isTextEntry } from '../hooks/useKeyboardShortcuts';
 import { useMidiInput } from '../hooks/useMidiInput';
 import { KitBrowserColumn } from './KitBrowserColumn';
 import {
@@ -365,11 +368,12 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
     void listPackFiles().then((rels) => { setPackFiles(rels); void refreshCovers(rels); }).catch(() => setPackFiles([]));
   }, [isOpen]);
 
+  const pcEnabled = usePlayInputStore(s => s.pcEnabled);
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || !pcEnabled) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey || isTextEntry(e.target)) return;
 
       const key = e.key.toLowerCase();
       const padIdx = KEYBOARD_SHORTCUTS.indexOf(key);
@@ -382,7 +386,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, slices, compositeBuffer]);
+  }, [isOpen, pcEnabled, slices, compositeBuffer]);
 
   // Trigger individual pad playback
   const triggerPad = (padIdx: number) => {
@@ -1298,14 +1302,8 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                     Glisser un sample de la colonne de gauche ou réorganiser entre touches
                   </span>
                 </div>
-                <div
-                  className={`text-[10px] font-mono ${/MIDI :/.test(midiStatus) ? 'text-(--focus)' : 'text-(--text-2)'}`}
-                  title="Le clavier de la machine branché en USB MIDI joue les pads : C1 → pad 01 … B2 → pad 24 (la convention du composite)."
-                >
-                  {/MIDI :/.test(midiStatus)
-                    ? `${midiStatus} — les touches de la machine jouent les pads (C1 → pad 01)`
-                    : `○ ${midiStatus}`}
-                </div>
+                <PlayInputControls midi={midiStatus} />
+                <p className="text-[10px] text-(--text-2)">MIDI : notes 24–47 (C1 → pad 01, B2 → pad 24).</p>
 
                 <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-12 gap-1.5">
                   {slices.map((slice, idx) => {

@@ -25,8 +25,6 @@ import {
   Save,
   RotateCcw,
   Trash2,
-  Keyboard,
-  Piano,
   Eraser,
 } from 'lucide-react';
 import { SampleItem } from '../types/sample';
@@ -43,6 +41,7 @@ import {
 import { usePatchStore } from '../stores/patchStore';
 import { makeRackSample, SYNTH_SAMPLE_BASE } from '../services/rackSamples';
 import { useUiStore } from '../stores/uiStore';
+import { PlayInputControls } from './PlayInputControls';
 import { usePlayableEngine } from '../hooks/usePlayableEngine';
 import { testAllModules, type ModuleTestResult } from '../rack/selfTest';
 import { useNoteDrivers } from '../hooks/useNoteDrivers';
@@ -175,7 +174,8 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
 
   // The engines are playable while their folder is open. Closed, they release
   // the keyboard, so typing a sample name stays typing.
-  const player = usePlayableEngine(open.engines, live);
+  const modalOpen = useUiStore(s => Object.values(s.modals).some(Boolean));
+  const player = usePlayableEngine(open.engines && !modalOpen, live);
 
   // What plays the engines when your hands are elsewhere.
   const drivers = useNoteDrivers(player.heldNotes, (player.octave + 1) * 12, {
@@ -296,33 +296,10 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
           count={sourceDefs.length}
           onToggle={() => toggle('engines')}
         >
-          {/* One button, no keyboard drawn: the column has no room for one. */}
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              player.setInput(player.input === 'pc' ? 'midi' : 'pc');
-            }}
-            title={
-              player.input === 'pc'
-                ? 'Joué au clavier du PC — cliquer pour passer au MIDI'
-                : `Joué au MIDI — ${player.midiStatus}. Cliquer pour revenir au clavier du PC`
-            }
-            className={`flex items-center gap-1 border px-1.5 py-0.5 font-pixel text-[10px] transition ${
-              player.input === 'pc'
-                ? 'border-(--bas)/50 bg-(--bas)/20 text-(--bas)'
-                : 'border-(--focus)/50 bg-(--sel)/20 text-(--focus)'
-            }`}
-          >
-            {player.input === 'pc' ? (
-              <Keyboard className="h-2.5 w-2.5" />
-            ) : (
-              <Piano className="h-2.5 w-2.5" />
-            )}
-            {player.input === 'pc' ? 'PC' : 'MIDI'}
-          </button>
         </FolderRow>
         {open.engines && (
           <div className="ml-2 space-y-0.5 border-l border-(--line) pl-2">
+            <PlayInputControls midi={player.midiStatus} />
             {sourceDefs.map((d) => (
               <LeafRow
                 key={d.type}

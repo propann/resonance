@@ -12,6 +12,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Cpu, KeyboardMusic } from 'lucide-react';
 import { Modal } from './Modal';
+import { PlayInputControls } from './PlayInputControls';
 import { EngineKeyboard } from './EngineKeyboard';
 import { loadEngineBridge, type EngineBridge } from '../services/engineBridge';
 import { ENGINE_SLOTS, type EngineSlot } from '../services/engineRegistry';
@@ -241,19 +242,26 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
     }
   }, [bridge, modelParam, models, octave, onSaveAsNewSample, onSaveOp1Kit, selected]);
 
-  /** The keyboard plays the engine's voice: press renders a short buffer. */
+  // The WASM preview is monophonic. Ignore a late render after key release
+  // or an engine switch; a second source holding the same note keeps it alive.
+  const playing = useRef(new Map<number, number>());
+  const generation = useRef(0);
+  const lastNote = useRef<number | null>(null);
   const pressNote = useCallback(
     async (note: number, velocity = 110) => {
       if (!bridge || bridge.process) return;
-      setHeldNotes((prev) => {
-        const next = new Set(prev);
-        next.add(note);
-        return next;
-      });
+      const count = playing.current.get(note) ?? 0;
+      playing.current.set(note, count + 1);
+      if (count) return;
+      lastNote.current = note;
+      const ticket = ++generation.current;
+      setHeldNotes(new Set(playing.current.keys()));
       try {
         bridge.noteOn(note, velocity);
         const buffer = await bridge.render(KEY_SECONDS, 48000);
-        audioEngine.play(buffer, `moteur-${selected.id}-${note}`);
+        if (ticket === generation.current && playing.current.has(note)) {
+          audioEngine.play(buffer, `moteur-${selected.id}-${note}`);
+        }
       } catch (err) {
         console.error('Lecture clavier impossible', err);
       }
@@ -261,24 +269,33 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
     [bridge, selected]
   );
 
-  const releaseNote = useCallback(
-    (note: number) => {
-      setHeldNotes((prev) => {
-        const next = new Set(prev);
-        next.delete(note);
-        return next;
-      });
-      if (!bridge) return;
-      bridge.noteOff();
-      audioEngine.stop(false);
-    },
-    [bridge]
-  );
+  const releaseNote = useCallback((note: number) => {
+    const count = playing.current.get(note) ?? 0;
+    if (!count) return;
+    if (count > 1) { playing.current.set(note, count - 1); return; }
+    playing.current.delete(note);
+    setHeldNotes(new Set(playing.current.keys()));
+    if (lastNote.current !== note) return;
+    generation.current++;
+    lastNote.current = null;
+    bridge?.noteOff();
+    audioEngine.stop(false);
+  }, [bridge]);
 
-  // Any MIDI controller plugged in — the OP-1 over USB, a keyboard — plays
-  // the selected engine while the page is open. The status line names what
-  // was detected, so a silent controller is a visible problem.
-  const midiStatus = useMidiInput(isOpen, pressNote, releaseNote);
+  useEffect(() => {
+    if (!isOpen) return;
+    return () => {
+      generation.current++;
+      if (playing.current.size) {
+        bridge?.noteOff();
+        audioEngine.stop(false);
+      }
+      lastNote.current = null;
+      playing.current.clear();
+      setHeldNotes(new Set());
+    };
+  }, [bridge, isOpen, selected]);
+  const midiStatus = useMidiInput(isOpen && !!bridge && !bridge.process, pressNote, releaseNote);
 
   return (
     <Modal
@@ -500,13 +517,14 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
             {/* The keyboard — voice engines only */}
             {!isProcessor && (
               <div className="shrink-0 border-t border-(--line) bg-(--paper) p-3">
+                <PlayInputControls midi={midiStatus} />
                 <EngineKeyboard
                   heldNotes={heldNotes}
-                  onPress={(note) => void pressNote(note)}
+                  onPress={(note, velocity) => void pressNote(note, velocity)}
                   onRelease={releaseNote}
                   octave={octave}
                   onOctaveChange={setOctave}
-                  midiStatus={midiStatus}
+                  midiStatus={midiStatus.status}
                 />
               </div>
             )}

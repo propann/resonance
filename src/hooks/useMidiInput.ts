@@ -1,77 +1,109 @@
-/**
- * A MIDI controller — the OP-1 over its USB cable, or any keyboard — as an
- * input. Every note it sends reaches `onPress`/`onRelease` while `active`,
- * and the return line names what got detected, for the interface to show.
- *
- * Web MIDI binds one handler per input port, so the last consumer to mount
- * receives the messages: the atelier and the engines page do not fight over
- * a controller because only one of them binds at a time in practice.
- */
 import { useEffect, useRef, useState } from 'react';
+import { usePlayInputStore } from '../stores/playInputStore';
 
-/** What the browser exposes for a MIDI port, without pulling in the DOM lib. */
+export interface MidiPort { id: string; name: string }
+export interface MidiStatus { status: string; ports: MidiPort[] }
 interface MidiInputLike {
-  name?: string;
+  id: string;
+  name?: string | null;
+  state?: string;
   onmidimessage: ((event: { data: Uint8Array }) => void) | null;
 }
-interface MidiAccessLike {
+export interface MidiAccessLike {
   inputs: { values: () => IterableIterator<MidiInputLike> };
+  onstatechange: (() => void) | null;
+}
+
+/** One owner per active playing surface. Every held note is tracked per
+ * port/channel; release only when its last owner is gone. */
+export function bindMidiAccess(
+  access: MidiAccessLike,
+  selected: string,
+  press: (note: number, velocity: number) => void,
+  release: (note: number) => void,
+  report: (status: MidiStatus) => void,
+): () => void {
+  const bindings = new Map<MidiInputLike, Set<number>>();
+  const counts = new Map<number, number>();
+  const off = (held: Set<number>, key: number) => {
+    if (!held.delete(key)) return;
+    const note = key % 128;
+    const count = counts.get(note) ?? 0;
+    if (count <= 1) { counts.delete(note); release(note); }
+    else counts.set(note, count - 1);
+  };
+  const disconnect = (input: MidiInputLike, held: Set<number>) => {
+    input.onmidimessage = null;
+    for (const key of held) off(held, key);
+    bindings.delete(input);
+  };
+  const sync = () => {
+    const ports = [...access.inputs.values()].filter(input => input.state !== 'disconnected');
+    const chosen = ports.filter(input => !selected || input.id === selected);
+    for (const [input, held] of bindings) if (!chosen.includes(input)) disconnect(input, held);
+    for (const input of chosen) {
+      if (bindings.has(input)) continue;
+      const held = new Set<number>();
+      bindings.set(input, held);
+      input.onmidimessage = ({ data }) => {
+        if (data.length < 3) return;
+        const [status, note, velocity] = data;
+        if (note > 127 || velocity > 127) return;
+        const channel = status & 15;
+        const command = status & 240;
+        const key = channel * 128 + note;
+        if (command === 0x90 && velocity > 0) {
+          if (held.has(key)) return;
+          held.add(key);
+          const count = counts.get(note) ?? 0;
+          counts.set(note, count + 1);
+          if (!count) press(note, velocity);
+        } else if (command === 0x80 || (command === 0x90 && velocity === 0)) {
+          off(held, key);
+        } else if (command === 0xb0 && (note === 120 || note === 123)) {
+          for (const owned of held) if (Math.floor(owned / 128) === channel) off(held, owned);
+        }
+      };
+    }
+    report({
+      ports: ports.map(p => ({ id: p.id, name: p.name || p.id })),
+      status: chosen.length ? `MIDI : ${chosen.map(p => p.name || p.id).join(', ')}`
+        : selected ? 'MIDI — entrée sélectionnée absente' : 'MIDI connecté — aucun clavier détecté',
+    });
+  };
+  access.onstatechange = sync;
+  sync();
+  return () => {
+    access.onstatechange = null;
+    for (const [port, held] of bindings) disconnect(port, held);
+  };
 }
 
 export function useMidiInput(
   active: boolean,
   onPress: (note: number, velocity: number) => void,
-  onRelease: (note: number) => void
-): string {
-  const [status, setStatus] = useState('MIDI non connecté');
-  // Refs so a new render's callbacks do not rebind the ports mid-chord.
-  const pressRef = useRef(onPress);
-  pressRef.current = onPress;
-  const releaseRef = useRef(onRelease);
-  releaseRef.current = onRelease;
-
+  onRelease: (note: number) => void,
+): MidiStatus {
+  const selected = usePlayInputStore(s => s.midiPort);
+  const [result, setResult] = useState<MidiStatus>({ status: 'MIDI non connecté', ports: [] });
+  const callbacks = useRef({ onPress, onRelease });
+  callbacks.current = { onPress, onRelease };
   useEffect(() => {
     if (!active) return;
     if (!('requestMIDIAccess' in navigator)) {
-      setStatus('MIDI indisponible dans cet environnement');
+      setResult({ status: 'MIDI indisponible dans cet environnement', ports: [] });
       return;
     }
-    let access: MidiAccessLike | undefined;
     let cancelled = false;
-
-    const connect = async () => {
-      try {
-        const request = (navigator as unknown as {
-          requestMIDIAccess: () => Promise<MidiAccessLike>;
-        }).requestMIDIAccess;
-        access = await request.call(navigator);
-        if (cancelled) return;
-        const inputs = [...access.inputs.values()];
-        setStatus(
-          inputs.length
-            ? `MIDI : ${inputs.map((input) => input.name || 'entrée').join(', ')}`
-            : 'MIDI connecté — aucun clavier détecté'
-        );
-        for (const input of inputs) {
-          input.onmidimessage = (event) => {
-            const [statusByte, note, velocity = 0] = event.data;
-            const command = statusByte & 0xf0;
-            if (command === 0x90 && velocity > 0) pressRef.current(note, velocity);
-            else if (command === 0x80 || (command === 0x90 && velocity === 0))
-              releaseRef.current(note);
-          };
-        }
-      } catch {
-        if (!cancelled) setStatus('MIDI refusé ou indisponible');
-      }
-    };
-    void connect();
-
-    return () => {
-      cancelled = true;
-      if (access) for (const input of access.inputs.values()) input.onmidimessage = null;
-    };
-  }, [active]);
-
-  return status;
+    let cleanup: (() => void) | undefined;
+    const request = (navigator as unknown as { requestMIDIAccess: (options: { sysex: boolean }) => Promise<MidiAccessLike> }).requestMIDIAccess;
+    void request.call(navigator, { sysex: false }).then(access => {
+      if (cancelled) return;
+      cleanup = bindMidiAccess(access, selected, (n, v) => callbacks.current.onPress(n, v), n => callbacks.current.onRelease(n), setResult);
+    }).catch(() => {
+      if (!cancelled) setResult({ status: 'MIDI refusé ou indisponible', ports: [] });
+    });
+    return () => { cancelled = true; cleanup?.(); };
+  }, [active, selected]);
+  return result;
 }
