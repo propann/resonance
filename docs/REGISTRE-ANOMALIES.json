@@ -2488,5 +2488,18 @@
       "N82"
     ],
     "status": "garde logiciel candidat; purge UI suspendue, CLI direct non qualifié, inventaire slots et matériel ouverts"
+  },
+  "latestVibe2CoverCounterRecipe": {
+    "sha": "ad12bede428af883d07e6827e40dd97a75bea4b0",
+    "report": "CONTRE-RECETTE-VIBE2-POCKET-DECODE-2027-01-01.md",
+    "tests": "42/42 ; 8/8 contre-exemples antérieurs refusés ; 3 faux verts pochettes avec comparaison Pillow",
+    "confirmedOpen": [
+      "N77"
+    ],
+    "confirmedImprovements": [
+      "N77 AIF PCM et métadonnées exactes",
+      "N86",
+      "N37 audit kits"
+    ]
   }
 }
