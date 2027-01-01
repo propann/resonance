@@ -96,12 +96,13 @@ export const ToolsMenu: React.FC = () => {
                   />
                   <span className="flex-1 text-[11px] text-(--ink) truncate" title={t.label}>{t.label}</span>
                   <button
-                    disabled={running !== null}
+                    disabled={running !== null || Boolean(t.disabledReason)}
+                    title={t.disabledReason}
                     onClick={() => void run(t.id)}
                     className="flex items-center gap-1 px-2 py-0.5 rounded bg-(--sel)/15 hover:bg-(--sel)/30 text-(--focus) border border-(--focus)/30 text-[10px] font-mono disabled:opacity-40"
                   >
                     <Play className="w-2.5 h-2.5 fill-current" />
-                    {isRunning ? 'En cours…' : 'Lancer'}
+                    {t.disabledReason ? 'Suspendu' : isRunning ? 'En cours…' : 'Lancer'}
                   </button>
                 </div>
               );

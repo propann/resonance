@@ -19,4 +19,10 @@ describe('mesure OP-1 liée au volume actif',()=>{
    await useOp1Store.getState().refresh();
    expect(useOp1Store.getState().storage).toBeNull();
  });
+ it('shows ambiguous detection, never retains a previous volume or its storage',async()=>{
+   detect.mockResolvedValueOnce({root:null,packs:[],ambiguous:true});
+   measure.mockResolvedValueOnce(disk('B',300));
+   await useOp1Store.getState().refresh();
+   expect(useOp1Store.getState()).toMatchObject({status:'ambiguous',root:null,packs:[],storage:null});
+ });
 });

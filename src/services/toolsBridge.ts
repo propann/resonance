@@ -7,6 +7,7 @@
 export interface ToolInfo {
   id: string;
   label: string;
+  disabledReason?: string;
 }
 
 export interface ToolOutput {

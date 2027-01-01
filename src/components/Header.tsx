@@ -171,11 +171,11 @@ export const Header: React.FC<HeaderProps> = ({
           title={
             op1Status === 'connected'
               ? `OP-1 détectée : ${op1Root} — ${op1Packs.length} pack(s) dans drum/user. Cliquer pour re-scanner.`
-              : 'Aucune OP-1 détectée. Brancher la machine en mode disque (SHIFT+COM → DISK), puis cliquer pour re-scanner.'
+              : op1Status === 'ambiguous' ? 'Plusieurs volumes correspondent à un OP-1 : ne conserver que le bon volume, puis rescanner.' : 'Aucune OP-1 détectée. Brancher la machine en mode disque (SHIFT+COM → DISK), puis cliquer pour re-scanner.'
           }
         >
           <Usb className="w-3 h-3" />
-          <span className="hidden md:inline">{op1Status === 'connected' ? `OP-1 ${op1Root ?? ''}` : 'OP-1 —'}</span>
+          <span className="hidden md:inline">{op1Status === 'connected' ? `OP-1 ${op1Root ?? ''}` : op1Status === 'ambiguous' ? 'OP-1 ambiguë' : 'OP-1 —'}</span>
           <Op1StorageReserve compact />
           {op1Status === 'connected' && op1Packs.length > 0 && (
             <span className="min-w-4 px-1 bg-black/20 text-[10px] text-current">{op1Packs.length}</span>

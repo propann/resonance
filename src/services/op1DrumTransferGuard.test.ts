@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { createRequire } from 'node:module';
-import { mkdtemp, mkdir, readFile, readdir, rm, writeFile, stat } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, readdir, rm, writeFile, stat, rename } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
-import { encodeOp1DrumPatch, writeOp1Aiff, readOp1PatchMeta } from './hardware/op1og';
+import { encodeOp1DrumPatch, encodeOp1SamplerPatch, writeOp1Aiff, readOp1PatchMeta } from './hardware/op1og';
 const require = createRequire(import.meta.url);
 const {validateOriginalDrum,validateDrumConvention,publishNewDrumPair}=require('../../desktop/op1OriginalGuard.cjs');
 const name='AZ_GUARD_KIT.aif';
@@ -78,6 +78,66 @@ describe('OG drum IPC validation independent of renderer',()=>{
       expect(await readFile(json,'utf8')).toBe('fixture prior convention');
       expect(await readdir(path.dirname(aif))).toEqual([name]);
     }finally{await rm(root,{recursive:true,force:true});}
+  });
+  it('detects only a unique live volume and protects synth IPC like drum IPC',async()=>{
+    const root=await mkdtemp(path.join(tmpdir(),'resonance-synth-volume-'));
+    try {
+      const first=path.join(root,'first'), second=path.join(root,'second');
+      for(const volume of [first,second]){
+        await mkdir(path.join(volume,'drum','user'),{recursive:true});
+        await mkdir(path.join(volume,'synth'),{recursive:true});
+      }
+      type Handler=(event:unknown,payload?:unknown)=>Promise<{ok?:boolean;root?:string|null;error?:string;ambiguous?:boolean}>;
+      const handlers=new Map<string,Handler>();
+      let response=0, confirmations=0, change=false, low=false, replace=false;
+      const spawned:string[][]=[];
+      const electron={app:{setName(){},getPath(){return root;},whenReady(){return new Promise(()=>{});},on(){}},BrowserWindow:{},Menu:{setApplicationMenu(){}},dialog:{showMessageBox:async()=>{confirmations++;if(change) env.module.exports.setFixture([second]);if(replace){await rename(first,first+'-old');await mkdir(path.join(first,'drum','user'),{recursive:true});await mkdir(path.join(first,'synth'),{recursive:true});}return {response};}},ipcMain:{handle:(k:string,v:Handler)=>handlers.set(k,v)}};
+      const file=path.resolve('desktop/main.cjs'),rq=createRequire(file);
+      const env={require:(n:string)=>n==='electron'?electron:n==='child_process'?{spawn:(_exe:string,args:string[])=>{spawned.push(args);return {stdout:{on(){}},stderr:{on(){}},on(){}};}}:n==='node:fs/promises'?{...rq(n),statfs:async()=>({bsize:4096,blocks:131072,bavail:low?1024:65536})}:rq(n),__dirname:path.dirname(file),process,Buffer,console,setTimeout,clearTimeout,module:{exports:{setFixture:(_items:string[])=>{}}}};
+      vm.runInNewContext(await readFile(file,'utf8')+'\nmodule.exports.setFixture=(items)=>{op1CandidateRoots=()=>items;currentRoot='+JSON.stringify(root)+';};',env,{filename:file});
+      const scan=()=>handlers.get('op1:detect')!(null);
+      const audio=new Float32Array(400);audio[10]=0.3;audio[11]=-0.2;
+      const buf={numberOfChannels:1,length:audio.length,sampleRate:44100,getChannelData:()=>audio} as unknown as AudioBuffer;
+      const aif=await encodeOp1SamplerPatch(buf,{name:'Fixture',rootMidiNote:60}).arrayBuffer();
+      const p={target:'op-1-original',fileName:'AZ_SAFE.aif',aif};
+      const send=(extra:object={})=>handlers.get('op1:sendSynthPatch')!(null,{...p,expectedRoot:first,...extra});
+      env.module.exports.setFixture([first,second]);
+      expect.soft(await scan()).toMatchObject({root:null,ambiguous:true});
+      expect.soft((await send()).ok).toBe(false);
+      expect.soft(confirmations).toBe(0);
+      env.module.exports.setFixture([first]);expect((await scan()).root).toBe(first);
+      expect.soft((await send({expectedRoot:undefined})).ok).toBe(false);
+      expect.soft((await send({expectedRoot:second})).ok).toBe(false);
+      expect.soft((await send({fileName:'../escape.aif'})).ok).toBe(false);
+      expect.soft((await send({fileName:'CON.aif'})).ok).toBe(false);
+      expect.soft((await send()).ok).toBe(false); // default cancel
+      response=1;change=true;
+      expect.soft((await send()).ok).toBe(false);
+      change=false;env.module.exports.setFixture([first]);await scan();
+      replace=true;expect.soft((await send()).ok).toBe(false);replace=false;
+      expect.soft(await readdir(path.join(first+'-old','synth'))).toEqual([]);
+      await scan();
+      low=true;expect.soft((await send()).ok).toBe(false);low=false;
+      expect.soft(await readdir(path.join(first,'synth'))).toEqual([]);
+      expect.soft(await readdir(path.join(second,'synth'))).toEqual([]);
+      expect.soft((await send()).ok).toBe(true);
+      const dest=path.join(first,'synth','AZ_SAFE.aif');
+      expect(await readFile(dest)).toEqual(Buffer.from(aif));
+      expect((await send()).ok).toBe(false);
+      expect(await readFile(dest)).toEqual(Buffer.from(aif));
+      const run=handlers.get('tools:run')!;
+      expect.soft(await run(null,'remplacer')).toMatchObject({ok:false});
+      expect.soft(spawned).toEqual([]);
+      expect.soft(await run(null,'analyse')).toMatchObject({ok:true});
+      expect.soft(spawned).toHaveLength(1);
+      expect.soft(spawned[0]).not.toContain('--write-conventions');
+      expect.soft(spawned[0]).not.toContain('--purge-machine');
+      expect.soft(spawned[0]).not.toContain('--out');
+      expect.soft(spawned[0]?.at(-1)).toBe(first);
+      env.module.exports.setFixture([]);
+      expect.soft((await scan()).root).toBeNull(); // a mounted ordinary directory is not a detection
+      expect.soft((await handlers.get('op1:storage')!(null)).root).toBeNull();
+    } finally {await rm(root,{recursive:true,force:true});}
   });
   it('preflight refuses either existing destination, and preserves it when other destination is absent',async()=>{
     const dir=await mkdtemp(path.join(tmpdir(),'resonance-drum-pair-'));

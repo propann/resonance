@@ -234,7 +234,10 @@ export const SynthKitBuilderModal: React.FC<SynthKitBuilderModalProps> = ({
     try {
       const bridge = (await import('../services/op1Machine')).op1Bridge();
       if (!bridge) throw new Error('pont machine indisponible');
-      const res = await bridge.sendSynthPatch({ target:'op-1-original', fileName, aif });
+      const status = await useOp1Store.getState().refresh();
+      if (!status.root) throw new Error('Volume OP-1 ambigu ou absent.');
+      const res = await bridge.sendSynthPatch({ target:'op-1-original', expectedRoot:status.root, fileName, aif });
+      void useOp1Store.getState().refresh();
       if (res.ok) toast.success(`Patch envoyé sur la machine : synth/${res.aif?.split('/').pop()}`);
       else toast.error('Envoi refusé : ' + (res.error ?? ''));
     } catch (err) {

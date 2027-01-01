@@ -9,6 +9,7 @@ export interface Op1Detection {
   root: string | null;
   /** `.aif` packs already sitting in the machine's drum/user. */
   packs: string[];
+  ambiguous?: boolean;
 }
 
 /** Simple storage view of the machine: disk usage + what occupies it. */
@@ -70,7 +71,7 @@ export interface Op1Bridge {
     conventionJson: string;
   }): Promise<Op1SendResult>;
   /** Push one sampler patch (.aif) into the machine's synth/ folder. */
-  sendSynthPatch(payload: { target: 'op-1-original'; fileName: string; aif: ArrayBuffer }): Promise<Op1SynthSendResult>;
+  sendSynthPatch(payload: { target: 'op-1-original'; expectedRoot: string; fileName: string; aif: ArrayBuffer }): Promise<Op1SynthSendResult>;
 }
 
 declare global {

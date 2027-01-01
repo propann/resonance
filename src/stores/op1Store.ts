@@ -9,7 +9,7 @@ import { detectOp1, getOp1Storage, op1Bridge, type Op1Detection, type Op1Storage
  * machine is connected — statfs is cheap, the poll stays 5 s.
  */
 
-type Op1Status = 'unknown' | 'none' | 'connected';
+type Op1Status = 'unknown' | 'none' | 'connected' | 'ambiguous';
 
 interface Op1Store {
   status: Op1Status;
@@ -41,7 +41,7 @@ export const useOp1Store = create<Op1Store>((set, get) => ({
     if (ticket !== refreshRevision) return {root:null,packs:[]};
     const storage = measured?.root === result.root ? measured : null;
     set({
-      status: result.root ? 'connected' : 'none',
+      status: result.root ? 'connected' : result.ambiguous ? 'ambiguous' : 'none',
       root: result.root,
       packs: result.packs,
       storage,

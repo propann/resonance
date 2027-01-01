@@ -42,6 +42,7 @@ export function Op1StorageReserve({compact=false}: {compact?:boolean}) {
   if(status!=='connected' && !op1Bridge()?.setReserve)return null;
   return <section data-testid="op1-storage-view" className="space-y-1 px-2 py-1 text-[10px] font-mono text-(--text-2)" aria-label="Réserve d’enregistrement OP-1">
     <strong className={tone} title={known?'Mesuré à '+new Date(storage!.measuredAt!).toLocaleTimeString():'Mesure indisponible'}>{known ? `USB : ${mib(free)} libres / ${mib(total)}` : 'Espace USB non mesuré'}</strong>
+    {status==='ambiguous' && <p role="alert" className="text-(--warning)">Plusieurs volumes détectés : ne garder que le bon OP-1, puis rescanner. Transfert bloqué.</p>}
     {known && <><div className="h-1.5 rounded-full bg-(--rail) overflow-hidden border border-(--line)">
       <div className="h-full bg-(--ink)" style={{width:`${Math.max(0,Math.min(100,100*(total-free)/total))}%`}} />
     </div><p>Réserve protégée : {mib(reserve)} · hors réserve : {mib(Math.max(0,free-reserve))} (avant coût temporaire).</p>

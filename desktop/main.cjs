@@ -476,13 +476,27 @@ async function op1PacksOnDevice() {
   }
 }
 
+function liveOp1Candidates() {
+  return op1CandidateRoots().filter(looksLikeOp1);
+}
+function hasUniqueOp1Root(root) {
+  const candidates = liveOp1Candidates();
+  if (!root || candidates.length !== 1) return false;
+  try { assertExpectedRoot(root,candidates[0]); return true; } catch { return false; }
+}
+
+let op1ScanRevision = 0;
 async function detectOp1() {
-  const found = op1CandidateRoots().find(looksLikeOp1) || null;
-  if (found) op1Root = found;
-  // A previously detected machine that disappeared is forgotten.
-  else if (op1Root && !fsSync.existsSync(op1Root)) op1Root = null;
-  if (!op1Root) return { root: null, packs: [] };
-  return { root: op1Root, packs: await op1PacksOnDevice() };
+  const revision = ++op1ScanRevision;
+  const candidates = liveOp1Candidates();
+  const root = candidates.length === 1 ? candidates[0] : null;
+  op1Root = root;
+  if (!root) return { root: null, packs: [], ambiguous: candidates.length > 1 };
+  const packs = await op1PacksOnDevice();
+  if (revision !== op1ScanRevision || op1Root !== root || !hasUniqueOp1Root(root)) {
+    return { root: null, packs: [], ambiguous: liveOp1Candidates().length > 1 };
+  }
+  return { root, packs, ambiguous: false };
 }
 
 ipcMain.handle('op1:detect', async () => detectOp1());
@@ -533,17 +547,20 @@ async function checkReserve(root, sizes) {
 async function op1Storage() {
   const root = op1Root;
   const minutes = await currentReserveSeconds();
-  if (!root || !looksLikeOp1(root)) {
+  if (!hasUniqueOp1Root(root)) {
     return { root: null, ...storageBudget(null,minutes), measuredAt: null, packs: [] };
   }
   try {
+    const base = await fs.realpath(root);
+    const before = await fs.stat(base);
     const stats = await fs.statfs(root);
     const packs = await op1PackSizes();
-    if (op1Root !== root) return { root: null, ...storageBudget(null,minutes), measuredAt: null, packs: [] };
+    const after = await fs.stat(base);
+    if (op1Root !== root || !hasUniqueOp1Root(root) || await fs.realpath(root) !== base || before.dev !== after.dev || before.ino !== after.ino) return { root: null, ...storageBudget(null,minutes), measuredAt: null, packs: [] };
     const budget = storageBudget(stats,minutes);
     return { root, ...budget, measuredAt: budget.freeBytes === null ? null : Date.now(), packs };
   } catch {
-    return { root: op1Root === root ? root : null, ...storageBudget(null,minutes), measuredAt: null, packs: [] };
+    return { root: op1Root === root && hasUniqueOp1Root(root) ? root : null, ...storageBudget(null,minutes), measuredAt: null, packs: [] };
   }
 }
 
@@ -552,7 +569,7 @@ ipcMain.handle('op1:storage', async () => op1Storage());
 /** Sanitize a file name coming from the renderer: basename only, small charset. */
 function safeDeviceFileName(name) {
   const base = path.basename(String(name || ''));
-  if (!/^[A-Za-z0-9._-]+$/.test(base) || base === '.' || base === '..') return null;
+  if (!/^[A-Za-z0-9._-]+$/.test(base) || base === '.' || base === '..' || /^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|$)/i.test(base)) return null;
   return base;
 }
 
@@ -562,20 +579,55 @@ function safeDeviceFileName(name) {
  * written file is re-read and size-checked before answering.
  */
 const { validateOriginalSampler, publishNewSampler, validateOriginalDrum, validateDrumConvention, publishNewDrumPair } = require('./op1OriginalGuard.cjs');
+// A directory shape is not hardware identity. Both studios pin the one
+// currently visible candidate and require a native confirmation before writes.
+async function prepareOp1Destination(root,expectedRoot,dirs,optionalDirs=[]) {
+  if (!root || !hasUniqueOp1Root(root)) throw new Error('Volume OP-1 ambigu ou absent : ne conserver qu’un volume détecté.');
+  if (typeof expectedRoot !== 'string' || !expectedRoot) throw new Error('Confirmer le volume OP-1 original.');
+  assertExpectedRoot(root,expectedRoot);
+  const base = await fs.realpath(root);
+  const original = await fs.stat(base);
+  if ((await fs.lstat(root)).isSymbolicLink()) throw new Error('Racine OP-1 : lien non autorisé.');
+  const recheck = async () => {
+    assertExpectedRoot(op1Root,root);
+    if (!hasUniqueOp1Root(root) || await fs.realpath(root) !== base || (await fs.lstat(root)).isSymbolicLink()) throw new Error('Volume OP-1 changé, ambigu ou absent.');
+    const now = await fs.stat(base);
+    if (now.dev !== original.dev || now.ino !== original.ino) throw new Error('Volume OP-1 changé.');
+    for (const dir of dirs) {
+      const abs = path.join(base,dir);
+      let st;
+      try { st = await fs.lstat(abs); } catch (err) {
+        if (optionalDirs.includes(dir) && err?.code==='ENOENT') continue;
+        throw err;
+      }
+      const relative = path.relative(base,await fs.realpath(abs));
+      if (!st.isDirectory() || st.isSymbolicLink() || relative==='..' || relative.startsWith('..'+path.sep) || path.isAbsolute(relative)) {
+        throw new Error('Dossier OP-1 invalide ou lien sortant.');
+      }
+    }
+  };
+  await recheck();
+  return {base,recheck};
+}
+
+async function confirmOp1Transfer(root,name,detail) {
+  const options = {
+    type:'question',buttons:['Annuler','Envoyer sur cet OP-1 original'],defaultId:0,cancelId:0,
+    title:'Confirmer le transfert OP-1 original',
+    message:'Confirmer le volume et le modèle de l’instrument',
+    detail:root+'\n'+name+'\n'+detail+' Vérifiez le volume et le modèle original (pas Field).'
+  };
+  const decision = mainWindow ? await dialog.showMessageBox(mainWindow,options) : await dialog.showMessageBox(options);
+  if (decision.response !== 1) throw new Error('Transfert annulé.');
+}
+
 let op1TransferBusy = false;
 ipcMain.handle('op1:sendPack', async (_e, payload) => {
   const root = op1Root;
   if (op1TransferBusy || reserveSettingBusy) return { ok:false, error:'Un transfert OP-1 est déjà en cours.' };
   op1TransferBusy = true;
   try {
-    if (!root || !looksLikeOp1(root)) throw new Error('Aucune OP-1 détectée (mode disque : SHIFT+COM puis DISK).');
-    if (typeof payload?.expectedRoot !== 'string' || !payload.expectedRoot) throw new Error('Confirmer le volume OP-1 original.');
-    assertExpectedRoot(root,payload.expectedRoot);
-    // The disk shape is not hardware identification. Refuse ambiguous detection;
-    // a person must confirm the displayed volume and OG model for this transfer.
-    const candidates = op1CandidateRoots().filter(looksLikeOp1);
-    if (candidates.length !== 1) throw new Error('Volume OP-1 ambigu ou absent : ne conserver qu’un volume détecté.');
-    assertExpectedRoot(root,candidates[0]);
+    const {base,recheck} = await prepareOp1Destination(root,payload?.expectedRoot,['drum','drum/user','conventions'],['conventions']);
     const aifName = safeDeviceFileName(payload.fileName);
     const jsonName = safeDeviceFileName(payload.conventionName);
     if (!aifName || aifName !== payload.fileName || !/^[A-Za-z0-9_-]+\.aif$/i.test(aifName)) throw new Error('Nom de fichier .aif invalide.');
@@ -583,44 +635,12 @@ ipcMain.handle('op1:sendPack', async (_e, payload) => {
         jsonName !== aifName.replace(/\.aif$/i,'.convention-pads.json')) throw new Error('Nom de convention non lié au kit.');
     const aifBuf = validateOriginalDrum(payload);
     const jsonBuf = validateDrumConvention(payload,aifName);
-    // Resolve from the full root (keep the separator of a Windows drive root).
-    const base = await fs.realpath(root);
-    const rootStat = await fs.stat(base);
     const aifRel = path.join('drum','user',aifName).split(path.sep).join('/');
     const jsonRel = path.join('conventions',jsonName).split(path.sep).join('/');
     const aifAbs = path.join(base,aifRel), jsonAbs = path.join(base,jsonRel);
-    const recheck = async () => {
-      assertExpectedRoot(op1Root,root);
-      if (!looksLikeOp1(root) || await fs.realpath(root) !== base) throw new Error('Machine changée ou déconnectée.');
-      const now = await fs.stat(base);
-      if (now.dev !== rootStat.dev || now.ino !== rootStat.ino) throw new Error('Volume OP-1 changé.');
-      const visible = op1CandidateRoots().filter(looksLikeOp1);
-      if (visible.length !== 1) throw new Error('Volume OP-1 ambigu ou absent.');
-      assertExpectedRoot(root,visible[0]);
-      // Reject links/reparse-like symbolic links in every destination ancestor.
-      for (const dir of ['drum','drum/user','conventions']) {
-        const abs = path.join(base,dir);
-        let st;
-        try { st = await fs.lstat(abs); } catch (err) {
-          if (dir==='conventions' && err?.code==='ENOENT') continue;
-          throw err;
-        }
-        const relative = path.relative(base,await fs.realpath(abs));
-        if (!st.isDirectory() || st.isSymbolicLink() || relative==='..' || relative.startsWith('..'+path.sep) || path.isAbsolute(relative)) {
-          throw new Error('Dossier OP-1 invalide ou lien sortant.');
-        }
-      }
-    };
     await recheck();
     await checkReserve(root,[aifBuf.length,jsonBuf.length]);
-    const message = {
-      type:'question', buttons:['Annuler','Envoyer sur cet OP-1 original'], defaultId:0, cancelId:0,
-      title:'Confirmer le transfert OP-1 original',
-      message:'Confirmer le volume et le modèle de l’instrument',
-      detail:root+'\n'+aifName+'\nDeux nouveaux fichiers, aucun écrasement. Vérifiez le volume et le modèle original (pas Field).'
-    };
-    const decision = mainWindow ? await dialog.showMessageBox(mainWindow,message) : await dialog.showMessageBox(message);
-    if (decision.response !== 1) throw new Error('Transfert annulé.');
+    await confirmOp1Transfer(root,aifName,'Deux nouveaux fichiers, aucun écrasement.');
     await recheck();
     await checkReserve(root,[aifBuf.length,jsonBuf.length]);
     await fs.mkdir(path.dirname(jsonAbs),{recursive:true});
@@ -639,33 +659,25 @@ ipcMain.handle('op1:sendPack', async (_e, payload) => {
  */
 ipcMain.handle('op1:sendSynthPatch', async (_e, payload) => {
   const root = op1Root;
-  if (!root || !looksLikeOp1(root)) {
-    return { ok: false, error: 'Aucune OP-1 détectée (mode disque : SHIFT+COM puis DISK).' };
-  }
-  const aifName = safeDeviceFileName(payload && payload.fileName);
-  if (!aifName || !/\.aif$/i.test(aifName)) return { ok: false, error: 'nom de fichier .aif invalide' };
   if (op1TransferBusy || reserveSettingBusy) return {ok:false,error:'Un transfert OP-1 est déjà en cours.'};
   op1TransferBusy = true;
   try {
+    const {base,recheck} = await prepareOp1Destination(root,payload?.expectedRoot,['synth']);
+    const aifName = safeDeviceFileName(payload?.fileName);
+    if (!aifName || aifName !== payload.fileName || !/^[A-Za-z0-9_-]+\.aif$/i.test(aifName)) throw new Error('Nom de fichier .aif invalide.');
     const aifBuf = validateOriginalSampler(payload);
     const aifRel = path.join('synth', aifName).split(path.sep).join('/');
-    const aifAbs = resolveInOp1(aifRel);
-    // Disk shape is not proof of device identity. Target must be explicit.
-    // Re-evaluate the selected root before publishing, do not create a synth/
-    // directory on an arbitrary disk or overwrite the user's existing patch.
-    const recheck = async () => {
-      if (op1Root !== root || !looksLikeOp1(root) || resolveInOp1(aifRel) !== aifAbs) {
-        throw new Error('Machine changée ou déconnectée.');
-      }
-      if (!(await fs.stat(path.dirname(aifAbs))).isDirectory()) throw new Error('Dossier synth absent.');
-    };
+    const aifAbs = path.join(base,aifRel);
     await recheck();
     await checkReserve(root,[aifBuf.length]);
-    await publishNewSampler(aifAbs, aifBuf, recheck);
-    return { ok: true, aif: aifRel, bytes: aifBuf.length };
+    await confirmOp1Transfer(root,aifName,'Un nouveau patch synthèse, aucun écrasement.');
+    await recheck();
+    await checkReserve(root,[aifBuf.length]);
+    await publishNewSampler(aifAbs,aifBuf,recheck);
+    return {ok:true,aif:aifRel,bytes:aifBuf.length};
   } catch (err) {
-    return { ok: false, error: err && err.code === 'EEXIST' ? 'Patch déjà présent : choisir un autre nom (aucun écrasement).' : (err && err.message ? err.message : String(err)) };
-  } finally { op1TransferBusy = false; }
+    return {ok:false,error:err?.code==='EEXIST'?'Patch déjà présent : choisir un autre nom (aucun écrasement).':err?.message || String(err)};
+  } finally { op1TransferBusy=false; }
 });
 
 // ---- offline tools, run as background children from the UI ---------------
@@ -736,27 +748,27 @@ const TOOLS = {
     args: (root) => [root],
   },
   analyse: {
-    label: 'Analyser la machine OP-1 + conventions',
+    label: 'Analyser la machine OP-1 (lecture seule)',
     script: 'tools/analyse-machine-op1.mts',
-    args: (root) => [op1Root || 'F:', '--out', path.join(root, '03_HARDWARE', 'OP-1_DRUM_PATCHES'), '--write-conventions'],
+    args: () => [op1Root],
   },
   remplacer: {
-    label: 'Remplacer les kits de la machine (purge anciens + envoi AZ)',
-    script: 'tools/fabrique-pack-batterie.mts',
-    args: (root) => [root, '--machine', op1Root || 'F:', '--purge-machine'],
+    label: 'Remplacement en lot — suspendu (protection des enregistrements)',
+    disabledReason: 'Transfert en lot non qualifié : utilisez les studios batterie et synthèse, sans purge.',
   },
 };
 const runningTools = new Map(); // id -> child
 
-ipcMain.handle('tools:list', () => Object.entries(TOOLS).map(([id, t]) => ({ id, label: t.label })));
+ipcMain.handle('tools:list', () => Object.entries(TOOLS).map(([id, t]) => ({ id, label: t.label, disabledReason: t.disabledReason })));
 
 ipcMain.handle('tools:run', (_e, id) => {
   const t = TOOLS[id];
   if (!t) return { ok: false, error: 'outil inconnu' };
+  if (t.disabledReason) return {ok:false,error:t.disabledReason};
   if (runningTools.size > 0) return { ok: false, error: `« ${TOOLS[runningTools.keys().next().value].label} » tourne déjà — un seul outil à la fois.` };
   const root = currentRoot;
   if (!root) return { ok: false, error: 'pas de dossier de travail choisi' };
-  if ((id === 'analyse' || id === 'remplacer') && !op1Root) return { ok: false, error: 'Aucune OP-1 détectée (SHIFT+COM → DISK).' };
+  if (id === 'analyse' && !hasUniqueOp1Root(op1Root)) return {ok:false,error:'Volume OP-1 ambigu ou absent.'};
   const repoRoot = path.join(__dirname, '..');
   // process.execPath is electron here: ELECTRON_RUN_AS_NODE=1 makes it a plain node.
   // Les outils marqués `electron` (ex. sync-pochettes.cjs) ont besoin de
