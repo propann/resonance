@@ -88,3 +88,66 @@ describe('assistant kit verified native review',()=>{
     }finally{await rm(temp,{recursive:true,force:true});}
   });
 });
+
+describe('explicit assistant replacements',()=>{
+  it('re-reads chosen alternative and preserves settings, rejects tampering, duplicate PCM and changed edit',async()=>{
+    const {replaceAssistantPad,assistantPadOptions}=await import('./assistantKitReview');
+    const {bytes,candidates,manifest}=await fixture();
+    const sources=new Map<string,Uint8Array>([['drum.wav',bytes]]);
+    const kicks:AssistantCandidate[]=[];
+    for(let i=0;i<4;i++){
+      const data=new Float32Array(2400);data[20]=.4+i*.04;data[21]=-.1-i*.02;
+      const b=Uint8Array.from(encodeWav24([data],24000)),source='kick-'+i+'.wav';
+      sources.set(source,b);
+      kicks.push({source,sourceSha256:sha(b),...await fingerprintAssistantSegment(decodeNativeWav(b,true)!,0,2400),
+        sourceFrames:2400,sampleRate:24000,startFrame:0,endFrame:2400,family:'kick',structure:'one-shot',evidence:'human'});
+    }
+    const read=vi.fn(async(p:string)=>sources.get(p)!.buffer as ArrayBuffer);
+    const {proposal,slices}=await verifyAssistantReview({...manifest,candidates:[...kicks,candidates[1]]},read,create);
+    expect(proposal.placed).toBe(4);
+    const alternative=assistantPadOptions(proposal,0)[1];
+    const current=slices.map((s,i)=>i===0?{...s,pitch:7,volume:1234,reverse:true,playmode:1 as const}:s);
+    read.mockClear();
+    const next=await replaceAssistantPad(proposal,current,0,1,read,create);
+    expect(read).toHaveBeenCalledTimes(1);expect(read).toHaveBeenCalledWith(alternative.source);
+    expect(next[0]).toMatchObject({pitch:7,volume:1234,reverse:true,playmode:1,sampleItem:{diskPath:alternative.source,sourceSha256:alternative.sourceSha256}});
+    expect(next[1]).toBe(current[1]);expect(current[0].sampleItem?.diskPath).not.toBe(alternative.source);
+    // The same alternative is also on the second kick's original option list.
+    await expect(replaceAssistantPad(proposal,next,1,1,read,create)).rejects.toThrow(/dupliquerait/);
+    const wrong=Uint8Array.from(sources.get(alternative.source)!);wrong[50]^=1;
+    await expect(replaceAssistantPad(proposal,current,0,1,async()=>wrong.buffer,create)).rejects.toThrow(/SHA/);
+    let count=0;
+    await expect(replaceAssistantPad(proposal,current,0,1,read,create,()=>{if(++count>1)throw new Error('Dossier changé');})).rejects.toThrow(/changé/);
+    // The original is offered again after the deliberate replacement.
+    const back=await replaceAssistantPad(proposal,next,0,0,read,create);
+    expect(back[0].sampleItem?.diskPath).toBe(current[0].sampleItem?.diskPath);
+    expect(back[0].pitch).toBe(7);
+  });
+  it('validates actual edited budget instead of the original plan',async()=>{
+    const {replaceAssistantPad}=await import('./assistantKitReview');
+    const {bytes,candidates,manifest}=await fixture();
+    const pcm=new Float32Array(48000);pcm[100]=.8;pcm[101]=-.6;
+    const b=Uint8Array.from(encodeWav24([pcm],24000));
+    const alt={...candidates[0],source:'long.wav',sourceSha256:sha(b),...await fingerprintAssistantSegment(decodeNativeWav(b,true)!,0,pcm.length),
+      sourceFrames:pcm.length,endFrame:pcm.length};
+    // Supply three short kicks, then one unused long kick.
+    const short=await Promise.all([0,1,2].map(async i=>{
+      const x=new Float32Array(2400);x[20]=.2+i*.02;x[21]=-.3;
+      const a=Uint8Array.from(encodeWav24([x],24000));
+      return {...candidates[0],source:'short'+i+'.wav',sourceSha256:sha(a),...await fingerprintAssistantSegment(decodeNativeWav(a,true)!,0,2400),sourceFrames:2400,endFrame:2400};
+    }));
+    const {parseAssistantReviewRequest,emptyReviewPad}=await import('./assistantKitReview');
+    const plan=parseAssistantReviewRequest({...manifest,candidates:[...short,alt]});
+    const slices=Array.from({length:24},(_,i)=>emptyReviewPad(i));
+    // User-edited in-memory layout: distinct 2 s slices on 6 other pads.
+    for(let i=4;i<10;i++){
+      const buffer=create(1,48000,24000);buffer.getChannelData(0)[i]=.2;buffer.getChannelData(0)[i+1]=-.2-i*.01;
+      slices[i]={...slices[i],audioBuffer:buffer,sourceStartSec:0,sourceEndSec:2,
+        sampleItem:{diskPath:'edited'+i+'.wav',sourceSha256:'a'.repeat(64),audioBuffer:buffer} as typeof slices[number]['sampleItem']};
+    }
+    expect(plan.pads[0].alternatives[0].source).toBe('long.wav');
+    await expect(replaceAssistantPad(plan,slices,0,1,async()=>b.buffer,create)).rejects.toThrow(/Budget 12 s/);
+    expect(slices[0].audioBuffer).toBeUndefined();
+    void bytes;
+  });
+});

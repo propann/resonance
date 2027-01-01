@@ -183,8 +183,15 @@ it('imports a verified native proposal into real drum studio, blocks export and 
   const wav=decodeNativeWav(bytes,true)!;
   const segment=await fingerprintAssistantSegment(wav,0,2400);
   const c={source:'probe.wav',sourceSha256:createHash('sha256').update(bytes).digest('hex'),...segment,sourceFrames:2400,sampleRate:24000,startFrame:0,endFrame:2400,family:'kick',structure:'one-shot',evidence:'human'};
-  const req={fingerprintVersion:SEGMENT_FINGERPRINT_VERSION,schemaVersion:1,factoryStyle:'AZ_TECHNO_KIT',candidates:[c]};
-  const read=vi.fn(async()=>bytes.buffer);
+  const variants=await Promise.all([1,2,3].map(async i=>{
+    const altPcm=new Float32Array(2400);altPcm[12]=.3+i*.05;altPcm[13]=-.1-i*.05;
+    const data=Uint8Array.from(encodeWav24([altPcm],24000));
+    return {data,candidate:{...c,source:'variant-'+i+'.wav',sourceSha256:createHash('sha256').update(data).digest('hex'),
+      ...await fingerprintAssistantSegment(decodeNativeWav(data,true)!,0,2400)}};
+  }));
+  const files=new Map([['probe.wav',bytes],...variants.map(v=>[v.candidate.source,v.data] as const)]);
+  const req={fingerprintVersion:SEGMENT_FINGERPRINT_VERSION,schemaVersion:1,factoryStyle:'AZ_TECHNO_KIT',candidates:[c,...variants.map(v=>v.candidate)]};
+  const read=vi.fn(async(p:string)=>files.get(p)!.buffer);
   const write=vi.fn(async()=>true);
   window.resonanceFS={readDir:async()=>[],stat:async()=>({exists:false}),readAudioBounded:read,writeFile:write} as unknown as DesktopFS;
   vi.spyOn(window,'confirm').mockReturnValue(true);
@@ -204,10 +211,28 @@ it('imports a verified native proposal into real drum studio, blocks export and 
   expect(find('Sauver copie revue')?.disabled).toBe(true);
   expect(find('Exporter Patch OP-1 (.AIF)')?.disabled).toBe(true);
   expect(write).not.toHaveBeenCalled();
+  const panel=document.querySelector('[aria-label="Alternatives IA du pad"]')!;
+  const option=[...panel.querySelectorAll('button')].find(b=>!b.disabled)!;
+  const path=option.getAttribute('title')!;
+  const originalHeading=[...document.querySelectorAll('h3')].find(h=>h.textContent?.includes('Paramètres Touche'))!.textContent;
+  await act(async()=>option.click());
+  await vi.waitFor(async()=>{await act(async()=>{});expect(document.body.textContent).toContain('Pad 1 : alternative vérifiée');},{timeout:3000});
+  expect(read).toHaveBeenCalledWith(path,'fixture');
+  const currentHeading=[...document.querySelectorAll('h3')].find(h=>h.textContent?.includes('Paramètres Touche'))!.textContent;
+  expect(currentHeading).toContain(path);expect(currentHeading).not.toBe(originalHeading);
+  const oldOption=[...document.querySelectorAll<HTMLButtonElement>('[aria-label="Alternatives IA du pad"] button')].find(b=>!b.disabled)! as HTMLButtonElement;
+  const oldPath=oldOption.title,originalBytes=files.get(oldPath)!;
+  const tampered=Uint8Array.from(originalBytes);tampered[50]^=1;files.set(oldPath,tampered);
+  await act(async()=>oldOption.click());
+  await vi.waitFor(async()=>{await act(async()=>{});expect(oldOption.disabled).toBe(false);},{timeout:3000});
+  expect([...document.querySelectorAll('h3')].find(h=>h.textContent?.includes('Paramètres Touche'))!.textContent).toBe(currentHeading);
+  files.set(oldPath,originalBytes);
+  expect(find('Exporter Patch OP-1 (.AIF)')?.disabled).toBe(true);
+  expect(write).not.toHaveBeenCalled();
   await load({...req,candidates:[{...c,sourceSha256:'0'.repeat(64)}]});
   expect([...document.querySelectorAll('input')].some(e=>e.value==='AZ_TECHNO_KIT_REVUE')).toBe(true);
   expect(write).not.toHaveBeenCalled();
-});
+},15000);
 
 
 it('saves a complete reviewed kit from studio without replacing a file, and refuses its transfer',async()=>{
