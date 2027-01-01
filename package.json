@@ -77,7 +77,8 @@
       "dist/**/*",
       "desktop/main.cjs",
       "desktop/preload.cjs",
-      "desktop/fsJail.cjs"
+      "desktop/fsJail.cjs",
+      "desktop/op1OriginalGuard.cjs"
     ],
     "win": {
       "target": [

@@ -569,23 +569,32 @@ ipcMain.handle('op1:sendPack', async (_e, payload) => {
  * Copy one synth patch onto the machine: the .aif goes into synth/ —
  * the sampler slots. Same device jail and re-read check as sendPack.
  */
+const { validateOriginalSampler, publishNewSampler } = require('./op1OriginalGuard.cjs');
 ipcMain.handle('op1:sendSynthPatch', async (_e, payload) => {
-  if (!op1Root || !looksLikeOp1(op1Root)) {
+  const root = op1Root;
+  if (!root || !looksLikeOp1(root)) {
     return { ok: false, error: 'Aucune OP-1 détectée (mode disque : SHIFT+COM puis DISK).' };
   }
   const aifName = safeDeviceFileName(payload && payload.fileName);
   if (!aifName || !/\.aif$/i.test(aifName)) return { ok: false, error: 'nom de fichier .aif invalide' };
   try {
+    const aifBuf = validateOriginalSampler(payload);
     const aifRel = path.join('synth', aifName).split(path.sep).join('/');
     const aifAbs = resolveInOp1(aifRel);
-    await fs.mkdir(path.dirname(aifAbs), { recursive: true });
-    const aifBuf = Buffer.from(payload.aif);
-    await fs.writeFile(aifAbs, aifBuf);
-    const reread = await fs.stat(aifAbs);
-    if (reread.size !== aifBuf.length) throw new Error('taille relue différente après écriture');
+    // Disk shape is not proof of device identity. Target must be explicit.
+    // Re-evaluate the selected root before publishing, do not create a synth/
+    // directory on an arbitrary disk or overwrite the user's existing patch.
+    const recheck = async () => {
+      if (op1Root !== root || !looksLikeOp1(root) || resolveInOp1(aifRel) !== aifAbs) {
+        throw new Error('Machine changée ou déconnectée.');
+      }
+      if (!(await fs.stat(path.dirname(aifAbs))).isDirectory()) throw new Error('Dossier synth absent.');
+    };
+    await recheck();
+    await publishNewSampler(aifAbs, aifBuf, recheck);
     return { ok: true, aif: aifRel, bytes: aifBuf.length };
   } catch (err) {
-    return { ok: false, error: err && err.message ? err.message : String(err) };
+    return { ok: false, error: err && err.code === 'EEXIST' ? 'Patch déjà présent : choisir un autre nom (aucun écrasement).' : (err && err.message ? err.message : String(err)) };
   }
 });
 
