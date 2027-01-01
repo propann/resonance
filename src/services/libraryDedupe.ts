@@ -8,15 +8,18 @@
  * is a separate, explicit step.
  */
 import {
+  acquireLibraryMutation,
   hashFileContent,
   listManagedLibraryFiles,
   readLibraryFileBlob,
   readLibraryFileHead,
   readLibraryManifest,
+  releaseLibraryMutation,
   removeWorkFolderFiles,
   replaceLibraryManifest,
   runWithConcurrency,
   writeLibraryManifest,
+  type LibraryMutationLease,
   type LibraryRoot,
   type ManagedLibraryFile,
 } from './localLibrary';
@@ -157,6 +160,10 @@ export async function scanLibraryDuplicates(
 export interface DedupeResult {
   removedFiles: number;
   prunedEntries: number;
+  /** E09 : copies conservées (octets divergents au moment de l'action). */
+  retained: { relPath: string; reason: string }[];
+  /** E09 : transaction annulée (inventaire de packs impossible). */
+  aborted: string | null;
 }
 
 const entryPath = (entry: Record<string, unknown>): string =>
@@ -167,52 +174,148 @@ const entryPath = (entry: Record<string, unknown>): string =>
  * copy with its content hash so the ingestion never files it again.
  */
 /** Sources référencées par les packs (03_HARDWARE/OP-1_DRUM_PATCHES/*.pack.json). */
-async function collectProtectedPackSources(root: LibraryRoot): Promise<Set<string>> {
+/**
+ * E09 : inventaire des sources référencées par les packs — FAIL-CLOSED.
+ * Un pack illisible, un dossier de packs inaccessible : l'inventaire est
+ * réputé IMPOSSIBLE et la transaction entière est annulée (« échec
+ * d'inventaire = aucune suppression »). On ne devine jamais qu'un fichier
+ * est orphelin.
+ */
+async function collectProtectedPackSources(root: LibraryRoot): Promise<{ ok: boolean; protectedPaths: Set<string>; error?: string }> {
   const out = new Set<string>();
+  let fs: ReturnType<typeof import('./desktopBridge').desktopFS> | null = null;
   try {
-    const fs = (await import('./desktopBridge')).desktopFS();
-    const entries = await fs.readDir('03_HARDWARE/OP-1_DRUM_PATCHES', { stats: false }).catch(() => []);
-    for (const e of entries) {
-      if (!e.isFile || !/\.pack\.json$/i.test(e.name)) continue;
-      try {
-        const buf = await fs.readFile(`03_HARDWARE/OP-1_DRUM_PATCHES/${e.name}`);
-        const pack = JSON.parse(new TextDecoder().decode(buf));
-        for (const pad of pack.pads ?? []) if (typeof pad?.source === 'string') out.add(pad.source);
-      } catch { /* pack illisible : on ne touche à rien de référencé via le manifeste non plus */ }
+    fs = (await import('./desktopBridge')).desktopFS();
+  } catch {
+    return { ok: false, protectedPaths: out, error: 'pont disque indisponible' };
+  }
+  let entries: Awaited<ReturnType<typeof fs.readDir>>;
+  try {
+    entries = await fs.readDir('03_HARDWARE/OP-1_DRUM_PATCHES', { stats: false });
+  } catch {
+    // Aucun dossier de packs : rien ne référence les sons (racine sans kits).
+    return { ok: true, protectedPaths: out };
+  }
+  for (const e of entries) {
+    if (!e.isFile || !/\.pack\.json$/i.test(e.name)) continue;
+    try {
+      const buf = await fs.readFile(`03_HARDWARE/OP-1_DRUM_PATCHES/${e.name}`);
+      const pack = JSON.parse(new TextDecoder().decode(buf));
+      for (const pad of pack.pads ?? []) if (typeof pad?.source === 'string') out.add(pad.source);
+    } catch {
+      return { ok: false, protectedPaths: out, error: `pack illisible : ${e.name}` };
     }
-  } catch { /* pas de FS desktop : aucune protection possible, on ne supprime que ce qui est demandé */ }
+  }
   void root;
-  return out;
+  return { ok: true, protectedPaths: out };
 }
 
 export async function removeDuplicateGroups(
   root: LibraryRoot,
   groups: DuplicateGroup[]
 ): Promise<DedupeResult> {
-  if (groups.length === 0) return { removedFiles: 0, prunedEntries: 0 };
+  const empty: DedupeResult = { removedFiles: 0, prunedEntries: 0, retained: [], aborted: null };
+  if (groups.length === 0) return empty;
 
-  // E09 : on ne supprime jamais un chemin référencé par un pack (sources des
-  // kits OP-1/EP-133) ni rien sous 03_HARDWARE — la preuve SHA du survivant et
-  // de chaque doublon est exigée avant l'action, et un chemin encore
-  // référencé est conservé tant que le remappage n'est pas vérifié.
-  const protectedPaths = await collectProtectedPackSources(root);
-  const doomed = new Set(
-    groups.flatMap((group) => group.duplicates.map((file) => file.relPath))
-      .filter((rel) => !rel.startsWith('03_HARDWARE/') && !protectedPaths.has(rel))
-  );
-  const removedFiles = await removeWorkFolderFiles(root, [...doomed]);
+  // E09 : l'inventaire des références se fait AVANT l'action, et son échec
+  // annule tout — un pack illisible ne rend jamais un fichier « orphelin ».
+  const inventory = await collectProtectedPackSources(root);
+  if (!inventory.ok) {
+    return { ...empty, aborted: `inventaire des packs impossible (${inventory.error ?? 'raison inconnue'}) — aucune suppression` };
+  }
+  const protectedPaths = inventory.protectedPaths;
 
-  const manifest = await readLibraryManifest(root);
-  const kept = manifest.filter((entry) => !doomed.has(entryPath(entry)));
-  const prunedEntries = manifest.length - kept.length;
-  if (prunedEntries > 0) await replaceLibraryManifest(root, kept);
+  // E09 : la transaction passe sous le verrou de mutation de la
+  // bibliothèque (quand le pont le propose). Le bail est TRANSMIS aux
+  // écritures du manifeste — le verrou n'est pas réentrant côté pont, le
+  // reprendre ici bloquerait la transaction pour toujours.
+  const lease: LibraryMutationLease = await acquireLibraryMutation(root);
+  const fs = (await import('./desktopBridge')).desktopFS();
+  try {
+    const retained: { relPath: string; reason: string }[] = [];
+    const confirmed = new Set<string>();
 
-  // Record the hash of every survivor: that is what stops a re-import.
-  const hashByPath = new Map(groups.map((group) => [group.keep.relPath, group.hash]));
-  const stamped = kept
-    .filter((entry) => hashByPath.has(entryPath(entry)))
-    .map((entry) => ({ ...entry, contentHash: hashByPath.get(entryPath(entry)) }));
-  if (stamped.length > 0) await writeLibraryManifest(root, stamped);
+    const shaOf = async (rel: string): Promise<string | null> => {
+      try {
+        const buf = await fs.readFile(rel, root);
+        // WebCrypto (browser-safe) : ce module vit aussi dans le bundle UI.
+        return (await hashFileContent(new Blob([buf]))) ?? null;
+      } catch {
+        return null;
+      }
+    };
 
-  return { removedFiles, prunedEntries };
+    for (const group of groups) {
+      // Le survivant doit encore porter l'empreinte du groupe : s'il a
+      // changé, la preuve de duplication ne tient plus — tout le groupe
+      // est conservé.
+      const keepSha = await shaOf(group.keep.relPath);
+      if (keepSha !== group.hash) {
+        retained.push({ relPath: group.keep.relPath, reason: 'survivant modifié depuis le scan' });
+        continue;
+      }
+      for (const dup of group.duplicates) {
+        const rel = dup.relPath;
+        if (rel.startsWith('03_HARDWARE/')) {
+          retained.push({ relPath: rel, reason: 'sous 03_HARDWARE' });
+          continue;
+        }
+        if (protectedPaths.has(rel)) {
+          retained.push({ relPath: rel, reason: 'référencé par un pack' });
+          continue;
+        }
+        // E09 : chaque doublon est RELEVU juste avant l'action — un fichier
+        // modifié entre le scan et ici est conservé, jamais supprimé.
+        const dupSha = await shaOf(rel);
+        if (dupSha !== group.hash) {
+          retained.push({ relPath: rel, reason: dupSha === null ? 'illisible au moment de l’action' : 'octets modifiés depuis le scan' });
+          continue;
+        }
+        if (fs.removeFileIfSha256) {
+          try {
+            if (await fs.removeFileIfSha256(rel, group.hash, root)) confirmed.add(rel);
+            else retained.push({ relPath: rel, reason: 'SHA divergent à la suppression' });
+          } catch {
+            retained.push({ relPath: rel, reason: 'échec de la suppression vérifiée' });
+          }
+        } else {
+          // Pont sans suppression vérifiée : on ne supprime QUE ce qu'on
+          // vient de relire et hacher (la relecture est la preuve).
+          try {
+            const again = await shaOf(rel);
+            if (again !== group.hash) {
+              retained.push({ relPath: rel, reason: 'SHA divergent à la suppression' });
+            } else if (await fs.remove(rel, root)) {
+              confirmed.add(rel);
+            } else {
+              retained.push({ relPath: rel, reason: 'échec de suppression' });
+            }
+          } catch {
+            retained.push({ relPath: rel, reason: 'échec de suppression' });
+          }
+        }
+      }
+    }
+
+    // La purge du manifeste suit les suppressions CONFIRMÉES — jamais la
+    // liste demandée (des copies retenues doivent garder leur entrée).
+    const manifest = await readLibraryManifest(root);
+    const kept = manifest.filter((entry) => !confirmed.has(entryPath(entry)));
+    const prunedEntries = manifest.length - kept.length;
+    if (prunedEntries > 0) await replaceLibraryManifest(root, kept, lease);
+
+    // Record the hash of every survivor: that is what stops a re-import.
+    const hashByPath = new Map(groups.map((group) => [group.keep.relPath, group.hash]));
+    const stamped = kept
+      .filter((entry) => hashByPath.has(entryPath(entry)))
+      .map((entry) => ({ ...entry, contentHash: hashByPath.get(entryPath(entry)) }));
+    if (stamped.length > 0) await writeLibraryManifest(root, stamped, lease);
+
+    return { removedFiles: confirmed.size, prunedEntries, retained, aborted: null };
+  } finally {
+    // Le bail est relâché même en échec : un verrou qui survit à la
+    // transaction gèlerait toute la bibliothèque.
+    await releaseLibraryMutation(lease);
+  }
 }
+

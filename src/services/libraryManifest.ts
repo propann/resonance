@@ -42,6 +42,7 @@ export function hydrateManifestEntries(entries: Array<Record<string, unknown>>):
         : typeof entry.name === 'string'
           ? entry.name
           : `sample-${index}`;
+    const contentHash = typeof entry.contentHash === 'string' ? entry.contentHash : undefined;
     return {
       id: `disk-${path}-${fileName}`,
       name: typeof entry.name === 'string' ? entry.name : fileName,
@@ -85,16 +86,38 @@ export function hydrateManifestEntries(entries: Array<Record<string, unknown>>):
       blobUrl: '',
       dateAdded: 0,
       diskPath: `${path.replace(/^\//, '')}/${fileName}`,
+      // N30 : l'identité d'un son est SON EMPREINTE, pas son nom —
+      // l'hydratation la porte pour que la réconciliation distingue un
+      // déplacement (même hash, chemin différent) d'un remplacement
+      // (même chemin, hash différent).
+      sourceSha256: /^[0-9a-f]{64}$/.test(contentHash ?? '') ? contentHash : undefined,
     };
   });
 }
 
 /**
- * N31 : schéma du snapshot/manifeste — à valider AVANT toute mutation.
- * Retourne la liste des problèmes (vide = valide). Un snapshot qui n'est pas
- * un objet, dont `samples` n'est pas un tableau, ou dont une entrée n'a pas
- * de `path`/`fileName` chaînes, est refusé (aucune mutation ne part dessus).
+ * N31 : schéma du snapshot/manifeste — validé AVANT toute mutation.
+ * Retourne la liste des problèmes (vide = valide). Un snapshot malformé
+ * est refusé : aucune mutation ne part dessus.
+ *
+ * Contrôles (contre-recette N31) :
+ *   - `path` : commence par `/`, segments sans `..`, pas de séparateur
+ *     Windows, pas de caractère de contrôle ;
+ *   - `fileName` : non vide, sans `/`, sans caractère interdit Windows,
+ *     pas `.`/`..` ;
+ *   - clé `(path, fileName)` unique — un doublon est refusé ;
+ *   - `contentHash` présent : 64 hexadécimaux minuscules ;
+ *   - `type` présent : dans le vocabulaire connu.
  */
+const VALID_PATH = /^\/(?!\.\.)(?:[A-Za-z0-9_ .&'()[\]+,-]+\/?)*$/;
+// eslint-disable-next-line no-control-regex -- le but même de N31 est de REFUSER les caractères de contrôle dans les noms de fichiers.
+const VALID_FILE_NAME = /^[^/?<>:"|*\x00-\x1f]{1,128}$/;
+const IS_SHA256 = /^[0-9a-f]{64}$/;
+const KNOWN_TYPES = new Set([
+  'kick', 'snare', 'hihat', 'clap', 'cymbal', 'percussion', 'bass', '808',
+  'lead', 'pad', 'vocal', 'fx', 'loop', 'multi-sound', 'other',
+]);
+
 export function validateManifestSnapshot(snapshot: unknown): string[] {
   const problems: string[] = [];
   if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) {
@@ -102,41 +125,132 @@ export function validateManifestSnapshot(snapshot: unknown): string[] {
   }
   const samples = (snapshot as { samples?: unknown }).samples;
   if (!Array.isArray(samples)) return ['snapshot: samples[] absent ou non tableau'];
+  const seenKeys = new Set<string>();
   samples.forEach((entry, i) => {
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
       problems.push(`samples[${i}]: objet attendu`);
       return;
     }
     const e = entry as Record<string, unknown>;
+    const where = `samples[${i}]`;
     if (typeof e.path !== 'string' || typeof e.fileName !== 'string') {
-      problems.push(`samples[${i}]: path et fileName (chaînes) requis`);
+      problems.push(`${where}: path et fileName (chaînes) requis`);
+      return;
+    }
+    const path = e.path as string;
+    const fileName = e.fileName as string;
+    if (!path.startsWith('/') || path.includes('\\') || /(^|\/)\.\.?(\/|$)/.test(path)) {
+      problems.push(`${where}: chemin non confiné (${path || 'vide'})`);
+    }
+    if (!path || !VALID_PATH.test(path)) {
+      problems.push(`${where}: chemin invalide (${path || 'vide'})`);
+    }
+    if (!fileName || !VALID_FILE_NAME.test(fileName) || fileName === '.' || fileName === '..') {
+      problems.push(`${where}: nom de fichier invalide (${fileName || 'vide'})`);
+    }
+    const key = `${path}//${fileName}`;
+    if (seenKeys.has(key)) problems.push(`${where}: doublon (path, fileName) = (${path}, ${fileName})`);
+    else seenKeys.add(key);
+    if (e.contentHash !== undefined && (typeof e.contentHash !== 'string' || !IS_SHA256.test(e.contentHash))) {
+      problems.push(`${where}: contentHash malformé (64 hexadécimaux attendus)`);
+    }
+    if (e.type !== undefined && (typeof e.type !== 'string' || !KNOWN_TYPES.has(e.type))) {
+      problems.push(`${where}: type inconnu (${String(e.type)})`);
     }
   });
   return problems;
 }
 
-/** Disk manifest is authoritative for disk entries. Preserve unsaved sounds
- * and user-only favorite/rating/slice edits for surviving paths in the same
- * root, but never keep stale rows after a file was moved or a root changed. */
+/**
+ * N30 : réconciliation par IDENTITÉ, pas par nom.
+ *
+ * Le manifeste disque reste la vérité pour les entrées disque. Les
+ * métadonnées utilisateur (favori, note, découpes) suivent le SON, jamais
+ * le basename : l'ordre de réconciliation ne doit rien changer.
+ *
+ * Ordre de décision, pour chaque son hydraté :
+ *   1. même (chemin, nom) ET même empreinte (ou aucune connue) →
+ *      l'entrée survit, métadonnées conservées ;
+ *   2. même (chemin, nom) mais EMPREINTE DIFFÉRENTE → le fichier a été
+ *      remplacé par un autre son : les métadonnées ne passent PAS ;
+ *   3. empreinte identique UNIQUE et l'ancien chemin a DISPARU du set
+ *      hydraté → déplacement/renommage : les métadonnées suivent le son
+ *      (si l'ancien chemin survit, c'est un vrai doublon, pas un
+ *      déplacement — aucune fusion) ;
+ *   4. empreinte identique MULTIPLE (vrais doublons) → ambiguïté : aucune
+ *      fusion d'office, les deux lignes vivent (à lever à l'écoute) ;
+ *   5. aucune empreinte connue → repli sur le nom de fichier, candidat
+ *      UNIQUE et disparu du set hydraté seulement ; ambiguïté = aucune
+ *      fusion.
+ *
+ * `rootChanged` vide l'historique : changer de racine n'est pas un
+ * déplacement dans la même bibliothèque.
+ */
 export function reconcileManifestSamples(previous: SampleItem[], hydrated: SampleItem[], rootChanged: boolean): SampleItem[] {
-  const old = rootChanged ? new Map<string, SampleItem>() : new Map(previous.map(s => [s.id, s]));
-  const next = new Map(previous.filter(s => !s.diskPath).map(s => [s.id, s]));
-  // N30 : identité stable au déplacement — un fichier renommé/déplacé dans la
-  // même racine est reconnu à son fileName : on garde rating/notes/slices et
-  // on remplace l'ancienne entrée (pas de doublon, pas de perte de métadonnées).
-  const oldByFileName = rootChanged ? new Map<string, SampleItem>() : new Map(previous.filter(s => s.diskPath).map(s => [pathFileName(s.diskPath!), s]));
+  if (rootChanged) return [...hydrated];
+
+  const oldOnDisk = previous.filter((s) => s.diskPath);
+  const next = new Map(previous.filter((s) => !s.diskPath).map((s) => [s.id, s]));
+  const byId = new Map(oldOnDisk.map((s) => [s.id, s]));
+  const byHash = new Map<string, SampleItem[]>();
+  for (const s of oldOnDisk) {
+    if (!s.sourceSha256) continue;
+    const list = byHash.get(s.sourceSha256) ?? [];
+    list.push(s);
+    byHash.set(s.sourceSha256, list);
+  }
+  const byFileName = new Map<string, SampleItem[]>();
+  for (const s of oldOnDisk) {
+    const key = pathFileName(s.diskPath!);
+    const list = byFileName.get(key) ?? [];
+    list.push(s);
+    byFileName.set(key, list);
+  }
+  // Un carry ne prouve un DÉPLACEMENT que si l'ancienne ligne a disparu
+  // du set hydraté : sinon c'est un vrai doublon et fusionner serait
+  // deviner à la place de l'usager.
+  const hydratedIds = new Set(hydrated.map((s) => s.id));
+
+  const carry = (fresh: SampleItem, prior: SampleItem): SampleItem => ({
+    ...fresh,
+    favorite: prior.favorite,
+    rating: prior.rating,
+    slices: prior.slices,
+  });
+
   for (const sample of hydrated) {
-    const prior = old.get(sample.id) ?? oldByFileName.get(pathFileName(sample.diskPath ?? ''));
-    if (prior && prior.diskPath && prior.diskPath !== sample.diskPath) {
-      // déplacement détecté : on fait vivre l'ancienne entrée sous le nouveau
-      // chemin (métadonnées conservées), l'ancien chemin fantôme disparaît.
-      next.delete(prior.id);
-      next.set(sample.id, { ...sample, favorite: prior.favorite, rating: prior.rating, slices: prior.slices });
-    } else {
-      next.set(sample.id, prior && prior.diskPath === sample.diskPath
-        ? { ...sample, favorite: prior.favorite, rating: prior.rating, slices: prior.slices }
-        : sample);
+    const samePath = byId.get(sample.id);
+    if (samePath) {
+      // (1) et (2) : le chemin survit — l'empreinte décide si c'est le même son.
+      const sameBytes =
+        !samePath.sourceSha256 || !sample.sourceSha256 || samePath.sourceSha256 === sample.sourceSha256;
+      next.set(sample.id, sameBytes ? carry(sample, samePath) : sample);
+      continue;
     }
+    if (sample.sourceSha256) {
+      const candidates = byHash.get(sample.sourceSha256);
+      if (candidates && candidates.length === 1 && !hydratedIds.has(candidates[0].id)) {
+        // (3) : déplacement certifié par l'empreinte — le son garde son identité.
+        next.set(sample.id, carry(sample, candidates[0]));
+        continue;
+      }
+      if (candidates && candidates.length > 1) {
+        // (4) : vrais doublons — on ne choisit pas à leur place.
+        next.set(sample.id, sample);
+        continue;
+      }
+    }
+    // (5) : repli par nom, candidat unique seulement.
+    const namesakes = byFileName.get(pathFileName(sample.diskPath ?? '')) ?? [];
+    if (
+      namesakes.length === 1 &&
+      !hydratedIds.has(namesakes[0].id) &&
+      (!sample.sourceSha256 || !namesakes[0].sourceSha256)
+    ) {
+      next.set(sample.id, carry(sample, namesakes[0]));
+      continue;
+    }
+    next.set(sample.id, sample);
   }
   return [...next.values()];
 }

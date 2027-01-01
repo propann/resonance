@@ -10,6 +10,12 @@
 import { audioEngine } from './audioEngine';
 import { desktopFS, isDesktop } from './desktopBridge';
 import { op1Bridge } from './op1Machine';
+
+/** E06 : SHA-256 des octets d'un fichier de la bibliothèque (WebCrypto). */
+async function sha256OfBytes(bytes: ArrayBuffer): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
 import { useOp1Store } from '../stores/op1Store';
 import {
   coverFileName,
@@ -95,7 +101,16 @@ export async function previewPackFile(rel: string): Promise<{
   const mat = await materializePack(
     pack,
     async (source) => audioEngine.decodeAudioData(await fs.readFile(source)),
-    (channels, length, sampleRate) => audioEngine.getAudioContext().createBuffer(channels, length, sampleRate)
+    (channels, length, sampleRate) => audioEngine.getAudioContext().createBuffer(channels, length, sampleRate),
+    undefined,
+    // E06 : les octets réellement présents sont hachés avant décodage.
+    async (source) => {
+      try {
+        return await sha256OfBytes(await fs.readFile(source));
+      } catch {
+        return null;
+      }
+    }
   );
   requireReadyPack(mat);
   return { pack, composite: mat.composite, slices: mat.slices, missing: mat.missing };
@@ -124,7 +139,16 @@ export async function sendPackFileToMachine(rel: string): Promise<{
   const mat = await materializePack(
     machinePack,
     async (source) => audioEngine.decodeAudioData(await fs.readFile(source)),
-    (channels, length, sampleRate) => audioEngine.getAudioContext().createBuffer(channels, length, sampleRate)
+    (channels, length, sampleRate) => audioEngine.getAudioContext().createBuffer(channels, length, sampleRate),
+    undefined,
+    // E06 : l'envoi machine vérifie chaque source avant de l'embarquer.
+    async (source) => {
+      try {
+        return await sha256OfBytes(await fs.readFile(source));
+      } catch {
+        return null;
+      }
+    }
   );
 
   requireReadyPack(mat);

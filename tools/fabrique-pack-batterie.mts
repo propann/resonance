@@ -501,6 +501,20 @@ async function loadSource(root: string, rel: string): Promise<AudioBuffer> {
  * (contentHash / machine.outputSha256). Utilisé comme repli quand le chemin
  * stocké dans un pack a bougé (tri, renommage, dédoublonnage).
  */
+/**
+ * E06 : SHA-256 des octets reellement presents, calcule par le CLI a chaque
+ * ouverture — le chemin existe encore ne prouve pas que c'est le meme son.
+ */
+function makeShaVerifier(root: string) {
+  return async (rel: string): Promise<string | null> => {
+    try {
+      return createHash('sha256').update(await fsp.readFile(path.join(root, rel))).digest('hex');
+    } catch {
+      return null;
+    }
+  };
+}
+
 function makeHashResolver(root: string): (sha256: string) => Promise<string | null> {
   let index: Map<string, string> | null = null;
   return async (sha) => {
@@ -737,7 +751,7 @@ async function main(): Promise<void> {
     for (const def of defs) {
       try {
         const { pack } = await buildPack(root, def);
-        const mat = await materializePack(pack, (rel) => loadSource(root, rel), nodeCreateBuffer, makeHashResolver(root));
+        const mat = await materializePack(pack, (rel) => loadSource(root, rel), nodeCreateBuffer, makeHashResolver(root), makeShaVerifier(root));
         const aif = Buffer.from(await mat.aif.arrayBuffer());
         const check = verifyMaterialized(aif, packConventionTable(pack, mat.convention, distinctOf(aif)));
         const bad = validatePack(pack).length || !check.ok || mat.missing.length > 0 || !mat.quality.ready;
@@ -784,7 +798,7 @@ async function main(): Promise<void> {
       const needAif = APPLY || !!MACHINE || CHECK;
       let check: PackCheck | null = null;
       if (needAif) {
-        const mat = await materializePack(pack, (rel) => loadSource(root, rel), nodeCreateBuffer, makeHashResolver(root));
+        const mat = await materializePack(pack, (rel) => loadSource(root, rel), nodeCreateBuffer, makeHashResolver(root), makeShaVerifier(root));
         const aif = Buffer.from(await mat.aif.arrayBuffer());
         const conventionJson = packConventionTable(pack, mat.convention, distinctOf(aif));
         check = verifyMaterialized(aif, conventionJson);
@@ -827,7 +841,7 @@ async function main(): Promise<void> {
 
         if (MACHINE) {
           const machinePack = { ...pack, name: pack.name.toLowerCase() };
-          const mat = await materializePack(machinePack, (rel) => loadSource(root, rel), nodeCreateBuffer, makeHashResolver(root));
+          const mat = await materializePack(machinePack, (rel) => loadSource(root, rel), nodeCreateBuffer, makeHashResolver(root), makeShaVerifier(root));
           const aif = Buffer.from(await mat.aif.arrayBuffer());
           const conventionJson = packConventionTable(machinePack, mat.convention, distinctOf(aif));
           if (mat.missing.length || !mat.quality.ready) throw new Error(`Kit incomplet avant envoi: ${mat.quality.problems.join('; ')}`);
@@ -855,7 +869,7 @@ async function main(): Promise<void> {
       try {
         const pack = JSON.parse(await fsp.readFile(packPath, 'utf8')) as Op1PackFile;
         const problems = validatePack(pack);
-        const mat = await materializePack(pack, (rel) => loadSource(root, rel), nodeCreateBuffer, makeHashResolver(root));
+        const mat = await materializePack(pack, (rel) => loadSource(root, rel), nodeCreateBuffer, makeHashResolver(root), makeShaVerifier(root));
         const aif = Buffer.from(await mat.aif.arrayBuffer());
         const check = verifyMaterialized(aif, packConventionTable(pack, mat.convention, distinctOf(aif)));
         console.log(
