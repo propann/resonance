@@ -51,3 +51,42 @@ describe('routage de sortie', () => {
     expect(localStorage.getItem('resonance.audio-output')).toBe('');
   });
 });
+
+describe('notifications asynchrones de périphériques', () => {
+  it('ne laisse pas un ancien inventaire effacer un résultat plus récent', async () => {
+    type Device = { kind: string; deviceId: string };
+    const pending: Array<(devices: Device[]) => void> = [];
+    const media = Object.assign(new EventTarget(), {
+      enumerateDevices: vi.fn(() => new Promise<Device[]>(resolve => pending.push(resolve))),
+    });
+    Object.defineProperty(navigator,'mediaDevices',{value:media,configurable:true});
+    const route = new OutputRouting();
+    const ctx = { sinkId: '', setSinkId: vi.fn(async (id:string) => { ctx.sinkId=id; }) };
+    route.attach(ctx);
+    await route.select('op1');
+    media.dispatchEvent(new Event('devicechange'));
+    media.dispatchEvent(new Event('devicechange'));
+    pending[1]([{kind:'audiooutput',deviceId:'op1'}]);
+    await Promise.resolve();
+    expect(useAudioRouting.getState().outputStatus).toContain('confirmé');
+    pending[0]([]);
+    await Promise.resolve();
+    expect(useAudioRouting.getState().outputStatus).toContain('confirmé');
+  });
+  it('ignore le rejet tardif d’un inventaire lancé avant un changement de sortie', async () => {
+    let rejectOld: (reason: Error) => void = () => {};
+    const media = Object.assign(new EventTarget(), {
+      enumerateDevices: vi.fn(() => new Promise<never>((_,reject) => { rejectOld=reject; })),
+    });
+    Object.defineProperty(navigator,'mediaDevices',{value:media,configurable:true});
+    const route = new OutputRouting();
+    const ctx = { sinkId: '', setSinkId: vi.fn(async (id:string) => { ctx.sinkId=id; }) };
+    route.attach(ctx);
+    await route.select('op1');
+    media.dispatchEvent(new Event('devicechange'));
+    await route.select('');
+    rejectOld(new Error('inventaire périmé'));
+    await Promise.resolve(); await Promise.resolve();
+    expect(useAudioRouting.getState().outputStatus).toContain('défaut système');
+  });
+});

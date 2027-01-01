@@ -28,3 +28,15 @@ Ce n'est pas une qualification 100 % matérielle. L'OP-1 OG physique (MIDI et au
 ## Convergence avec la nouvelle tête main en cours de travail
 
 Main a avancé à f4a3114629ffc63bcfaecf3c004cff1b5b0c0380 (Vibe : clavier MIDI du synth). Le conflit SynthKitBuilderModal est résolu en conservant le sampler OG mono, le cache PCM lors du choix ou de la réouverture d'un patch et le clavier partagé. Transposition exacte par rapport à la fréquence de référence, note-off contrôlé, clavier PC désactivable, port MIDI indépendant. Test simulé sur patch 442 Hz : PC désactivé ne joue pas, MIDI A4 joue le PCM mono avec écart de fréquence exact et note-off le stoppe. Aucune affirmation d'émulation exacte du moteur physique : aperçu logiciel monophonique.
+
+## Complément : qualification multi-runtime et notifications audio
+
+Base exacte bbd1e3933e44a3fcc8f6a0dbd34f7f4d6fc21be6. La PR #14 signale cinq tests rouges sur Node 26. Reproduction indépendante sur Linux :
+- Node v24.24.0 : les 5 tests ciblés passent sur la base historique.
+- Node v26.14.0 (distribution officielle, SHA-256 vérifié) : **405/410** sur la même base; les cinq erreurs concernent localStorage indéfini ou clear/getItem. Vitest 2.1.9 alias window sur le global Node et ne remplace pas son accessor Web Storage. Ce n'est pas une preuve de panne Web Audio/MIDI en navigateur.
+- Correctif de l'environnement de test uniquement : relier localStorage et sessionStorage à l'instance JSDOM réelle par fichier, restaurer les descripteurs ensuite; ne jamais créer un fichier de stockage Node ni toucher aux tests Node non DOM. Test explicite des deux stockages et de leur séparation.
+- Deux défauts fonctionnels reproductibles de notification audio : deux inventaires devicechange résolus dans le désordre (le plus ancien écrase l'apparition de l'OP-1), et rejet d'un inventaire ancien après sélection du défaut système (écrase le statut confirmé). Tests rouges 2/2 avant correctif ; jetons d'inventaire + de sélection, vérification après succès **et** échec; 2/2 verts. Aucun fallback audio automatique ni changement de périphérique implicite.
+- Après corrections : **413/413** Vitest (53 fichiers) sur Node 24.24.0 ET 26.14.0. Typecheck 0, ESLint 0 erreur / 66 avertissements, Vite build OK, 2/2 tests Node desktop. Installation des dépendances strictement verrouillées, cache temporaire neuf.
+- Le stockage de paramètres du navigateur, les appels MIDI simulés et les notifications sont testés ; la redirection USB physique, Electron Windows et le véritable instrument ne sont toujours pas qualifiés. Aucun accès micro réel, aucun transfert ni traitement de la collection. Pas de changement aux PR #7/#13/#14, pas de fusion main.
+
+Les 2 nouveaux tests normatifs se trouvent dans `src/services/audioRouting.test.ts`; le test de stockage DOM dans `src/test/browser-storage.test.ts`. Cette correction doit être reprise via la convergence de la PR #12, non par copie d'une ancienne version du fichier.

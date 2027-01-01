@@ -43,7 +43,9 @@ export class OutputRouting {
   private context?: RoutableContext;
   private running: Promise<void> = Promise.resolve();
   private revision = 0;
+  private deviceRevision = 0;
   attach(context: RoutableContext) {
+    ++this.deviceRevision;
     this.context = context;
     const saved = useAudioRouting.getState().outputId;
     if (saved) void this.select(saved);
@@ -55,8 +57,14 @@ export class OutputRouting {
   private deviceChanged = () => {
     const current = useAudioRouting.getState();
     if (!current.outputId || current.outputBusy) return;
+    const ticket = ++this.deviceRevision;
+    const selection = this.revision;
+    const stillCurrent = () => ticket === this.deviceRevision &&
+      selection === this.revision &&
+      useAudioRouting.getState().outputId === current.outputId &&
+      !useAudioRouting.getState().outputBusy;
     void navigator.mediaDevices?.enumerateDevices().then(devices => {
-      if (useAudioRouting.getState().outputId !== current.outputId || useAudioRouting.getState().outputBusy) return;
+      if (!stillCurrent()) return;
       if (!devices.some(d => d.kind === 'audiooutput' && d.deviceId === current.outputId)) {
         this.status('Sortie choisie absente ou non visible. Routage à vérifier ; choisissez le défaut système ou rebranchez-la.');
       } else if (this.context?.sinkId !== current.outputId) {
@@ -64,7 +72,9 @@ export class OutputRouting {
       } else {
         this.status('Sortie sélectionnée : routage confirmé par Web Audio.');
       }
-    }).catch(() => this.status('Liste des sorties indisponible ; routage à vérifier.'));
+    }).catch(() => {
+      if (stillCurrent()) this.status('Liste des sorties indisponible ; routage à vérifier.');
+    });
   };
   select(id: string): Promise<void> {
     const ticket = ++this.revision;
