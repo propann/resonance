@@ -2448,5 +2448,15 @@
       "N06",
       "N77"
     ]
+  },
+  "latestDrumTransferCandidate": {
+    "pr": 16,
+    "sha": "ef01b993585ee310db8b6701a8bbfe1dbfd09907",
+    "tested": "418/418 Node24+26, 2/2 Node desktop; simulated device only",
+    "affected": [
+      "E14",
+      "N81"
+    ],
+    "status": "candidate logiciel partiel, convergence et identité/capacité matérielles ouvertes"
   }
 }

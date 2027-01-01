@@ -43,6 +43,8 @@ Recette inter-agents [PR #12/#14/#15](CONTRE-RECETTE-PR12-PR15-2027-01-01.md) : 
 
 [Recette de convergence inter-agents](RECETTE-CONVERGENCE-INTER-AGENTS-2027-01-01.md) : 474/474 Vitest Node 24/26 sur laboratoire, mais contrats E06/N30/E14/N06/N77 bloquants reproduits. Aucun merge de livraison.
 
+[PR #16 : garde de transfert batterie OG](https://github.com/propann/resonance/pull/16) à ef01b99 : 418/418 tests Node24/26, deux fichiers publiés exclusivement sur support fictif, refus écrasement et volume ambigu. E14/N81/N82 restent ouverts tant que convergence et qualification matérielle non réunies.
+
 ## 2. Registre détaillé
 
 Les ID historiques ne changent pas. N01–N05 reproduits, N06 statique; N07–N23 reproduits, N24–N26 statiques (audit 03); N27–N46 reproduits (audit 04); N47–N61 et S04 reproduits, N62–N67 constats complémentaires (audit 05). Liens vers preuves et code. Les critères de clôture ne sont pas déclarés exécutés sauf indication explicite.
