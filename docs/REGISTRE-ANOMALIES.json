@@ -2472,5 +2472,21 @@
       "N77"
     ],
     "tests": "36/36; 5/5 contre-exemples historiques refusés; 3 nouveaux faux verts"
+  },
+  "latestVolumeTransferCandidate": {
+    "pr": 16,
+    "sha": "2412ba593897b489cba20ca5d087c8dfa300c01a",
+    "report": "https://github.com/propann/resonance/blob/2412ba593897b489cba20ca5d087c8dfa300c01a/docs/MEMOIRE-OP1-ORIGINAL-RESERVE.md",
+    "tested": "426/426 Node24 + Node26, typecheck/lint/build OK; vrai handler Electron simulé, volumes temporaires",
+    "affected": [
+      "N53",
+      "N79",
+      "N81",
+      "E14",
+      "E07",
+      "N06",
+      "N82"
+    ],
+    "status": "garde logiciel candidat; purge UI suspendue, CLI direct non qualifié, inventaire slots et matériel ouverts"
   }
 }
