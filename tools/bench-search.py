@@ -75,12 +75,14 @@ def pairs_from_labels(rows, partition, max_pos=1500, max_neg=1500, seed=7):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--corpus", required=True)
-    ap.add_argument("--cache-dir", default=str(Path.home() / "Models" / "clap2-cache"))
+    ap.add_argument("--cache-dir", default=None, help="defaut: $RESONANCE_CLAP2_CACHE, puis D:/IA/modeles/clap2-cache, puis ~/Models/clap2-cache")
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--models", default="small,medium,large")
     ap.add_argument("--device", default="cuda:0")
     ap.add_argument("--top-k", type=int, default=10)
     args = ap.parse_args()
+    if getattr(args, "cache_dir", None) is None:
+        args.cache_dir = str(h.default_cache_dir())
 
     root = Path(args.corpus).resolve(strict=True)
     cache_dir = Path(args.cache_dir)

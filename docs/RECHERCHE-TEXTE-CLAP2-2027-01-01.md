@@ -1,6 +1,6 @@
 # Recherche textuelle CLAP2 locale + dédup + API de proposition (2027-01-01, PR #17)
 
-Tout est **local, hors ligne, lecture seule** : aucun poids ni audio dans Git, aucune mutation du stock, aucun tri automatique. Modèles déplacés sur `D:\IA\modeles\clap2-cache` (jonction transparente `C:\Users\azoth\Models\clap2-cache`), SHA-256 épinglés inchangés.
+Tout est **local, hors ligne, lecture seule** : aucun poids ni audio dans Git, aucune mutation du stock, aucun tri automatique. Modèles sur le HDD WINDATA `D:/IA/modeles/clap2-cache` — chemin **par défaut** des outils (`default_cache_dir()` : `$RESONANCE_CLAP2_CACHE` > `D:/IA/modeles/clap2-cache` > repli `%USERPROFILE%/Models/clap2-cache`, jonction transparente conservée). SHA-256 épinglés inchangés ; vérifié de bout en bout sans `--cache-dir` (analyse + recherche depuis D:).
 
 ## 1. Moteur de recherche — `tools/clap2_search.py`
 

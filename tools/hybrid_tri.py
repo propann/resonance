@@ -45,6 +45,22 @@ _spec.loader.exec_module(pilot)  # sets HF_HUB_OFFLINE=1 before any HF import
 import clap2_model_spec as model_spec
 
 TAXONOMY_VERSION = "resonance-types-v2"  # v2: per-family thresholds, structure head used, hardened IO
+
+# Cache IA sur le HDD WINDATA (D:) en priorité ; repli sur l'ancien chemin home
+# (jonction transparente) ; surcharge possible par variable d'environnement.
+CACHE_DIR_CANDIDATES = [Path("D:/IA/modeles/clap2-cache")]
+
+
+def default_cache_dir() -> Path:
+    """Resolution du cache modeles IA : $RESONANCE_CLAP2_CACHE, puis D:/IA/modeles/
+    clap2-cache (HDD WINDATA) s'il existe, puis l'ancien %USERPROFILE%/Models/clap2-cache."""
+    env = os.environ.get("RESONANCE_CLAP2_CACHE")
+    if env:
+        return Path(env)
+    for c in CACHE_DIR_CANDIDATES:
+        if c.is_dir():
+            return c
+    return Path.home() / "Models" / "clap2-cache"
 STRUCTURE_LABELS = ["one-shot", "loop", "multi-sound"]
 MAX_BYTES = 64 * 1024 * 1024
 LIBRARY_ESTIMATE = 106181  # files in the authorized library at qualification time
@@ -707,12 +723,14 @@ def main():
     ap.add_argument("--corpus"); ap.add_argument("--labels", default="labels.json")
     ap.add_argument("--split", choices=["calibration", "test"])
     ap.add_argument("--model", default="small"); ap.add_argument("--model-dir"); ap.add_argument("--device", default="cuda:0")
-    ap.add_argument("--cache-dir", default=str(Path.home() / "Models" / "clap2-cache"))
+    ap.add_argument("--cache-dir", default=None, help="defaut: $RESONANCE_CLAP2_CACHE, puis D:/IA/modeles/clap2-cache, puis ~/Models/clap2-cache")
     ap.add_argument("--margin", type=float, default=0.05)
     ap.add_argument("--train-head", action="store_true", help="train supervised head on the calibration split first")
     ap.add_argument("--dir"); ap.add_argument("--out"); ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--head", help="load a previously trained supervised head JSON (same taxonomy version)")
     args = ap.parse_args()
+    if getattr(args, "cache_dir", None) is None:
+        args.cache_dir = str(default_cache_dir())
 
     if args.selftest:
         print(json.dumps(cmd_selftest(), indent=1))

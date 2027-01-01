@@ -106,11 +106,13 @@ def main():
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--dir"); ap.add_argument("--index"); ap.add_argument("--head")
     ap.add_argument("--model", default="small"); ap.add_argument("--model-dir")
-    ap.add_argument("--cache-dir", default=str(Path.home() / "Models" / "clap2-cache"))
+    ap.add_argument("--cache-dir", default=None, help="defaut: $RESONANCE_CLAP2_CACHE, puis D:/IA/modeles/clap2-cache, puis ~/Models/clap2-cache")
     ap.add_argument("--device", default="cuda:0"); ap.add_argument("--margin", type=float, default=0.05)
     ap.add_argument("--query"); ap.add_argument("--top-k", type=int, default=10)
     ap.add_argument("--out"); ap.add_argument("--limit", type=int, default=0)
     args = ap.parse_args()
+    if getattr(args, "cache_dir", None) is None:
+        args.cache_dir = str(h.default_cache_dir())
 
     if args.selftest:
         print(json.dumps(cmd_selftest(), indent=1))

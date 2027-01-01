@@ -9,7 +9,7 @@ Branche : `feat/audio-ai-qualification-gpu`. Moteur : `tools/hybrid_tri.py` (DSP
 3. **Nom de fichier = indice, jamais preuve.** Toute décision provient du signal (porte DSP + embedding CLAP2 + tête supervisée). Le nom peut s'afficher à côté, jamais dans la décision.
 4. **Abstention obligatoire** : cas incertains → `abstain` affiché « À vérifier », avec **seuils par famille** calibrés hors test. Aucun rangement automatique sans qualification indépendante et approbation.
 5. **Aucun service cloud** : inférence 100 % locale, `HF_HUB_OFFLINE=1`, aucun envoi de sons, chemins ou embeddings. Pas d'API payante.
-6. **Poids hors Git** : cache local (`%USERPROFILE%/Models/clap2-cache`), SHA-256 épinglés dans `tools/clap2_model_spec.py`.
+6. **Poids hors Git** : cache local sur le HDD WINDATA `D:/IA/modeles/clap2-cache` (par défaut via `default_cache_dir()` : `$RESONANCE_CLAP2_CACHE` > `D:/IA/modeles/clap2-cache` > repli `%USERPROFILE%/Models/clap2-cache`, jonction transparente conservée), SHA-256 épinglés dans `tools/clap2_model_spec.py`.
 7. **Secours CPU (N92)** : `--device cpu` charge **la même tête supervisée** (fichier épinglé, SHA-256 vérifié, provenance modèle/taxonomie/en-tête) et le même cache d'embeddings ; les décisions sont identiques GPU/CPU (scores zero-shot calculés en numpy float64, tête en numpy) — vérifié décision par décision dans le banc (`cpu_gpu_decision_mismatches: 0`).
 
 ## Interface locale proposée (JSON sur stdio, ou IPC local équivalent)
