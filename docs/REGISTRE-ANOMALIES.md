@@ -6,18 +6,18 @@ Référence des audits 02–05 : `1a5751e84f2123d6d8f7f2ebe51e75aee1422f79` (PR 
 
 ## 1. Tableau de bord
 
-**168 entrées de suivi**, avec liens et critères de clôture. Ce sont des tickets/constats, et non 147 bugs indépendants : plusieurs symptômes ont la même cause ; les références croisées évitent de compter deux fois une réparation. Les entrées historiques et roadmap sont exclues des anomalies ouvertes.
+**169 entrées de suivi**, avec liens et critères de clôture. Ce sont des tickets/constats, et non 147 bugs indépendants : plusieurs symptômes ont la même cause ; les références croisées évitent de compter deux fois une réparation. Les entrées historiques et roadmap sont exclues des anomalies ouvertes.
 
 | Statut | Nombre | Sens |
 |---|---:|---|
-| OUVERT | 122 | Correction à faire ou dette identifiée ; lire le niveau de preuve. |
+| OUVERT | 123 | Correction à faire ou dette identifiée ; lire le niveau de preuve. |
 | CORRIGE_CANDIDAT | 19 | Correctif sur PR #4 (y compris partie #5), intégrés depuis, clôtures non déduites de la fusion ; qualification physique manquante. |
 | PARTIEL | 7 | Une partie réparée, reste des critères de recette. |
 | A_QUALIFIER | 8 | Test/condition de sortie manquant, pas nécessairement un bug. |
 | HISTORIQUE | 9 | Correction/documentation antérieure conservée, ne pas refaire sans régression. |
 | ROADMAP | 3 | Fonction future, pas un défaut de version actuelle. |
 
-**40 entrées P0 ouvertes** (35 reproduites/mesurées, 5 constats statiques de sûreté). Ne pas les confondre avec des incidents réellement survenus sur la bibliothèque de l'opérateur. P0 : blocage de la chaîne concernée; P1 : fonctionnement/qualité/fiabilité; P2 : dette/ergonomie. Une P0 à qualifier, Q03, impose aussi le contrôle matériel avant transfert réel.
+**41 entrées P0 ouvertes** (36 reproduites/mesurées, 5 constats statiques de sûreté). Ne pas les confondre avec des incidents réellement survenus sur la bibliothèque de l'opérateur. P0 : blocage de la chaîne concernée; P1 : fonctionnement/qualité/fiabilité; P2 : dette/ergonomie. Une P0 à qualifier, Q03, impose aussi le contrôle matériel avant transfert réel.
 
 ### Ordre de traitement impératif
 
@@ -36,6 +36,8 @@ Audit 04 : 20 contre-exemples supplémentaires sur le trieur, le manifeste et la
 Audit 05 : 15 nouveaux défauts reproduits et 6 constats supplémentaires; S04 a été reproduit. [Ordre de mission agent](MISSION-AGENT-QUALITE-2027-01-01.md) : l'auditeur maintient le registre; l'agent corrige sur branche isolée et remet preuves/SHA.
 
 Contre-recette Vibe lots 03–04 sur `bae9617` : [rapport](CONTRE-RECETTE-VIBE-LOTS03-04-2027-01-01.md). **N30/N31/E06/E09/N43/N77 restent ouverts** malgré les progrès ciblés (12/12 Vitest, 1/3 Node sur Linux). Aucun changement des compteurs : mêmes ID, nouvelles preuves. Le registre maître reste la référence.
+
+Contre-recette PR #14 et reprise PR #7 : [rapport](CONTRE-RECETTE-VIBE2-REPRISE-2027-01-01.md). N86 ajouté (rapport écrasant un pack) ; N28/N37/N38/N40/N41/N77 restent ouverts.
 
 ## 2. Registre détaillé
 
@@ -248,6 +250,10 @@ Les ID historiques ne changent pas. N01–N05 reproduits, N06 statique; N07–N2
 | N83 | P1 | OUVERT | Header et aide annoncent synth Field stéréo, marqueurs drum 0..4095 obsolètes. — constat statique | Harmoniser OG original et aide ; format Field archivé hors parcours OG. | [source](https://github.com/propann/resonance/blob/bbd1e3933e44a3fcc8f6a0dbd34f7f4d6fc21be6/src/components/DocumentationModal.tsx) |
 | N84 | P1 | OUVERT | Canal MIDI non sélectionnable, plage 24–47 fixée, vélocité drum/synth ignorée; sortie/clock/CC non implémentés. — constat statique | Canal et plage calibrable, vélocité et diagnostic; distinguer fonctions futures et tests matériels. | [source](https://github.com/propann/resonance/blob/bbd1e3933e44a3fcc8f6a0dbd34f7f4d6fc21be6/src/hooks/useMidiInput.ts) |
 | N85 | P1 | OUVERT | Aperçu drum impose loop:false et note-off ignoré, 2 modes logiciels vs 3 physiques. — constat statique | Prévisualisation et représentation des modes réels OG, tests de lecture et export. | [source](https://github.com/propann/resonance/blob/bbd1e3933e44a3fcc8f6a0dbd34f7f4d6fc21be6/src/components/Op1KitBuilderModal.tsx) |
+
+| ID | Priorité | Statut | Problème et preuve | Critère de clôture | Référence |
+|---|---|---|---|---|---|
+| N86 | P0 | OUVERT | Audit PR #14 : --json sur un pack existant remplace son contenu, exit 0. — reproduction CLI sur fixture | Sorties rapport confinées et distinctes, aucun écrasement, écriture exclusive; tester --json/--md. | [contre-recette](CONTRE-RECETTE-VIBE2-REPRISE-2027-01-01.md) |
 
 ## 3. Protocole de suivi pour chaque agent
 

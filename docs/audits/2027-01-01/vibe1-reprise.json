@@ -1,0 +1,49 @@
+{
+  "N40": {
+    "interruptedExit": 77,
+    "lockedReplayExit": 1,
+    "orphanExists": true,
+    "sourceIntact": true,
+    "replayExit": 1,
+    "numericDuplicate": true,
+    "journalExists": false
+  },
+  "N41": {
+    "interruptedExit": 78,
+    "merged": [
+      "AZ_Kick_existing.wav",
+      "AZ_Kick_deleted.wav"
+    ],
+    "ghostPresent": true,
+    "snapshotEntries": [
+      "AZ_Kick_existing.wav"
+    ],
+    "lockPresent": true
+  },
+  "N38": {
+    "changedHash": true,
+    "exit": 1,
+    "hashCheck": [
+      "  ✘ empreinte différente du journal : 01_ONE_SHOTS/01_DRUMS/01_KICKS/AZ_Kick_Kick_probe.wav (attendu d15db98d5aee…, lu e6b3f0ab9957…)",
+      "cohérence stock/journal : 1 empreintes vérifiées, 1 écart(s)"
+    ]
+  },
+  "N38Sampled": {
+    "exit": 0,
+    "secondHashWrong": true,
+    "hashCheck": [
+      "cohérence stock/journal : 1 empreintes vérifiées, 0 écart(s)"
+    ]
+  },
+  "N28": {
+    "exit": 0,
+    "paths": [
+      "/00_RECEPTION/incoming.wav",
+      "/01_ONE_SHOTS/01_DRUMS/01_KICKS/AZ_Kick_exists.wav"
+    ]
+  },
+  "N37": {
+    "exit": 0,
+    "examinedOutside": true
+  }
+}
