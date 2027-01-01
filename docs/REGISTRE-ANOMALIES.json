@@ -6,7 +6,7 @@
   "auditSha": "eb2ed9a4400988bd1f1ca4d0a39eae545a681858",
   "mainObserved": "5f1e39c20283d1be1efba538e9c950d24809c2ef",
   "counts": {
-    "OUVERT": 113,
+    "OUVERT": 114,
     "CORRIGE_CANDIDAT": 19,
     "PARTIEL": 7,
     "A_QUALIFIER": 8,
@@ -49,7 +49,8 @@
     "N56",
     "N58",
     "N69",
-    "N74"
+    "N74",
+    "N77"
   ],
   "lots": {
     "0": "Historique et roadmap",
@@ -2207,6 +2208,22 @@
       "proof": "AUDIT-NAVIGATION-SYNTH-2027-01-01.md",
       "related": [
         "N38"
+      ]
+    },
+    {
+      "id": "N77",
+      "priority": "P0",
+      "lot": 4,
+      "status": "OUVERT",
+      "evidence": "reproduction sur fixture (audit 06)",
+      "problem": "audit-kits-zones accepte pack sans schéma, 24 pads sur même WAV texte, fausse pochette, distinct=1, 19 zones de repli; exit 0 et ok=true.",
+      "closure": "Qualifier les fichiers enregistrés, schema, PCM décodé distinct et audible, rôle réel, couverture valide; aucun verdict pro sur noms/chemins.",
+      "source": "https://github.com/propann/resonance/blob/5f1e39c20283d1be1efba538e9c950d24809c2ef/tools/audit-kits-zones.mts",
+      "proof": "AUDIT-NAVIGATION-SYNTH-2027-01-01.md",
+      "related": [
+        "DK05",
+        "N38",
+        "N76"
       ]
     }
   ],

@@ -6,18 +6,18 @@ Référence des audits 02–05 : `1a5751e84f2123d6d8f7f2ebe51e75aee1422f79` (PR 
 
 ## 1. Tableau de bord
 
-**159 entrées de suivi**, avec liens et critères de clôture. Ce sont des tickets/constats, et non 147 bugs indépendants : plusieurs symptômes ont la même cause ; les références croisées évitent de compter deux fois une réparation. Les entrées historiques et roadmap sont exclues des anomalies ouvertes.
+**160 entrées de suivi**, avec liens et critères de clôture. Ce sont des tickets/constats, et non 147 bugs indépendants : plusieurs symptômes ont la même cause ; les références croisées évitent de compter deux fois une réparation. Les entrées historiques et roadmap sont exclues des anomalies ouvertes.
 
 | Statut | Nombre | Sens |
 |---|---:|---|
-| OUVERT | 113 | Correction à faire ou dette identifiée ; lire le niveau de preuve. |
+| OUVERT | 114 | Correction à faire ou dette identifiée ; lire le niveau de preuve. |
 | CORRIGE_CANDIDAT | 19 | Correctif sur PR #4 (y compris partie #5), intégrés depuis, clôtures non déduites de la fusion ; qualification physique manquante. |
 | PARTIEL | 7 | Une partie réparée, reste des critères de recette. |
 | A_QUALIFIER | 8 | Test/condition de sortie manquant, pas nécessairement un bug. |
 | HISTORIQUE | 9 | Correction/documentation antérieure conservée, ne pas refaire sans régression. |
 | ROADMAP | 3 | Fonction future, pas un défaut de version actuelle. |
 
-**36 entrées P0 ouvertes** (31 reproduites/mesurées, 5 constats statiques de sûreté). Ne pas les confondre avec des incidents réellement survenus sur la bibliothèque de l'opérateur. P0 : blocage de la chaîne concernée; P1 : fonctionnement/qualité/fiabilité; P2 : dette/ergonomie. Une P0 à qualifier, Q03, impose aussi le contrôle matériel avant transfert réel.
+**37 entrées P0 ouvertes** (32 reproduites/mesurées, 5 constats statiques de sûreté). Ne pas les confondre avec des incidents réellement survenus sur la bibliothèque de l'opérateur. P0 : blocage de la chaîne concernée; P1 : fonctionnement/qualité/fiabilité; P2 : dette/ergonomie. Une P0 à qualifier, Q03, impose aussi le contrôle matériel avant transfert réel.
 
 ### Ordre de traitement impératif
 
@@ -232,13 +232,14 @@ Les ID historiques ne changent pas. N01–N05 reproduits, N06 statique; N07–N2
 | N74 | P0 | OUVERT | Studio Field stéréo alors que l'utilisateur n'a que l'OP-1 OG; IPC .aif arbitraire, écrase puis contrôle taille. — constat statique + décision opérateur | Cible OG uniquement, encodeur OG mono 6s, validation IPC, no-overwrite et intégrité, qualification réelle ultérieure. | [source](https://github.com/propann/resonance/blob/5f1e39c20283d1be1efba538e9c950d24809c2ef/desktop/main.cjs) |
 | N75 | P1 | OUVERT | chooseSample asynchrone sans génération, résultat tardif peut écraser nouveau projet. — constat statique | Test A/B résolutions inversées, annulation à fermeture. | [source](https://github.com/propann/resonance/blob/5f1e39c20283d1be1efba538e9c950d24809c2ef/src/components/SynthKitBuilderModal.tsx) |
 | N76 | P1 | OUVERT | --check appelle buildPack avant contrôle au lieu de lire fichier pack stocké. — constat statique | Séparer contrôle fichier existant et recette, test pack corrompu. | [source](https://github.com/propann/resonance/blob/5f1e39c20283d1be1efba538e9c950d24809c2ef/tools/fabrique-pack-batterie.mts) |
+| N77 | P0 | OUVERT | audit-kits-zones accepte pack sans schéma, 24 pads sur même WAV texte, fausse pochette, distinct=1, 19 zones de repli; exit 0 et ok=true. — reproduction sur fixture (audit 06) | Qualifier les fichiers enregistrés, schema, PCM décodé distinct et audible, rôle réel, couverture valide; aucun verdict pro sur noms/chemins. | [source](https://github.com/propann/resonance/blob/5f1e39c20283d1be1efba538e9c950d24809c2ef/tools/audit-kits-zones.mts) |
 
 ## 3. Protocole de suivi pour chaque agent
 
 - Lire le registre JSON et le rapport d'origine avant de coder. Vérifier `git fetch` et SHA de base ; créer une branche dédiée au lot. Ne pas écraser le travail des autres agents.
 - Pour chaque ID : preuve rouge sur source fictive, correction ciblée, test vert, contrôle de régression et preuve reproductible. Publier commit+PR, puis indiquer les IDs traités et les tests exacts.
 - Ne passer à CORRIGE_CANDIDAT qu'après relecture du code et réussite du test rouge→vert. PARTIEL si un critère manque. Clôture finale seulement au SHA intégré avec qualification correspondant au risque. Aucune clôture par simple fusion, ou parce qu'un ancien test passe.
-- Si une anomalie est un doublon de cause, conservez l'ID et le lien vers la correction commune. Si un nouveau problème apparaît, attribuez N77, N78… ; ne renumérotez pas les IDs existants.
+- Si une anomalie est un doublon de cause, conservez l'ID et le lien vers la correction commune. Si un nouveau problème apparaît, attribuez N78, N79… ; ne renumérotez pas les IDs existants.
 - Les 377 tests Vitest + 7 tests Node réussis sur le candidat ne couvrent pas les contre-exemples du rapport intégral. Les constats des audits 02 à 05 restent ouverts tant que les nouvelles assertions de conformité ne passent pas. Rejouer les tests des PR #4/#5 puis créer des tests de conformité (les scripts d'observation de #6 ne doivent pas devenir des tests qui exigent un bug).
 - Les tests audio utilisent signaux de mesure et/ou fichiers autorisés de l'opérateur sur copie. Pas de musique ou samples tiers ajoutés au dépôt. Aucune opération sur la collection réelle ou hardware avant sauvegarde, simulation et GO.
 
