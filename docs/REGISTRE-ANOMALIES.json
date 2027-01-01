@@ -2645,6 +2645,18 @@
       "report": "https://github.com/propann/resonance/blob/7193b6d264dcde07e31860b3edd6b3cf72d81ddf/docs/ASSISTANT-KIT-REVUE-STUDIO-2027-01-01.md",
       "tested": "452/452, 65 fichiers; tsc/lint/build OK; vrai handler simulé, studio pont simulé",
       "status": "écoute avec source SHA + empreinte mono native versionnée; sauvegarde/export/envoi suspendus pour proposition; moteur réel non intégré"
+    },
+    "studioSave": {
+      "pr": 21,
+      "sha": "7d2dd749fd57295c6705781ce590f15fa01d9990",
+      "report": "https://github.com/propann/resonance/blob/7d2dd749fd57295c6705781ce590f15fa01d9990/docs/ASSISTANT-KIT-REVUE-STUDIO-2027-01-01.md",
+      "tested": "456/456, 66 fichiers; vraie entrée studio et IPC simulé sauvegarde/relecture, AIF fixture exact, source modifiée et overwrite refusés",
+      "affected": [
+        "E06",
+        "N30",
+        "N31"
+      ],
+      "status": "sauvegarde copie V2 reviewOnly avec SHA; aucun export/envoi/cover; contrat loadVerified à converger avec PR14/15 et sources non WAV; anomalies non closes"
     }
   }
 }

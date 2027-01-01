@@ -62,6 +62,8 @@ Assistant audio : [feuille de route A0–A7, PR #19](https://github.com/propann/
 
 [PR #21 revue du studio OG](https://github.com/propann/resonance/blob/7193b6d264dcde07e31860b3edd6b3cf72d81ddf/docs/ASSISTANT-KIT-REVUE-STUDIO-2027-01-01.md) `7193b6d` : 452/452 tests. Import de proposition, lecture native WAV bornée et SHA/PCM segment, écoute seulement sans changement du stock. Sauvegarde/exports/transfert du plan en revue suspendus jusqu'à contrat E06/PR15. La découpe batterie partage désormais le détecteur commun. Aucun changement de statut.
 
+[PR #21 sauvegarde de copie revue](https://github.com/propann/resonance/blob/7d2dd749fd57295c6705781ce590f15fa01d9990/docs/ASSISTANT-KIT-REVUE-STUDIO-2027-01-01.md) `7d2dd74` : 456/456 tests. Pack V2 reviewOnly, 24 SHA, lecture unique native, diversité PCM, AIF fixture rematérialisé égal, écriture exclusive et relecture réelle sur volume temporaire. E06 : preuve logicielle ciblée, contrat de lecture à converger avec PR14/15, sources autres que WAV non qualifiées. Envoi/export et pochette de la revue bloqués. Aucun statut modifié.
+
 ## 2. Registre détaillé
 
 Les ID historiques ne changent pas. N01–N05 reproduits, N06 statique; N07–N23 reproduits, N24–N26 statiques (audit 03); N27–N46 reproduits (audit 04); N47–N61 et S04 reproduits, N62–N67 constats complémentaires (audit 05). Liens vers preuves et code. Les critères de clôture ne sont pas déclarés exécutés sauf indication explicite.
