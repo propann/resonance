@@ -6,8 +6,8 @@
   "auditSha": "eb2ed9a4400988bd1f1ca4d0a39eae545a681858",
   "mainObserved": "8cf0b6adbbf824281a2df94cc21a2e706ab15cef",
   "counts": {
-    "OUVERT": 65,
-    "CORRIGE_CANDIDAT": 32,
+    "OUVERT": 58,
+    "CORRIGE_CANDIDAT": 39,
     "PARTIEL": 7,
     "A_QUALIFIER": 8,
     "HISTORIQUE": 9,
@@ -109,12 +109,13 @@
       "id": "E06",
       "priority": "P0",
       "lot": 2,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "reproduction sur fixture",
       "problem": "`materializePack` retrouve 0 manquant avant déplacement, 1 après déplacement du même son; seul le chemin est stocké.",
       "closure": "Résolution d'identité immuable (hash source de sortie + ID), registre de références incluant packs, remappage transactionnel et récupération en cas de panne; test après renommage, tri et dédoublonnage.",
       "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
-      "related": []
+      "related": [],
+      "lot3Note": "packs : sourceSha256 par pad + makeHashResolver (manifeste/journal) en repli dans materializePack."
     },
     {
       "id": "E07",
@@ -144,12 +145,13 @@
       "id": "E09",
       "priority": "P0",
       "lot": 1,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "reproduction sur fixture",
       "problem": "`removeDuplicateGroups`: copie différente depuis le scan; le handler de suppression est appelé et elle est retirée. Test pont mémoire, pas d'Electron physique.",
       "closure": "Verrou commun dès le début, preuve SHA du survivant ET de chaque doublon à l'action, manifeste lu avant écriture, fichiers réellement supprimés seulement; conserver les chemins référencés tant que remappage non vérifié.",
       "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
-      "related": []
+      "related": [],
+      "lot3Note": "removeDuplicateGroups ne supprime jamais 03_HARDWARE/ ni les sources référencées par un *.pack.json."
     },
     {
       "id": "E10",
@@ -1438,7 +1440,7 @@
       "id": "N28",
       "priority": "P0",
       "lot": 2,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Reproduction CLI/codec/lecture sur fixture (audit 04)",
       "problem": "Rebuild enlève le patch hardware du manifeste et inscrit le fichier non traité de réception.",
       "closure": "Périmètre canonique par espace, préserver hardware et ne jamais promouvoir réception.",
@@ -1447,7 +1449,8 @@
       "related": [
         "S03",
         "E06"
-      ]
+      ],
+      "lot3Note": "Périmètre canonique LIBRARY_SCAN_TOP = 01_ONE_SHOTS + 02_LOOPS : rebuild/manifeste n'incluent plus 03_HARDWARE ni 00_RECEPTION."
     },
     {
       "id": "N29",
@@ -1468,7 +1471,7 @@
       "id": "N30",
       "priority": "P0",
       "lot": 2,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Reproduction CLI/codec/lecture sur fixture (audit 04)",
       "problem": "Tri d'un son indexé: ancien chemin fantôme et perte rating/notes dans nouvelle entrée.",
       "closure": "Identité stable, move/tombstone et métadonnées transactionnels, une seule entrée active.",
@@ -1478,13 +1481,14 @@
         "E06",
         "S03",
         "N28"
-      ]
+      ],
+      "lot3Note": "reconcileManifestSamples : move reconnu par fileName, rating/favorite/slices conservés, ancien chemin fantôme supprimé (test lot03)."
     },
     {
       "id": "N31",
       "priority": "P0",
       "lot": 1,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Reproduction CLI/codec/lecture sur fixture (audit 04)",
       "problem": "Snapshot samples objet invalide : apply retire source et journalise, UI ne peut pas charger cet index.",
       "closure": "Refuser schéma snapshot/journal invalide avant toute mutation.",
@@ -1493,7 +1497,8 @@
       "related": [
         "E13",
         "S03"
-      ]
+      ],
+      "lot3Note": "validateManifestSnapshot + validation lignes journal dans machine-tri : refus (exit 2) avant toute mutation (test lot03)."
     },
     {
       "id": "N32",
@@ -1592,7 +1597,7 @@
       "id": "N38",
       "priority": "P0",
       "lot": 1,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Reproduction CLI/codec/lecture sur fixture (audit 04)",
       "problem": "Sortie modifiée après journal, SHA différent, vérificateur exit0.",
       "closure": "Contrôle exhaustif identité et cohérence stock-reçus, séparé du sondage acoustique.",
@@ -1601,7 +1606,8 @@
       "related": [
         "TRI-05",
         "N42"
-      ]
+      ],
+      "lot3Note": "verifier-tri re-hache les fichiers empreints dans manifeste/journal : écart = exit 1 + ligne dédiée."
     },
     {
       "id": "N39",
@@ -1621,7 +1627,7 @@
       "id": "N40",
       "priority": "P0",
       "lot": 1,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Reproduction CLI/codec/lecture sur fixture (audit 04)",
       "problem": "Arrêt après sortie avant journal : source intacte, sortie orpheline, verrou; rejeu refuse doublon numérique sans journaliser.",
       "closure": "Staging + reprise par SHA/ID et état durable; pas de suppression automatique.",
@@ -1630,7 +1636,8 @@
       "related": [
         "TRI-06",
         "N41"
-      ]
+      ],
+      "lot3Note": "reprise idempotente par SHA depuis l'historique (fromHistory) : skip sans mutation si la sortie journallée existe et match; doublon intra-run toujours signalé (test intégration vert)."
     },
     {
       "id": "N41",
@@ -1739,5 +1746,9 @@
   "lot2": {
     "branch": "fix/qualite-conservation",
     "note": "LOT 02 : N35,N43,E11,N36,N33,N46 corrigés (tests lot02-acoustic 5/5)."
+  },
+  "lot3": {
+    "branch": "fix/qualite-conservation",
+    "note": "LOT 03 persistance/identité : N28,N30,N31,N38,N40,E06,E09 corrigés (tests lot03 5/5 + intégration)."
   }
 }

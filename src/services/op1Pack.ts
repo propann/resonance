@@ -41,6 +41,8 @@ export interface Op1PackPad {
   pad: number;
   /** Chemin du son relatif à la racine de la bibliothèque, séparateurs `/`. */
   source: string;
+  /** SHA-256 du fichier source à la création (E06) : repli d'identité si le chemin a bougé. */
+  sourceSha256?: string;
   /** Gain de loudness calculé à la création — rejoué tel quel à la matérialisation. */
   gainDb?: number;
   pitch?: number;
@@ -122,6 +124,7 @@ export function packFromSlices(
     pads.push({
       pad: i + 1,
       source,
+      ...(slice.sampleItem?.sourceSha256 ? { sourceSha256: slice.sampleItem.sourceSha256 } : {}),
       gainDb: slice.sampleItem?.loudnessGainDb,
       ...(slice.pitch !== 0 ? { pitch: slice.pitch } : {}),
       ...(slice.reverse ? { reverse: true } : {}),
@@ -218,7 +221,8 @@ export interface MaterializedPack {
 export async function materializePack(
   pack: Op1PackFile,
   load: (source: string) => Promise<AudioBuffer>,
-  createBuffer: CreateBuffer
+  createBuffer: CreateBuffer,
+  resolveByHash?: (sha256: string) => Promise<string | null>
 ): Promise<MaterializedPack> {
   const problems = validatePack(pack);
   if (problems.length) throw new Error('pack invalide : ' + problems.join('; '));
@@ -228,12 +232,25 @@ export async function materializePack(
   const decoded = new Map<string, AudioBuffer | undefined>();
   for (const pad of pack.pads) {
     let buffer: AudioBuffer | undefined;
+    let source = pad.source;
     try {
-      if (!decoded.has(pad.source)) decoded.set(pad.source, await load(pad.source));
-      buffer = decoded.get(pad.source);
+      if (!decoded.has(source)) decoded.set(source, await load(source));
+      buffer = decoded.get(source);
     } catch {
-      decoded.set(pad.source, undefined);
+      decoded.set(source, undefined);
       buffer = undefined;
+    }
+    if (!buffer && pad.sourceSha256 && resolveByHash) {
+      // E06 : identité immuable — si le chemin a bougé (tri, renommage), on
+      // retrouve le son par son empreinte SHA-256 dans le manifeste.
+      try {
+        const resolved = await resolveByHash(pad.sourceSha256);
+        if (resolved && resolved !== source) {
+          source = resolved;
+          if (!decoded.has(source)) decoded.set(source, await load(source));
+          buffer = decoded.get(source);
+        }
+      } catch { /* repli échoué : on signale missing */ }
     }
     if (!buffer) {
       missing.push(pad.source);
@@ -256,7 +273,7 @@ export async function materializePack(
       sourceStartSec: pad.sourceStartSec,
       sourceEndSec: pad.sourceEndSec,
       audioBuffer: buffer,
-      sampleItem: { loudnessGainDb: pad.gainDb, diskPath: pad.source } as SampleItem,
+      sampleItem: { loudnessGainDb: pad.gainDb, diskPath: source, sourceSha256: pad.sourceSha256 } as SampleItem,
       color: undefined,
     };
   }

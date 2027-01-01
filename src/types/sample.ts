@@ -88,6 +88,8 @@ export interface SampleItem {
   ep133Slot?: number; // 1 - 999
   /** Relative file path inside the connected working folder, when loaded from manifest. */
   diskPath?: string;
+  /** SHA-256 du contenu du fichier source (E06) — permet de retrouver le son après un déplacement. */
+  sourceSha256?: string;
 }
 
 export interface FolderItem {

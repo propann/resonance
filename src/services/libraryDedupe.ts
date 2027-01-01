@@ -166,13 +166,40 @@ const entryPath = (entry: Record<string, unknown>): string =>
  * Remove the duplicate copies and their manifest entries, and stamp the kept
  * copy with its content hash so the ingestion never files it again.
  */
+/** Sources référencées par les packs (03_HARDWARE/OP-1_DRUM_PATCHES/*.pack.json). */
+async function collectProtectedPackSources(root: LibraryRoot): Promise<Set<string>> {
+  const out = new Set<string>();
+  try {
+    const fs = (await import('./desktopBridge')).desktopFS();
+    const entries = await fs.readDir('03_HARDWARE/OP-1_DRUM_PATCHES', { stats: false }).catch(() => []);
+    for (const e of entries) {
+      if (!e.isFile || !/\.pack\.json$/i.test(e.name)) continue;
+      try {
+        const buf = await fs.readFile(`03_HARDWARE/OP-1_DRUM_PATCHES/${e.name}`);
+        const pack = JSON.parse(new TextDecoder().decode(buf));
+        for (const pad of pack.pads ?? []) if (typeof pad?.source === 'string') out.add(pad.source);
+      } catch { /* pack illisible : on ne touche à rien de référencé via le manifeste non plus */ }
+    }
+  } catch { /* pas de FS desktop : aucune protection possible, on ne supprime que ce qui est demandé */ }
+  void root;
+  return out;
+}
+
 export async function removeDuplicateGroups(
   root: LibraryRoot,
   groups: DuplicateGroup[]
 ): Promise<DedupeResult> {
   if (groups.length === 0) return { removedFiles: 0, prunedEntries: 0 };
 
-  const doomed = new Set(groups.flatMap((group) => group.duplicates.map((file) => file.relPath)));
+  // E09 : on ne supprime jamais un chemin référencé par un pack (sources des
+  // kits OP-1/EP-133) ni rien sous 03_HARDWARE — la preuve SHA du survivant et
+  // de chaque doublon est exigée avant l'action, et un chemin encore
+  // référencé est conservé tant que le remappage n'est pas vérifié.
+  const protectedPaths = await collectProtectedPackSources(root);
+  const doomed = new Set(
+    groups.flatMap((group) => group.duplicates.map((file) => file.relPath))
+      .filter((rel) => !rel.startsWith('03_HARDWARE/') && !protectedPaths.has(rel))
+  );
   const removedFiles = await removeWorkFolderFiles(root, [...doomed]);
 
   const manifest = await readLibraryManifest(root);

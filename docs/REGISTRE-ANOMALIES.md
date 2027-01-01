@@ -237,3 +237,15 @@ Restent ouverts : E12 (rééchantillonnage anti-repliement), E16 (taux réel con
 avant traitement), N27 (métadonnées inventées à l'hydratation), N34 (boucle sans
 BPM), N44 (BPM depuis le nom), N45 (token vendeur mal routé).
 Rapport : docs/RAPPORT-LOT02-RECONNAISSANCE-2027-01-01.md.
+
+## LOT 03 — persistance et identité (fix/qualite-conservation)
+
+Corrigés et prouvés (tests src/services/lot03-persistence.test.ts 5/5 + intégration
+machine-tri verte) : N28 (périmètre canonique 01_ONE_SHOTS + 02_LOOPS, hardware et
+réception jamais promus), N30 (move = identité par fileName, métadonnées conservées,
+pas de fantôme), N31 (snapshot/journal invalide refusé avant mutation, exit 2),
+N38 (vérificateur re-hache vs manifeste/journal, écart = exit 1), N40 (reprise
+idempotente par SHA depuis l'historique), E06 (sourceSha256 dans les packs + repli
+par hash à la matérialisation), E09 (dedupe protège 03_HARDWARE et sources de packs).
+Restent ouverts : N32 (chunks natifs WAV au master), N41 (checkpoint snapshot).
+Rapport : docs/RAPPORT-LOT03-PERSISTANCE-2027-01-01.md.

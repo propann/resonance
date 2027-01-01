@@ -218,20 +218,40 @@ async function main(): Promise<void> {
     return;
   }
 
-  const duplicates = new Map<string, { file: string; sha?: string }>();
+  const duplicates = new Map<string, { file: string; sha?: string; fromHistory?: boolean }>();
   const addHistory = (entry: Record<string, unknown>) => {
     const machine = entry.machine as { sourceSha256?: string; outputSha256?: string } | undefined;
     if (machine?.sourceSha256 && machine.outputSha256) {
       const folder = String(entry.path ?? '').replace(/^[/\\]+/, '');
-      duplicates.set(machine.sourceSha256, { file: path.resolve(root, folder, String(entry.fileName)), sha: machine.outputSha256 });
+      // fromHistory : entrée d'un run précédent (reprise N40), pas un doublon
+      // détecté dans le run courant (qui doit toujours être signalé).
+      duplicates.set(machine.sourceSha256, { file: path.resolve(root, folder, String(entry.fileName)), sha: machine.outputSha256, fromHistory: true });
     }
   };
+  // N31 : un snapshot/journal invalide est refusé AVANT toute mutation.
   try {
     const snapshot = JSON.parse(await fsp.readFile(snapshotPath, 'utf8'));
-    if (Array.isArray(snapshot.samples)) for (const entry of snapshot.samples) addHistory(entry);
-  } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
+    const { validateManifestSnapshot } = await import('../src/services/libraryManifest');
+    const problems = validateManifestSnapshot(snapshot);
+    if (problems.length) {
+      console.error(`Manifeste invalide (${problems.length} problème(s), ex: ${problems[0]}) — aucune mutation, --rebuild-manifest pour reconstruire depuis le disque.`);
+      process.exit(2);
+    }
+    for (const entry of snapshot.samples) addHistory(entry);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') { /* pas de snapshot */ }
+    else if (error instanceof SyntaxError) { console.error('Manifeste illisible (JSON invalide) — aucune mutation.'); process.exit(2); }
+    else throw error;
+  }
   try {
-    for (const line of (await fsp.readFile(journalPath, 'utf8')).split('\n').filter((s) => s.trim())) addHistory(JSON.parse(line));
+    for (const line of (await fsp.readFile(journalPath, 'utf8')).split('\n').filter((s) => s.trim())) {
+      const entry = JSON.parse(line);
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+        console.error('Journal invalide (ligne non objet) — aucune mutation.');
+        process.exit(2);
+      }
+      addHistory(entry);
+    }
   } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
 
   const namingConfig = { ...DEFAULT_NAMING_CONFIG, preset: 'splice_pro' as const };
@@ -251,9 +271,22 @@ async function main(): Promise<void> {
     if (duplicate) {
       await safePath(root, duplicate.file);
       let verified = !duplicate.sha; // earlier proposed target, dry-run only
+      let targetExists = false;
       if (duplicate.sha) {
-        try { verified = hash(await fsp.readFile(duplicate.file)) === duplicate.sha; }
-        catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
+        try {
+          targetExists = true;
+          verified = hash(await fsp.readFile(duplicate.file)) === duplicate.sha;
+        } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
+      }
+      if (verified && targetExists && duplicate.fromHistory) {
+        // N40 : reprise idempotente — la sortie journallée existe encore avec la
+        // bonne empreinte : on saute sans rien écrire ni supprimer.
+        results.push({
+          from: file, to: duplicate.file, type: 'other', category: 'one-shot', lufsBefore: 0, lufsTarget: 0,
+          gainDb: 0, truePeakAfterDb: 0, confidence: 0, details: '',
+          skipped: `déjà trié (reprise idempotente, sha ${sourceSha.slice(0, 12)}…)`,
+        });
+        continue;
       }
       if (verified) throw new Error(`Doublon SHA-256 : ${duplicate.file}; source conservée pour vérification`);
     }

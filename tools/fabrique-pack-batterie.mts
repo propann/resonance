@@ -496,6 +496,37 @@ async function loadSource(root: string, rel: string): Promise<AudioBuffer> {
   return asAudioBuffer({ channels: [downmixMono(wav)], sampleRate: wav.sampleRate, bitDepth: wav.bitDepth, codec: wav.codec });
 }
 
+/**
+ * E06 : résout un SHA-256 de source en chemin actuel via le manifeste + journal
+ * (contentHash / machine.outputSha256). Utilisé comme repli quand le chemin
+ * stocké dans un pack a bougé (tri, renommage, dédoublonnage).
+ */
+function makeHashResolver(root: string): (sha256: string) => Promise<string | null> {
+  let index: Map<string, string> | null = null;
+  return async (sha) => {
+    if (!index) {
+      index = new Map();
+      const collect = (entries: unknown[]) => {
+        for (const e of entries) {
+          if (!e || typeof e !== 'object') continue;
+          const entry = e as Record<string, unknown>;
+          const m = entry.machine as { outputSha256?: string } | undefined;
+          const rel = `${String(entry.path ?? '').replace(/^[/\\]+/, '')}/${String(entry.fileName ?? '')}`;
+          const h = (entry.contentHash as string) || m?.outputSha256;
+          if (typeof h === 'string' && rel) index!.set(h, rel);
+        }
+      };
+      try { collect(JSON.parse(await fsp.readFile(path.join(root, '_MANIFEST', 'resonance-library.json'), 'utf8')).samples ?? []); } catch { /* absent */ }
+      try {
+        for (const line of (await fsp.readFile(path.join(root, '_MANIFEST', 'resonance-library.journal.ndjson'), 'utf8')).split('\n').filter(Boolean)) {
+          collect([JSON.parse(line)]);
+        }
+      } catch { /* absent */ }
+    }
+    return index.get(sha) ?? null;
+  };
+}
+
 async function buildPack(root: string, def: KitDef): Promise<{ pack: Op1PackFile; sounds: string[] }> {
   const items: SampleItem[] = [];
   for (const [folder, quota] of def.families) {
@@ -506,12 +537,17 @@ async function buildPack(root: string, def: KitDef): Promise<{ pack: Op1PackFile
     for (const file of files.slice(0, quota)) {
       if (items.length >= 24) break;
       let wav: DecodedWav | null = null;
+      let raw: Buffer | null = null;
       try {
-        wav = decodeWav(await fsp.readFile(file));
+        raw = await fsp.readFile(file);
+        wav = decodeWav(raw);
       } catch {
         wav = null;
       }
-      if (!wav) continue;
+      if (!wav || !raw) continue;
+      // E06 : empreinte du fichier source, pour retrouver le son même après un
+      // déplacement/renommage (repli par hash à la matérialisation).
+      const sourceSha256 = createHash('sha256').update(raw).digest('hex');
       // Punch AVANT la mesure : le gain de loudness est calculé sur le son déjà
       // compressé, comme à la matérialisation (même traitement app + CLI).
       const mono = compressPunch(downmixMono(wav), wav.sampleRate, PUNCH_PRESET);
@@ -530,6 +566,7 @@ async function buildPack(root: string, def: KitDef): Promise<{ pack: Op1PackFile
         diskPath: rel,
         audioBuffer: buffer,
         loudnessGainDb,
+        sourceSha256,
       } as unknown as SampleItem);
     }
   }
@@ -700,7 +737,7 @@ async function main(): Promise<void> {
     for (const def of defs) {
       try {
         const { pack } = await buildPack(root, def);
-        const mat = await materializePack(pack, (rel) => loadSource(root, rel), nodeCreateBuffer);
+        const mat = await materializePack(pack, (rel) => loadSource(root, rel), nodeCreateBuffer, makeHashResolver(root));
         const aif = Buffer.from(await mat.aif.arrayBuffer());
         const check = verifyMaterialized(aif, packConventionTable(pack, mat.convention, distinctOf(aif)));
         const bad = validatePack(pack).length || !check.ok || mat.missing.length > 0 || !mat.quality.ready;
@@ -742,7 +779,7 @@ async function main(): Promise<void> {
       const needAif = APPLY || !!MACHINE || CHECK;
       let check: PackCheck | null = null;
       if (needAif) {
-        const mat = await materializePack(pack, (rel) => loadSource(root, rel), nodeCreateBuffer);
+        const mat = await materializePack(pack, (rel) => loadSource(root, rel), nodeCreateBuffer, makeHashResolver(root));
         const aif = Buffer.from(await mat.aif.arrayBuffer());
         const conventionJson = packConventionTable(pack, mat.convention, distinctOf(aif));
         check = verifyMaterialized(aif, conventionJson);
@@ -785,7 +822,7 @@ async function main(): Promise<void> {
 
         if (MACHINE) {
           const machinePack = { ...pack, name: pack.name.toLowerCase() };
-          const mat = await materializePack(machinePack, (rel) => loadSource(root, rel), nodeCreateBuffer);
+          const mat = await materializePack(machinePack, (rel) => loadSource(root, rel), nodeCreateBuffer, makeHashResolver(root));
           const aif = Buffer.from(await mat.aif.arrayBuffer());
           const conventionJson = packConventionTable(machinePack, mat.convention, distinctOf(aif));
           if (mat.missing.length || !mat.quality.ready) throw new Error(`Kit incomplet avant envoi: ${mat.quality.problems.join('; ')}`);
@@ -813,7 +850,7 @@ async function main(): Promise<void> {
       try {
         const pack = JSON.parse(await fsp.readFile(packPath, 'utf8')) as Op1PackFile;
         const problems = validatePack(pack);
-        const mat = await materializePack(pack, (rel) => loadSource(root, rel), nodeCreateBuffer);
+        const mat = await materializePack(pack, (rel) => loadSource(root, rel), nodeCreateBuffer, makeHashResolver(root));
         const aif = Buffer.from(await mat.aif.arrayBuffer());
         const check = verifyMaterialized(aif, packConventionTable(pack, mat.convention, distinctOf(aif)));
         console.log(

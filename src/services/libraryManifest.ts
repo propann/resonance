@@ -89,17 +89,59 @@ export function hydrateManifestEntries(entries: Array<Record<string, unknown>>):
   });
 }
 
+/**
+ * N31 : schéma du snapshot/manifeste — à valider AVANT toute mutation.
+ * Retourne la liste des problèmes (vide = valide). Un snapshot qui n'est pas
+ * un objet, dont `samples` n'est pas un tableau, ou dont une entrée n'a pas
+ * de `path`/`fileName` chaînes, est refusé (aucune mutation ne part dessus).
+ */
+export function validateManifestSnapshot(snapshot: unknown): string[] {
+  const problems: string[] = [];
+  if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) {
+    return ['snapshot: objet attendu'];
+  }
+  const samples = (snapshot as { samples?: unknown }).samples;
+  if (!Array.isArray(samples)) return ['snapshot: samples[] absent ou non tableau'];
+  samples.forEach((entry, i) => {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+      problems.push(`samples[${i}]: objet attendu`);
+      return;
+    }
+    const e = entry as Record<string, unknown>;
+    if (typeof e.path !== 'string' || typeof e.fileName !== 'string') {
+      problems.push(`samples[${i}]: path et fileName (chaînes) requis`);
+    }
+  });
+  return problems;
+}
+
 /** Disk manifest is authoritative for disk entries. Preserve unsaved sounds
  * and user-only favorite/rating/slice edits for surviving paths in the same
  * root, but never keep stale rows after a file was moved or a root changed. */
 export function reconcileManifestSamples(previous: SampleItem[], hydrated: SampleItem[], rootChanged: boolean): SampleItem[] {
   const old = rootChanged ? new Map<string, SampleItem>() : new Map(previous.map(s => [s.id, s]));
   const next = new Map(previous.filter(s => !s.diskPath).map(s => [s.id, s]));
+  // N30 : identité stable au déplacement — un fichier renommé/déplacé dans la
+  // même racine est reconnu à son fileName : on garde rating/notes/slices et
+  // on remplace l'ancienne entrée (pas de doublon, pas de perte de métadonnées).
+  const oldByFileName = rootChanged ? new Map<string, SampleItem>() : new Map(previous.filter(s => s.diskPath).map(s => [pathFileName(s.diskPath!), s]));
   for (const sample of hydrated) {
-    const prior = old.get(sample.id);
-    next.set(sample.id, prior && prior.diskPath === sample.diskPath
-      ? { ...sample, favorite: prior.favorite, rating: prior.rating, slices: prior.slices }
-      : sample);
+    const prior = old.get(sample.id) ?? oldByFileName.get(pathFileName(sample.diskPath ?? ''));
+    if (prior && prior.diskPath && prior.diskPath !== sample.diskPath) {
+      // déplacement détecté : on fait vivre l'ancienne entrée sous le nouveau
+      // chemin (métadonnées conservées), l'ancien chemin fantôme disparaît.
+      next.delete(prior.id);
+      next.set(sample.id, { ...sample, favorite: prior.favorite, rating: prior.rating, slices: prior.slices });
+    } else {
+      next.set(sample.id, prior && prior.diskPath === sample.diskPath
+        ? { ...sample, favorite: prior.favorite, rating: prior.rating, slices: prior.slices }
+        : sample);
+    }
   }
   return [...next.values()];
+}
+
+function pathFileName(p: string): string {
+  const i = p.lastIndexOf('/');
+  return i >= 0 ? p.slice(i + 1) : p;
 }
