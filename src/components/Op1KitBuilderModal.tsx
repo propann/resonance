@@ -1,3 +1,4 @@
+import { createVerifiedPackReader, saveVerifiedReviewPack } from '../services/verifiedPackReview';
 import { MAX_ASSISTANT_MANIFEST, verifyAssistantReview, emptyReviewPad } from '../services/assistantKitReview';
 import { planOneShots, validatedFrameRegions } from '../services/oneShotPlan';
 import { OP1_VOLUME_UNITY } from '../services/hardware/op1og';
@@ -723,7 +724,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
 
   const safeKitName = () => kitName.replace(/[^a-zA-Z0-9_-]/g, '_');
 
-  const signature = (name:string, pads:Op1DrumSlice[], match:boolean, mono:boolean) => JSON.stringify([name,match,mono,pads.map(s=>[s.sampleItem?.diskPath??s.sampleItem?.id,s.pitch,s.reverse,s.playmode,s.volume,s.sourceStartSec,s.sourceEndSec,s.sampleItem?.loudnessGainDb])]);
+  const signature = (name:string, pads:Op1DrumSlice[], match:boolean, mono:boolean) => JSON.stringify([name,match,mono,pads.map(s=>[s.sampleItem?.diskPath??s.sampleItem?.id,s.sampleItem?.sourceSha256,s.pitch,s.reverse,s.playmode,s.volume,s.sourceStartSec,s.sourceEndSec,s.sampleItem?.loudnessGainDb])]);
   const dirty = slices.length>0 && signature(kitName,slices,loudnessMatch,useMono)!==savedSignature;
   const confirmDiscard=()=>!dirty || window.confirm('Le kit contient des modifications non enregistrées. Les abandonner ?');
   const currentReviewRef=useRef({root:libraryRoot,signature:signature(kitName,slices,loudnessMatch,useMono),open:isOpen});
@@ -758,7 +759,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
       setSelectedPadIndex(0);setActiveTab('editor');setSavedSignature('');
       setSlices(built.calculatedSlices.map((s,i)=>({...s,audioBuffer:raw[i].audioBuffer,sampleItem:raw[i].sampleItem})));
       setCompositeBuffer(built.audioBuffer);setExportBuffer(built.exportBuffer);
-      setCompileNotice('Proposition IA vérifiée : '+proposal.placed+'/24 pads, '+proposal.missingPads.length+' vacants. Écoute seulement jusqu’à validation de la chaîne de sauvegarde.');
+      setCompileNotice('Proposition IA vérifiée : '+proposal.placed+'/24 pads, '+proposal.missingPads.length+' vacants. Sauvegarde en copie après contrôle des 24 sources. Export et transfert suspendus.');
       toast.success('Sources et tranches vérifiées, chargées pour écoute.');
     }catch(error){if(ticket===packLoadRequest.current)toast.error('Proposition refusée : '+(error instanceof Error?error.message:String(error)));}
     finally{if(ticket===packLoadRequest.current)setLoadingPack(false);}
@@ -766,28 +767,32 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
   const handleLoadPack=async(rel:string)=>{
     if(loadingPack || !confirmDiscard())return;
     const request=++packLoadRequest.current;setLoadingPack(true);
+    const prior=currentReviewRef.current,renderAtStart=compileRequest.current;
     try {
       const pack=await readPackFile(rel,libraryRoot??undefined);
       const fs=desktopFS(); const cache=new Map<string,Promise<AudioBuffer>>();
+      const verified=pack.pads.some(p=>p.sourceSha256)?createVerifiedPackReader(libraryRoot??'',fs,(c,l,r)=>audioEngine.getAudioContext().createBuffer(c,l,r)):null;
       const raw=await Promise.all(OP1_DEFAULT_CATEGORIES.map(async(def,i)=>{
         const pad=pack.pads.find(p=>p.pad===i+1);
         const empty:Op1DrumSlice={id:`pad-${i+1}`,name:def.label,type:def.suggestedType,startSec:0,endSec:0,pitch:0,reverse:false,playmode:0 as const,volume:OP1_VOLUME_UNITY,color:OP1_KEY_COLORS[i]};
         if(!pad)return empty;
-        if(!cache.has(pad.source))cache.set(pad.source,fs.readFile(pad.source,libraryRoot??undefined).then(bytes=>audioEngine.decodeAudioData(bytes)));
-        const buffer=await cache.get(pad.source)!;
+        const key=pad.source+'|'+(pad.sourceSha256??'');
+        if(!cache.has(key))cache.set(key,pad.sourceSha256&&verified?verified(pad.source,pad.sourceSha256).then(r=>r.buffer):fs.readFile(pad.source,libraryRoot??undefined).then(bytes=>audioEngine.decodeAudioData(bytes)));
+        const buffer=await cache.get(key)!;
         const source=availableSamples.find(s=>s.diskPath?.replace(/\\/g,'/').replace(/^\//,'')===pad.source);
-        const sampleItem={...source,id:source?.id??pad.source,name:source?.name??pad.source.split('/').pop()!,diskPath:pad.source,loudnessGainDb:pad.gainDb,audioBuffer:buffer,duration:buffer.duration,type:source?.type??def.suggestedType} as SampleItem;
+        const sampleItem={...source,id:source?.id??pad.source,name:source?.name??pad.source.split('/').pop()!,diskPath:pad.source,sourceSha256:pad.sourceSha256,loudnessGainDb:pad.gainDb,audioBuffer:buffer,duration:buffer.duration,type:source?.type??def.suggestedType} as SampleItem;
         return {...empty,name:sampleItem.name,type:sampleItem.type,pitch:pad.pitch??0,reverse:pad.reverse??false,playmode:pad.playmode??0,volume:pad.volume??OP1_VOLUME_UNITY,sourceStartSec:pad.sourceStartSec,sourceEndSec:pad.sourceEndSec,audioBuffer:buffer,sampleItem};
       }));
       const renderable=raw.map(slice=>slice.audioBuffer&&pack.punch?{...slice,audioBuffer:toMonoPunched(slice.audioBuffer,(c,l,r)=>audioEngine.getAudioContext().createBuffer(c,l,r),pack.punch)}:slice);
       const built=await buildOp1DrumBuffer(renderable,{useMono:true,loudnessMatch:true,maxTotalDurationSec:12});
       if(request!==packLoadRequest.current)return;
+      if(pack.reviewOnly && (currentReviewRef.current.root!==prior.root || currentReviewRef.current.signature!==prior.signature || !currentReviewRef.current.open || compileRequest.current!==renderAtStart))throw new Error('Dossier ou édition changés pendant la relecture.');
       compileRequest.current++;setIsCompiling(false);
-      audioEngine.stop();setPreviewingPack(null);setAssistantReviewOnly(false);setLoadedPack({rel,pack});punchRef.current=pack.punch;
+      audioEngine.stop();setPreviewingPack(null);setAssistantReviewOnly(pack.reviewOnly===true);setLoadedPack({rel,pack});punchRef.current=pack.punch;
       setKitName(pack.name);setLoudnessMatch(true);setUseMono(true);setSelectedPadIndex(0);setActiveTab('editor');
       const restored=built.calculatedSlices.map((slice,i)=>({...slice,audioBuffer:raw[i].audioBuffer,sampleItem:raw[i].sampleItem}));
       setSavedSignature(signature(pack.name,restored,true,true));setSlices(restored);setCompositeBuffer(built.audioBuffer);setExportBuffer(built.exportBuffer);
-      setCompileNotice(built.truncatedPads.length?`Queues raccourcies : pads ${built.truncatedPads.join(', ')}`:null);
+      setCompileNotice(pack.reviewOnly?'Pack en revue : sauvegarde en copie possible, export et transfert suspendus.':built.truncatedPads.length?`Queues raccourcies : pads ${built.truncatedPads.join(', ')}`:null);
       toast.success(`Pack chargé : ${pack.name}`);
     } catch(error) {if(request===packLoadRequest.current)toast.error(`Chargement refusé : ${error instanceof Error?error.message:String(error)}`);}
     finally {if(request===packLoadRequest.current)setLoadingPack(false);}
@@ -799,7 +804,6 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
   // a .pack.json listing which library sound goes on which pad — a few KB, not
   // the ~1 MB .aif. The .aif is only materialized when sending to the machine.
   const handleSaveToLibrary = async () => {
-    if(assistantReviewOnly){toast.error('Proposition IA : sauvegarde suspendue, écoute uniquement.');return;}
     if (!kitReady || !packSourcesReady) { toast.error('Kit incomplet ou sources non référencées dans la bibliothèque.'); return; }
     if (!isDesktop()) {
       toast.error('Enregistrement bibliothèque : réservé au build desktop.');
@@ -809,6 +813,19 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
       const pack = packFromSlices(kitName, slices.map(s => loudnessMatch ? s : ({ ...s, sampleItem: s.sampleItem ? { ...s.sampleItem, loudnessGainDb: 0 } : undefined })), kitConvention, punchRef.current ?? null);
       if(loadedPack?.pack.cover)pack.cover=loadedPack.pack.cover;
       if (pack.pads.length !== 24) throw new Error('24 sources disque sont requises.');
+      if(assistantReviewOnly){
+        if(!useMono || !libraryRoot)throw new Error('Mono OG et bibliothèque attendue requis.');
+        const root=libraryRoot, original=currentReviewRef.current.signature, ticket=compileRequest.current;
+        const check=()=>{if(!currentReviewRef.current.open||currentReviewRef.current.root!==root||currentReviewRef.current.signature!==original||ticket!==compileRequest.current)throw new Error('Dossier ou édition changés pendant la sauvegarde.');};
+        setLoadingPack(true);
+        try{
+          const saved=await saveVerifiedReviewPack(pack,slices,root,desktopFS(),(c,l,r)=>audioEngine.getAudioContext().createBuffer(c,l,r),check);
+          setLoadedPack({rel:saved.rel,pack:saved.pack});setSavedSignature(original);
+          toast.success('Copie de revue enregistrée avec les SHA des 24 sources (sans écrasement).');
+          setPackFiles(await listPackFiles());
+        }finally{setLoadingPack(false);}
+        return;
+      }
       const dir = '03_HARDWARE/OP-1_DRUM_PATCHES';
       await desktopFS().mkdirp(dir);
       const existing=await desktopFS().stat(`${dir}/${packFileName(kitName)}`);
@@ -831,7 +848,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
   const handleSendPackFile = async (rel: string) => {
     setSendingPack(rel);
     try {
-      const result = await sendPackFileToMachine(rel);
+      const result = await sendPackFileToMachine(rel,libraryRoot??undefined);
       toast.success(
         `Pack ${result.pack.name} matérialisé (${result.aifBytes} o, ${result.durationSec.toFixed(2)} s) et envoyé sur l'OP-1 (${result.sentTo})${result.missing.length ? ` — ${result.missing.length} source(s) manquante(s)` : ''}`
       );
@@ -866,7 +883,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
     }
     setPreviewingPack(rel);
     try {
-      const { pack, composite, slices, missing } = await previewPackFile(rel);
+      const { pack, composite, slices, missing } = await previewPackFile(rel,libraryRoot??undefined);
       audioEngine.play(composite, `preview-${pack.name}`, { loop: false });
       setPreviewWave({
         name: pack.name,
@@ -1110,7 +1127,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                     title="Importer un index de proposition, vérifier SHA et PCM natifs, écouter sans écrire">
                     {loadingPack?'Vérification…':'Proposition IA'}
                   </button>
-                  {assistantReviewOnly && <span role="status" className="text-xs text-(--warning)">Revue IA · écoute uniquement</span>}
+                  {assistantReviewOnly && <span role="status" className="text-xs text-(--warning)">Revue IA · écoute et sauvegarde en copie</span>}
                   <button
                     onClick={handleAutoArrange}
                     className="px-3 py-1.5 rounded-lg bg-gradient-to-r from-(--sel)/20 to-(--sel)/10 hover:from-(--sel)/30 hover:to-(--sel)/20 border border-(--focus)/40 text-xs font-mono text-(--focus) flex items-center gap-1.5 transition-all"
@@ -1750,13 +1767,13 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
             </button>
 
             <button
-              disabled={assistantReviewOnly || !kitReady || !packSourcesReady || !isDesktop()}
+              disabled={loadingPack || !kitReady || !packSourcesReady || !isDesktop()}
               onClick={() => void handleSaveToLibrary()}
               className="px-4 py-2.5 rounded-lg bg-(--bas)/20 hover:bg-(--bas)/40 text-(--bas) border border-(--bas)/40 font-mono font-bold text-xs flex items-center gap-2 transition-all disabled:opacity-50"
               title="Écrire le pack dans la bibliothèque : 03_HARDWARE/OP-1_DRUM_PATCHES (.aif + convention-pads.json)"
             >
               <Save className="w-4 h-4" />
-              Bibliothèque
+              {assistantReviewOnly?'Sauver copie revue':'Bibliothèque'}
             </button>
 
             <button

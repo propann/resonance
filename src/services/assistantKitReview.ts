@@ -71,7 +71,7 @@ export async function verifyAssistantReview(input:unknown,read:(source:string)=>
     }
     const {pcmSha256,monoAcPeak}=await fingerprintAssistantSegment(entry.wav,c.startFrame,c.endFrame);
     if(pcmSha256!==c.pcmSha256 || monoAcPeak<1/32768 || Math.abs(monoAcPeak-c.monoAcPeak)>1e-6)throw new Error('Tranche PCM différente ou silencieuse : '+c.source);
-    const sampleItem={id:c.source,name:c.source.split('/').pop()!,originalFileName:c.source.split('/').pop()!,diskPath:c.source,
+    const sampleItem={id:c.source,name:c.source.split('/').pop()!,originalFileName:c.source.split('/').pop()!,diskPath:c.source,sourceSha256:c.sourceSha256,
       audioBuffer:entry.buffer,duration:entry.buffer.duration,sampleRate:entry.buffer.sampleRate,channels:entry.buffer.numberOfChannels,
       type:c.family,category:c.structure,loudnessGainDb:0} as SampleItem;
     slices[p.pad-1]={...slices[p.pad-1],name:sampleItem.name,type:c.family,sampleItem,audioBuffer:entry.buffer,

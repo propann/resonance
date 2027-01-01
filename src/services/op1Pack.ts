@@ -41,6 +41,8 @@ export interface Op1PackPad {
   pad: number;
   /** Chemin du son relatif à la racine de la bibliothèque, séparateurs `/`. */
   source: string;
+  /** SHA of the exact source file, compatible with the conservation PR. */
+  sourceSha256?: string;
   /** Gain de loudness calculé à la création — rejoué tel quel à la matérialisation. */
   gainDb?: number;
   pitch?: number;
@@ -54,6 +56,8 @@ export interface Op1PackPad {
 export interface Op1PackFile {
   format: typeof OP1_PACK_FORMAT;
   version: number;
+  /** Review-only draft, never eligible for hardware send. */
+  reviewOnly?: true;
   /** Nom du kit, ex. `AZ_808_KIT` — le `.aif` matérialisé porte ce nom. */
   name: string;
   target: typeof OP1_PACK_TARGET;
@@ -122,6 +126,7 @@ export function packFromSlices(
     pads.push({
       pad: i + 1,
       source,
+      ...(slice.sampleItem?.sourceSha256?{sourceSha256:slice.sampleItem.sourceSha256}:{}),
       gainDb: slice.sampleItem?.loudnessGainDb,
       ...(slice.pitch !== 0 ? { pitch: slice.pitch } : {}),
       ...(slice.reverse ? { reverse: true } : {}),
@@ -155,6 +160,9 @@ export function validatePack(pack: unknown): string[] {
   if (!p.name || !/^[A-Za-z0-9_-]+$/.test(p.name)) problems.push(`nom de kit invalide : ${String(p.name)}`);
   if (!Array.isArray(p.pads)) return [...problems, 'pads absents'];
   if (p.pads.length > 24) problems.push(`${p.pads.length} pads > 24`);
+  if(p.reviewOnly!==undefined && p.reviewOnly!==true)problems.push('état revue invalide');
+  if(p.reviewOnly===true && p.pads.length!==24)problems.push('24 pads requis pour une revue sauvegardée');
+  const hashes=new Map<string,string>();
   const seen = new Set<number>();
   for (const pad of p.pads) {
     if (!pad || typeof pad !== 'object') { problems.push('pad illisible'); continue; }
@@ -162,6 +170,12 @@ export function validatePack(pack: unknown): string[] {
     else if (seen.has(pad.pad)) problems.push(`pad ${pad.pad} en double`);
     else seen.add(pad.pad);
     if (!isValidPackSource(pad.source)) problems.push(`source invalide au pad ${pad.pad} : ${String(pad.source).slice(0, 60)}`);
+    if(pad.sourceSha256!==undefined){
+      if(typeof pad.sourceSha256!=='string'||!/^[a-f0-9]{64}$/.test(pad.sourceSha256))problems.push('SHA source invalide au pad '+pad.pad);
+      const old=hashes.get(pad.source);
+      if(old && old!==pad.sourceSha256)problems.push('SHA source contradictoires : '+pad.source);
+      hashes.set(pad.source,pad.sourceSha256);
+    }else if(p.reviewOnly===true)problems.push('SHA source requis au pad '+pad.pad);
     const range = (n: unknown, min: number, max: number) => typeof n === 'number' && Number.isFinite(n) && n >= min && n <= max;
     if (pad.gainDb !== undefined && !range(pad.gainDb, -60, 60)) problems.push(`gain invalide au pad ${pad.pad}`);
     if (pad.pitch !== undefined && !range(pad.pitch, -24, 24)) problems.push(`pitch invalide au pad ${pad.pad}`);
@@ -218,7 +232,10 @@ export interface MaterializedPack {
 export async function materializePack(
   pack: Op1PackFile,
   load: (source: string) => Promise<AudioBuffer>,
-  createBuffer: CreateBuffer
+  createBuffer: CreateBuffer,
+  /** A verified single-read loader hashes the exact bytes used for decoding.
+   * For a hash-bearing pad, no ordinary loader or separate hash is accepted. */
+  loadVerified?: (source:string,expectedSha:string)=>Promise<{buffer:AudioBuffer;sha256:string}>
 ): Promise<MaterializedPack> {
   const problems = validatePack(pack);
   if (problems.length) throw new Error('pack invalide : ' + problems.join('; '));
@@ -229,10 +246,18 @@ export async function materializePack(
   for (const pad of pack.pads) {
     let buffer: AudioBuffer | undefined;
     try {
-      if (!decoded.has(pad.source)) decoded.set(pad.source, await load(pad.source));
-      buffer = decoded.get(pad.source);
+      const key=pad.source+'|'+(pad.sourceSha256??'');
+      if(!decoded.has(key)){
+        if(pad.sourceSha256){
+          if(!loadVerified)throw new Error('Lecture SHA liée au décodage requise.');
+          const value=await loadVerified(pad.source,pad.sourceSha256);
+          if(value.sha256!==pad.sourceSha256)throw new Error('Source SHA différente.');
+          decoded.set(key,value.buffer);
+        }else decoded.set(key,await load(pad.source));
+      }
+      buffer=decoded.get(key);
     } catch {
-      decoded.set(pad.source, undefined);
+      decoded.set(pad.source+'|'+(pad.sourceSha256??''),undefined);
       buffer = undefined;
     }
     if (!buffer) {
@@ -241,7 +266,9 @@ export async function materializePack(
     }
     // Mono + punch : le son qui part sur la machine est déjà traité, et le
     // traitement est le même dans l'app (aperçu) et dans les outils Node (envoi).
-    buffer = toMonoPunched(buffer, createBuffer, pack.punch);
+    // Reviewed proposals already use the native composite mono path in the studio.
+    // Do not introduce an intermediate float32 downmix when no punch is requested.
+    if(!pack.reviewOnly || pack.punch)buffer = toMonoPunched(buffer, createBuffer, pack.punch);
     const def = OP1_DEFAULT_CATEGORIES[pad.pad - 1];
     slices[pad.pad - 1] = {
       id: `pad-${pad.pad}`,
@@ -256,7 +283,7 @@ export async function materializePack(
       sourceStartSec: pad.sourceStartSec,
       sourceEndSec: pad.sourceEndSec,
       audioBuffer: buffer,
-      sampleItem: { loudnessGainDb: pad.gainDb, diskPath: pad.source } as SampleItem,
+      sampleItem: { loudnessGainDb: pad.gainDb, diskPath: pad.source, sourceSha256:pad.sourceSha256 } as SampleItem,
       color: undefined,
     };
   }

@@ -7,6 +7,7 @@
  * disque de l'OP-1 (`drum/user` + `conventions/`) via le pont desktop.
  */
 
+import {createVerifiedPackReader} from './verifiedPackReview';
 import { audioEngine } from './audioEngine';
 import { desktopFS, isDesktop } from './desktopBridge';
 import { op1Bridge } from './op1Machine';
@@ -53,6 +54,8 @@ export async function readPackFile(rel: string, expectedRoot?: string): Promise<
 export async function setPackCover(packRel: string, kitName: string): Promise<{ ok: boolean; cover?: string; error?: string }> {
   if (!isDesktop()) return { ok: false, error: 'build navigateur : pas de bibliothèque disque' };
   const fs = desktopFS();
+  const prior=await readPackFile(packRel);
+  if(prior.reviewOnly)return {ok:false,error:'Pack en revue : modification de pochette suspendue.'};
   const imported = await fs.importAsset(PACK_COVERS_DIR, coverFileName(kitName, '').replace(/\.$/, ''));
   if (!imported.ok || !imported.rel) return { ok: false, error: imported.error ?? 'import annulé' };
   const pack = await readPackFile(packRel);
@@ -83,20 +86,18 @@ export async function packCoverUrl(kitName: string): Promise<string | null> {
  * l'app avant de le pousser sur la machine. Le composite rendu est
  * exactement celui qui serait encodé dans le .aif (mêmes sources, même punch).
  */
-export async function previewPackFile(rel: string): Promise<{
+export async function previewPackFile(rel: string,expectedRoot?:string): Promise<{
   pack: Op1PackFile;
   composite: AudioBuffer;
   slices: import('./op1Composite').Op1DrumSlice[];
   missing: string[];
 }> {
   if (!isDesktop()) throw new Error('build navigateur : pas de bibliothèque disque');
-  const pack = await readPackFile(rel);
+  const pack = await readPackFile(rel,expectedRoot);
   const fs = desktopFS();
-  const mat = await materializePack(
-    pack,
-    async (source) => audioEngine.decodeAudioData(await fs.readFile(source)),
-    (channels, length, sampleRate) => audioEngine.getAudioContext().createBuffer(channels, length, sampleRate)
-  );
+  const create=(channels:number,length:number,sampleRate:number)=>audioEngine.getAudioContext().createBuffer(channels,length,sampleRate);
+  const verified=pack.pads.some(p=>p.sourceSha256)?createVerifiedPackReader(expectedRoot??'',fs,create):undefined;
+  const mat = await materializePack(pack,async(source)=>audioEngine.decodeAudioData(await fs.readFile(source,expectedRoot)),create,verified);
   requireReadyPack(mat);
   return { pack, composite: mat.composite, slices: mat.slices, missing: mat.missing };
 }
@@ -105,7 +106,7 @@ export async function previewPackFile(rel: string): Promise<{
  * Matérialise un pack et l'envoie sur la machine détectée.
  * Retourne le détail ; lève une erreur si aucune OP-1 n'est connectée.
  */
-export async function sendPackFileToMachine(rel: string): Promise<{
+export async function sendPackFileToMachine(rel: string,expectedRoot?:string): Promise<{
   pack: Op1PackFile;
   aifBytes: number;
   durationSec: number;
@@ -114,18 +115,17 @@ export async function sendPackFileToMachine(rel: string): Promise<{
 }> {
   const bridge = op1Bridge();
   if (!bridge || !isDesktop()) throw new Error('Envoi machine : réservé au build desktop.');
+  const pack=await readPackFile(rel,expectedRoot);
+  if(pack.reviewOnly)throw new Error('Pack en revue : transfert OP-1 suspendu.');
   const status = await useOp1Store.getState().refresh();
   if (!status.root) throw new Error('Aucune OP-1 détectée (mode disque : SHIFT+COM → DISK).');
 
-  const pack = await readPackFile(rel);
   // Nom de machine en minuscules, comme le système de fichiers de l'OP-1.
   const machinePack = { ...pack, name: pack.name.toLowerCase() };
   const fs = desktopFS();
-  const mat = await materializePack(
-    machinePack,
-    async (source) => audioEngine.decodeAudioData(await fs.readFile(source)),
-    (channels, length, sampleRate) => audioEngine.getAudioContext().createBuffer(channels, length, sampleRate)
-  );
+  const create=(channels:number,length:number,sampleRate:number)=>audioEngine.getAudioContext().createBuffer(channels,length,sampleRate);
+  const verified=pack.pads.some(p=>p.sourceSha256)?createVerifiedPackReader(expectedRoot??'',fs,create):undefined;
+  const mat=await materializePack(machinePack,async source=>audioEngine.decodeAudioData(await fs.readFile(source,expectedRoot)),create,verified);
 
   requireReadyPack(mat);
   const aifBytes = new Uint8Array(await mat.aif.arrayBuffer());
