@@ -124,7 +124,8 @@ export const EngineKeyboard: React.FC<EngineKeyboardProps> = ({
   const keyProps = (note: number) => ({
     onPointerDown: (e: React.PointerEvent) => {
       e.preventDefault();
-      (e.target as HTMLElement).releasePointerCapture?.(e.pointerId);
+      const key = e.target as HTMLElement;
+      if (key.hasPointerCapture?.(e.pointerId)) key.releasePointerCapture(e.pointerId);
       pressMouse(note);
     },
     onPointerUp: () => mouseNote === note && releaseMouse(note),

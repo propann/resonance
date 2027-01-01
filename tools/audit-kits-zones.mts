@@ -70,7 +70,7 @@ import {
 } from '../src/services/kitQualification';
 
 const args = process.argv.slice(2);
-const root = args[0];
+const root = args[0] && path.resolve(args[0]);
 const jsonIdx = args.indexOf('--json');
 const jsonOut = jsonIdx >= 0 ? args[jsonIdx + 1] : null;
 const mdIdx = args.indexOf('--md');

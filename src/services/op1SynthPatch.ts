@@ -1,5 +1,6 @@
 /**
  * OP-1 Field synth patch (sampler) — encode/decode du format aeoner.
+ * Archive et écoute seulement : la fabrication vise l'OP-1 original (op1og.ts).
  *
  * Structure mesurée sur les 25 patches officiels aeoner
  * (03_HARDWARE/OP-1_SYNTH_PATCHES/aeoner, docs/PACKS-OFFICIELS-OP1.md) :

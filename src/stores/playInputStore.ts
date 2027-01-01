@@ -3,7 +3,7 @@ import { create } from 'zustand';
 const KEY = 'resonance.pc-notes';
 const CHANNEL_KEY = 'resonance.midi-channel';
 const DRUM_NOTE_KEY = 'resonance.midi-drum-note';
-/** C1 : la première touche du clavier de l'OP-1 dans les kits. */
+/** Note MIDI du premier pad, réglable. (Sur l'OP-1, cette touche est un fa.) */
 export const DEFAULT_DRUM_NOTE = 24;
 function stored(key: string, min: number, max: number, fallback: number) {
   try {

@@ -1018,7 +1018,7 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
 
             {/* Auto Level Gain toggle */}
             <label className="bg-(--panel) p-2 rounded-lg border border-(--line) flex items-center justify-between cursor-pointer">
-              <span className="text-[11px] text-(--focus) font-semibold">Auto-Gain EBU R128</span>
+              <span className="text-[11px] text-(--focus) font-semibold">Volume automatique (LUFS)</span>
               <input
                 type="checkbox"
                 checked={autoNormalizeLufs}

@@ -1,5 +1,7 @@
 # Packs officiels OP-1 — étude des formats pour la fabrication
 
+> **Archive.** Ce document décrit surtout le format **OP-1 Field**, que le projet lit mais ne fabrique pas. Pour fabriquer un patch OP-1 original : [CONVENTION.md §5](../CONVENTION.md).
+
 > 2026-12-31, dossiers `Bureau\op-1 sond kit` et `Téléchargements`.
 > Matière étudiée : **aeoner synth patches for OP-1 Field** (25 .aif),
 > **snapspack** (24 .wav), pack vendeur Reggae (172 sons, intégré).
@@ -91,14 +93,14 @@ le 31/12 au soir (tri automatique, réception vidée).
 
 ## 4. Ce que ça change pour la fabrication
 
-1. Le **budget synth sampler = 6,00 s stéréo** (le drum reste 12,00 s) :
-   une future jauge synth suit 6 s, pas 12.
-2. Le **schéma JSON ci-dessus est la cible d'encodage** d'un export
-   « patch synth OP-1 Field » (chunk APPL, signature `op-1`).
+1. Le **budget synth sampler = 6,00 s** : stéréo sur Field, **mono sur
+   l'OP-1 original**, notre cible (le drum reste 12,00 s).
+2. Le schéma JSON ci-dessus sert à **lire** les patchs Field, jamais à en
+   fabriquer. L'original utilise `synth_version: 1` (`op1og.ts`).
 3. `base_freq` doit venir de **notre mesure de hauteur** (comme
    `op1KitPlacement` mesure avant de placer).
-4. Les valeurs vivent en **0..32 767** — même discipline que les
-   positions 0..4095 du drum : aucune valeur inventée.
+4. Les valeurs vivent en **0..32 767** — aucune valeur inventée. Les
+   positions du drum sont une autre échelle (`× 12,0 / 2³¹`).
 
 ## 5. Intégration faite
 

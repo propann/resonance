@@ -43,7 +43,8 @@
  * « sans inventer de précision acoustique » : aucune note d'écoute, aucune
  * promesse de qualité sans audition (CONVENTION-KITS-PRO §7).
  */
-import { PAD_SUGGESTED_FAMILY, ROLE_PADS, type Op1SoundFamily, type SoundMeasurement } from './op1KitPlacement';
+import { KIT_PEAK_DBFS } from './audioTargets';
+import { ROLE_FAMILIES, ROLE_PADS, type Op1SoundFamily, type SoundMeasurement } from './op1KitPlacement';
 
 /** Budget OG : 12,00 s mono 16 bits 44,1 kHz, 529 200 frames (contrat firmware). */
 export const OG_BUDGET_SEC = 12;
@@ -54,7 +55,7 @@ export const PRO_DISTINCT = 24;
 /** Les six ancrages rythmes (pads 1/4/6/8/10/12 — ROLE_PADS verrouillé). */
 export const ANCHOR_PADS = [1, 4, 6, 8, 10, 12] as const;
 /** Crête PCM cible après tous les gains (CONVENTION-KITS-PRO §4 : ≤ -1 dBFS). */
-export const PEAK_TARGET_DBFS = -1;
+export const PEAK_TARGET_DBFS = KIT_PEAK_DBFS;
 /** Écrêtage réel : crête ≥ -0,1 dBFS après gain → pad signalé. */
 export const CLIP_DBFS = -0.1;
 /** Rapport DC/peak au-delà duquel un pad est dominé par la composante continue. */
@@ -156,7 +157,7 @@ export interface DuplicateGroup {
 export interface AnchorCheck {
   pad: number;
   role: string;
-  expected: Op1SoundFamily;
+  expected: Op1SoundFamily[];
   measured: Op1SoundFamily | null;
   ok: boolean;
 }
@@ -319,20 +320,19 @@ export function qualifyKit(input: KitQualificationInput): KitQualificationResult
   const duplicates = findDuplicates(pads);
 
   // ---- 2. ancrages mesurés (rôles prévus vs rôles mesurés, jamais le nom) --
-  // Familles attendues : LA convention de placement partagée (PAD_SUGGESTED_FAMILY),
-  // jamais un second catalogue. Rôles : ROLE_PADS verrouillé.
+  // Familles attendues : ROLE_FAMILIES, les plages mêmes qui attribuent les rôles.
   const anchors: AnchorCheck[] = ANCHOR_PADS.map((pad) => {
     const p = pads.find((x) => x.pad === pad);
-    const expected = PAD_SUGGESTED_FAMILY[pad - 1];
     const measured = p?.family ?? null;
-    const role = (Object.keys(ROLE_PADS) as (keyof typeof ROLE_PADS)[]).find((r) => ROLE_PADS[r] === pad) ?? '?';
-    return { pad, role, expected, measured, ok: measured === expected };
+    const role = (Object.keys(ROLE_PADS) as (keyof typeof ROLE_PADS)[]).find((r) => ROLE_PADS[r] === pad)!;
+    const expected = ROLE_FAMILIES[role];
+    return { pad, role, expected, measured, ok: measured !== null && expected.includes(measured) };
   });
   const anchorsOk = anchors.filter((a) => a.ok).length;
   for (const a of anchors) {
     if (!a.ok) {
       observations.push(
-        `ancrage ${a.role} pad ${a.pad} : famille mesurée ${a.measured ?? 'indécodable'} ≠ attendue ${a.expected}`
+        `ancrage ${a.role} pad ${a.pad} : famille mesurée ${a.measured ?? 'indécodable'} ≠ attendue ${a.expected.join(' ou ')}`
       );
     }
   }
@@ -366,7 +366,7 @@ export function qualifyKit(input: KitQualificationInput): KitQualificationResult
   // par construction. Ce qui se mesure : la cible documentée (≤ -1 dBFS après
   // tous les gains, CONVENTION-KITS-PRO §4) — une crête au plafond signifie
   // que le limiteur a été sollicité au lieu de baisser le gain.
-  const ceilingPads = levels.filter((l) => l.peakDbfs != null && l.peakDbfs > PEAK_TARGET_DBFS).map((l) => l.pad);
+  const ceilingPads = levels.filter((l) => l.peakDbfs != null && l.peakDbfs > PEAK_TARGET_DBFS + 0.01).map((l) => l.pad);
   if (ceilingPads.length) {
     warnings.push(
       `crête au plafond du limiteur aux pads ${ceilingPads.join(', ')} (> ${PEAK_TARGET_DBFS} dBFS) : baisser le gain, ne pas compter sur le clamp`

@@ -3,6 +3,8 @@ import { Play, Square, Wrench } from 'lucide-react';
 import { isToolsAvailable, toolsBridge, type ToolInfo } from '../services/toolsBridge';
 import { toast } from '../stores/toastStore';
 
+const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
 /**
  * Le point d'entrée unique des outils hors-ligne : un bouton « OUTILS » et un
  * petit menu. Chaque outil lance le script CLI correspondant en arrière-plan
@@ -10,18 +12,31 @@ import { toast } from '../stores/toastStore';
  */
 export const ToolsMenu: React.FC = () => {
   const [open, setOpen] = useState(false);
-  const [tools, setTools] = useState<ToolInfo[]>([]);
+  const [tools, setTools] = useState<ToolInfo[] | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
   const [running, setRunning] = useState<string | null>(null);
   const [lastCode, setLastCode] = useState<Record<string, number | null>>({});
   const [lines, setLines] = useState<string[]>([]);
   const [confirmDestructive, setConfirmDestructive] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
 
+  const load = async () => {
+    const bridge = toolsBridge();
+    if (!bridge) return;
+    setProblem(null);
+    try {
+      const [list, active] = await Promise.all([bridge.list(), bridge.status()]);
+      setTools(list);
+      setRunning(active[0] ?? null);
+    } catch (error) {
+      setProblem(`La liste des outils n’a pas pu être chargée : ${messageOf(error)}`);
+    }
+  };
+
   useEffect(() => {
     const bridge = toolsBridge();
     if (!bridge) return;
-    void bridge.list().then(setTools);
-    void bridge.status().then((ids) => setRunning(ids[0] ?? null));
+    void load();
     const stopOutput = bridge.onOutput(({ id, line }) => {
       setRunning(id);
       setLines((cur) => [...cur.slice(-60), line]);
@@ -30,7 +45,10 @@ export const ToolsMenu: React.FC = () => {
       setRunning((cur) => (cur === id ? null : cur));
       setLastCode((cur) => ({ ...cur, [id]: code }));
       if (code === 0) toast.success('Outil terminé.');
-      else toast.error(`L'outil s'est arrêté sur une erreur (code ${String(code)}).`);
+      else {
+        setProblem(`L’outil s’est arrêté sur une erreur (code ${String(code)}). Le détail est ci-dessous.`);
+        toast.error("L'outil s'est arrêté sur une erreur.");
+      }
     });
     return () => {
       stopOutput?.();
@@ -63,9 +81,11 @@ export const ToolsMenu: React.FC = () => {
       return;
     }
     setLines([]);
-    const res = await bridge.run(id, { confirm: destructive ? true : undefined, dryRun: destructive ? false : undefined });
+    setProblem(null);
+    const res = await bridge.run(id, { confirm: destructive ? true : undefined, dryRun: destructive ? false : undefined })
+      .catch((error: unknown) => ({ ok: false, error: messageOf(error) }));
     if (!res.ok) {
-      toast.error(res.error ?? "L'outil n'a pas pu démarrer.");
+      setProblem(`L’outil n’a pas démarré : ${res.error ?? 'raison inconnue'}`);
       return;
     }
     setRunning(id);
@@ -110,7 +130,9 @@ export const ToolsMenu: React.FC = () => {
             Autoriser le prochain outil à modifier mes fichiers
           </label>
           <div className="space-y-1">
-            {tools.map((t) => {
+            {!tools && !problem && <p className="text-xs text-(--text-2)">Chargement des outils…</p>}
+            {tools?.length === 0 && <p className="text-xs text-(--text-2)">Aucun outil disponible.</p>}
+            {tools?.map((t) => {
               const isRunning = running === t.id;
               const code = lastCode[t.id];
               return (
@@ -137,6 +159,13 @@ export const ToolsMenu: React.FC = () => {
               );
             })}
           </div>
+
+          {problem && (
+            <div role="alert" className="flex items-center justify-between gap-2 rounded border border-(--error) bg-(--error-surface) px-2 py-1.5 text-xs text-(--error)">
+              <span>{problem}</span>
+              {!tools && <button onClick={() => void load()} className="shrink-0 rounded border border-(--error) px-2 py-0.5">Réessayer</button>}
+            </div>
+          )}
 
           {lines.length > 0 && (
             <div className="max-h-40 overflow-y-auto rounded bg-(--display-bg) p-2 font-mono text-[11px] leading-relaxed text-(--display-text) whitespace-pre-wrap">

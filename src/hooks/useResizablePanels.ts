@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState, type MouseEvent as ReactMouseEvent } from 'react';
+import { useEffect, useState, type MouseEvent as ReactMouseEvent } from 'react';
+import { startDrag } from './dragResize';
 
 const SIDEBAR_KEY = 'resonance_sidebar_width_v2';
 const WAVEFORM_KEY = 'resonance_waveform_height_v2';
@@ -35,6 +36,16 @@ function writeStored(key: string, value: number): void {
   }
 }
 
+export interface ResizablePanel {
+  size: number;
+  min: number;
+  max: number;
+  isResizing: boolean;
+  start: (e: ReactMouseEvent) => void;
+  /** Déplace la bordure de quelques pixels (flèches du clavier). */
+  move: (delta: number) => void;
+}
+
 /**
  * Owns the draggable workspace splitters (sidebar width, waveform height and
  * the workshop column's width), their live-drag flags and their localStorage
@@ -43,10 +54,9 @@ function writeStored(key: string, value: number): void {
 export function useResizablePanels() {
   const [preferredSidebar, setSidebarWidth] = useState<number>(() => readStored(SIDEBAR_KEY, SIDEBAR_DEFAULT, SIDEBAR_MIN, SIDEBAR_MAX));
   const [waveformHeight, setWaveformHeight] = useState<number>(() => readStored(WAVEFORM_KEY, WAVEFORM_DEFAULT, WAVEFORM_MIN, WAVEFORM_MAX));
-  const [isResizingSidebar, setIsResizingSidebar] = useState(false);
-  const [isResizingWaveform, setIsResizingWaveform] = useState(false);
   const [preferredAtelier, setAtelierWidth] = useState<number>(() => readStored(ATELIER_KEY, ATELIER_DEFAULT, ATELIER_MIN, ATELIER_MAX));
-  const [isResizingAtelier, setIsResizingAtelier] = useState(false);
+
+  const [dragging, setDragging] = useState<string | null>(null);
 
   const [viewport, setViewport] = useState(() => window.innerWidth);
   useEffect(() => {
@@ -62,77 +72,27 @@ export function useResizablePanels() {
   const sidebarWidth = Math.round(SIDEBAR_MIN + (preferredSidebar - SIDEBAR_MIN) * fraction);
   const atelierWidth = Math.round(ATELIER_MIN + (preferredAtelier - ATELIER_MIN) * fraction);
 
-  const startSidebarResize = useCallback((e: ReactMouseEvent) => {
-    e.preventDefault();
-    setIsResizingSidebar(true);
-    const startX = e.clientX;
-    const startWidth = sidebarWidth;
-
-    const handleMouseMove = (moveEvent: MouseEvent) => {
-      const next = Math.max(SIDEBAR_MIN, Math.min(SIDEBAR_MAX, startWidth + moveEvent.clientX - startX));
-      setSidebarWidth(next);
-      writeStored(SIDEBAR_KEY, next);
+  const panel = (key: string, size: number, min: number, max: number, set: (size: number) => void, axis: 'x' | 'y', direction = 1): ResizablePanel => {
+    const move = (delta: number) => {
+      const next = Math.max(min, Math.min(max, size + delta * direction));
+      set(next);
+      writeStored(key, next);
     };
-    const handleMouseUp = () => {
-      setIsResizingSidebar(false);
-      document.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('mouseup', handleMouseUp);
+    return {
+      size, min, max, move,
+      isResizing: dragging === key,
+      start: (e) => {
+        e.preventDefault();
+        setDragging(key);
+        startDrag(axis, e, move, () => setDragging(null));
+      },
     };
-    document.addEventListener('mousemove', handleMouseMove);
-    document.addEventListener('mouseup', handleMouseUp);
-  }, [sidebarWidth]);
-
-  const startWaveformResize = useCallback((e: ReactMouseEvent) => {
-    e.preventDefault();
-    setIsResizingWaveform(true);
-    const startY = e.clientY;
-    const startHeight = waveformHeight;
-
-    const handleMouseMove = (moveEvent: MouseEvent) => {
-      const next = Math.max(WAVEFORM_MIN, Math.min(WAVEFORM_MAX, startHeight + moveEvent.clientY - startY));
-      setWaveformHeight(next);
-      writeStored(WAVEFORM_KEY, next);
-    };
-    const handleMouseUp = () => {
-      setIsResizingWaveform(false);
-      document.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('mouseup', handleMouseUp);
-    };
-    document.addEventListener('mousemove', handleMouseMove);
-    document.addEventListener('mouseup', handleMouseUp);
-  }, [waveformHeight]);
-
-  // The workshop column sits on the right, so dragging its splitter left has
-  // to widen it: the delta is inverted compared with the sidebar's.
-  const startAtelierResize = useCallback((e: ReactMouseEvent) => {
-    e.preventDefault();
-    setIsResizingAtelier(true);
-    const startX = e.clientX;
-    const startWidth = atelierWidth;
-
-    const handleMouseMove = (moveEvent: MouseEvent) => {
-      const next = Math.max(ATELIER_MIN, Math.min(ATELIER_MAX, startWidth - (moveEvent.clientX - startX)));
-      setAtelierWidth(next);
-      writeStored(ATELIER_KEY, next);
-    };
-    const handleMouseUp = () => {
-      setIsResizingAtelier(false);
-      document.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('mouseup', handleMouseUp);
-    };
-    document.addEventListener('mousemove', handleMouseMove);
-    document.addEventListener('mouseup', handleMouseUp);
-  }, [atelierWidth]);
+  };
 
   return {
-    sidebarWidth,
-    waveformHeight,
-    atelierWidth,
-    isResizingSidebar,
-    isResizingWaveform,
-    isResizingAtelier,
-    startSidebarResize,
-    startWaveformResize,
-    startAtelierResize,
+    sidebar: panel(SIDEBAR_KEY, sidebarWidth, SIDEBAR_MIN, SIDEBAR_MAX, setSidebarWidth, 'x'),
+    waveform: panel(WAVEFORM_KEY, waveformHeight, WAVEFORM_MIN, WAVEFORM_MAX, setWaveformHeight, 'y'),
+    // The workshop column sits on the right: dragging its border left widens it.
+    atelier: panel(ATELIER_KEY, atelierWidth, ATELIER_MIN, ATELIER_MAX, setAtelierWidth, 'x', -1),
   };
 }

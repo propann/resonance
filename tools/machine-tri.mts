@@ -3,7 +3,7 @@
  *
  * Walks a folder of WAV files and, for each one: decodes it, RECOGNISES what it
  * is (the app's own analyzers, measurement first, name keywords only as a
- * hint), NORMALISES it (approximate LUFS targets of the project's convention: −18 LUFS
+ * hint), NORMALISES it (LUFS targets of the project's convention: −18 LUFS
  * for one-shots, −14 LUFS for loops, estimated inter-sample peak held under −0.5 dBFS), then
  * FILES it under its convention name (Splice Pro, `AZ_Type_Name_Key_BPM`) in
  * the folder the app's own organizer would pick.
@@ -33,7 +33,8 @@ import {
   detectLoopVsOneShot,
   detectPitchAndKey,
 } from '../src/services/audioAnalyzer';
-import { calculateTruePeakDb } from '../src/services/audioLoudnessStandard';
+import { calculateTruePeakDb, LOUDNESS_METHOD, measureLufs } from '../src/services/audioLoudnessStandard';
+import { LIBRARY_TRUE_PEAK_DB as CEILING_TRUE_PEAK_DB, MAX_GAIN_DB, TARGET_LUFS_LOOP, TARGET_LUFS_ONE_SHOT } from '../src/services/audioTargets';
 import {
   DEFAULT_NAMING_CONFIG,
   generateStandardSampleName,
@@ -44,12 +45,6 @@ import { appendDurable, moveExclusive, publishManifest, readManifest, withLibrar
 import { nativeChunks, withNativeChunks } from './wav-node.mts';
 import type { SampleItem, SampleType, SampleCategory } from '../src/types/sample';
 
-/** approximate LUFS targets of the project convention (CONVENTION.md §8). */
-const TARGET_LUFS_ONE_SHOT = -18.0;
-const TARGET_LUFS_LOOP = -14.0;
-const CEILING_TRUE_PEAK_DB = -0.5;
-/** Never swing a file by more than this, whatever it measures. */
-const MAX_GAIN_DB = 12;
 
 const SKIP_DIRS = new Set([
   '_MANIFEST',
@@ -328,7 +323,7 @@ async function main(): Promise<void> {
     const strongest = energy.indexOf(Math.max(...energy));
     const analysis = asAudioBuffer({ ...wav, channels: [wav.channels[strongest]] });
     const fileName = path.basename(file);
-    const metrics = calculateAudioMetrics(analysis);
+    const metrics = { ...calculateAudioMetrics(analysis), lufs: measureLufs(buffer) };
     const measuredBpm = buffer.duration >= 1.4 ? detectBpm(buffer) : undefined;
     const loopInfo = detectLoopVsOneShot(buffer, fileName, measuredBpm, metrics.sustainFactor);
     const bpm = loopInfo.isLoop ? measuredBpm : undefined;
@@ -406,7 +401,7 @@ async function main(): Promise<void> {
 
     // Key detection only for pitched sounds: the convention omits the key
     // segment for unpitched percussive sounds, and a "key" read out of a
-    // hi-hat's noise is a lie (CONVENTION.md §4).
+    // hi-hat's noise is a lie (CONVENTION.md §2).
     const UNPITCHED: SampleType[] = ['kick', 'snare', 'hihat', 'clap', 'cymbal', 'percussion'];
     const pitched = !UNPITCHED.includes(filedType) && ['808','bass','lead','pad'].includes(filedType);
     const candidatePitch = pitched ? detectPitchAndKey(analysis) : null;
@@ -433,7 +428,7 @@ async function main(): Promise<void> {
     } as unknown as SampleItem;
 
     const standardName = generateStandardSampleName(sample, namingConfig, index);
-    // The convention caps file names at 64 characters (CONVENTION.md §9) —
+    // The convention caps file names at 64 characters (CONVENTION.md §2) —
     // long vendor names would also drift past filesystem comfort. A cut
     // never leaves a half token at the end.
     const cappedName = compactName(standardName);
@@ -521,8 +516,8 @@ async function main(): Promise<void> {
       category: loopInfo.category,
       format: 'wav',
       duration: buffer.duration, sampleRate: wav.sampleRate, channels: wav.channels.length, bitDepth: 24,
-      key: pitch.keyString, bpm, lufs: calculateAudioMetrics(asAudioBuffer({ ...reread, channels: [reread.channels[strongest]] })).lufs,
-      machine: { from: path.relative(root, file).replace(/\\/g, "/"), master: masterRel, sourceSha256: sourceSha, outputSha256: writtenSha, lufsBefore: metrics.lufs, gainDb: Number(gainDb.toFixed(2)), truePeakDb: truePeakAfter, confidence: classification.acousticConfidence, details: classification.acousticDetails },
+      key: pitch.keyString, bpm, lufs: measureLufs(asAudioBuffer(reread)),
+      machine: { from: path.relative(root, file).replace(/\\/g, "/"), master: masterRel, sourceSha256: sourceSha, outputSha256: writtenSha, loudness: LOUDNESS_METHOD, lufsBefore: metrics.lufs, gainDb: Number(gainDb.toFixed(2)), truePeakDb: truePeakAfter, confidence: classification.acousticConfidence, details: classification.acousticDetails },
     };
     try { await appendDurable(journalPath, entry); }
     catch (error) { await fsp.rm(finalTo, { force: true }); throw error; }

@@ -1,6 +1,6 @@
 /**
- * Transfert des patches synth OP-1 Field (format aeoner,
- * docs/PACKS-OFFICIELS-OP1.md) : lister la bibliothèque de patches, écouter,
+ * Transfert des patches synth OP-1 original. Les patches Field (format aeoner,
+ * docs/PACKS-OFFICIELS-OP1.md) ne sont que listés et écoutés. Ici : lister la bibliothèque de patches, écouter,
  * enregistrer une fabrication et l'envoyer sur la machine (`synth/`).
  *
  * Le dossier de rangement est 03_HARDWARE/OP-1_SYNTH_PATCHES — les packs de

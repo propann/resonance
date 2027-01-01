@@ -1,189 +1,196 @@
-# 🏷️ Standard Naming Convention & Curation Guidelines (`az-sample`)
+# Convention des sons, kits et patchs de Resonance
 
-> **Projet :** `propann/az-sample` & **Engineering Studio**  
-> **Auteur / Mainteneur :** Engineering Studio Audio Architecture  
-> **Version de la norme :** `2.4.0 (Studio Production Master)`  
-> **Statut :** Norme officielle de catalogage, d'encodage et de synchronisation
+**Version 3 · 01/01/2027. Ce document fait foi.** Si un autre texte du projet dit le contraire, c'est celui-ci qui a raison.
+Cible : **OP-1 original**. L'OP-1 Field et l'EP-133 ont d'autres formats (§6).
 
----
+Les tableaux sont écrits à partir du code. Pour changer une règle : modifier le code, lancer `npm run convention`, relire le résultat. Un test refuse tout écart entre le code, ce document et [`docs/convention-sons.json`](docs/convention-sons.json), la même chose lisible par un programme.
 
-## 🎯 1. Philosophie & Objectifs de la Norme
+## 0. Pour une IA qui travaille ici
 
-La convention de nommage et de curation **az-sample** a été formulée pour résoudre définitivement les problématiques récurrentes dans la production musicale moderne et l'utilisation de samplers hardware :
+1. **Lire `docs/convention-sons.json`** pour les valeurs. Ne pas les recopier ailleurs, ne pas les deviner.
+2. **Le nom et le dossier sont des indices, pas des preuves.** Dans la vraie bibliothèque, on trouve un `AZ_Clap_…` rangé dans les charlestons. Ce qui compte est la mesure du son.
+3. **Dans le doute, répondre « à vérifier ».** Ne jamais inventer une note, un tempo, un style ou un son manquant.
+4. **Proposer, ne pas appliquer.** Aucun déplacement, renommage ou écrasement sans accord. L'original est toujours conservé.
+5. **Un pad sans bon candidat reste vide et signalé.** Pas de doublon, pas de fichier à plusieurs sons, pas de famille « presque pareille ».
 
-1. **Lisibilité Universelle :** Identification immédiate du type de son, de sa note harmonique fondamentale ($f_0$), de son tempo (BPM) et de ses spécifications acoustiques sans devoir ouvrir un DAW.
-2. **Compatibilité Hardware & Samplers Sans Faille :** Zéro crash ou troncature sur Teenage Engineering (OP-1 OG / OP-1 Field, EP-133 K.O. II), Akai MPC, Roland SP-404MKII, Elektron Digitakt, Polyend Tracker.
-3. **Zéro Prolifération de Dossiers :** Organisation concentrée autour de **7 Dossiers Fondamentaux**, interdisant la création anarchique de sous-dossiers inutiles.
-4. **Indexation Algorithmique & Git :** Tri alphabétique naturel, intégration Git LFS propre, et métadonnées JSON standardisées.
+Le format de réponse attendu d'un agent est dans [CONTRAT-AGENT-IA-AUDIO.md](docs/CONTRAT-AGENT-IA-AUDIO.md).
 
----
+## 1. Où ranger un son
 
-## 📐 2. Syntaxe Formelle du Nom de Fichier
+Deux grandes familles seulement : les sons seuls et les boucles. Ce qui arrive passe d'abord par `00_RECEPTION`.
 
-Chaque sample normalisé répond au gabarit d'ingénierie suivant :
+<!-- convention:dossiers -->
+| Type | Dossier |
+| --- | --- |
+| `808` | `01_ONE_SHOTS/02_BASS_808` |
+| `kick` | `01_ONE_SHOTS/01_DRUMS/01_KICKS` |
+| `snare` | `01_ONE_SHOTS/01_DRUMS/02_SNARES` |
+| `hihat` | `01_ONE_SHOTS/01_DRUMS/03_HATS` |
+| `clap` | `01_ONE_SHOTS/01_DRUMS/04_CLAPS` |
+| `cymbal` | `01_ONE_SHOTS/01_DRUMS/05_CYMBALS` |
+| `percussion` | `01_ONE_SHOTS/01_DRUMS/06_PERCS` |
+| `bass` | `01_ONE_SHOTS/02_BASS_808` |
+| `lead` | `01_ONE_SHOTS/03_MELODIC` |
+| `pad` | `01_ONE_SHOTS/03_MELODIC` |
+| `vocal` | `01_ONE_SHOTS/04_VOCALS` |
+| `fx` | `01_ONE_SHOTS/05_FX_TEXTURES` |
+| `multi-sound` | `01_ONE_SHOTS/06_KITS_MULTI` |
+| `other` | `01_ONE_SHOTS/05_FX_TEXTURES` |
+| `drumLoop` | `02_LOOPS/01_DRUM_LOOPS` |
+| `melodicLoop` | `02_LOOPS/02_MELODIC_LOOPS` |
+| `vocalLoop` | `02_LOOPS/03_VOCAL_LOOPS` |
+| `textureLoop` | `02_LOOPS/04_TEXTURES` |
+<!-- /convention -->
 
-```
-[PREFIX]_[TYPE]_[DESCRIPTIVE_NAME]_[KEY]_[BPM]_[FORMAT]_[INDEX].wav
-```
+Les kits et patchs finis vont dans `03_HARDWARE/OP-1_DRUM_PATCHES` et `03_HARDWARE/OP-1_SYNTH_PATCHES`.
 
-### Exemple Décomposé :
-```
-AZ_KCK_PunchyHard_F#m_140BPM_24b48k_01.wav
-│  │   │          │   │      │      └── Index séquentiel (2 chiffres)
-│  │   │          │   │      └────────── Format (24 bits / 48 kHz)
-│  │   │          │   └───────────────── Tempo détecté en BPM
-│  │   │          └───────────────────── Tonalité / Clé harmonique (F# minor)
-│  │   └──────────────────────────────── Nom descriptif timbral (CamelCase)
-│  └──────────────────────────────────── Code abrégé d'instrument (Kick)
-└─────────────────────────────────────── Préfixe de studio / sound-bank
-```
+## 2. Comment nommer un son
 
----
+`AZ_Type_Nom_Note_BPM.wav`, 64 caractères au plus. Le type est écrit en toutes lettres.
 
-## 🗂️ 3. Table des Préfixes & Codes d'Instruments (`TYPE`)
+| Partie | Quand | Exemple |
+|---|---|---|
+| `AZ` | toujours | `AZ` |
+| Type | toujours | `Kick`, `Snare`, `Hihat`, `Clap`, `Cymbal`, `Percussion`, `808`, `Bass`, `Lead`, `Pad`, `Vocal`, `Fx`, `Loop`, `Multi-sound` |
+| Nom | toujours | `Electro_Rim_03` |
+| Note | seulement si elle est **mesurée** ; jamais pour un kick, une caisse claire, un charleston, un clap, une cymbale ou une percussion | `Cm` |
+| BPM | seulement pour une boucle dont le tempo est mesuré | `128` |
 
-| Code 3L | Type d'Instrument | Catégorie | Dossier Cible | Plage de Fréquences Typique |
-| :--- | :--- | :--- | :--- | :--- |
-| `KCK` | Grosse Caisse (Kick) | One-Shot | `01_DRUMS/` | 40 Hz – 4 kHz |
-| `SNR` | Caisse Claire (Snare) | One-Shot | `01_DRUMS/` | 150 Hz – 8 kHz |
-| `CLP` | Clap / Handclap | One-Shot | `01_DRUMS/` | 400 Hz – 10 kHz |
-| `HAT` | Hi-Hat (Fermé / Ouvert) | One-Shot | `01_DRUMS/` | 3 kHz – 18 kHz |
-| `CYM` | Cymbale (Crash / Ride) | One-Shot | `01_DRUMS/` | 2 kHz – 20 kHz |
-| `PRC` | Percussion (Tom, Bongo, Shaker) | One-Shot | `01_DRUMS/` | 80 Hz – 12 kHz |
-| `808` | Sub 808 Saturé / Trap Bass | One-Shot | `02_BASS_808/` | 25 Hz – 250 Hz |
-| `BAS` | Basse Synthé / Acoustic Bass | One-Shot | `02_BASS_808/` | 35 Hz – 2 kHz |
-| `SYN` | Synth Lead / Pluck / Key | One-Shot | `03_MELODIC/` | 200 Hz – 14 kHz |
-| `PAD` | Nappe / Chord / Ambient Pad | One-Shot | `03_MELODIC/` | 100 Hz – 12 kHz |
-| `VOC` | Vocal Chop / Vox FX / Chant | One-Shot | `04_VOCALS/` | 200 Hz – 8 kHz |
-| `SFX` | Effet Sonore / Riser / Impact | One-Shot | `05_FX_TEXTURES/` | 20 Hz – 20 kHz |
-| `TEX` | Texture Foley / Bruit de fond | One-Shot | `05_FX_TEXTURES/` | 50 Hz – 16 kHz |
-| `LOP` | Boucle Complète (Full Loop) | Loop | `06_LOOPS/` | Full Spectrum |
-| `DLP` | Boucle de Batterie (Drum Loop) | Loop | `06_LOOPS/` | Full Spectrum |
-| `MLP` | Boucle Mélodique (Melody Loop) | Loop | `06_LOOPS/` | Full Spectrum |
-| `FLP` | Boucle de Tranches (Sliced Loop) | Loop | `06_LOOPS/` | Full Spectrum |
-| `INS` | Instrument Acoustique / Guitare / Piano | One-Shot | `07_INSTRUMENTS/` | 80 Hz – 15 kHz |
+Les codes à trois lettres (`KCK`, `SNR`…) sont une option du renommage en masse, pas la règle de la bibliothèque.
 
----
+## 3. Niveaux
 
-## 🎼 4. Standardisation des Notes & Clés Musicales (`KEY`)
+| Où | Règle |
+|---|---|
+| Son seul rangé | vers **-18 LUFS**, crête réelle au plus **-0,5 dB** |
+| Boucle rangée | vers **-14 LUFS**, même crête |
+| Pad dans un kit fini | crête au plus **-1 dB**, appliquée au rendu |
+| Gain automatique | au plus **12 dB**, en plus ou en moins |
 
-Pour éviter toute ambiguïté de notation (altérations bémols/dièses ou casse), la norme **az-sample** applique la table ISO suivante :
+- Le LUFS mesure le volume **ressenti**, selon la norme ITU-R BS.1770. Les cibles -18 et -14 sont **notre choix**, pas une norme.
+- Cette norme découpe le son en blocs de 400 ms. Un son plus court est mesuré d'un seul bloc : bon repère pour comparer, pas une valeur officielle.
+- Avant le 01/01/2027, le calcul sous-estimait beaucoup les sons graves. Les sons réglés avec lui portent un volume différent ; `verifier-tri` les compte à part.
+- Point de départ à l'oreille dans un kit : les six repères entre -6 et -3 dB de crête, les autres sons entre -12 et -6 dB. C'est un conseil, pas un motif de refus.
 
-| Note Fondamentale | Majeur (Symbole) | Mineur (Symbole) | Exemple Fichier |
-| :--- | :--- | :--- | :--- |
-| **Do** | `Cmaj` | `Cmin` (ou `Cm`) | `AZ_SYN_ClassicLead_Cmin_120BPM_01.wav` |
-| **Do Dièse / Ré Bémol** | `C#maj` | `C#min` | `AZ_808_DeepSub_C#min_140BPM_01.wav` |
-| **Ré** | `Dmaj` | `Dmin` | `AZ_BAS_AcidReso_Dmin_130BPM_01.wav` |
-| **Ré Dièse / Mi Bémol** | `D#maj` / `Ebmaj` | `D#min` / `Ebmin` | `AZ_PAD_Ethereal_Ebmin_095BPM_01.wav` |
-| **Mi** | `Emaj` | `Emin` | `AZ_INS_AcousticRiff_Emin_110BPM_01.wav` |
-| **Fa** | `Fmaj` | `Fmin` | `AZ_808_Rumble_Fmin_142BPM_01.wav` |
-| **Fa Dièse / Sol Bémol** | `F#maj` | `F#min` | `AZ_KCK_TunedSub_F#min_128BPM_01.wav` |
-| **Sol** | `Gmaj` | `Gmin` | `AZ_SYN_AnalogSaw_Gmin_124BPM_01.wav` |
-| **Sol Dièse / La Bémol** | `G#maj` / `Abmaj` | `G#min` / `Abmin` | `AZ_VOC_ChopReverb_Abmin_120BPM_01.wav` |
-| **La** | `Amaj` | `Amin` | `AZ_LOP_TrapFlute_Amin_135BPM_01.wav` |
-| **La Dièse / Si Bémol** | `A#maj` / `Bbmaj` | `A#min` / `Bbmin` | `AZ_PAD_VintageRhodes_Bbmaj_088BPM_01.wav` |
-| **Si** | `Bmaj` | `Bmin` | `AZ_808_Distorted_Bmin_145BPM_01.wav` |
+## 4. Kit batterie (OP-1 original)
 
-*Règle pour les sons percussifs non accordés (Claps, Shakers, FX bruits blancs) :* le segment `[KEY]` est simplement omis (ex: `AZ_CLP_TightSmack_24b48k_01.wav`).
+**Le fichier** : AIFF mono, 16 bits, 44 100 Hz, **12 secondes pour les 24 pads ensemble**, soit 0,5 s par pad en moyenne.
 
----
+**Les pads** : de gauche à droite sur le clavier, qui commence sur un **fa** (F). Les ★ sont les six repères utilisés par le séquenceur de rythmes ; leur place ne bouge jamais.
 
-## 🎛️ 5. Standardisation du Tempo (`BPM`) & des Mesures (`BARS`)
+<!-- convention:pads -->
+| Pad | Touche | Son attendu | Type | Repère | Kit d’usine OP-1 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | F | Kick 1 | `kick` | ★ kick | Kick |
+| 2 | F# | Kick 2 | `kick` |  | Kick 2 |
+| 3 | G | Kick 3 | `kick` |  | Snare |
+| 4 | G# | Snare 1 | `snare` | ★ snare | Snare 2 |
+| 5 | A | Snare 2 | `snare` |  | Rimshot |
+| 6 | A# | Clap 1 | `clap` | ★ clap | Clap |
+| 7 | B | Clap 2 | `clap` |  | Tambourin |
+| 8 | C | Hi-Hat Closed 1 | `hihat` | ★ chat | libre |
+| 9 | C# | Hi-Hat Closed 2 | `hihat` |  | Hat fermé |
+| 10 | D | Hi-Hat Open 1 | `hihat` | ★ ohat | libre |
+| 11 | D# | Crash / Cymbal | `cymbal` |  | Hat ouvert |
+| 12 | E | Perc 1 | `percussion` | ★ tom | libre |
+| 13 | F | Perc 2 | `percussion` |  | libre |
+| 14 | F# | Perc 3 | `percussion` |  | Ride |
+| 15 | G | 808 Sub | `808` |  | libre |
+| 16 | G# | Bass Hit | `bass` |  | Crash |
+| 17 | A | Chord Stab 1 | `pad` |  | libre |
+| 18 | A# | Chord Stab 2 | `pad` |  | libre |
+| 19 | B | Synth Lead 1 | `lead` |  | libre |
+| 20 | C | Vocal Chant 1 | `vocal` |  | Basse 1 |
+| 21 | C# | Vocal Chop 2 | `vocal` |  | Basse 2 |
+| 22 | D | FX Rise / Zap | `fx` |  | Basse 3 |
+| 23 | D# | FX Noise | `fx` |  | Basse 4 |
+| 24 | E | Break / Mini Loop | `loop` |  | Basse 5 |
+<!-- /convention -->
 
-- **Notation Unique :** Toujours suivi de `BPM` sans espace (ex : `120BPM`, `140BPM`, `87BPM`).
-- **Pour les Boucles (Loops) :** Précision optionnelle du nombre de mesures entre parenthèses ou en suffixe (ex : `AZ_LOP_AfroGroove_105BPM_4Bars_01.wav`).
-- **One-Shots Sans Tempo Spécifique :** Le tag BPM est omis pour garder le nom concis.
+La dernière colonne est la disposition des kits d'usine, relevée dans le manuel de l'OP-1 (§6.6) ; « libre » = le manuel ne nomme pas de son. **Notre ordre est volontairement différent.** Une séquence créée sur un kit AZ se rejoue sur tous les kits AZ, mais pas telle quelle sur un kit d'usine.
 
----
+**Ce que la mesure doit confirmer sur les six repères** :
 
-## 🔬 6. Ontologie des Descripteurs Acoustiques & DSP (`TAGS`)
+<!-- convention:roles -->
+| Repère | Pad | Ce que la mesure doit dire |
+| --- | --- | --- |
+| grosse caisse (`kick`) | 1 | grave, grave-médium |
+| caisse claire (`snare`) | 4 | grave-médium, médium bruité, perc |
+| charleston fermé (`chat`) | 8 | aigu court, aigu long |
+| charleston ouvert (`ohat`) | 10 | aigu long, aigu court |
+| clap (`clap`) | 6 | médium bruité, grave-médium, perc |
+| tom bas (`tom`) | 12 | perc, grave, grave-médium |
+<!-- /convention -->
 
-Le moteur d'analyse DSP extrait automatiquement des métadonnées psychoacoustiques objectives intégrées dans le catalogue `manifest.json` et les tags du fichier :
+La mesure confirme un son déjà identifié ; elle ne suffit pas à le nommer. Un tom, une basse et un kick peuvent se ressembler.
 
-```
-┌─────────────────┬──────────────────────────────────┬─────────────────────────────┐
-│ Tag Timbral     │ Critère Mesuré DSP               │ Application Idéale          │
-├─────────────────┼──────────────────────────────────┼─────────────────────────────┤
-│ punchy          │ Attaque ≤ 10ms & Dynamique ≥ 7dB │ Kicks, Snares percutants    │
-│ warm            │ Centroïde Spectral < 1200 Hz     │ Basses rondes, Pads feutrés │
-│ bright          │ Centroïde Spectral > 3600 Hz     │ Hi-Hats clairs, Leads EDM   │
-│ sub-heavy       │ Énergie < 80 Hz > 45%            │ 808s, Sub Kicks             │
-│ crisp           │ ZCR élevé & High-Energy > 40%    │ Shakers, Claps secs         │
-│ saturated       │ Dynamique < 6.5dB & RMS > -13dB  │ 808s distordus, Drum crush  │
-│ tight           │ Déclin rapide (< 180ms)          │ Percussions sèches, Rimshots│
-│ sustained       │ Déclin long (> 550ms) ou sustain │ Crashs, Nappes d'accords    │
-└─────────────────┴──────────────────────────────────┴─────────────────────────────┘
-```
+**Les trois niveaux de kit** :
 
----
+| Niveau | Conditions |
+|---|---|
+| **pro** | 24 sons différents, six repères confirmés, pas de crête au-dessus de -1 dB, pas de source abîmée, pochette, fichier final contrôlé |
+| **compact** | au moins 18 sons différents, les 24 pads jouables, doublons déclarés |
+| **brouillon** | tout le reste : se sauvegarde, ne s'envoie pas comme un kit fini |
 
-## 📂 7. Arborescence Cible des 7 Dossiers Studio
+« Différents » veut dire **son différent**, pas nom différent : on compare le contenu audio.
 
-Pour bannir l'éparpillement des fichiers, la bibliothèque **propann/az-sample** est obligatoirement structurée en **7 dossiers racines immuables** :
+**Bien composer un kit** :
+- Un style clair, annoncé par le nom du kit, et des sons qui vont ensemble.
+- Une variante doit servir : kick sec / rond / lourd, caisse claire / frappe sur le bord. Pas deux fois presque le même son.
+- Charleston fermé court, ouvert avec une vraie queue. Ne pas promettre que l'un coupe l'autre : le manuel de l'OP-1 original n'en parle pas.
+- Noter la note des sons accordés (808, basse, accords, lead).
+- Si 12 secondes ne suffisent pas : choisir un son plus court ou couper proprement la fin. Ne jamais accélérer un son pour le faire entrer.
 
-```
-az-sample/
-├── 01_DRUMS/             # Kicks, Snares, Claps, HiHats, Cymbals, Percussions
-├── 02_BASS_808/          # Basses analogiques, 808 subs accordés, Acid basslines
-├── 03_MELODIC/           # Synthétiseurs, Leads, Pads, Chords, Plucks
-├── 04_VOCALS/            # Vocal chops, Hooks, One-shots de voix, Ad-libs
-├── 05_FX_TEXTURES/       # Risers, Impacts, Textures ambiantes, Foley, Bruits blancs
-├── 06_LOOPS/             # Boucles rythmiques et mélodiques avec tempo & bar count
-└── 07_INSTRUMENTS/       # Guitares, Pianos, Cuivres, Éléments acoustiques réels
-```
+Le temps conseillé pour chaque pad et les 50 styles de la gamme sont dans [CONVENTION-KITS-PRO](docs/CONVENTION-KITS-PRO-2027-01-01.md) ; l'ordre de remplissage est dans [CONVENTION-KITS](docs/CONVENTION-KITS.md).
 
-### Sous-dossiers autorisés :
-Seuls des sous-dossiers par instrument direct ou par pack peuvent être créés à l'intérieur de ces 7 racines (ex : `01_DRUMS/Kicks/`, `01_DRUMS/Snares/`). Aucune sous-arborescence profonde à plus de 2 niveaux n'est tolérée.
+## 5. Patch synthé (OP-1 original)
 
----
+**Le principe** : un seul son, que l'OP-1 joue plus grave ou plus aigu selon la touche. Il faut donc une note claire et une seule.
 
-## 🎚️ 8. Spécifications Audio & Hardware
+| Point | Règle |
+|---|---|
+| Fichier | AIFF **mono**, 16 bits, 44 100 Hz, **6 secondes au plus** |
+| Réglages internes | `type: "sampler"`, `synth_version: 1` |
+| Note | `base_freq` = fréquence **mesurée** du son, en hertz ; corrigeable à la main |
+| Note introuvable | pas de patch : demander la fréquence, ne pas écrire 440 ou do par défaut |
+| Autres réglages | entre 0 et 32 767 |
+| Interdits | `root`, `start`, `end`, `loop…` : ils n'existent pas dans ce format |
+| Bons sons de départ | basse, 808, lead, nappe, voix tenue ; un son seul, pas une boucle |
+| À éviter | accord, mélodie, batterie, fichier à plusieurs sons |
 
-### Master Studio Standard
-- **Format de conteneur :** WAV (PCM Linear)
-- **Résolution :** **24-bit** ou **16-bit**
-- **Fréquence d'échantillonnage :** **48.0 kHz** ou **44.1 kHz**
-- **Normalisation Loudness :** EBU R128 (-14.0 LUFS ± 0.5 pour les loops, -18.0 LUFS pour les one-shots)
-- **True Peak :** Plafond strict à **-0.5 dBFS** (marge de sécurité anti-intersample clipping)
-- **DC Offset :** Éliminé à 100% (High-pass 15 Hz 48dB/oct)
+**Bien préparer le son** : attaque nette dès le début, note stable, pas de silence devant, pas de saturation, fin en fondu. L'OP-1 étire le son vers le grave et le raccourcit vers l'aigu : essayer au moins une octave de chaque côté.
 
-### Profil Teenage Engineering OP-1 (OG & Field)
-- **Conteneur :** AIFF (`.aif`)
-- **Format interne :** 44.1 kHz / 16-bit
-- **Budget temps maximal :** **12.0 secondes cumulées** (limite tampon RAM hardware OP-1 OG)
-- **Tranches :** Exactement **24 pads** balisés dans le chunk JSON propriétaire `op-1 drum snapshot` (start/end `0..4095`).
+**Instrument trop différent entre grave et aigu ?** Un piano se déforme quand on le transpose loin. L'autre méthode est un **kit batterie** avec une note enregistrée par touche, sur deux octaves. Ce n'est plus un patch synthé : il suit alors les limites du §4, et son nom doit dire « instrument », car il n'a pas les six repères de rythme.
 
-### Profil Teenage Engineering EP-133 K.O. II
-- **Conteneur :** WAV (`.wav`) Mono ou Stéréo
-- **Numérotation des slots :** `sound_001.wav` à `sound_099.wav` (ou `AZ_001_KCK.wav`)
-- **Fréquence optimale :** 46.875 kHz ou 44.1 kHz 16-bit PCM
+## 6. Autres machines
 
----
+- **OP-1 Field** : fichiers AIFC stéréo, `synth_version: 3`. Archive et écoute seulement. Ne jamais les convertir en silence, ni les envoyer sur l'OP-1 original.
+- **EP-133** : export à part, en WAV numérotés. Un kit OP-1 n'est pas un projet EP-133.
 
-## 🚫 9. Règles Strictes d'Assainissement & Anti-Erreurs (Sanitizer)
+## 7. Ce que font les autres
 
-1. **Caractères Interdits Remplacés Automatiquement :**  
-   Les caractères `\`, `/`, `:`, `*`, `?`, `"`, `<`, `>`, `|`, `#`, `@`, `!`, `$` sont automatiquement nettoyés ou transcrits (`#` devient `sharp` ou est accepté uniquement dans le tag de note musicale `C#`).
-2. **Espaces & Séparateurs :**  
-   Tous les espaces consécutifs sont remplacés par un tiret bas unique (`_`). Pas de double tiret bas (`__`).
-3. **Accents & Diacritiques :**  
-   Remplacement par leur équivalent ASCII simple (`é` $\to$ `e`, `à` $\to$ `a`, `ç` $\to$ `c`).
-4. **Longueur Maximale :**  
-   Le nom de fichier total ne doit jamais dépasser **64 caractères** pour éviter les coupures sur les écrans OLED hardware.
+| Constat | Chez nous |
+|---|---|
+| Teenage Engineering conseille de garder **le même ordre de pads dans tous les kits**, pour changer de kit sans refaire la séquence. | Déjà fait, avec notre ordre. |
+| Certains éditeurs donnent **un thème par kit** (afrobeat, human beatbox, jeux vidéo) et décrivent ses sons : « 3 kicks, 3 snares, 2 cross-sticks ». | Thème : oui. **À faire** : afficher la fiche du contenu. |
+| D'autres kits sont **spécialisés** : 24 grosses caisses, ou 24 caisses claires. | Accepté, mais pas avec la mention « pro », réservée aux kits complets. |
+| Les kits complets proposent **3 kicks et 3 à 4 caisses claires**. | 3 kicks, 2 caisses claires et 2 claps. |
+| Les vendeurs livrent aussi **les sons séparés**, en WAV. | Les sources restent dans la bibliothèque. |
+| Les bibliothèques vendues écrivent **la note et le tempo dans le nom**. | Déjà fait, si la mesure est sûre. |
 
----
+Détail et sources : [CONVENTION-KITS-PRO §1](docs/CONVENTION-KITS-PRO-2027-01-01.md). Étude faite sur des descriptions et des manuels, **sans écouter ni copier de sons** : elle dit comment les kits sont construits, pas lesquels sonnent le mieux.
 
-## 🔄 10. Table de Comparaison Avant / Après
+## 8. Où chaque règle vit dans le code
 
-| Nom de Fichier Brut (Avant) | Nom Conforme `az-sample` (Après) | Dossier Cible |
-| :--- | :--- | :--- |
-| `my dirty kick (new) [1].wav` | `AZ_KCK_DirtyPunch_24b48k_01.wav` | `01_DRUMS/` |
-| `808 sub bass in F# minor 140 bpm.wav` | `AZ_808_HeavySub_F#min_140BPM_01.wav` | `02_BASS_808/` |
-| `Vintage Rhodes Chord Progression 90bpm.wav`| `AZ_PAD_VintageRhodes_Dmaj_090BPM_01.wav`| `03_MELODIC/` |
-| `vocal chop hey trap fx.wav` | `AZ_VOC_HeyChop_Amin_130BPM_01.wav` | `04_VOCALS/` |
-| `EDM Riser 8 bars pitch up.wav` | `AZ_SFX_RiserTension_128BPM_8Bars_01.wav` | `05_FX_TEXTURES/` |
-| `DrumLoop_Boombap_92_Full.wav` | `AZ_DLP_BoomBapGroove_092BPM_4Bars_01.wav`| `06_LOOPS/` |
-| `Nylon Guitar Solo Lick A minor.wav` | `AZ_INS_NylonGuitarLick_Amin_110BPM_01.wav`| `07_INSTRUMENTS/` |
+| Règle | Fichier |
+|---|---|
+| Résumé complet de la convention | `src/services/soundConvention.ts` |
+| Dossiers | `src/services/proFolderOrganizer.ts` |
+| Noms | `src/services/sampleNamingConvention.ts`, `src/services/nameTokens.ts` |
+| Niveaux visés | `src/services/audioTargets.ts` |
+| Mesure du volume | `src/services/audioLoudnessStandard.ts` |
+| Pads, repères, placement | `src/services/op1Composite.ts`, `src/services/op1KitPlacement.ts` |
+| Niveaux pro / compact / brouillon | `src/services/kitQualification.ts` |
+| Formats OP-1 original | `src/services/hardware/op1og.ts` |
 
----
-*Ce document est la spécification de référence pour l'ensemble des scripts de build, de l'auto-curateur DSP et de la synchronisation Git dans **Engineering Studio**.*
+Contrôler les kits d'une bibliothèque, sans rien modifier : `npx tsx tools/audit-kits-zones.mts <bibliothèque>`.

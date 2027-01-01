@@ -103,6 +103,21 @@ export const ROLE_PADS: Record<ConventionRole, number> = {
 };
 
 /**
+ * Ce que la mesure peut dire d'un vrai son pour chaque repère. Ce sont les
+ * plages de `assignConventionPads` (grosse caisse et tom sous 500 Hz, caisse
+ * claire et clap entre 150 et 2 500 Hz, charlestons au-dessus), écrites en
+ * familles. Un tom grave est donc un bon tom, pas une erreur.
+ */
+export const ROLE_FAMILIES: Record<ConventionRole, Op1SoundFamily[]> = {
+  kick: ['grave', 'grave-médium'],
+  snare: ['grave-médium', 'médium bruité', 'perc'],
+  chat: ['aigu court', 'aigu long'],
+  ohat: ['aigu long', 'aigu court'],
+  clap: ['médium bruité', 'grave-médium', 'perc'],
+  tom: ['perc', 'grave', 'grave-médium'],
+};
+
+/**
  * The zone each of the 24 pads asks for, low to high — mirror of
  * OP1_DEFAULT_CATEGORIES in op1Composite.ts (kick zone low, snare, clap, hats,
  * cymbal, percs, 808/bass, then pad/lead/vocal/fx high). This is THE placement

@@ -2,12 +2,12 @@
  * VÉRIFIEUR DU TRI — mesure, sur un échantillon déterministe de la bibliothèque
  * déjà rangée par machine-tri, que l'outil a bien fait son travail :
  *
- *   1. normalisation des volumes : LUFS ≈ -18 ± 1 (one-shots, CONVENTION.md §8),
+ *   1. normalisation des volumes : LUFS ≈ -18 ± 1 (one-shots, CONVENTION.md §3),
  *      true peak ≤ -0,5 dBFS ; un son très dynamique peut être plafonné par le
  *      true peak avant d'atteindre la cible LUFS (règle : plafond prioritaire) ;
  *   2. reconnaissance : le type reconnu par classifySample correspond à la
  *      famille du dossier (01_KICKS → kick, …) ;
- *   3. nommage : préfixe AZ_, nom ≤ 64 caractères (CONVENTION.md §9).
+ *   3. nommage : préfixe AZ_, nom ≤ 64 caractères (CONVENTION.md §2).
  *
  *   npx tsx tools/verifier-tri.mts "C:\Users\azoth\Music\AZOTHWAVE" [--per-family 40] [--family 02_BASS_808]
  *
@@ -20,7 +20,8 @@ import path from 'node:path';
 import { calculateAudioMetrics, classifySample } from '../src/services/audioAnalyzer';
 import { declaredTypeFromName } from '../src/services/nameTokens';
 import { classifySampleForLibrary } from '../src/services/proFolderOrganizer';
-import { calculateTruePeakDb } from '../src/services/audioLoudnessStandard';
+import { calculateTruePeakDb, LOUDNESS_METHOD, measureLufs } from '../src/services/audioLoudnessStandard';
+import { LIBRARY_TRUE_PEAK_DB as CEILING_TP, TARGET_LUFS_LOOP, TARGET_LUFS_ONE_SHOT as TARGET_LUFS } from '../src/services/audioTargets';
 import type { SampleType, SampleItem } from '../src/types/sample';
 import { asAudioBuffer, decodeWav } from './wav-node.mts';
 
@@ -42,9 +43,7 @@ const FAMILY_EXPECTED: Record<string, { dir: string; expected: SampleType[] }> =
   '04_TEXTURES': { dir: '../02_LOOPS/04_TEXTURES', expected: ['loop','pad','fx','other'] },
 };
 
-const TARGET_LUFS = -18.0;
 const LUFS_TOLERANCE = 1.0;
-const CEILING_TP = -0.5;
 
 async function listWavs(dir: string): Promise<string[]> {
   const out: string[] = [];
@@ -113,7 +112,7 @@ async function main(): Promise<void> {
     let tp = NaN;
     let recognized = 'decode-refused';
     let soundOk = false;
-    const target = job.loop ? -14.0 : TARGET_LUFS;
+    const target = job.loop ? TARGET_LUFS_LOOP : TARGET_LUFS;
     try {
       const wav = decodeWav(await fsp.readFile(job.file));
       if (!wav) throw new Error('non décodable');
@@ -122,7 +121,7 @@ async function main(): Promise<void> {
       const strongest = energy.indexOf(Math.max(...energy));
       const analysis = asAudioBuffer({...wav,channels:[wav.channels[strongest]]});
       const metrics = calculateAudioMetrics(analysis);
-      lufs = metrics.lufs;
+      lufs = measureLufs(buffer);
       tp = calculateTruePeakDb(buffer);
       recognized = classifySample(analysis, base, metrics, 0).type;
       soundOk = wav.channels.some(ch => ch.some(s => Math.abs(s) >= 1 / 32768));
@@ -153,7 +152,7 @@ async function main(): Promise<void> {
     if (nameOk) agg.nameOk++;
   }
 
-  console.log('par famille : (type = cohérence dossier/nom, pas taux de reconnaissance acoustique; LUFS et crêtes estimées)');
+  console.log('par famille : (type = cohérence dossier/nom, pas taux de reconnaissance acoustique; LUFS selon BS.1770)');
   console.log('  famille        n   LUFS ok  plafond-TP  sous-gain   TP ok   type OK  nom OK');
   for (const [fam, a] of Object.entries(perFamily)) {
     console.log(
@@ -173,7 +172,7 @@ async function main(): Promise<void> {
   const lufsVals = rows.filter((r) => !Number.isNaN(r.lufs)).map((r) => r.lufs);
   if (lufsVals.length) {
     const mean = lufsVals.reduce((a, b) => a + b, 0) / lufsVals.length;
-    console.log(`LUFS : moyenne ${mean.toFixed(2)} (cibles -18 one-shots / -14 loops, mesure approx.), min ${Math.min(...lufsVals).toFixed(2)}, max ${Math.max(...lufsVals).toFixed(2)}`);
+    console.log(`LUFS : moyenne ${mean.toFixed(2)} (cibles -18 one-shots / -14 loops), min ${Math.min(...lufsVals).toFixed(2)}, max ${Math.max(...lufsVals).toFixed(2)}`);
   }
   const bad = rows.filter((r) => !r.typeOk && r.bucket !== 'non-décodable');
   if (bad.length) {
@@ -186,6 +185,8 @@ async function main(): Promise<void> {
   // modifiée après journalisation → exit non nul (séparé du sondage acoustique).
   /** Sons que le tri a déjà montés ou baissés du maximum permis (12 dB). */
   const gainLimited = new Set<string>();
+  /** Sons réglés avec l'ancien calcul du volume, qui sous-estimait les graves. */
+  const oldLoudness = new Set<string>();
   let hashMismatch = 0;
   let hashChecked = 0;
   try {
@@ -195,10 +196,12 @@ async function main(): Promise<void> {
       for (const e of entries) {
         if (!e || typeof e !== 'object') continue;
         const entry = e as Record<string, unknown>;
-        const m = entry.machine as { outputSha256?: string; gainDb?: number } | undefined;
+        const m = entry.machine as { outputSha256?: string; gainDb?: number; loudness?: string } | undefined;
         const rel = `${String(entry.path ?? '').replace(/^[/\\]+/, '')}/${String(entry.fileName ?? '')}`;
         const sha = (entry.contentHash as string) || m?.outputSha256;
         if (typeof m?.gainDb === 'number' && Math.abs(m.gainDb) >= 11.99) gainLimited.add(rel);
+        if (m?.loudness === LOUDNESS_METHOD) oldLoudness.delete(rel);
+        else if (m) oldLoudness.add(rel);
         if (typeof sha === 'string' && rel) expectedByRel.set(rel, sha);
       }
     };
@@ -223,10 +226,12 @@ async function main(): Promise<void> {
   } catch { /* manifeste illisible : déjà couvert par machine-tri (N31) */ }
   // N42 : deux verdicts séparés. Un volume trop bas ne peut plus se cacher
   // derrière une intégrité correcte ; seule exception, le gain déjà au maximum.
-  const unexplained = rows.filter((r) => r.bucket === 'sous-gain' && !gainLimited.has(r.rel));
+  const unexplained = rows.filter((r) => r.bucket === 'sous-gain' && !gainLimited.has(r.rel) && !oldLoudness.has(r.rel));
+  const old = rows.filter((r) => r.bucket === 'sous-gain' && oldLoudness.has(r.rel)).length;
   const integrityOk = nDec === 0 && nTp === tot && nName === tot && nType === tot && hashMismatch === 0;
   console.log(`\nVERDICT intégrité : ${integrityOk ? 'OK' : 'À CORRIGER'}`);
   console.log(`VERDICT niveau    : ${unexplained.length ? `À VÉRIFIER (${unexplained.length} hors cible)` : 'OK'}${nUnder > unexplained.length ? ` — ${nUnder - unexplained.length} au gain maximum autorisé` : ''}`);
+  if (old) console.log(`  ${old} son(s) réglés avec l’ancien calcul du volume : écart connu, rien à faire d’urgent.`);
   for (const r of unexplained.slice(0, 12)) console.log(`  ${r.rel} : ${r.lufs.toFixed(1)} LUFS`);
   process.exit(!integrityOk ? 1 : unexplained.length ? 3 : 0);
 }

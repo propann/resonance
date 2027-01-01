@@ -10,6 +10,7 @@
  * what the app builds and what the offline pack factory builds.
  */
 
+import { KIT_PEAK_DBFS } from './audioTargets';
 import { resampleChannel } from './resample';
 import type { SampleItem, SampleType } from '../types/sample';
 
@@ -194,7 +195,7 @@ export function buildOp1Composite(
     }
     // Uniform attenuation of the whole pad, before clipping. Headroom also
     // accounts for the hardware-applied volume; volume=0 remains a mute.
-    const ceiling = Math.pow(10, -0.5 / 20);
+    const ceiling = Math.pow(10, KIT_PEAK_DBFS / 20);
     const attenuation = peak > 0 ? Math.min(1, ceiling / (peak * Math.max(1, volume))) : 1;
     for (let c = 0; c < numChannels; c++) {
       const pcm = exportBuffer.getChannelData(c);

@@ -7,7 +7,7 @@ import prettier from 'eslint-config-prettier';
 
 export default tseslint.config(
   {
-    ignores: ['dist', 'vendor', 'node_modules', 'coverage', 'desktop', 'public'],
+    ignores: ['dist', 'build', 'release', 'vendor', 'node_modules', 'coverage', 'desktop', 'public'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

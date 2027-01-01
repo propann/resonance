@@ -1,5 +1,7 @@
 # CONTRAT AGENT IA AUDIO — Resonance
 
+> Les règles de rangement, de noms, de kits et de patchs sont dans [CONVENTION.md](../CONVENTION.md). Ce contrat dit seulement comment l'agent répond.
+
 Statut : **contrat stable v1** — adopté indépendamment des recherches GPU en cours.
 L'outil doit rester pleinement fonctionnel sans agent : le contrat est une brique
 facultative qui se branche sur un arbitrage qui existe déjà.

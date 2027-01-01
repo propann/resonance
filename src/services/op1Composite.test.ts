@@ -1,3 +1,4 @@
+import { KIT_PEAK_DBFS } from './audioTargets';
 import { describe, expect, it } from 'vitest';
 
 import { buildOp1Composite, inspectOp1Kit, type Op1DrumSlice } from './op1Composite';
@@ -124,8 +125,8 @@ describe('quality regression cases (synthetic signals only)', () => {
     const r = buildOp1Composite([s], { ...options, loudnessMatch: true });
     const preview = r.audioBuffer.getChannelData(0);
     const peak = preview.reduce((p, x) => Math.max(p, Math.abs(x)), 0);
-    expect(peak).toBeLessThanOrEqual(Math.pow(10, -.5 / 20) + 1e-6);
-    expect(peak).toBeGreaterThan(.9);
+    expect(peak).toBeLessThanOrEqual(Math.pow(10, KIT_PEAK_DBFS / 20) + 1e-6);
+    expect(peak).toBeGreaterThan(.88);
     expect(preview.some(x => Math.abs(x) > .15 && Math.abs(x) < .3)).toBe(true);
   });
   it('uses the selected region, not the entire source, even on a rebuild', () => {

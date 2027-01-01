@@ -77,7 +77,7 @@ export interface SampleItem {
   dynamicRangeDb: number;
   peakDb: number;
   rmsDb: number;
-  lufs: number; // Integrated LUFS loudness (EBU R128 approx)
+  lufs: number; // Integrated LUFS loudness (ITU-R BS.1770)
   loudnessGainDb: number; // Gain needed to match reference level
   zeroCrossingRate: number;
   slices: SliceRegion[];

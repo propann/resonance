@@ -83,7 +83,13 @@ export const Modal: React.FC<ModalProps> = ({
       document.removeEventListener('keydown', onKey, true);
       document.removeEventListener('focusin', onFocus);
       document.body.style.overflow = previous;
-      if (previousFocus?.isConnected) previousFocus.focus();
+      if (previousFocus?.isConnected) { previousFocus.focus(); return; }
+      // Le bouton d'origine a disparu : revenir à la fenêtre du dessous, ou à
+      // la page, plutôt que de perdre le clavier.
+      const under = [...document.querySelectorAll<HTMLElement>('[data-resonance-dialog]')].filter((d) => d !== dialog).pop();
+      const target = under ?? document.querySelector<HTMLElement>('main');
+      if (target && !target.hasAttribute('tabindex')) target.tabIndex = -1;
+      target?.focus();
     };
   }, [open]);
 

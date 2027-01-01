@@ -13,6 +13,7 @@ import {
   Sliders,
   Layers,
 } from 'lucide-react';
+import { soundConvention } from '../services/soundConvention';
 
 interface DocumentationModalProps {
   isOpen: boolean;
@@ -21,6 +22,13 @@ interface DocumentationModalProps {
 }
 
 type TabType = 'overview' | 'naming' | 'folders' | 'dsp' | 'hardware' | 'shortcuts';
+
+const CONVENTION = soundConvention();
+const FOLDER_LABELS: Record<string, string> = {
+  kick: 'Grosse caisse', snare: 'Caisse claire', hihat: 'Charleston', clap: 'Clap', cymbal: 'Cymbale', percussion: 'Percussion, tom',
+  '808': '808', bass: 'Basse', lead: 'Lead, synthé', pad: 'Nappe', vocal: 'Voix', fx: 'Effet', 'multi-sound': 'Plusieurs sons dans un fichier', other: 'Autre',
+  drumLoop: 'Boucle de batterie', melodicLoop: 'Boucle mélodique', vocalLoop: 'Boucle de voix', textureLoop: 'Boucle de texture',
+};
 
 export const DocumentationModal: React.FC<DocumentationModalProps> = ({
   isOpen,
@@ -39,7 +47,7 @@ export const DocumentationModal: React.FC<DocumentationModalProps> = ({
   const navTabs: Array<{ id: TabType; label: string; icon: React.ReactNode }> = [
     { id: 'overview', label: 'Vue Studio & Guide', icon: <BookOpen className="w-3.5 h-3.5" /> },
     { id: 'naming', label: 'Convention de Nommage', icon: <FileCode className="w-3.5 h-3.5" /> },
-    { id: 'folders', label: '7 Dossiers Épurés', icon: <FolderTree className="w-3.5 h-3.5" /> },
+    { id: 'folders', label: 'Dossiers', icon: <FolderTree className="w-3.5 h-3.5" /> },
     { id: 'dsp', label: 'Normes DSP & LUFS', icon: <Activity className="w-3.5 h-3.5" /> },
     { id: 'hardware', label: 'OP-1 & EP-133 Kits', icon: <Cpu className="w-3.5 h-3.5" /> },
     { id: 'shortcuts', label: 'Raccourcis Clavier', icon: <Keyboard className="w-3.5 h-3.5" /> },
@@ -110,38 +118,6 @@ export const DocumentationModal: React.FC<DocumentationModalProps> = ({
                 </div>
               </div>
 
-              {/* ASCII Visual Interface Overview */}
-              <div>
-                <h4 className="font-pixel text-xs text-gray-300 mb-2 flex items-center gap-2">
-                  <Layers className="w-4 h-4 text-(--focus)" />
-                  VUE GLOBALE DE L'INTERFACE STUDIO (ASCII VIEW)
-                </h4>
-                <pre className="bg-black/80 border border-gray-800 rounded p-4 text-[11px] font-mono text-(--focus) overflow-x-auto leading-tight selection:bg-(--sel)/30">
-{`┌─────────────────────────────────────────────────────────────────────────────────────────────┐
-│ 🎛️ RESONANCE STUDIO   │  Fichier  Édition  Audio/DSP  Hardware  Vue  Aide  │  [● RECORD LIVE]│
-├─────────────────────────────────────────────────────────────────────────────────────────────┤
-│ 🔍 [Rechercher sample, note, bpm...] │ [⚡ CURATEUR PRO]  [✂️ SLICER]  [🎚️ OP-1]  [🐙 GIT PUSH] │
-├──────────────────────────┬──────────────────────────────────────────────────────────────────┤
-│ 📂 ARBORESCENCE STUDIO   │ 📊 SAMPLE MASTER : AZ_KCK_PunchyHard_F#m_140BPM_01.wav           │
-│ ├─ 01_DRUMS              │ ┌──────────────────────────────────────────────────────────────┐ │
-│ ├─ 02_BASS_808           │ │  /\\_/\\    /\\  /\\_/\\    /\\  /\\_/\\    /\\  /\\_/\\                │ │
-│ ├─ 03_MELODIC            │ │ /    \\  /  \\/    \\  /  \\/    \\  /  \\/    \\   [ 00:00.428s ]  │ │
-│ ├─ 04_VOCALS             │ └──────────────────────────────────────────────────────────────┘ │
-│ ├─ 05_FX_TEXTURES        │ ▶ [PLAY/SPACE]  [PITCH: -12..+12]  [GAIN: -14 LUFS]  [LOOP: OFF] │
-│ ├─ 06_LOOPS              ├──────────────────────────────────────────────────────────────────┤
-│ └─ 07_INSTRUMENTS        │ 🔬 MÉTRIQUES DSP EN DIRECT                                       │
-├──────────────────────────┤ │ • Clé : F#min (f0: 92.5 Hz)    • Loudness : -13.8 LUFS (OK)    │
-│ 🏷️ TAGS RAPIDES          │ │ • Peak : -0.2 dBFS             • Centroïde : 1150 Hz (Warm)    │
-│ [punchy] [warm] [bright] │ │ • BPM : 140                    • DC Offset : 0.00% (Clean)     │
-│ [sub-heavy] [tight]      ├──────────────────────────────────────────────────────────────────┤
-│                          │ 📋 TABLE DES SAMPLES DISPONIBLES (60 FPS)                        │
-│ ⚙️ OP-1 BUFFER (12.0s)   │ │  # │ Nom Standardisé       │ Type │ Clé  │ BPM │ LUFS │ Actions │
-│ [████████░░░░] 7.8s / 12s│ │ 01 │ AZ_KCK_DeepPunch_01   │ KCK  │ F#m  │ 140 │ -14  │ [▶][✂]  │
-│                          │ │ 02 │ AZ_808_RumbleSub_01   │ 808  │ F#m  │ 140 │ -12  │ [▶][✂]  │
-└──────────────────────────┴─┴────┴───────────────────────┴──────┴──────┴─────┴──────┴─────────┘`}
-                </pre>
-              </div>
-
               {/* 5-Step Workflow */}
               <div>
                 <h4 className="font-pixel text-xs text-gray-300 mb-3 flex items-center gap-2">
@@ -170,7 +146,7 @@ export const DocumentationModal: React.FC<DocumentationModalProps> = ({
                     },
                     {
                       step: '4',
-                      title: '7 Dossiers',
+                      title: 'Dossiers',
                       desc: 'Rangement immédiat sans arborescence tentaculaire.',
                       color: 'border-emerald-500/40 text-emerald-400',
                     },
@@ -194,153 +170,38 @@ export const DocumentationModal: React.FC<DocumentationModalProps> = ({
 
           {/* TAB 2: NAMING CONVENTION */}
           {activeTab === 'naming' && (
-            <div className="space-y-6">
-              <div>
-                <h3 className="font-pixel text-sm text-(--focus) mb-1">SYNTAXE OFFICIELLE DU NOM DE FICHIER</h3>
-                <p className="text-xs text-gray-400 font-mono">
-                  Gabarit standardisé obligatoire pour assurer l'interopérabilité DAW & Hardware.
-                </p>
+            <div className="space-y-4 text-xs text-(--text-2)">
+              <h3 className="text-sm font-bold text-(--ink)">Nommer un son</h3>
+              <div className="flex items-center justify-between gap-3 rounded border border-(--control) bg-(--display-bg) p-3">
+                <code className="font-mono text-sm text-(--display-text)">{CONVENTION.fileName}</code>
+                <button onClick={() => handleCopy(CONVENTION.fileName, 'template')} className="flex items-center gap-1 rounded border border-(--control) bg-(--panel) px-2 py-1 text-(--ink) hover:bg-(--hover)">
+                  {copiedCode === 'template' ? <CheckCircle2 className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                  {copiedCode === 'template' ? 'Copié' : 'Copier'}
+                </button>
               </div>
-
-              {/* Template Card */}
-              <div className="bg-(--panel) border border-(--focus)/40 p-4 rounded-lg space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-pixel text-gray-400">GABARIT AZ-SAMPLE MASTER</span>
-                  <button
-                    onClick={() => handleCopy('AZ_[TYPE]_[DESCRIPTIVE_NAME]_[KEY]_[BPM]_[FORMAT]_[INDEX].wav', 'template')}
-                    className="flex items-center gap-1 text-[10px] font-mono text-(--focus) hover:underline"
-                  >
-                    {copiedCode === 'template' ? <CheckCircle2 className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
-                    {copiedCode === 'template' ? 'Copié !' : 'Copier le gabarit'}
-                  </button>
-                </div>
-                <div className="bg-black/90 p-3 rounded font-mono text-sm text-(--focus) border border-gray-800">
-                  AZ_[TYPE]_[DESCRIPTIVE_NAME]_[KEY]_[BPM]_[FORMAT]_[INDEX].wav
-                </div>
-                <div className="text-xs text-gray-300 grid grid-cols-1 md:grid-cols-3 gap-2 pt-2 border-t border-gray-800 font-mono">
-                  <div>• <b className="text-(--ink)">AZ</b> : Préfixe de la banque</div>
-                  <div>• <b className="text-(--ink)">KCK / 808</b> : Code 3L instrument</div>
-                  <div>• <b className="text-(--ink)">DeepPunch</b> : Nom timbral (CamelCase)</div>
-                  <div>• <b className="text-(--ink)">F#min</b> : Tonalité musicale détectée</div>
-                  <div>• <b className="text-(--ink)">140BPM</b> : Vitesse / Tempo</div>
-                  <div>• <b className="text-(--ink)">01</b> : Numéro de version séquentielle</div>
-                </div>
-              </div>
-
-              {/* Instrument Code Table */}
-              <div>
-                <h4 className="font-pixel text-xs text-gray-300 mb-2">TABLE DES CODES D'INSTRUMENTS (3 LETTRES)</h4>
-                <div className="overflow-x-auto border border-gray-800 rounded">
-                  <table className="w-full text-left text-xs font-mono">
-                    <thead className="bg-(--rail) text-gray-300 border-b border-gray-800">
-                      <tr>
-                        <th className="p-2.5">Code</th>
-                        <th className="p-2.5">Instrument</th>
-                        <th className="p-2.5">Catégorie</th>
-                        <th className="p-2.5">Dossier Cible</th>
-                        <th className="p-2.5">Exemple Fichier</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-800/60 bg-(--panel)">
-                      {[
-                        { code: 'KCK', name: 'Grosse Caisse (Kick)', cat: 'One-Shot', folder: '01_DRUMS', ex: 'AZ_KCK_PunchyHard_01.wav' },
-                        { code: 'SNR', name: 'Caisse Claire (Snare)', cat: 'One-Shot', folder: '01_DRUMS', ex: 'AZ_SNR_TightLayer_01.wav' },
-                        { code: 'CLP', name: 'Clap / Handclap', cat: 'One-Shot', folder: '01_DRUMS', ex: 'AZ_CLP_SmackTape_01.wav' },
-                        { code: 'HAT', name: 'Hi-Hat (Closed/Open)', cat: 'One-Shot', folder: '01_DRUMS', ex: 'AZ_HAT_CrispTop_01.wav' },
-                        { code: 'CYM', name: 'Cymbale Crash / Ride', cat: 'One-Shot', folder: '01_DRUMS', ex: 'AZ_CYM_DarkWash_01.wav' },
-                        { code: 'PRC', name: 'Percussion / Tom', cat: 'One-Shot', folder: '01_DRUMS', ex: 'AZ_PRC_BongoTuned_01.wav' },
-                        { code: '808', name: 'Sub 808 Saturé / Slide', cat: 'One-Shot', folder: '02_BASS_808', ex: 'AZ_808_DeepRumble_Cmin_140BPM_01.wav' },
-                        { code: 'BAS', name: 'Basse Synthé / Acoustique', cat: 'One-Shot', folder: '02_BASS_808', ex: 'AZ_BAS_AcidSaw_F#min_130BPM_01.wav' },
-                        { code: 'SYN', name: 'Synth Lead / Pluck', cat: 'One-Shot', folder: '03_MELODIC', ex: 'AZ_SYN_VintageLead_Amin_120BPM_01.wav' },
-                        { code: 'PAD', name: 'Nappe / Chord Pad', cat: 'One-Shot', folder: '03_MELODIC', ex: 'AZ_PAD_WarmRhodes_Ebmaj_090BPM_01.wav' },
-                        { code: 'VOC', name: 'Vocal Chop / Vox FX', cat: 'One-Shot', folder: '04_VOCALS', ex: 'AZ_VOC_HeyTrap_Amin_130BPM_01.wav' },
-                        { code: 'SFX', name: 'Effet / Riser / Impact', cat: 'One-Shot', folder: '05_FX_TEXTURES', ex: 'AZ_SFX_TensionRiser_128BPM_01.wav' },
-                        { code: 'LOP', name: 'Boucle Complète (Full Loop)', cat: 'Loop', folder: '06_LOOPS', ex: 'AZ_LOP_AfroGroove_105BPM_4Bars_01.wav' },
-                        { code: 'DLP', name: 'Boucle de Batterie', cat: 'Loop', folder: '06_LOOPS', ex: 'AZ_DLP_BoomBapSoul_092BPM_01.wav' },
-                        { code: 'INS', name: 'Instrument Acoustique', cat: 'One-Shot', folder: '07_INSTRUMENTS', ex: 'AZ_INS_AcousticGuitarLick_Emin_01.wav' },
-                      ].map((row) => (
-                        <tr key={row.code} className="hover:bg-white/5 transition">
-                          <td className="p-2.5 font-bold text-(--focus)">{row.code}</td>
-                          <td className="p-2.5 text-gray-200">{row.name}</td>
-                          <td className="p-2.5 text-gray-400">{row.cat}</td>
-                          <td className="p-2.5 text-purple-400 font-bold">{row.folder}</td>
-                          <td className="p-2.5 text-gray-400 text-[11px]">{row.ex}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
+              <ul className="list-disc space-y-1 pl-5">
+                <li><b className="text-(--ink)">Type</b> en toutes lettres : Kick, Snare, Hihat, Clap, Cymbal, Percussion, 808, Bass, Lead, Pad, Vocal, Fx, Loop.</li>
+                <li><b className="text-(--ink)">Note</b> : seulement pour un son accordé, si elle a été mesurée.</li>
+                <li><b className="text-(--ink)">BPM</b> : seulement pour une boucle, si le tempo a été mesuré.</li>
+                <li>64 caractères au plus.</li>
+              </ul>
+              <p>Exemples : <code>AZ_Kick_SubPunch_01.wav</code>, <code>AZ_808_DeepRumble_Cm.wav</code>, <code>AZ_Loop_AfroGroove_105.wav</code></p>
             </div>
           )}
 
-          {/* TAB 3: 7 FOLDERS */}
+          {/* TAB 3: FOLDERS */}
           {activeTab === 'folders' && (
-            <div className="space-y-6">
-              <div>
-                <h3 className="font-pixel text-sm text-(--focus) mb-1">LES 7 DOSSIERS FONDAMENTAUX DU STUDIO</h3>
-                <p className="text-xs text-gray-400 font-mono">
-                  Fin de la prolifération anarchique des dossiers. Une arborescence plate, directe et universelle.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {[
-                  {
-                    name: '01_DRUMS',
-                    desc: 'Kicks, Snares, Claps, Hi-Hats, Cymbales, Percussions et Toms.',
-                    specs: 'One-shots percussifs non accordés ou accordés.',
-                    icon: '🥁',
-                  },
-                  {
-                    name: '02_BASS_808',
-                    desc: 'Basses analogiques, 808 subs accordés avec note fondamentale f0 et distorsions harmoniques.',
-                    specs: 'Accords précis (Cmin, F#min) & gestion sub < 80Hz.',
-                    icon: '🔊',
-                  },
-                  {
-                    name: '03_MELODIC',
-                    desc: 'Synthétiseurs, Leads, Nappes d\'accords (Pads), Plucks et Keys.',
-                    specs: 'Tonalité fondamentale et richesse spectrale.',
-                    icon: '🎹',
-                  },
-                  {
-                    name: '04_VOCALS',
-                    desc: 'Vocal chops découpés, hooks, one-shots de voix et phrases traitées.',
-                    specs: 'Alignement de clé et traitement anti-sibilance.',
-                    icon: '🎙️',
-                  },
-                  {
-                    name: '05_FX_TEXTURES',
-                    desc: 'Risers, Impacts, Sweeps, Textures d\'ambiance, Foley et bruits analogiques.',
-                    specs: 'Largeur stéréo et dynamique étendue.',
-                    icon: '✨',
-                  },
-                  {
-                    name: '06_LOOPS',
-                    desc: 'Boucles rythmiques et mélodiques avec tempo précis (BPM) et nombre de mesures (Bars).',
-                    specs: 'Bouclage parfait aux passages à zéro (Zero-Crossing).',
-                    icon: '🔁',
-                  },
-                  {
-                    name: '07_INSTRUMENTS',
-                    desc: 'Guitares électriques/acoustiques, pianos de concert, cuivres, bois réels.',
-                    specs: 'Enregistrement organique et dynamique naturelle.',
-                    icon: '🎸',
-                  },
-                ].map((f) => (
-                  <div key={f.name} className="bg-(--panel) border border-gray-800 p-4 rounded-lg space-y-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-xl">{f.icon}</span>
-                      <h4 className="font-pixel text-sm text-(--ink)">{f.name}/</h4>
-                    </div>
-                    <p className="text-xs text-gray-300">{f.desc}</p>
-                    <div className="text-[11px] font-mono text-(--focus) bg-black/40 px-2 py-1 rounded border border-gray-800">
-                      Spécification : {f.specs}
-                    </div>
-                  </div>
-                ))}
-              </div>
+            <div className="space-y-4 text-xs text-(--text-2)">
+              <h3 className="text-sm font-bold text-(--ink)">Où se range chaque son</h3>
+              <p>Deux grandes familles : les sons seuls et les boucles.</p>
+              <table className="w-full border border-(--line) text-left">
+                <thead className="bg-(--rail) text-(--ink)"><tr><th className="p-2">Type</th><th className="p-2">Dossier</th></tr></thead>
+                <tbody className="divide-y divide-(--line) bg-(--panel)">
+                  {Object.entries(CONVENTION.folders).map(([type, folder]) => (
+                    <tr key={type}><td className="p-2 font-semibold text-(--ink)">{FOLDER_LABELS[type] ?? type}</td><td className="p-2 font-mono">{folder}</td></tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
 
@@ -348,7 +209,7 @@ export const DocumentationModal: React.FC<DocumentationModalProps> = ({
           {activeTab === 'dsp' && (
             <div className="space-y-6">
               <div>
-                <h3 className="font-pixel text-sm text-(--focus) mb-1">NORMES ACOUSTIQUES DSP & LOUDNESS EBU R128</h3>
+                <h3 className="font-pixel text-sm text-(--focus) mb-1">NORMES ACOUSTIQUES DSP & LOUDNESS (LUFS)</h3>
                 <p className="text-xs text-gray-400 font-mono">
                   Garantie d'une qualité sonore de niveau Broadcast et protection auditive des musiciens.
                 </p>
@@ -359,7 +220,7 @@ export const DocumentationModal: React.FC<DocumentationModalProps> = ({
                   <div className="text-xs text-(--focus) font-bold">LOUDNESS INTÉGRÉ</div>
                   <div className="text-2xl font-pixel text-(--ink)">-14.0 LUFS</div>
                   <p className="text-xs text-gray-400">
-                    Cible EBU R128 appliquée par le moteur pour les loops et le master. (-18 LUFS pour les one-shots).
+                    Cible choisie par Resonance pour les boucles, -18 LUFS pour les sons seuls. Mesure selon la norme ITU-R BS.1770.
                   </p>
                 </div>
 
@@ -410,7 +271,7 @@ export const DocumentationModal: React.FC<DocumentationModalProps> = ({
               <div>
                 <h3 className="font-pixel text-sm text-(--focus) mb-1">INTÉGRATION HARDWARE TEENAGE ENGINEERING</h3>
                 <p className="text-xs text-gray-400 font-mono">
-                  Spécifications d'exportation prêtes pour OP-1 (OG / Field) et EP-133 K.O. II.
+                  Spécifications d'exportation pour l'OP-1 original et l'EP-133 K.O. II. Les patchs OP-1 Field sont seulement listés et écoutés.
                 </p>
               </div>
 
@@ -422,9 +283,9 @@ export const DocumentationModal: React.FC<DocumentationModalProps> = ({
                     <h4 className="font-pixel text-sm text-(--ink)">OP-1 DRUM PATCH BUILDER (.aif)</h4>
                   </div>
                   <ul className="text-xs text-gray-300 space-y-1.5 font-mono">
-                    <li>• <b className="text-(--ink)">Format :</b> Conteneur AIFF 44.1kHz 16-bit.</li>
+                    <li>• <b className="text-(--ink)">Format :</b> AIFF mono, 16 bits, 44,1 kHz.</li>
                     <li>• <b className="text-(--ink)">Plafond Mémoire :</b> 12.0 secondes cumulées.</li>
-                    <li>• <b className="text-(--ink)">Chunk Métadonnées :</b> <code className="text-(--focus)">op-1 drum snapshot</code> JSON intégré (start/end 0..4095).</li>
+                    <li>• <b className="text-(--ink)">Chunk Métadonnées :</b> <code className="text-(--focus)">op-1 drum snapshot</code> JSON intégré (début et fin de chaque pad).</li>
                     <li>• <b className="text-(--ink)">Pads :</b> 24 tranches pré-assignées pour le clavier OP-1.</li>
                   </ul>
                   <div className="text-[11px] text-gray-400 bg-black/40 p-2.5 rounded border border-gray-800">
@@ -439,8 +300,8 @@ export const DocumentationModal: React.FC<DocumentationModalProps> = ({
                     <h4 className="font-pixel text-sm text-(--ink)">OP-1 SYNTH PATCH BUILDER (.aif)</h4>
                   </div>
                   <ul className="text-xs text-gray-300 space-y-1.5 font-mono">
-                    <li>• <b className="text-(--ink)">Format :</b> AIFC « sowt » — PCM 16 bits petit-boutiste, 44,1 kHz stéréo.</li>
-                    <li>• <b className="text-(--ink)">Budget :</b> 6,00 s stéréo (264 596 frames), comme les patches officiels aeoner.</li>
+                    <li>• <b className="text-(--ink)">Format :</b> AIFF mono, 16 bits, 44,1 kHz.</li>
+                    <li>• <b className="text-(--ink)">Budget :</b> 6 secondes au plus.</li>
                     <li>• <b className="text-(--ink)">Chunk Métadonnées :</b> <code className="text-(--hw)">APPL « op-1 »</code> + JSON (note mesurée en base_freq, adsr, knobs 0..32767).</li>
                     <li>• <b className="text-(--ink)">Mesure :</b> la note du son choisi est détectée automatiquement (D3 147 Hz dans l'exemple du guide).</li>
                     <li>• <b className="text-(--ink)">Fenêtre :</b> « Pack synthèse » — trois colonnes, même esprit que le Studio Kits.</li>

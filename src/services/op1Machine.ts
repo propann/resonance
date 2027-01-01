@@ -69,8 +69,6 @@ export interface Op1Bridge {
   detect(): Promise<Op1Detection>;
   storage(): Promise<Op1Storage>;
   setReserve?(seconds: number): Promise<{ok:boolean; policy?:Op1ReservePolicy;error?:string}>;
-  rescan(): Promise<Op1Detection>;
-  listPacks(): Promise<Op1Detection>;
   sendPack(payload: {
     target: 'op-1-original';
     expectedRoot: string;

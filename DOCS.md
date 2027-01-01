@@ -185,13 +185,13 @@ Accessible depuis la table des samples ou la forme d'onde :
 La convention officielle est accessible dans le modal **`Renommage en masse`** (menu `Édition` ou <kbd>Ctrl</kbd>+<kbd>N</kbd>) ou dans le fichier [`CONVENTION.md`](./CONVENTION.md).
 
 ### Syntaxe Standard :
-`AZ_[TYPE]_[NomDescriptif]_[Key]_[BPM]_[Index].wav`
+`AZ_Type_Nom_Note_BPM.wav` (note et BPM seulement s'ils sont mesurés)
 
 Exemples :
-- `AZ_KCK_SubPunch_F#m_140BPM_01.wav`
-- `AZ_SNR_LayeredCrack_01.wav`
-- `AZ_808_DistortedSlide_Cmin_142BPM_01.wav`
-- `AZ_DLP_BoomBapSoul_092BPM_4Bars_01.wav`
+- `AZ_Kick_SubPunch_01.wav`
+- `AZ_Snare_LayeredCrack_01.wav`
+- `AZ_808_DistortedSlide_Cm.wav`
+- `AZ_Loop_BoomBapSoul_92.wav`
 
 Un module de **déduplication** (menu `Édition`) détecte les doublons dans la bibliothèque (même empreinte) et propose leur suppression ; un **benchmark de packs du marché** (menu `Aide`) compare la production locale aux packs vendus (budget, place, couverture).
 

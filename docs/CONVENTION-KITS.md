@@ -1,5 +1,7 @@
 # Convention des kits batterie AZ (OP-1 disk mode)
 
+> **Le document qui fait foi est [CONVENTION.md](../CONVENTION.md).** Cette page explique seulement comment le programme remplit les pads.
+
 Un kit = un `.aif` 16-bit/44,1 kHz/mono de **12,00 s** (529 200 échantillons,
 marqueurs en ticks `× 12,0 / 2³¹`, chunk `APPL/op-1` drum_version 2) + un
 `.pack.json` (sources des pads) + une `convention-pads.json` (table du
@@ -29,9 +31,10 @@ Règles, dans l'ordre (`planKitPlacement`) :
 2. **Chaque pad restant reçoit un son réel et utile de sa famille de zone**,
    meilleur candidat d'abord ; si la famille est épuisée, la famille la plus
    proche qui a encore des sons.
-3. **Aucun pad ne reste vide** : si le kit a moins de 24 sons distincts, les
-   derniers pads pointent sur la tranche d'un autre pad (convention firmware :
-   `end = start` ou alias), en tournant dans la famille visée pour répartir.
+3. **S'il manque des sons**, les derniers pads peuvent reprendre la tranche d'un
+   autre pad. Le kit reste jouable, mais ces reprises sont comptées comme des
+   doublons : il n'est plus « pro ». L'assistant IA, lui, laisse le pad vide et
+   le signale.
 
 La table `convention-pads.json` livrée avec le kit est mesurée sur le
 composite final (les 6 lignes = les pads retenus, lus dans le fichier qui part).
@@ -50,8 +53,7 @@ l'encodeur de patch (`op1PatchEncoder`) — tous passent par
 **`PAD_SUGGESTED_FAMILY`**, la table des zones ci-dessus, exportée et testée
 (`op1KitPlacement.test.ts` : « zone convention (locked) » vérifie la table des
 24 zones, la cohérence avec `ROLE_PADS`, et qu'un kit synthétique atterrit
-zone par zone, 24/24 pads remplis). Aucun kit ne sort sans ses 24 pads remplis
-par zones ; `fabrique --check` le revérifie sur les 50 kits de la gamme.
+zone par zone, 24/24 pads remplis). `fabrique --check` revérifie la structure.
 
 ## Mise à jour 2027-01-01 — familles déclarées + convention = pads de rôles
 
@@ -71,10 +73,12 @@ par zones ; `fabrique --check` le revérifie sur les 50 kits de la gamme.
 - **Audit kit par kit** : `npx tsx tools/audit-kits-zones.mts <bibliothèque>`
   (aussi dans l'app : OUTILS → « Auditer les kits un par un ») vérifie pour chaque
   kit : 24 pads remplis, sources existantes, zone de chaque pad, rôles
-  == pads documentés, pochette. Résultat 2027-01-01 : **50/50 kits de la gamme
-  conformes** (les 4 anciens packs hors gamme CYCDH/MINIMAL/VDX1/VENGE sont
-  listés et purgés au transfert machine).
+  == pads documentés, pochette. L'ancien « 50/50 conformes » ne contrôlait que la
+  structure. Contrôle du son, 01/01/2027, 54 kits lus sans modification :
+  **0 pro, 46 brouillons, 8 invalides** ; 13 kits ont 24 sons différents.
+  Causes principales : fichier final absent, niveaux trop hauts, doublons,
+  repères de rythme non confirmés par la mesure.
 
 ## Évolution professionnelle (01/01/2027)
 
-Voir [AZ DRUM LAB — Convention professionnelle V2](CONVENTION-KITS-PRO-2027-01-01.md) : étude de dix références de fabricants/éditeurs, rôles musicaux précis, budget 24 pads, qualité sonore et 50 signatures AZ, contrôles et cinq défauts du moteur confirmés par fixtures. La convention de placement existante reste verrouillée ; les portes de qualité de cette étude devront être implémentées et validées avant tout remplacement des kits. L'ancien contrôle de structure seul ne certifie pas le contenu sonore.
+Voir [AZ DRUM LAB — Convention professionnelle V2](CONVENTION-KITS-PRO-2027-01-01.md) : étude de dix références de fabricants/éditeurs, rôles musicaux précis, budget 24 pads, qualité sonore et 50 signatures AZ, contrôles et cinq défauts du moteur confirmés par fixtures. Le placement reste verrouillé. Les contrôles de qualité sont maintenant dans `kitQualification.ts`. Le contrôle de structure seul ne certifie pas le contenu sonore.

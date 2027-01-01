@@ -6,11 +6,11 @@ cd "$(dirname "$0")"
 echo "Resonance Studio - démarrage..."
 
 if ! command -v node >/dev/null 2>&1; then
-  echo "Node.js 20.19 ou plus récent est requis (https://nodejs.org)." >&2
+  echo "Node.js 22.22.2 ou plus récent est requis (https://nodejs.org)." >&2
   exit 1
 fi
-if ! node -e "const [a,b]=process.versions.node.split('.').map(Number);process.exit(a>20||(a===20&&b>=19)?0:1)"; then
-  echo "Node.js $(node --version) est trop ancien : il faut 20.19 ou plus récent (https://nodejs.org)." >&2
+if ! node -e "const [a,b]=process.versions.node.split('.').map(Number);process.exit(a>22||(a===22&&b>=22)?0:1)"; then
+  echo "Node.js $(node --version) est trop ancien : il faut 22.22.2 ou plus récent (https://nodejs.org)." >&2
   exit 1
 fi
 
@@ -19,9 +19,9 @@ if [ ! -d node_modules ]; then
   npm ci
 fi
 
-if [ ! -x node_modules/.bin/electron ] && [ ! -d node_modules/electron/dist ]; then
+if [ ! -d node_modules/electron/dist ]; then
   echo "Préparation d'Electron..."
-  npm rebuild electron
+  npm exec install-electron
 fi
 
 # Always rebuild so the launched app reflects the current code.

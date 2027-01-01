@@ -36,11 +36,10 @@ import hybrid_tri as h
 import clap2_search as cs
 import clap2_model_spec as model_spec
 
-# 24-pad layout aligned with src/services/op1KitPlacement.ts PAD_SUGGESTED_FAMILY
-# (kicks 1-3, snares 4-5, claps 6-7, hats 8-10, cymbal 11, percs 12-14,
-#  808/bass 15-16, pad/pad/lead/vocal/vocal 17-21, fx/fx/loop 22-24).
-PAD_FAMILIES = (["kick"] * 3 + ["snare"] * 2 + ["clap"] * 2 + ["hihat"] * 3 + ["cymbal"]
-                + ["percussion"] * 3 + ["808", "bass", "pad", "pad", "lead", "vocal", "vocal", "fx", "fx", "loop"])
+# The 24 pads come from the app itself: docs/convention-sons.json is generated
+# from the code and checked by a test (CONVENTION.md).
+CONVENTION = json.loads((TOOLS.parent / "docs" / "convention-sons.json").read_text(encoding="utf-8"))
+PAD_FAMILIES = [pad["type"] for pad in CONVENTION["drum"]["pads"]]
 
 
 def kit_proposal(items: list[dict], query_cos: dict[str, float] | None) -> dict:

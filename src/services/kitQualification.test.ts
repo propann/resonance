@@ -547,17 +547,16 @@ describe('audit-kits-zones — qualification de bout en bout (fixtures)', () => 
     }
   }, 180000);
 
-  it('gain +12 dB : crête au plafond du limiteur (cible -1 dBFS) → pas qualite', async () => {
-    // Le composite limite à -0,5 dBFS : pas d'écrêtabge possible par
-    // construction, mais une crête au plafond signifie que le limiteur a
-    // été sollicité au lieu de baisser le gain (CONVENTION-KITS-PRO).
+  it('gain +12 dB : le rendu baisse le pad entier et tient la cible -1 dBFS', async () => {
+    // Le rendu et le contrôle partagent KIT_PEAK_DBFS. Avant, le rendu
+    // s'arrêtait à -0,5 et le contrôle refusait tout au-dessus de -1 : un kit
+    // fort ne pouvait jamais être « pro ».
     const root = await buildKitRoot({ gainDb: 12 });
     try {
       const r = await runTool(root);
       const kit = r.kits[0];
-      expect(kit.verdict).not.toBe('qualite');
-      expect(kit.warnings.some((w) => w.includes('plafond du limiteur'))).toBe(true);
-      expect(r.status).toBe(3);
+      expect(kit.warnings.some((w) => w.includes('plafond du limiteur'))).toBe(false);
+      expect(kit.verdict).toBe('qualite');
     } finally {
       await rm(root, { recursive: true, force: true });
     }

@@ -233,8 +233,8 @@ export const MarketBenchmarkModal: React.FC<MarketBenchmarkModalProps> = ({ isOp
                 <div className="p-3 rounded-lg bg-(--paper) border border-(--line) space-y-2 text-xs">
                   <div className="text-(--ink) font-semibold">Comment Resonance Studio résout ce problème :</div>
                   <ul className="list-disc list-inside text-(--text-2) space-y-1">
-                    <li><strong className="text-(--ink)">Filtre K-Weighting (EBU R128) :</strong> Mesure la sonie perçue par l'oreille humaine (LUFS) et non juste le simple pic numérique.</li>
-                    <li><strong className="text-(--ink)">Cible adaptative par type :</strong> -14 LUFS pour les boucles mélodiques/drum loops, -0.2 dB True-Peak pour les One-Shots de kicks et snares.</li>
+                    <li><strong className="text-(--ink)">Mesure en LUFS (ITU-R BS.1770) :</strong> Mesure la sonie perçue par l'oreille humaine (LUFS) et non juste le simple pic numérique.</li>
+                    <li><strong className="text-(--ink)">Cible adaptative par type :</strong> -14 LUFS pour les boucles, -18 LUFS pour les sons seuls, sans dépasser -0,5 dB de crête réelle.</li>
                     <li><strong className="text-(--ink)">Soft-Knee Saturation Limiter :</strong> Évite toute distorsion ou écrêtage numérique lors des augmentations de gain.</li>
                     <li><strong className="text-(--ink)">Pré-écoute instantanée égalisée :</strong> Les sons sont pré-écoutés à niveau uniforme en direct dans l'application.</li>
                   </ul>

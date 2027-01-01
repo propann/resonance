@@ -1,3 +1,5 @@
+import { measureLufs } from './audioLoudnessStandard';
+import { TARGET_LUFS_LOOP, TARGET_LUFS_ONE_SHOT } from './audioTargets';
 import { planOneShots, type OneShotOptions } from './oneShotPlan';
 import { MusicGenre, SampleCategory, SampleType, SliceRegion, SampleItem } from '../types/sample';
 import { declaredTypeFromName, rule, token, word } from './nameTokens';
@@ -230,10 +232,6 @@ export function calculateAudioMetrics(buffer: AudioBuffer): {
   const q1 = Math.floor(length * 0.25);
   const h2 = Math.floor(length * 0.5);
 
-  // K-Weighting filter simulation state for LUFS (High-pass 100Hz + High-shelf 2kHz boost)
-  let kSumSquares = 0;
-  let prevSample = 0;
-
   // N36 : le ZCR est calculé sur le downmix mono (même grandeur comparée des
   // deux côtés du passage à zéro), jamais sur un canal arbitraire.
   const mono: Float32Array = new Float32Array(length);
@@ -256,25 +254,18 @@ export function calculateAudioMetrics(buffer: AudioBuffer): {
     if (i > 0 && ((mono[i] >= 0 && mono[i - 1] < 0) || (mono[i] < 0 && mono[i - 1] >= 0))) {
       zeroCrossings++;
     }
-
-    // High-pass + presence weighting approx
-    const diff = s - prevSample * 0.95;
-    kSumSquares += diff * diff;
-    prevSample = s;
   }
 
   const rms = Math.sqrt(sumSquares / Math.max(1, length)) || 0.00001;
   const peakDb = peak > 0 ? Math.round(20 * Math.log10(peak) * 10) / 10 : -96;
   const rmsDb = Math.round(20 * Math.log10(rms) * 10) / 10;
   
-  // Approximate Integrated LUFS (EBU R128)
-  const kRms = Math.sqrt(kSumSquares / Math.max(1, length)) || 0.00001;
-  const lufs = Math.round((-0.691 + 10 * Math.log10(kRms * kRms + 1e-12)) * 10) / 10;
+  const lufs = measureLufs(buffer);
 
   // Target loudness matching gain:
   // Loops target -14 LUFS, One-shots target -1 dBFS peak with -18 LUFS minimum
   const isLikelyOneShot = buffer.duration < 1.2;
-  const targetLoudness = isLikelyOneShot ? -18.0 : -14.0;
+  const targetLoudness = isLikelyOneShot ? TARGET_LUFS_ONE_SHOT : TARGET_LUFS_LOOP;
   const rawGainDb = targetLoudness - lufs;
   // Prevent clipping: do not exceed peak headroom
   const maxSafeGainDb = Math.max(0, -0.3 - peakDb);

@@ -18,6 +18,7 @@ import {
   visibleRowRange,
   type ColumnWidths,
 } from './sampleTableColumns';
+import { startDrag } from '../hooks/dragResize';
 
 interface SampleTableProps {
   samples: SampleItem[];
@@ -128,8 +129,6 @@ export const SampleTable: React.FC<SampleTableProps> = ({
   }, [selectedSampleId, samples]);
 
   const [activeResizingCol, setActiveResizingCol] = useState<keyof ColumnWidths | null>(null);
-  const resizeStartXRef = useRef<number>(0);
-  const resizeStartWidthRef = useRef<number>(0);
 
   // Sauvegarde des largeurs
   useEffect(() => {
@@ -145,28 +144,9 @@ export const SampleTable: React.FC<SampleTableProps> = ({
     e.preventDefault();
     e.stopPropagation();
     setActiveResizingCol(colKey);
-    resizeStartXRef.current = e.clientX;
-    resizeStartWidthRef.current = colWidths[colKey];
-
-    const handleMouseMove = (moveEvent: MouseEvent) => {
-      const deltaX = moveEvent.clientX - resizeStartXRef.current;
-      const minW = MIN_COLUMN_WIDTHS[colKey] || 50;
-      const newWidth = Math.max(minW, resizeStartWidthRef.current + deltaX);
-
-      setColWidths((prev) => ({
-        ...prev,
-        [colKey]: newWidth,
-      }));
-    };
-
-    const handleMouseUp = () => {
-      setActiveResizingCol(null);
-      document.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('mouseup', handleMouseUp);
-    };
-
-    document.addEventListener('mousemove', handleMouseMove);
-    document.addEventListener('mouseup', handleMouseUp);
+    const width = colWidths[colKey];
+    const min = MIN_COLUMN_WIDTHS[colKey] || 50;
+    startDrag('x', e, (delta) => setColWidths((prev) => ({ ...prev, [colKey]: Math.max(min, width + delta) })), () => setActiveResizingCol(null));
   };
 
   // Double-clic sur le resizer pour reset la colonne

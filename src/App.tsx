@@ -71,17 +71,7 @@ export default function App() {
   const setSelectedSampleIds = useLibraryStore((s) => s.setSelectedSampleIds);
 
   // Dynamic Resizable Windows & Panels
-  const {
-    sidebarWidth,
-    waveformHeight,
-    atelierWidth,
-    isResizingSidebar,
-    isResizingWaveform,
-    isResizingAtelier,
-    startSidebarResize,
-    startWaveformResize,
-    startAtelierResize,
-  } = useResizablePanels();
+  const { sidebar, waveform, atelier } = useResizablePanels();
 
   // UI shell state (modal windows, workspace view)
   const modals = useUiStore((s) => s.modals);
@@ -799,7 +789,7 @@ export default function App() {
       <div className="flex-1 flex overflow-hidden relative">
         {/* Sidebar */}
         <Sidebar
-          width={sidebarWidth}
+          width={sidebar.size}
           folders={folders}
           samples={samples}
           filterState={filterState}
@@ -813,8 +803,7 @@ export default function App() {
         {/* Vertical Splitter Handle (Resize Sidebar Width with Mouse Drag) */}
         <Splitter
           orientation="vertical"
-          onResizeStart={startSidebarResize}
-          isResizing={isResizingSidebar}
+          panel={sidebar}
           title="Glisser pour redimensionner la barre latérale"
         />
 
@@ -825,7 +814,7 @@ export default function App() {
               {/* Top Waveform Visualizer with Compact Transport Bar on Top & Draggable Markers */}
               {selectedSample ? (
                 <WaveformCanvas
-                  height={waveformHeight}
+                  height={waveform.size}
                   sample={selectedSample}
                   onUpdateSlices={handleUpdateSampleSlices}
                   onAddExtractedSamples={handleAddExtractedSamples}
@@ -858,8 +847,7 @@ export default function App() {
               {/* Horizontal Splitter Handle (Resize Waveform Height with Mouse Drag) */}
               <Splitter
                 orientation="horizontal"
-                onResizeStart={startWaveformResize}
-                isResizing={isResizingWaveform}
+                panel={waveform}
                 title="Glisser pour redimensionner la hauteur de la forme d'onde"
               />
 
@@ -906,13 +894,12 @@ export default function App() {
         {/* Vertical splitter for the workshop column */}
         <Splitter
           orientation="vertical"
-          onResizeStart={startAtelierResize}
-          isResizing={isResizingAtelier}
+          panel={atelier}
           title="Glisser pour redimensionner l'atelier"
         />
 
         {/* Workshop column: effects, engines, patches, slicing, OP-1 kit */}
-        <aside style={{ width: atelierWidth }} className="flex-shrink-0 overflow-hidden">
+        <aside style={{ width: atelier.size }} className="flex-shrink-0 overflow-hidden">
           <AtelierColumn
             sample={selectedSample}
             onSaveAsNewSample={handleSaveProcessedAsNew}

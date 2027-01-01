@@ -362,7 +362,7 @@ export function packConventionTable(pack: Op1PackFile, convention?: KitConventio
         {
           name: pack.name,
           file: `${pack.name}.aif`,
-          distinct: distinct ?? pack.pads.length,
+          distinct: distinct ?? new Set(pack.pads.map((p) => p.sourceSha256 ?? p.source)).size,
           rows: c.rows,
           evidence: c.evidence,
           notes: c.notes,

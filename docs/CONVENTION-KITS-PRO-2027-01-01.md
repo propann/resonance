@@ -2,6 +2,10 @@
 
 **01/01/2027 · proposition de qualité et cahier de recette · base auditée [`8cf0b6adbbf824281a2df94cc21a2e706ab15cef`](https://github.com/propann/resonance/tree/8cf0b6adbbf824281a2df94cc21a2e706ab15cef)**
 
+> **Le document qui fait foi est [CONVENTION.md](../CONVENTION.md).** Ici : l'étude des concurrents, le temps conseillé par pad et les 50 styles.
+>
+> **Depuis cette étude, c'est fait dans le code** : DK-01 (durée respectée), DK-02 (plafond après gain), DK-03 (réglages conservés), DK-04 (kit vide ou sources absentes refusés), DK-05 (24 sons différents exigés pour « pro »). Les défauts décrits au §2 sont donc ceux d'avant.
+
 Un kit professionnel est complet, équilibré, immédiatement jouable, reconnaissable par son caractère et fidèle au son choisi. **24 noms ne veulent pas dire 24 sons.** Cette charte complète [CONVENTION-KITS.md](CONVENTION-KITS.md), [GAMME-KITS.md](GAMME-KITS.md) et [l'audit UI](https://github.com/propann/resonance/pull/2). Les positions de pads et le contrat actuel du firmware restent inchangés. Les seuils de qualité et améliorations ci-dessous constituent une cible à implémenter ; ne pas prétendre qu'ils sont déjà livrés. Recherche faite sur les descriptions et manuels officiels, sans écoute, téléchargement ou copie de musique/échantillons concurrents ; aucune bibliothèque privée ni machine ouverte.
 
 ## 1. Benchmark : que font les fabricants et éditeurs sérieux ?
@@ -18,6 +22,19 @@ Un kit professionnel est complet, équilibré, immédiatement jouable, reconnais
 | [Native Instruments Battery 4](https://www.native-instruments.com/products/battery/), [couches de cellule](https://support.native-instruments.com/support/solutions/articles/69000879956-battery-how-to-load-multiple-samples-into-one-battery-cell) | Kits par style, couleur des cellules par instrument, couches selon vélocité | Soft/hard, sec/coloré, articulations en pads séparés ; ne pas inventer une couche dynamique native OP-1. |
 | [Elektron Digitakt II : kits et presets, manuel](https://www.elektron.se/wp-content/uploads/2025/07/Digitakt-2-User-Manual_ENG_OS1.15A_250708.pdf#page=29) | Son et paramètres font partie du preset, kit de 16 pistes, identité de sample | Réglages d'édition réouverts à l'identique, source identifiée par hash, rendu déterministe. |
 | [Teenage Engineering EP-133 : workflow](https://teenage.engineering/guides/ep-133/workflow), [modes](https://teenage.engineering/guides/ep-133/modes), [fréquences](https://teenage.engineering/guides/ep-133/system) | Quatre groupes de 12 pads, modes de lecture et coupure, taux propres à la machine | Export séparé du même catalogue en WAV et mapping EP-133 ; ne pas prétendre convertir un kit OG en projet natif non qualifié. |
+
+### Complément du 01/01/2027 : comment les kits et les patchs sont construits
+
+| Source lue | Ce qu'elle dit | Ce qu'on en retient |
+|---|---|---|
+| [Manuel OP-1 original, §6.6](https://teenage.engineering/guides/op-1/original/drum-mode) (schéma du [PDF](https://teenage.engineering/_img/54b7f9bf8681400300255cab_original.pdf), p. 16) | « it's a good habit to layout your kits in the same order ». Kits d'usine : kick, kick 2, snare, snare 2, rimshot, clap, tambourin ; charleston fermé/ouvert ; ride, crash ; cinq basses à droite. | Un ordre unique pour tous les kits. Le nôtre diffère : c'est écrit dans CONVENTION.md §4. |
+| Même page, §6.2 | 12 s pour le sampler batterie, 6 s pour le sampler synthé. | Nos deux limites sont les bonnes. |
+| [OP1 Essentials 02](https://www.op1essentials.com/store/p62/OP1_Essentials_02.html) | 10 kits, 16 patchs synthé, 247 sons ; aussi livrés en WAV et AIF. Afrobeat : 3 kicks, 3 snares, 2 cross-sticks, toms, cymbales, charleston, 7 congas. Cream Drums : 3 kicks, 4 snares, 3 jeux de charlestons. Deux kits spécialisés : 24 kicks, 24 snares. | Une fiche par kit qui dit ce qu'il contient. Kit complet et kit spécialisé sont deux produits différents. |
+| [Ableton, Drum Racks](https://www.ableton.com/en/manual/instrument-drum-and-effect-racks/) | 16 groupes de coupure : un son en arrête un autre. | Utile pour les charlestons, mais non documenté sur l'OP-1 original : ne pas le promettre. |
+
+**Vu seulement dans des résultats de recherche, pages non lues** (accès refusé ou page absente), donc à confirmer : Splice demanderait du WAV 24 bits, une crête à -1 dB, la note dans le nom des sons accordés et le BPM dans celui des boucles ([règles de nommage](https://creators.splice.com/file-naming)) ; des instruments à plusieurs notes seraient vendus sous forme de kits batterie, une note par touche ([op1tips](https://github.com/ratbag98/op1tips)).
+
+**Non trouvé** : le niveau sonore des kits concurrents et la note de référence de leurs patchs synthé. Ne pas inventer ces valeurs.
 
 La différenciation AZ doit porter sur **le caractère, la jouabilité, le vrai signal final, les réglages conservés et la traçabilité**. Le nombre de presets ou d'images de pochette n'est pas un argument suffisant. Nous n'avons pas comparé la qualité sonore auditive des concurrents : pour revendiquer mieux il faudra une écoute comparative à niveau égal.
 
@@ -45,6 +62,8 @@ Autres écarts confirmés en lecture de code :
 ## 3. Contrat sonore AZ 24 : positions stables, contenu professionnel
 
 Conserver ROLE_PADS et PAD_SUGGESTED_FAMILY verrouillés. Ne pas remettre en cause le protocole firmware. Ajouter un rôle sémantique et une preuve acoustique par pad, séparés. Exemple de budget temporel **proposé** redistribuable par style :
+
+Les noms de touches ci-dessous comptent à partir de C1 (note MIDI du premier pad dans l'application). Sur le clavier de l'OP-1, le pad 1 est un fa.
 
 | Pad | Touche | Rôle | Choix sonore / utilité | Budget |
 |---:|---|---|---|---:|

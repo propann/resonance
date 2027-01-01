@@ -1,5 +1,7 @@
 # RESONANCE — règles de développement permanentes
 
+**Sons, noms, dossiers, kits batterie, patchs synthé, niveaux : la seule référence est [CONVENTION.md](CONVENTION.md)** (version lisible par un programme : [docs/convention-sons.json](docs/convention-sons.json)). Après un changement de règle dans le code : `npm run convention`.
+
 Lire ce fichier avant toute mission. Dépôt cible : propann/resonance. Application de gestion, classement, écoute et création de sons pour **OP-1 original (OG)**, et outils complémentaires existants. L'utilisateur ne possède pas d'OP-1 Field : ne jamais présenter un format Field comme compatible, ni réécrire les patches archivés. Le design Signal Lab et la chaîne audio existante restent la référence, pas une application à refaire.
 
 ## 1. Architecture d'interface : un seul système

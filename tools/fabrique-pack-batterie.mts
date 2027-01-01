@@ -27,6 +27,7 @@
  * budget 12 s) puis copie vers drum/user + conventions/.
  */
 
+import { MAX_GAIN_DB, TARGET_LUFS_ONE_SHOT } from '../src/services/audioTargets';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
@@ -467,8 +468,6 @@ const nodeCreateBuffer: CreateBuffer = (channels, length, sampleRate) => {
   } as unknown as AudioBuffer;
 };
 
-const TARGET_LUFS_ONE_SHOT = -18.0;
-const MAX_GAIN_DB = 12;
 
 async function listWavs(dir: string): Promise<string[]> {
   const out: string[] = [];

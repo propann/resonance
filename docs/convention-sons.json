@@ -1,0 +1,338 @@
+{
+  "version": 3,
+  "target": "op-1-original",
+  "levels": {
+    "oneShotLufs": -18,
+    "loopLufs": -14,
+    "libraryTruePeakDb": -0.5,
+    "kitPeakDbfs": -1
+  },
+  "fileName": "AZ_Type_Nom_Note_BPM.wav",
+  "folders": {
+    "808": "01_ONE_SHOTS/02_BASS_808",
+    "kick": "01_ONE_SHOTS/01_DRUMS/01_KICKS",
+    "snare": "01_ONE_SHOTS/01_DRUMS/02_SNARES",
+    "hihat": "01_ONE_SHOTS/01_DRUMS/03_HATS",
+    "clap": "01_ONE_SHOTS/01_DRUMS/04_CLAPS",
+    "cymbal": "01_ONE_SHOTS/01_DRUMS/05_CYMBALS",
+    "percussion": "01_ONE_SHOTS/01_DRUMS/06_PERCS",
+    "bass": "01_ONE_SHOTS/02_BASS_808",
+    "lead": "01_ONE_SHOTS/03_MELODIC",
+    "pad": "01_ONE_SHOTS/03_MELODIC",
+    "vocal": "01_ONE_SHOTS/04_VOCALS",
+    "fx": "01_ONE_SHOTS/05_FX_TEXTURES",
+    "multi-sound": "01_ONE_SHOTS/06_KITS_MULTI",
+    "other": "01_ONE_SHOTS/05_FX_TEXTURES",
+    "drumLoop": "02_LOOPS/01_DRUM_LOOPS",
+    "melodicLoop": "02_LOOPS/02_MELODIC_LOOPS",
+    "vocalLoop": "02_LOOPS/03_VOCAL_LOOPS",
+    "textureLoop": "02_LOOPS/04_TEXTURES"
+  },
+  "drum": {
+    "format": {
+      "container": "AIFF",
+      "codec": "PCM",
+      "channels": 1,
+      "bits": 16,
+      "sampleRate": 44100,
+      "maxSeconds": 12
+    },
+    "distinctSounds": {
+      "pro": 24,
+      "compact": 18
+    },
+    "roles": {
+      "kick": {
+        "label": "grosse caisse",
+        "pad": 1,
+        "measuredFamilies": [
+          "grave",
+          "grave-médium"
+        ]
+      },
+      "snare": {
+        "label": "caisse claire",
+        "pad": 4,
+        "measuredFamilies": [
+          "grave-médium",
+          "médium bruité",
+          "perc"
+        ]
+      },
+      "chat": {
+        "label": "charleston fermé",
+        "pad": 8,
+        "measuredFamilies": [
+          "aigu court",
+          "aigu long"
+        ]
+      },
+      "ohat": {
+        "label": "charleston ouvert",
+        "pad": 10,
+        "measuredFamilies": [
+          "aigu long",
+          "aigu court"
+        ]
+      },
+      "clap": {
+        "label": "clap",
+        "pad": 6,
+        "measuredFamilies": [
+          "médium bruité",
+          "grave-médium",
+          "perc"
+        ]
+      },
+      "tom": {
+        "label": "tom bas",
+        "pad": 12,
+        "measuredFamilies": [
+          "perc",
+          "grave",
+          "grave-médium"
+        ]
+      }
+    },
+    "pads": [
+      {
+        "pad": 1,
+        "key": "F",
+        "type": "kick",
+        "label": "Kick 1",
+        "family": "grave",
+        "role": "kick",
+        "factory": "Kick"
+      },
+      {
+        "pad": 2,
+        "key": "F#",
+        "type": "kick",
+        "label": "Kick 2",
+        "family": "grave",
+        "role": null,
+        "factory": "Kick 2"
+      },
+      {
+        "pad": 3,
+        "key": "G",
+        "type": "kick",
+        "label": "Kick 3",
+        "family": "grave",
+        "role": null,
+        "factory": "Snare"
+      },
+      {
+        "pad": 4,
+        "key": "G#",
+        "type": "snare",
+        "label": "Snare 1",
+        "family": "grave-médium",
+        "role": "snare",
+        "factory": "Snare 2"
+      },
+      {
+        "pad": 5,
+        "key": "A",
+        "type": "snare",
+        "label": "Snare 2",
+        "family": "grave-médium",
+        "role": null,
+        "factory": "Rimshot"
+      },
+      {
+        "pad": 6,
+        "key": "A#",
+        "type": "clap",
+        "label": "Clap 1",
+        "family": "médium bruité",
+        "role": "clap",
+        "factory": "Clap"
+      },
+      {
+        "pad": 7,
+        "key": "B",
+        "type": "clap",
+        "label": "Clap 2",
+        "family": "médium bruité",
+        "role": null,
+        "factory": "Tambourin"
+      },
+      {
+        "pad": 8,
+        "key": "C",
+        "type": "hihat",
+        "label": "Hi-Hat Closed 1",
+        "family": "aigu court",
+        "role": "chat",
+        "factory": "libre"
+      },
+      {
+        "pad": 9,
+        "key": "C#",
+        "type": "hihat",
+        "label": "Hi-Hat Closed 2",
+        "family": "aigu court",
+        "role": null,
+        "factory": "Hat fermé"
+      },
+      {
+        "pad": 10,
+        "key": "D",
+        "type": "hihat",
+        "label": "Hi-Hat Open 1",
+        "family": "aigu long",
+        "role": "ohat",
+        "factory": "libre"
+      },
+      {
+        "pad": 11,
+        "key": "D#",
+        "type": "cymbal",
+        "label": "Crash / Cymbal",
+        "family": "aigu long",
+        "role": null,
+        "factory": "Hat ouvert"
+      },
+      {
+        "pad": 12,
+        "key": "E",
+        "type": "percussion",
+        "label": "Perc 1",
+        "family": "perc",
+        "role": "tom",
+        "factory": "libre"
+      },
+      {
+        "pad": 13,
+        "key": "F",
+        "type": "percussion",
+        "label": "Perc 2",
+        "family": "perc",
+        "role": null,
+        "factory": "libre"
+      },
+      {
+        "pad": 14,
+        "key": "F#",
+        "type": "percussion",
+        "label": "Perc 3",
+        "family": "perc",
+        "role": null,
+        "factory": "Ride"
+      },
+      {
+        "pad": 15,
+        "key": "G",
+        "type": "808",
+        "label": "808 Sub",
+        "family": "grave",
+        "role": null,
+        "factory": "libre"
+      },
+      {
+        "pad": 16,
+        "key": "G#",
+        "type": "bass",
+        "label": "Bass Hit",
+        "family": "grave",
+        "role": null,
+        "factory": "Crash"
+      },
+      {
+        "pad": 17,
+        "key": "A",
+        "type": "pad",
+        "label": "Chord Stab 1",
+        "family": "aigu long",
+        "role": null,
+        "factory": "libre"
+      },
+      {
+        "pad": 18,
+        "key": "A#",
+        "type": "pad",
+        "label": "Chord Stab 2",
+        "family": "aigu long",
+        "role": null,
+        "factory": "libre"
+      },
+      {
+        "pad": 19,
+        "key": "B",
+        "type": "lead",
+        "label": "Synth Lead 1",
+        "family": "aigu long",
+        "role": null,
+        "factory": "libre"
+      },
+      {
+        "pad": 20,
+        "key": "C",
+        "type": "vocal",
+        "label": "Vocal Chant 1",
+        "family": "aigu long",
+        "role": null,
+        "factory": "Basse 1"
+      },
+      {
+        "pad": 21,
+        "key": "C#",
+        "type": "vocal",
+        "label": "Vocal Chop 2",
+        "family": "aigu long",
+        "role": null,
+        "factory": "Basse 2"
+      },
+      {
+        "pad": 22,
+        "key": "D",
+        "type": "fx",
+        "label": "FX Rise / Zap",
+        "family": "aigu long",
+        "role": null,
+        "factory": "Basse 3"
+      },
+      {
+        "pad": 23,
+        "key": "D#",
+        "type": "fx",
+        "label": "FX Noise",
+        "family": "aigu long",
+        "role": null,
+        "factory": "Basse 4"
+      },
+      {
+        "pad": 24,
+        "key": "E",
+        "type": "loop",
+        "label": "Break / Mini Loop",
+        "family": "aigu long",
+        "role": null,
+        "factory": "Basse 5"
+      }
+    ]
+  },
+  "synth": {
+    "format": {
+      "container": "AIFF",
+      "codec": "PCM",
+      "channels": 1,
+      "bits": 16,
+      "sampleRate": 44100,
+      "maxSeconds": 6
+    },
+    "patch": {
+      "type": "sampler",
+      "synth_version": 1,
+      "pitchField": "base_freq"
+    },
+    "sourceTypes": [
+      "bass",
+      "808",
+      "lead",
+      "pad",
+      "vocal"
+    ]
+  }
+}
