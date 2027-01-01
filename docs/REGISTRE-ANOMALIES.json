@@ -2458,5 +2458,19 @@
       "N81"
     ],
     "status": "candidate logiciel partiel, convergence et identité/capacité matérielles ouvertes"
+  },
+  "latestVibe2CounterRecipe": {
+    "sha": "cdbeb4a25678f2ac2069fd9c60dd57dd313998c3",
+    "report": "CONTRE-RECETTE-VIBE2-AIF-PCM-2027-01-01.md",
+    "confirmedImprovements": [
+      "N86",
+      "N37 audit kits",
+      "N77 historique",
+      "E06 audit single-read"
+    ],
+    "confirmedOpen": [
+      "N77"
+    ],
+    "tests": "36/36; 5/5 contre-exemples historiques refusés; 3 nouveaux faux verts"
   }
 }
