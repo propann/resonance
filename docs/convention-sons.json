@@ -224,62 +224,62 @@
       {
         "pad": 15,
         "key": "G",
-        "type": "808",
-        "label": "808 Sub",
-        "family": "grave",
+        "type": "percussion",
+        "label": "Tom 1",
+        "family": "perc",
         "role": null,
         "factory": "libre"
       },
       {
         "pad": 16,
         "key": "G#",
-        "type": "bass",
-        "label": "Bass Hit",
-        "family": "grave",
+        "type": "percussion",
+        "label": "Tom 2",
+        "family": "perc",
         "role": null,
         "factory": "Crash"
       },
       {
         "pad": 17,
         "key": "A",
-        "type": "pad",
-        "label": "Chord Stab 1",
-        "family": "aigu long",
+        "type": "kick",
+        "label": "Kick 4",
+        "family": "grave",
         "role": null,
         "factory": "libre"
       },
       {
         "pad": 18,
         "key": "A#",
-        "type": "pad",
-        "label": "Chord Stab 2",
-        "family": "aigu long",
+        "type": "snare",
+        "label": "Snare 3",
+        "family": "grave-médium",
         "role": null,
         "factory": "libre"
       },
       {
         "pad": 19,
         "key": "B",
-        "type": "lead",
-        "label": "Synth Lead 1",
-        "family": "aigu long",
+        "type": "clap",
+        "label": "Clap 3",
+        "family": "médium bruité",
         "role": null,
         "factory": "libre"
       },
       {
         "pad": 20,
         "key": "C",
-        "type": "vocal",
-        "label": "Vocal Chant 1",
-        "family": "aigu long",
+        "type": "hihat",
+        "label": "Hi-Hat Closed 3",
+        "family": "aigu court",
         "role": null,
         "factory": "Basse 1"
       },
       {
         "pad": 21,
         "key": "C#",
-        "type": "vocal",
-        "label": "Vocal Chop 2",
+        "type": "hihat",
+        "label": "Hi-Hat Open 2",
         "family": "aigu long",
         "role": null,
         "factory": "Basse 2"
@@ -287,8 +287,8 @@
       {
         "pad": 22,
         "key": "D",
-        "type": "fx",
-        "label": "FX Rise / Zap",
+        "type": "cymbal",
+        "label": "Ride / Cymbal 2",
         "family": "aigu long",
         "role": null,
         "factory": "Basse 3"
@@ -296,8 +296,8 @@
       {
         "pad": 23,
         "key": "D#",
-        "type": "fx",
-        "label": "FX Noise",
+        "type": "cymbal",
+        "label": "Cymbal 3",
         "family": "aigu long",
         "role": null,
         "factory": "Basse 4"
@@ -305,9 +305,9 @@
       {
         "pad": 24,
         "key": "E",
-        "type": "loop",
-        "label": "Break / Mini Loop",
-        "family": "aigu long",
+        "type": "percussion",
+        "label": "Perc 4",
+        "family": "perc",
         "role": null,
         "factory": "Basse 5"
       }

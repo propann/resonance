@@ -19,6 +19,7 @@
  *   npx tsx tools/fabrique-pack-batterie.mts "C:\MaMusique"                 # essai à blanc
  *   npx tsx tools/fabrique-pack-batterie.mts "C:\MaMusique" --apply         # écrit les .pack.json (+ convention)
  *   npx tsx tools/fabrique-pack-batterie.mts "C:\MaMusique" --apply --aif   # matérialise aussi les .aif
+ *   npx tsx tools/fabrique-pack-batterie.mts "C:\MaMusique" --apply --batterie --sortie <dossier>   # kits de batterie seuls, écrits ailleurs
  *   npx tsx tools/fabrique-pack-batterie.mts "C:\MaMusique" --check         # vérifie les packs (structure + matérialisation)
  *   npx tsx tools/fabrique-pack-batterie.mts "C:\MaMusique" --apply --machine F:   # matérialise et pousse sur l'OP-1
  *
@@ -34,8 +35,8 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { calculateAudioMetrics } from '../src/services/audioAnalyzer';
-import { planOp1Slots, type CreateBuffer } from '../src/services/op1Composite';
+import { calculateAudioMetrics, sourceTypeFromName } from '../src/services/audioAnalyzer';
+import { drumKind, measureAudioBuffer, planOp1Slots, type CreateBuffer } from '../src/services/op1Composite';
 import {
   OP1_MARKER_END,
   OP1_MARKER_FACTOR,
@@ -54,7 +55,7 @@ import {
   validatePack,
   type Op1PackFile,
 } from '../src/services/op1Pack';
-import { CONVENTION_ROLES } from '../src/services/op1KitPlacement';
+import { classifySound, CONVENTION_ROLES, PAD_KIND, ROLE_FAMILIES, type DrumKind, type Op1SoundFamily } from '../src/services/op1KitPlacement';
 import { compressPunch, PUNCH_PRESET } from '../src/services/punchCompressor';
 import type { SampleItem } from '../src/types/sample';
 import { asAudioBuffer, decodeWav, downmixMono, type DecodedWav } from './wav-node.mts';
@@ -62,76 +63,18 @@ import { withLibraryLock } from './library-safety.mts';
 
 // ---- les packs ---------------------------------------------------------------
 
+/** Un kit de batterie : rien que de la batterie, autant de sons que de pads de chaque sorte (`PAD_KIND`). */
 const FAMILIES: Array<[folder: string, quota: number]> = [
-  ['01_ONE_SHOTS/01_DRUMS/01_KICKS', 5],
-  ['01_ONE_SHOTS/01_DRUMS/02_SNARES', 4],
-  ['01_ONE_SHOTS/01_DRUMS/03_HATS', 4],
-  ['01_ONE_SHOTS/01_DRUMS/04_CLAPS', 3],
-  ['01_ONE_SHOTS/01_DRUMS/05_CYMBALS', 3],
-  ['01_ONE_SHOTS/01_DRUMS/06_PERCS', 3],
-  ['01_ONE_SHOTS/02_BASS_808', 2],
-];
-
-/** Familles percussions (latines/monde) : 06_PERCS en tête. */
-const PERC_FAMILIES: Array<[folder: string, quota: number]> = [
-  ['01_ONE_SHOTS/01_DRUMS/06_PERCS', 12],
-  ['01_ONE_SHOTS/01_DRUMS/03_HATS', 4],
-  ['01_ONE_SHOTS/01_DRUMS/05_CYMBALS', 3],
-  ['01_ONE_SHOTS/01_DRUMS/04_CLAPS', 3],
-  ['01_ONE_SHOTS/01_DRUMS/02_SNARES', 1],
-  ['01_ONE_SHOTS/01_DRUMS/01_KICKS', 1],
-];
-
-/** Familles acoustic/live : caisse claire acoustique + boucles live/mélodiques. */
-const ACOUSTIC_FAMILIES: Array<[folder: string, quota: number]> = [
-  ['01_ONE_SHOTS/01_DRUMS/02_SNARES', 7],
-  ['02_LOOPS/02_MELODIC_LOOPS', 10],
-  ['01_ONE_SHOTS/01_DRUMS/06_PERCS', 3],
-  ['01_ONE_SHOTS/01_DRUMS/05_CYMBALS', 1],
-  ['01_ONE_SHOTS/01_DRUMS/01_KICKS', 2],
-  ['01_ONE_SHOTS/01_DRUMS/03_HATS', 1],
-];
-
-/** Familles dub : kicks « dubby » + boucles dub (drum + mélodiques). */
-const DUB_FAMILIES: Array<[folder: string, quota: number]> = [
-  ['01_ONE_SHOTS/01_DRUMS/01_KICKS', 6],
-  ['02_LOOPS/01_DRUM_LOOPS', 6],
-  ['02_LOOPS/02_MELODIC_LOOPS', 8],
-  ['01_ONE_SHOTS/02_BASS_808', 2],
-  ['01_ONE_SHOTS/05_FX_TEXTURES', 2],
-];
-
-/** Familles funk/soul : boucles en tête. */
-const FUNK_FAMILIES: Array<[folder: string, quota: number]> = [
-  ['02_LOOPS/01_DRUM_LOOPS', 6],
-  ['02_LOOPS/02_MELODIC_LOOPS', 6],
-  ['01_ONE_SHOTS/01_DRUMS/01_KICKS', 3],
-  ['01_ONE_SHOTS/01_DRUMS/02_SNARES', 2],
-  ['01_ONE_SHOTS/01_DRUMS/03_HATS', 2],
-  ['01_ONE_SHOTS/01_DRUMS/04_CLAPS', 2],
-  ['01_ONE_SHOTS/01_DRUMS/05_CYMBALS', 2],
-  ['01_ONE_SHOTS/02_BASS_808', 1],
-];
-
-/** Familles rock/punk : grosse caisse + boucles live. */
-const ROCK_FAMILIES: Array<[folder: string, quota: number]> = [
-  ['01_ONE_SHOTS/01_DRUMS/01_KICKS', 6],
-  ['02_LOOPS/01_DRUM_LOOPS', 6],
-  ['02_LOOPS/02_MELODIC_LOOPS', 6],
-  ['01_ONE_SHOTS/01_DRUMS/04_CLAPS', 2],
-  ['01_ONE_SHOTS/01_DRUMS/05_CYMBALS', 2],
-  ['01_ONE_SHOTS/05_FX_TEXTURES', 2],
-];
-
-/** Familles world : boucles ethniques en tête. */
-const WORLD_FAMILIES: Array<[folder: string, quota: number]> = [
-  ['02_LOOPS/01_DRUM_LOOPS', 8],
-  ['02_LOOPS/02_MELODIC_LOOPS', 6],
   ['01_ONE_SHOTS/01_DRUMS/01_KICKS', 4],
-  ['01_ONE_SHOTS/01_DRUMS/06_PERCS', 2],
-  ['01_ONE_SHOTS/01_DRUMS/05_CYMBALS', 2],
-  ['01_ONE_SHOTS/01_DRUMS/02_SNARES', 2],
+  ['01_ONE_SHOTS/01_DRUMS/02_SNARES', 3],
+  ['01_ONE_SHOTS/01_DRUMS/04_CLAPS', 3],
+  ['01_ONE_SHOTS/01_DRUMS/03_HATS', 5],
+  ['01_ONE_SHOTS/01_DRUMS/05_CYMBALS', 3],
+  ['01_ONE_SHOTS/01_DRUMS/06_PERCS', 6],
 ];
+
+// Les familles ci-dessous ne font PAS des kits de batterie : l'application les
+// range à part (« Avec instruments, voix, effets ou boucles »).
 
 /** Familles guitare/riffs : boucles mélodiques en tête. */
 const GUITAR_FAMILIES: Array<[folder: string, quota: number]> = [
@@ -141,15 +84,6 @@ const GUITAR_FAMILIES: Array<[folder: string, quota: number]> = [
   ['01_ONE_SHOTS/01_DRUMS/06_PERCS', 2],
   ['01_ONE_SHOTS/03_MELODIC', 2],
   ['01_ONE_SHOTS/05_FX_TEXTURES', 2],
-];
-
-/** Familles reggae/dancehall : boucles skank/one-drop en tête. */
-const REGGAE_FAMILIES: Array<[folder: string, quota: number]> = [
-  ['02_LOOPS/02_MELODIC_LOOPS', 14],
-  ['02_LOOPS/01_DRUM_LOOPS', 4],
-  ['01_ONE_SHOTS/02_BASS_808', 3],
-  ['01_ONE_SHOTS/01_DRUMS/06_PERCS', 2],
-  ['01_ONE_SHOTS/05_FX_TEXTURES', 1],
 ];
 
 /** Familles piano/claviers : boucles mélodiques en tête. */
@@ -196,52 +130,12 @@ const GOSPEL_FAMILIES: Array<[folder: string, quota: number]> = [
   ['01_ONE_SHOTS/01_DRUMS/06_PERCS', 2],
 ];
 
-/** Familles glitch/IDM : boucles expérimentales en tête. */
-const GLITCH_FAMILIES: Array<[folder: string, quota: number]> = [
-  ['02_LOOPS/02_MELODIC_LOOPS', 8],
-  ['02_LOOPS/04_TEXTURES', 6],
-  ['01_ONE_SHOTS/05_FX_TEXTURES', 6],
-  ['01_ONE_SHOTS/03_MELODIC', 4],
-];
-
-/** Familles pour un kit latin : boucles latin house en tête, puis percs et fûts. */
-const LATIN_FAMILIES: Array<[folder: string, quota: number]> = [
-  ['02_LOOPS/02_MELODIC_LOOPS', 10],
-  ['01_ONE_SHOTS/01_DRUMS/06_PERCS', 5],
-  ['01_ONE_SHOTS/01_DRUMS/01_KICKS', 3],
-  ['01_ONE_SHOTS/01_DRUMS/02_SNARES', 2],
-  ['01_ONE_SHOTS/01_DRUMS/03_HATS', 2],
-  ['01_ONE_SHOTS/01_DRUMS/05_CYMBALS', 1],
-  ['01_ONE_SHOTS/02_BASS_808', 1],
-];
-
-/** Familles pour un kit garage/2-step : boucles garage en tête. */
-const GARAGE_FAMILIES: Array<[folder: string, quota: number]> = [
-  ['02_LOOPS/02_MELODIC_LOOPS', 8],
-  ['01_ONE_SHOTS/01_DRUMS/01_KICKS', 4],
-  ['01_ONE_SHOTS/01_DRUMS/02_SNARES', 3],
-  ['01_ONE_SHOTS/01_DRUMS/03_HATS', 3],
-  ['01_ONE_SHOTS/01_DRUMS/06_PERCS', 3],
-  ['01_ONE_SHOTS/01_DRUMS/04_CLAPS', 1],
-  ['01_ONE_SHOTS/02_BASS_808', 2],
-];
-
 /** Familles pour un kit ambient / textures : boucles de textures en tête. */
 const TEXTURES_FAMILIES: Array<[folder: string, quota: number]> = [
   ['02_LOOPS/04_TEXTURES', 12],
   ['01_ONE_SHOTS/03_MELODIC', 6],
   ['01_ONE_SHOTS/05_FX_TEXTURES', 4],
   ['01_ONE_SHOTS/01_DRUMS/06_PERCS', 2],
-];
-
-/** Familles pour un kit drum'n'bass / breaks : boucles break en tête. */
-const BREAKS_FAMILIES: Array<[folder: string, quota: number]> = [
-  ['02_LOOPS/01_DRUM_LOOPS', 8],
-  ['01_ONE_SHOTS/01_DRUMS/01_KICKS', 4],
-  ['01_ONE_SHOTS/01_DRUMS/02_SNARES', 4],
-  ['01_ONE_SHOTS/01_DRUMS/03_HATS', 3],
-  ['01_ONE_SHOTS/01_DRUMS/06_PERCS', 3],
-  ['01_ONE_SHOTS/02_BASS_808', 2],
 ];
 
 /** Familles pour un kit voix : chops de voix + fx, peu de fûts. */
@@ -260,16 +154,6 @@ const FX_FAMILIES: Array<[folder: string, quota: number]> = [
   ['01_ONE_SHOTS/03_MELODIC', 4],
 ];
 
-/** Familles pour un kit "chip/8-bit" : beaucoup de FX/mélodies bleepées, peu de fûts. */
-const CHIP_FAMILIES: Array<[folder: string, quota: number]> = [
-  ['01_ONE_SHOTS/01_DRUMS/01_KICKS', 2],
-  ['01_ONE_SHOTS/01_DRUMS/06_PERCS', 4],
-  ['01_ONE_SHOTS/01_DRUMS/03_HATS', 2],
-  ['01_ONE_SHOTS/01_DRUMS/05_CYMBALS', 1],
-  ['01_ONE_SHOTS/05_FX_TEXTURES', 8],
-  ['01_ONE_SHOTS/03_MELODIC', 7],
-];
-
 // La gamme : un kit par style, cohérent de l'un à l'autre (mêmes familles de pads,
 // sélection par style). Ce sont les futurs produits — on remplace les kits "vendor".
 // La gamme : un ou plusieurs kits par style, cohérents (mêmes familles de pads,
@@ -284,7 +168,7 @@ const KIT_DEFS: KitDef[] = [
   { name: 'AZ_HOUSE2_KIT', style: 'House (variante)', pack: /(_VEH2|_VEH3|disco house)/i, families: FAMILIES },
   { name: 'AZ_TECH_HOUSE_KIT', style: 'Tech house / minimal', pack: /(_VMH|tech.?house|minimal)/i, families: FAMILIES },
   { name: 'AZ_DISCO_KIT', style: 'Disco / funk', pack: /(disco|funk|soul)/i, families: FAMILIES },
-  { name: 'AZ_FUTURE_HOUSE_KIT', style: 'Future house', pack: /(VFH|future.?house)/i, families: GARAGE_FAMILIES },
+  { name: 'AZ_FUTURE_HOUSE_KIT', style: 'Future house', pack: /(VFH|future.?house)/i, families: FAMILIES },
   // --- Électro / techno (grosse matière : variantes par série) ---
   { name: 'AZ_ELECTRO_KIT', style: 'Électro', pack: /(electro|_VDE)/i, families: FAMILIES },
   { name: 'AZ_ELECTRO_CLUB_KIT', style: 'Électro club', pack: /(_VEE|electro.?essent)/i, families: FAMILIES },
@@ -296,18 +180,18 @@ const KIT_DEFS: KitDef[] = [
   { name: 'AZ_BASS_KIT', style: 'Bass / 808 tenus', pack: /(^|_)(bass|sub|low)/i, families: BASS_FAMILIES },
   { name: 'AZ_SUB_KIT', style: 'Sub bass', pack: /(^|_)sub(_|$)|VUB/i, families: BASS_FAMILIES },
   { name: 'AZ_DUBSTEP_KIT', style: 'Dubstep moderne', pack: /(dubstep|_VDUB|brostep|riddim)/i, families: FAMILIES },
-  { name: 'AZ_DNB_KIT', style: 'Drum’n’bass / breaks', pack: /(jungle|dnb|drum.?n.?bass|break|amen)/i, families: BREAKS_FAMILIES },
+  { name: 'AZ_DNB_KIT', style: 'Drum’n’bass / breaks', pack: /(jungle|dnb|drum.?n.?bass|break|amen)/i, families: FAMILIES },
   // --- Dub / reggae / latin / garage ---
   { name: 'AZ_AMBIENT_KIT', style: 'Ambient / cinématique', pack: /(atmo|ambient|cinematic|drone|pad|texture)/i, families: TEXTURES_FAMILIES },
-  { name: 'AZ_LATIN_KIT', style: 'Latin', pack: /(latin|moomba|dembow|reggaeton|dancehall)/i, families: LATIN_FAMILIES },
-  { name: 'AZ_REGGAE_KIT', style: 'Reggae / dancehall (one drop)', pack: /(reggae|dancehall|dembow|one.?drop|steppers|skank)/i, families: REGGAE_FAMILIES },
-  { name: 'AZ_GARAGE_KIT', style: 'Garage / 2-step', pack: /(garage|2.?step|uk.?garage|bassline|swing|shuffle)/i, families: GARAGE_FAMILIES },
+  { name: 'AZ_LATIN_KIT', style: 'Latin', pack: /(latin|moomba|dembow|reggaeton|dancehall)/i, families: FAMILIES },
+  { name: 'AZ_REGGAE_KIT', style: 'Reggae / dancehall (one drop)', pack: /(reggae|dancehall|dembow|one.?drop|steppers|skank)/i, families: FAMILIES },
+  { name: 'AZ_GARAGE_KIT', style: 'Garage / 2-step', pack: /(garage|2.?step|uk.?garage|bassline|swing|shuffle)/i, families: FAMILIES },
   // --- Club / dance / vub ---
   { name: 'AZ_CLUB_KIT', style: 'Club', pack: /(_VES|club.?sounds)/i, families: FAMILIES },
   { name: 'AZ_DANCE_KIT', style: 'Dance / 90s', pack: /(_VTD|VTDS|total.?dance|_VVE)/i, families: FAMILIES },
   { name: 'AZ_VUB_KIT', style: 'UK garage / VUB', pack: /(VUB|_VFO|VFOB)/i, families: FAMILIES },
   // --- 8-bit / Pocket Operator / arcade ---
-  { name: 'AZ_CHIP_KIT', style: '8-bit / chiptune', pack: /(gameboy|chiptune|8bit|chip|bleep|blip)/i, families: CHIP_FAMILIES },
+  { name: 'AZ_CHIP_KIT', style: '8-bit / chiptune', pack: /(gameboy|chiptune|8bit|chip|bleep|blip)/i, families: FAMILIES },
   {
     name: 'AZ_PO_KIT', style: 'Pocket Operator',
     pack: null,
@@ -329,36 +213,29 @@ const KIT_DEFS: KitDef[] = [
   {
     name: 'AZ_SF_KIT', style: 'Arcade / versus',
     pack: /(streetfight|arcade|gameboy|game|8bit|chiptune|bleep|blip|laser|zap|robot|punch|swing|whoosh|alarm|hit)/i,
-    families: [
-      ['01_ONE_SHOTS/01_DRUMS/01_KICKS', 3],
-      ['01_ONE_SHOTS/01_DRUMS/06_PERCS', 4],
-      ['01_ONE_SHOTS/01_DRUMS/03_HATS', 2],
-      ['01_ONE_SHOTS/01_DRUMS/05_CYMBALS', 2],
-      ['01_ONE_SHOTS/05_FX_TEXTURES', 9],
-      ['01_ONE_SHOTS/03_MELODIC', 4],
-    ],
+    families: FAMILIES,
   },
   // --- Voix / FX / jazz / transversal ---
   { name: 'AZ_VOX_KIT', style: 'Vocal chops', pack: /(vocal|vox|chant|chop)/i, families: VOX_FAMILIES },
   { name: 'AZ_FX_KIT', style: 'FX / design sonore', pack: /(riser|sweep|impact|downlifter|texture|atmo)/i, families: FX_FAMILIES },
   { name: 'AZ_JAZZ_KIT', style: 'Jazz acoustique', pack: /(jazz|acoustic|brush|ride|live.?drum)/i, families: FAMILIES },
-  { name: 'AZ_ACOUSTIC_KIT', style: 'Acoustic / live', pack: /(acoustic|live)/i, families: ACOUSTIC_FAMILIES },
+  { name: 'AZ_ACOUSTIC_KIT', style: 'Acoustic / live', pack: /(acoustic|live)/i, families: FAMILIES },
   // --- Horizons supplémentaires ---
   { name: 'AZ_TRANCE_KIT', style: 'Trance / psytrance', pack: /(trance|psytrance|uplifting)/i, families: FAMILIES },
   { name: 'AZ_METAL_KIT', style: 'Metal', pack: /(metal|double.?pedal|blast|heavy)/i, families: FAMILIES },
   { name: 'AZ_TOMS_KIT', style: 'Percussions monde (toms/congas)', pack: /(toms|conga|bongo|djembe|timbale)/i, families: FAMILIES },
-  { name: 'AZ_PERC_KIT', style: 'Percussions (latines/monde)', pack: /(^|_)(perc|conga|bongo|shaker|tambourine|clave|woodblock|guiro|timbale|jembe|agogo|cowbell|bell)/i, families: PERC_FAMILIES },
+  { name: 'AZ_PERC_KIT', style: 'Percussions (latines/monde)', pack: /(^|_)(perc|conga|bongo|shaker|tambourine|clave|woodblock|guiro|timbale|jembe|agogo|cowbell|bell)/i, families: FAMILIES },
   { name: 'AZ_BRUSHES_KIT', style: 'Jazz brushes / rim', pack: /(rim|stick|brush)/i, families: FAMILIES },
-  { name: 'AZ_SALSA_KIT', style: 'Salsa / latin dance', pack: /(cumbia|salsa|bossa|samba|zouk|kuduro|soca|dancehall)/i, families: LATIN_FAMILIES },
+  { name: 'AZ_SALSA_KIT', style: 'Salsa / latin dance', pack: /(cumbia|salsa|bossa|samba|zouk|kuduro|soca|dancehall)/i, families: FAMILIES },
   { name: 'AZ_CRACKLE_KIT', style: 'Vinyle / crackle', pack: /(vinyl|crackle|tape.?hiss)/i, families: FAMILIES },
   { name: 'AZ_ORCHESTRAL_KIT', style: 'Orchestral / BO', pack: /(orchestral|cinematic|epic|trailer)/i, families: ORCH_FAMILIES },
   { name: 'AZ_GOSPEL_KIT', style: 'Gospel / chœur', pack: /(gospel|choir|hallelujah)/i, families: GOSPEL_FAMILIES },
-  { name: 'AZ_GLITCH_KIT', style: 'IDM / glitch expérimental', pack: /(idm|glitch|experimental|braindance)/i, families: GLITCH_FAMILIES },
-  { name: 'AZ_DUB_KIT', style: 'Dub / steppers', pack: /(dubby|dubwise|dubber|dub.?chords|dub.?drums|dub.?station|king.?tubby|(^|_)dub(?!step))/i, families: DUB_FAMILIES },
-  { name: 'AZ_SYNTHWAVE_KIT', style: 'Synthwave / retrowave 80s', pack: /(80s|70s|retro|synthwave|retrowave|neon)/i, families: ROCK_FAMILIES },
-  { name: 'AZ_FUNK_KIT', style: 'Funk / soul', pack: /(funk|soul)/i, families: FUNK_FAMILIES },
-  { name: 'AZ_ROCK_KIT', style: 'Rock / punk live', pack: /(rock|punk)/i, families: ROCK_FAMILIES },
-  { name: 'AZ_WORLD_KIT', style: 'World (oriental / indien / tribal)', pack: /(world|tabla|darbouka|doumbek|djembe|tribal|oriental|arabic|indian|balkan)/i, families: WORLD_FAMILIES },
+  { name: 'AZ_GLITCH_KIT', style: 'IDM / glitch expérimental', pack: /(idm|glitch|experimental|braindance)/i, families: FAMILIES },
+  { name: 'AZ_DUB_KIT', style: 'Dub / steppers', pack: /(dubby|dubwise|dubber|dub.?chords|dub.?drums|dub.?station|king.?tubby|(^|_)dub(?!step))/i, families: FAMILIES },
+  { name: 'AZ_SYNTHWAVE_KIT', style: 'Synthwave / retrowave 80s', pack: /(80s|70s|retro|synthwave|retrowave|neon)/i, families: FAMILIES },
+  { name: 'AZ_FUNK_KIT', style: 'Funk / soul', pack: /(funk|soul)/i, families: FAMILIES },
+  { name: 'AZ_ROCK_KIT', style: 'Rock / punk live', pack: /(rock|punk)/i, families: FAMILIES },
+  { name: 'AZ_WORLD_KIT', style: 'World (oriental / indien / tribal)', pack: /(world|tabla|darbouka|doumbek|djembe|tribal|oriental|arabic|indian|balkan)/i, families: FAMILIES },
   { name: 'AZ_GUITAR_KIT', style: 'Guitare / riffs', pack: /(guitar|riff)/i, families: GUITAR_FAMILIES },
   { name: 'AZ_PIANO_KIT', style: 'Piano / claviers', pack: /(piano|rhodes|wurlitzer|organ|keys|clav)/i, families: PIANO_FAMILIES },
   { name: 'AZ_MIX_KIT', style: 'Best-of transversal', pack: null, families: FAMILIES },
@@ -558,58 +435,131 @@ function makeHashResolver(root: string): (sha256: string) => Promise<string | nu
   };
 }
 
-async function buildPack(root: string, def: KitDef): Promise<{ pack: Op1PackFile; sounds: string[] }> {
+const wavLists = new Map<string, Promise<string[]>>();
+const wavsOf = (dir: string) => {
+  if (!wavLists.has(dir)) wavLists.set(dir, listWavs(dir));
+  return wavLists.get(dir)!;
+};
+
+/** Ce que la mesure doit confirmer avant qu'un son de batterie entre dans un kit. */
+const MEASURED_OK: Record<DrumKind, Op1SoundFamily[]> = {
+  kick: ROLE_FAMILIES.kick, snare: ROLE_FAMILIES.snare, clap: ROLE_FAMILIES.clap, hihat: ROLE_FAMILIES.chat, 'open-hat': ROLE_FAMILIES.ohat,
+  cymbal: ['aigu long', 'aigu court', 'médium bruité'],
+  percussion: ['perc', 'grave', 'grave-médium', 'médium bruité', 'aigu court', 'aigu long'],
+};
+/** Un mot d'instrument, de voix, d'effet ou de boucle dans le nom écarte le son. */
+const NOT_A_DRUM = /bass(?!.?drum)|synth|chord|piano|guitar|organ|string|choir|voc|vox|voice|lead|pad(?![a-z])|melod|loop|riff|stab|pluck|slice|multi.?sound|reverse|(^|[^a-z])(fx|sfx|sweep|riser|noise|key|keys)([^a-z]|$)/i;
+const MAX_DRUM_SEC = 2.5;
+
+/** Décode, compresse et mesure un son ; null s'il ne convient pas à un pad. */
+async function loadItem(root: string, file: string, folder: string): Promise<SampleItem | null> {
+  let wav: DecodedWav | null = null;
+  let raw: Buffer;
+  try {
+    raw = await fsp.readFile(file);
+    wav = decodeWav(raw);
+  } catch {
+    return null;
+  }
+  if (!wav) return null;
+  // E06 : empreinte du fichier source, pour retrouver le son même après un
+  // déplacement/renommage (repli par hash à la matérialisation).
+  const sourceSha256 = createHash('sha256').update(raw).digest('hex');
+  // Punch AVANT la mesure : le gain de loudness est calculé sur le son déjà
+  // compressé, comme à la matérialisation (même traitement app + CLI).
+  const mono = compressPunch(downmixMono(wav), wav.sampleRate, PUNCH_PRESET);
+  // Un pad du composite OP-1 tient ~0,5 s : un son dont la tête est
+  // silencieuse (reverse cymbal, swell…) serait tronqué à zéro dans le
+  // budget 12 s → on l'écarte d'emblée.
+  const headFrames = Math.min(mono.length, Math.floor(0.6 * wav.sampleRate));
+  let headPeak = 0;
+  for (let n = 0; n < headFrames; n++) headPeak = Math.max(headPeak, Math.abs(mono[n]));
+  if (headPeak < 0.001) return null;
+  const buffer = asAudioBuffer({ channels: [mono], sampleRate: wav.sampleRate, bitDepth: wav.bitDepth, codec: wav.codec });
+  const loudnessGainDb = Math.max(-MAX_GAIN_DB, Math.min(MAX_GAIN_DB, TARGET_LUFS_ONE_SHOT - calculateAudioMetrics(buffer).lufs));
+  const rel = path.relative(root, file).split(path.sep).join('/');
+  return {
+    id: rel,
+    name: path.basename(file, path.extname(file)),
+    fileName: path.basename(file),
+    originalFileName: path.basename(file),
+    // The library folder is the musical intent (01_KICKS, 02_SNARES…):
+    // it drives the zone placement, ahead of the raw measurement.
+    type: typeFromFolder(folder),
+    category: 'one-shot',
+    format: 'wav',
+    diskPath: rel,
+    audioBuffer: buffer,
+    loudnessGainDb,
+    sourceSha256,
+  } as unknown as SampleItem;
+}
+
+/**
+ * Les 24 sons d'un kit de batterie : 24 sons différents, le nom et la mesure
+ * d'accord avec le dossier. Le style d'abord ; s'il manque des sons, d'autres
+ * sons de batterie complètent, et leur nombre est annoncé.
+ */
+async function pickDrums(root: string, def: KitDef): Promise<{ items: SampleItem[]; outside: number }> {
   const items: SampleItem[] = [];
-  for (const [folder, quota] of def.families) {
-    if (items.length >= 24) break;
-    const files = (await listWavs(path.join(root, folder))).filter(
-      (f) => !def.pack || def.pack.test(path.basename(f))
-    );
-    for (const file of files.slice(0, quota)) {
-      if (items.length >= 24) break;
-      let wav: DecodedWav | null = null;
-      let raw: Buffer | null = null;
-      try {
-        raw = await fsp.readFile(file);
-        wav = decodeWav(raw);
-      } catch {
-        wav = null;
+  const contents = new Set<string>();
+  let outside = 0;
+  const rank = (file: string) => createHash('sha1').update(`${def.name}|${path.basename(file)}`).digest('hex');
+  for (const [folder] of def.families) {
+    const type = typeFromFolder(folder);
+    const wanted = PAD_KIND.filter((kind) => (kind === 'open-hat' ? 'hihat' : kind) === type);
+    const files = (await wavsOf(path.join(root, folder)))
+      .filter((file) => {
+        const name = path.basename(file, path.extname(file));
+        const said = sourceTypeFromName(name);
+        // Hors du style, le nom doit dire la famille : on ne complète pas avec un son inconnu.
+        return !NOT_A_DRUM.test(name) && (said === type || (!said && !!def.pack?.test(path.basename(file))));
+      })
+      .map((file) => ({ file, style: !def.pack || def.pack.test(path.basename(file)), rank: rank(file) }))
+      .sort((a, b) => Number(b.style) - Number(a.style) || (a.rank < b.rank ? -1 : 1));
+    const named = new Set(files.filter(({ file }) => drumKind({ type, category: 'one-shot', isLoop: false, name: path.basename(file) }) === 'open-hat').map(({ file }) => file));
+    for (const kind of new Set(wanted)) {
+      let need = wanted.filter((k) => k === kind).length;
+      let low = type === 'percussion' ? 3 : 0; // de quoi faire un tom bas
+      const pool = type === 'hihat' ? files.filter(({ file }) => named.has(file) === (kind === 'open-hat')) : files;
+      for (const { file, style } of pool) {
+        if (!need) break;
+        const item = await loadItem(root, file, folder);
+        if (!item || item.audioBuffer.duration > MAX_DRUM_SEC || contents.has(item.sourceSha256!)) continue;
+        const family = classifySound(measureAudioBuffer(item.audioBuffer));
+        if (!MEASURED_OK[kind].includes(family)) continue;
+        const isLow = ROLE_FAMILIES.tom.includes(family);
+        if (low >= need && !isLow) continue;
+        if (isLow && low) low--;
+        contents.add(item.sourceSha256!);
+        items.push(item);
+        if (!style) outside++;
+        need--;
       }
-      if (!wav || !raw) continue;
-      // E06 : empreinte du fichier source, pour retrouver le son même après un
-      // déplacement/renommage (repli par hash à la matérialisation).
-      const sourceSha256 = createHash('sha256').update(raw).digest('hex');
-      // Punch AVANT la mesure : le gain de loudness est calculé sur le son déjà
-      // compressé, comme à la matérialisation (même traitement app + CLI).
-      const mono = compressPunch(downmixMono(wav), wav.sampleRate, PUNCH_PRESET);
-      // Un pad du composite OP-1 tient ~0,5 s : un son dont la tête est
-      // silencieuse (reverse cymbal, swell…) serait tronqué à zéro dans le
-      // budget 12 s → on l'écarte d'emblée.
-      const headFrames = Math.min(mono.length, Math.floor(0.6 * wav.sampleRate));
-      let headPeak = 0;
-      for (let n = 0; n < headFrames; n++) headPeak = Math.max(headPeak, Math.abs(mono[n]));
-      if (headPeak < 0.001) continue;
-      const buffer = asAudioBuffer({ channels: [mono], sampleRate: wav.sampleRate, bitDepth: wav.bitDepth, codec: wav.codec });
-      const metrics = calculateAudioMetrics(buffer);
-      const loudnessGainDb = Math.max(-MAX_GAIN_DB, Math.min(MAX_GAIN_DB, TARGET_LUFS_ONE_SHOT - metrics.lufs));
-      const rel = path.relative(root, file).split(path.sep).join('/');
-      items.push({
-        id: rel,
-        name: path.basename(file, path.extname(file)),
-        fileName: path.basename(file),
-        originalFileName: path.basename(file),
-        // The library folder is the musical intent (01_KICKS, 02_SNARES…):
-        // it drives the zone placement, ahead of the raw measurement.
-        type: typeFromFolder(folder),
-        category: 'one-shot',
-        format: 'wav',
-        diskPath: rel,
-        audioBuffer: buffer,
-        loudnessGainDb,
-        sourceSha256,
-      } as unknown as SampleItem);
     }
   }
+  return { items, outside };
+}
+
+async function pickOthers(root: string, def: KitDef): Promise<SampleItem[]> {
+  const items: SampleItem[] = [];
+  for (const [folder, quota] of def.families) {
+    const files = (await wavsOf(path.join(root, folder))).filter((f) => !def.pack || def.pack.test(path.basename(f)));
+    for (const file of files.slice(0, quota)) {
+      if (items.length >= 24) return items;
+      const item = await loadItem(root, file, folder);
+      if (item) items.push(item);
+    }
+  }
+  return items;
+}
+
+async function buildPack(root: string, def: KitDef): Promise<{ pack: Op1PackFile; sounds: string[]; outside: number }> {
+  const drums = def.families === FAMILIES;
+  const { items, outside } = drums ? await pickDrums(root, def) : { items: await pickOthers(root, def), outside: 0 };
+  if (drums && items.length < 24) throw new Error(`${items.length}/24 sons de batterie vérifiés : kit non fabriqué`);
+  // Un kit « reggae » fait de sons d'autres styles serait un faux nom.
+  if (outside > 12) throw new Error(`${24 - outside}/24 sons du style « ${def.style} » : kit non fabriqué`);
   if (items.length < 6) throw new Error(`trop peu de sons pour ${def.name} (${items.length} trouvés, 6 minimum)`);
 
   const { slots, convention } = planOp1Slots(items);
@@ -617,7 +567,7 @@ async function buildPack(root: string, def: KitDef): Promise<{ pack: Op1PackFile
   // Pochette : si covers/<NOM>.jpg existe, le pack la référence (format vendeur).
   const coverPath = path.join(root, PACK_COVERS_DIR, coverFileName(def.name));
   if (fs.existsSync(coverPath)) pack.cover = coverRelPath(def.name);
-  return { pack, sounds: slots.filter((s) => s.sampleItem?.diskPath).map((s) => s.sampleItem!.diskPath!) };
+  return { pack, outside, sounds: slots.filter((s) => s.sampleItem?.diskPath).map((s) => s.sampleItem!.diskPath!) };
 }
 
 /** Copie un .aif matérialisé + sa convention sur un disque OP-1. */
@@ -756,12 +706,17 @@ async function main(): Promise<void> {
   const kitsArg = args.indexOf('--kits');
   const machineArg = args.indexOf('--machine');
   const MACHINE = machineArg >= 0 ? path.resolve(args[machineArg + 1]) : null;
-  const outDir = path.join(root, '03_HARDWARE', 'OP-1_DRUM_PATCHES');
-  const journalPath = path.join(root, '_MANIFEST', 'fabrique-packs.journal.ndjson');
+  // --sortie : écrire ailleurs, pour écouter les kits avant de toucher à la bibliothèque.
+  const sortieArg = args.indexOf('--sortie');
+  const SORTIE = sortieArg >= 0 ? path.resolve(args[sortieArg + 1]) : null;
+  const outDir = SORTIE ?? path.join(root, '03_HARDWARE', 'OP-1_DRUM_PATCHES');
+  const journalPath = SORTIE ? path.join(SORTIE, 'journal.ndjson') : path.join(root, '_MANIFEST', 'fabrique-packs.journal.ndjson');
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
 
-  const defs = kitsArg >= 0
+  const named = kitsArg >= 0
     ? KIT_DEFS.filter((d) => args[kitsArg + 1].split(',').map((s) => s.trim()).includes(d.name))
     : KIT_DEFS;
+  const defs = args.includes('--batterie') ? named.filter((d) => d.families === FAMILIES) : named;
   if (defs.length === 0) {
     console.error(`aucun kit connu dans --kits (connus: ${KIT_DEFS.map((d) => d.name).join(', ')})`);
     process.exit(2);
@@ -809,10 +764,10 @@ async function main(): Promise<void> {
   for (const def of buildLoop ? defs : []) {
     process.stdout.write(`  ${def.name} … `);
     try {
-      const { pack, sounds } = await buildPack(root, def);
+      const { pack, sounds, outside } = await buildPack(root, def);
       const problems = validatePack(pack);
       const rows = Object.entries(pack.convention.rows).map(([r, p]) => `${r}=${p}`).join(' ');
-      console.log(`${pack.pads.length} pads référencés (${sounds.length} sources) — ${problems.length === 0 ? 'pack OK' : 'INVALIDE'}`);
+      console.log(`${pack.pads.length} pads référencés (${sounds.length} sources${outside ? `, ${outside} hors du style` : ''}) — ${problems.length === 0 ? 'pack OK' : 'INVALIDE'}`);
       console.log(`    convention (création): ${rows}`);
       if (problems.length) {
         failures++;
@@ -839,6 +794,12 @@ async function main(): Promise<void> {
 
         if (APPLY) {
           await fsp.mkdir(outDir, { recursive: true });
+          // L'ancienne version est gardée, comme dans l'application.
+          for (const old of [packFileName(def.name), `${pack.name}.convention-pads.json`, `${pack.name}.aif`]) {
+            if (!fs.existsSync(path.join(outDir, old))) continue;
+            await fsp.mkdir(path.join(outDir, 'anciens', stamp), { recursive: true });
+            await fsp.rename(path.join(outDir, old), path.join(outDir, 'anciens', stamp, old));
+          }
           await fsp.writeFile(path.join(outDir, packFileName(def.name)), JSON.stringify(pack, null, 2), 'utf8');
           await fsp.writeFile(
             path.join(outDir, `${pack.name}.convention-pads.json`),
@@ -917,7 +878,7 @@ async function main(): Promise<void> {
 }
 
 const writesLibrary = process.argv.includes('--apply') && process.argv[2] && !process.argv[2].startsWith('-');
-(writesLibrary ? withLibraryLock(path.resolve(process.argv[2]), 'Fabriquer les kits', main) : main()).catch((err) => {
+(writesLibrary && !process.argv.includes('--sortie') ? withLibraryLock(path.resolve(process.argv[2]), 'Fabriquer les kits', main) : main()).catch((err) => {
   console.error(err);
   process.exit(1);
 });

@@ -183,7 +183,7 @@ it('imports a verified native proposal into real drum studio, blocks export and 
   const wav=decodeNativeWav(bytes,true)!;
   const segment=await fingerprintAssistantSegment(wav,0,2400);
   const c={source:'probe.wav',sourceSha256:createHash('sha256').update(bytes).digest('hex'),...segment,sourceFrames:2400,sampleRate:24000,startFrame:0,endFrame:2400,family:'kick',structure:'one-shot',evidence:'human'};
-  const variants=await Promise.all([1,2,3].map(async i=>{
+  const variants=await Promise.all([1,2,3,4].map(async i=>{
     const altPcm=new Float32Array(2400);altPcm[12]=.3+i*.05;altPcm[13]=-.1-i*.05;
     const data=Uint8Array.from(encodeWav24([altPcm],24000));
     return {data,candidate:{...c,source:'variant-'+i+'.wav',sourceSha256:createHash('sha256').update(data).digest('hex'),

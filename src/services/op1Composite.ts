@@ -28,6 +28,7 @@ import {
   measureSound,
   planKitPlacement,
   ROLE_PADS,
+  type DrumKind,
   type KitConvention,
   type Op1SoundFamily,
   type PlaceableSound,
@@ -84,16 +85,16 @@ export const OP1_DEFAULT_CATEGORIES: { padIndex: number; suggestedType: SampleTy
   { padIndex: 11, suggestedType: 'percussion', label: 'Perc 1' },
   { padIndex: 12, suggestedType: 'percussion', label: 'Perc 2' },
   { padIndex: 13, suggestedType: 'percussion', label: 'Perc 3' },
-  { padIndex: 14, suggestedType: '808', label: '808 Sub' },
-  { padIndex: 15, suggestedType: 'bass', label: 'Bass Hit' },
-  { padIndex: 16, suggestedType: 'pad', label: 'Chord Stab 1' },
-  { padIndex: 17, suggestedType: 'pad', label: 'Chord Stab 2' },
-  { padIndex: 18, suggestedType: 'lead', label: 'Synth Lead 1' },
-  { padIndex: 19, suggestedType: 'vocal', label: 'Vocal Chant 1' },
-  { padIndex: 20, suggestedType: 'vocal', label: 'Vocal Chop 2' },
-  { padIndex: 21, suggestedType: 'fx', label: 'FX Rise / Zap' },
-  { padIndex: 22, suggestedType: 'fx', label: 'FX Noise' },
-  { padIndex: 23, suggestedType: 'loop', label: 'Break / Mini Loop' },
+  { padIndex: 14, suggestedType: 'percussion', label: 'Tom 1' },
+  { padIndex: 15, suggestedType: 'percussion', label: 'Tom 2' },
+  { padIndex: 16, suggestedType: 'kick', label: 'Kick 4' },
+  { padIndex: 17, suggestedType: 'snare', label: 'Snare 3' },
+  { padIndex: 18, suggestedType: 'clap', label: 'Clap 3' },
+  { padIndex: 19, suggestedType: 'hihat', label: 'Hi-Hat Closed 3' },
+  { padIndex: 20, suggestedType: 'hihat', label: 'Hi-Hat Open 2' },
+  { padIndex: 21, suggestedType: 'cymbal', label: 'Ride / Cymbal 2' },
+  { padIndex: 22, suggestedType: 'cymbal', label: 'Cymbal 3' },
+  { padIndex: 23, suggestedType: 'percussion', label: 'Perc 4' },
 ];
 
 /** Minimal buffer factory: anything AudioBuffer-shaped (Web Audio or a test double). */
@@ -272,6 +273,19 @@ export function encodeOp1AiffPatch(
 }
 
 // ===== autoPopulate24Op1Slots =====
+const DRUM_TYPES: ReadonlySet<SampleType> = new Set(['kick', 'snare', 'clap', 'hihat', 'cymbal', 'percussion']);
+
+/** Un son de batterie, et un seul coup : ni instrument, ni voix, ni effet, ni boucle. */
+export const isDrumSound = (sample: Pick<SampleItem, 'type' | 'category' | 'isLoop'>): boolean =>
+  DRUM_TYPES.has(sample.type) && sample.category !== 'loop' && !sample.isLoop;
+
+/** La place demandée par un son de batterie ; le charleston ouvert se lit dans le nom. */
+export function drumKind(sample: Pick<SampleItem, 'type' | 'category' | 'isLoop' | 'name'>): DrumKind | undefined {
+  if (!isDrumSound(sample)) return undefined;
+  if (sample.type === 'hihat' && /open|(^|[^a-z])(ohh?|hho)([^a-z]|$)/i.test(sample.name)) return 'open-hat';
+  return sample.type as DrumKind;
+}
+
 /**
  * Automatically sorts an arbitrary pool of samples into 24 OP-1 drum slots.
  *
@@ -292,9 +306,9 @@ export function planOp1Slots(samples: SampleItem[]): { slots: Op1DrumSlice[]; co
     const declared = familyFromType(sample.type);
     if (buffer && measured < MAX_MEASURED) {
       measured++;
-      return { id: sample.id, measurement: measureAudioBuffer(buffer), fallbackFamily: declared };
+      return { id: sample.id, measurement: measureAudioBuffer(buffer), fallbackFamily: declared, kind: drumKind(sample) };
     }
-    return { id: sample.id, fallbackFamily: declared };
+    return { id: sample.id, fallbackFamily: declared, kind: drumKind(sample) };
   });
 
   const { pads, convention } = planKitPlacement(placeable);
@@ -311,7 +325,7 @@ export function planOp1Slots(samples: SampleItem[]): { slots: Op1DrumSlice[]; co
       endSec: 0,
       pitch: 0,
       reverse: false,
-      playmode: (def.suggestedType === 'loop' ? 1 : 0) as DrumPlaymode,
+      playmode: 0 as DrumPlaymode,
       volume: OP1_VOLUME_UNITY,
       sampleItem: item,
       audioBuffer: item?.audioBuffer,
@@ -321,8 +335,9 @@ export function planOp1Slots(samples: SampleItem[]): { slots: Op1DrumSlice[]; co
   return { slots, convention };
 }
 
-export function autoPopulate24Op1Slots(samples: SampleItem[]): Op1DrumSlice[] {
-  return planOp1Slots(samples).slots;
+/** Remplit un kit de batterie. Les autres sons sont laissés de côté, sauf s'ils ont été choisis exprès (`keepAll`). */
+export function autoPopulate24Op1Slots(samples: SampleItem[], keepAll = false): Op1DrumSlice[] {
+  return planOp1Slots(keepAll ? samples : samples.filter(isDrumSound)).slots;
 }
 
 

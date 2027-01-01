@@ -7,7 +7,7 @@
   "mainObserved": "5f1e39c20283d1be1efba538e9c950d24809c2ef",
   "counts": {
     "OUVERT": 1,
-    "CORRIGE_CANDIDAT": 153,
+    "CORRIGE_CANDIDAT": 156,
     "PARTIEL": 11,
     "A_QUALIFIER": 8,
     "HISTORIQUE": 9,
@@ -2695,6 +2695,30 @@
       "status": "CORRIGE_CANDIDAT",
       "problem": "WAV sains refusés (8 bits, octet de bourrage absent) et calcul de crête trop lent sur les sons longs.",
       "note": "Lecture tolérante hors mode strict ; crête dix fois plus rapide, résultat identique testé."
+    },
+    {
+      "id": "N102",
+      "priority": "P1",
+      "lot": 6,
+      "status": "CORRIGE_CANDIDAT",
+      "problem": "Des kits « batterie » remplis de basses, mélodies, voix et boucles : la convention réservait les pads 15 à 24 aux instruments, et la fabrique complétait avec des boucles.",
+      "note": "24 pads de batterie, six repères inchangés. Fabrique : nom et mesure vérifiés, 24 sons différents, style minimal."
+    },
+    {
+      "id": "N103",
+      "priority": "P1",
+      "lot": 6,
+      "status": "CORRIGE_CANDIDAT",
+      "problem": "Ouvrir un kit pour le modifier : fonction cachée, un groupe replié par kit, et un seul son absent bloquait tout.",
+      "note": "Bouton « Modifier », rayons ouverts selon le contenu, touche vide signalée si un son manque."
+    },
+    {
+      "id": "N104",
+      "priority": "P1",
+      "lot": 6,
+      "status": "CORRIGE_CANDIDAT",
+      "problem": "Kits .aif, dont ceux copiés depuis l'OP-1, absents de la liste.",
+      "note": "Listés et ouverts tranche par tranche, fichier d'origine jamais modifié."
     }
   ],
   "latestAudit": "AUDIT-OP1-ORIGINAL-COMPAT-2027-01-01.md",

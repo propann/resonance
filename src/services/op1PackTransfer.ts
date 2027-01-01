@@ -21,6 +21,7 @@ import {
   isValidPackSource,
   packConventionTable,
   packFileName,
+  packFromAiff,
   packSafeName,
   validatePack,
   type Op1PackFile,
@@ -34,8 +35,18 @@ export const PACKS_DIR = '03_HARDWARE/OP-1_DRUM_PATCHES';
 export async function listPackFiles(): Promise<string[]> {
   if (!isDesktop()) return [];
   try {
-    const entries = await desktopFS().readDir(PACKS_DIR, { stats: false });
-    return entries.filter((e) => e.isFile && e.name.endsWith('.pack.json')).map((e) => `${PACKS_DIR}/${e.name}`).sort();
+    const fs = desktopFS();
+    const entries = await fs.readDir(PACKS_DIR, { stats: false });
+    const packs = entries.filter((e) => e.isFile && e.name.endsWith('.pack.json')).map((e) => e.name);
+    // Les kits .aif sans pack, y compris ceux copiés depuis la machine.
+    const named = new Set(packs.map((name) => name.replace(/\.pack\.json$/, '').toLowerCase()));
+    const isAiff = (e: { isFile: boolean; name: string }) => e.isFile && /\.aiff?$/i.test(e.name);
+    const found = entries.filter((e) => isAiff(e) && !named.has(e.name.replace(/\.aiff?$/i, '').toLowerCase())).map((e) => e.name);
+    for (const dir of entries.filter((e) => !e.isFile && e.name.startsWith('from-machine'))) {
+      const inside = await fs.readDir(`${PACKS_DIR}/${dir.name}`, { stats: false }).catch(() => []);
+      found.push(...inside.filter(isAiff).map((e) => `${dir.name}/${e.name}`));
+    }
+    return [...packs, ...found].map((name) => `${PACKS_DIR}/${name}`).sort();
   } catch {
     return [];
   }
@@ -44,8 +55,8 @@ export async function listPackFiles(): Promise<string[]> {
 /** Lit et valide un pack de données. */
 export async function readPackFile(rel: string, expectedRoot?: string): Promise<Op1PackFile> {
   if (!isDesktop()) throw new Error('build navigateur : pas de bibliothèque disque');
-  const text = new TextDecoder().decode(await desktopFS().readFile(rel, expectedRoot));
-  const pack = JSON.parse(text) as Op1PackFile;
+  const bytes = await desktopFS().readFile(rel, expectedRoot);
+  const pack = /\.aiff?$/i.test(rel) ? packFromAiff(rel, bytes) : (JSON.parse(new TextDecoder().decode(bytes)) as Op1PackFile);
   const problems = validatePack(pack, { draft: true });
   if (problems.length) throw new Error('pack invalide : ' + problems.join('; '));
   return pack;
@@ -97,6 +108,7 @@ export async function savePackPair(root: string, pack: Op1PackFile, conventionJs
  */
 export async function setPackCover(packRel: string, kitName: string, root: string): Promise<{ ok: boolean; cover?: string; error?: string }> {
   if (!isDesktop()) return { ok: false, error: 'build navigateur : pas de bibliothèque disque' };
+  if (!packRel.endsWith('.pack.json')) return { ok: false, error: 'Enregistrez d’abord ce kit dans la bibliothèque.' };
   const fs = desktopFS();
   try {
     const prior = await readPackFile(packRel, root);

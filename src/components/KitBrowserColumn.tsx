@@ -9,7 +9,7 @@
 import { packGroup } from '../services/kitCatalogue';
 import { useMemo, useState } from 'react';
 import type { FC } from 'react';
-import { Disc3, Play, Search, Square, Usb, X, ArrowDownAZ, ArrowUpAZ, FileCode2 } from 'lucide-react';
+import { Disc3, Pencil, Play, Search, Square, Usb, X, ArrowDownAZ, ArrowUpAZ, FileCode2 } from 'lucide-react';
 
 export const kitNameOf = (rel: string): string =>
   rel.split('/').pop()!.replace(/\.pack\.json$|\.aiff?$/i, '');
@@ -20,6 +20,8 @@ interface KitBrowserColumnProps {
   covers: Record<string, string | null>;
   /** Ce que contient chaque kit, en une phrase. */
   contents?: Record<string, string>;
+  /** Rayon de chaque kit ; à défaut, le style ou la collection. */
+  shelves?: Record<string, string>;
   /** Chemin en cours d'écoute, ou null. */
   previewing: string | null;
   onPreview: (rel: string) => void;
@@ -45,6 +47,7 @@ export const KitBrowserColumn: FC<KitBrowserColumnProps> = ({
   packs,
   covers,
   contents = {},
+  shelves,
   previewing,
   onPreview, onLoad, selected, loading,
   onSend = null,
@@ -66,7 +69,7 @@ export const KitBrowserColumn: FC<KitBrowserColumnProps> = ({
       .sort((a, b) => nameOf(a).localeCompare(nameOf(b)) * (desc ? -1 : 1));
   }, [packs, query, desc, nameOf]);
 
-  const grouped=useMemo(()=>{const groups=new Map<string,string[]>();for(const rel of visible){const group=packGroup(rel);const list=groups.get(group)??[];list.push(rel);groups.set(group,list);}return [...groups.entries()].sort(([a],[b])=>a.localeCompare(b));},[visible]);
+  const grouped=useMemo(()=>{const groups=new Map<string,string[]>();for(const rel of visible){const group=shelves?.[rel]??packGroup(rel);const list=groups.get(group)??[];list.push(rel);groups.set(group,list);}return [...groups.entries()].sort(([a],[b])=>a.localeCompare(b));},[visible, shelves]);
 
   return (
     <div className="flex w-48 xl:w-72 shrink-0 flex-col border-l border-(--line) bg-(--paper)">
@@ -119,7 +122,7 @@ export const KitBrowserColumn: FC<KitBrowserColumnProps> = ({
             Aucun kit ne correspond à « {query} ».
           </div>
         )}
-        {grouped.map(([group,rels])=><details key={group} open={!!query || rels.includes(selected??'') || undefined} className="space-y-1"><summary className="cursor-pointer text-xs text-(--warning) font-mono p-1">{group} ({rels.length})</summary>{rels.map((rel) => {
+        {grouped.map(([group,rels])=><details key={group} open={!!shelves || !!query || rels.includes(selected??'') || undefined} className="space-y-1"><summary className="cursor-pointer text-xs text-(--warning) font-mono p-1">{group} ({rels.length})</summary>{rels.map((rel) => {
           const name = nameOf(rel);
           const cover = covers[rel];
           const isPreviewing = previewing === rel;
@@ -146,11 +149,26 @@ export const KitBrowserColumn: FC<KitBrowserColumnProps> = ({
               )}
               <div className="min-w-0 flex-1">
                 <button type="button" disabled={!onLoad || loading} aria-pressed={selected===rel} onClick={()=>onLoad?.(rel)} title={onLoad?`Charger ${name} dans l’éditeur`:name} className="block w-full text-left truncate text-xs font-medium text-(--ink)">{name}</button>
+                {shelves && packGroup(rel) !== 'Non classé' && rel.endsWith('.pack.json') && <p className="truncate text-[11px] text-(--warning)">{packGroup(rel)}</p>}
                 <p className="line-clamp-2 text-[11px] leading-snug text-(--text-2)" title={contents[rel] ?? rel}>
                   {contents[rel] ?? rel.split('/').slice(0, -1).join('/')}
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-1">
+                {onLoad && (
+                  <button
+                    type="button"
+                    onClick={() => onLoad(rel)}
+                    disabled={loading}
+                    className={`flex h-7 w-7 items-center justify-center rounded border transition disabled:opacity-40 ${
+                      selected === rel ? 'border-(--focus)/40 bg-(--focus) text-(--text-inv)' : 'border-(--line) bg-(--rail) text-(--text-2) hover:text-(--focus)'
+                    }`}
+                    title={`Ouvrir ${name} pour le modifier`}
+                    aria-label={`Modifier ${name}`}
+                  >
+                    <Pencil className="h-3 w-3" />
+                  </button>
+                )}
                 <button
                   onClick={() => onPreview(rel)}
                   className={`flex h-7 w-7 items-center justify-center rounded border transition ${

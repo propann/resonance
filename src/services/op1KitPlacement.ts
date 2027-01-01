@@ -120,7 +120,7 @@ export const ROLE_FAMILIES: Record<ConventionRole, Op1SoundFamily[]> = {
 /**
  * The zone each of the 24 pads asks for, low to high — mirror of
  * OP1_DEFAULT_CATEGORIES in op1Composite.ts (kick zone low, snare, clap, hats,
- * cymbal, percs, 808/bass, then pad/lead/vocal/fx high). This is THE placement
+ * cymbal, percs, toms, then a second round of drums). This is THE placement
  * convention for every kit we fabricate (fabrique CLI, app auto-arrange,
  * patch encoder — all go through planKitPlacement); the tests lock it.
  */
@@ -131,10 +131,21 @@ export const PAD_SUGGESTED_FAMILY: Op1SoundFamily[] = [
   'aigu court', 'aigu court', 'aigu long', // hats c/c/o
   'aigu long', // cymbal
   'perc', 'perc', 'perc', // percs
-  'grave', 'grave', // 808 / bass
-  'aigu long', 'aigu long', 'aigu long', 'aigu long', 'aigu long', // pad/lead/vocal
-  'aigu long', 'aigu long', 'aigu long', // fx / loop
+  'perc', 'perc', // toms 1-2
+  'grave', 'grave-médium', 'médium bruité', // kick 4, snare 3, clap 3
+  'aigu court', 'aigu long', // hats c/o
+  'aigu long', 'aigu long', // ride, cymbal
+  'perc', // perc 4
 ];
+
+/** Le son de batterie demandé par chaque pad : un kit de batterie ne contient que de la batterie. */
+export type DrumKind = 'kick' | 'snare' | 'clap' | 'hihat' | 'open-hat' | 'cymbal' | 'percussion';
+export const PAD_KIND: DrumKind[] = [
+  'kick', 'kick', 'kick', 'snare', 'snare', 'clap', 'clap', 'hihat', 'hihat', 'open-hat', 'cymbal', 'percussion',
+  'percussion', 'percussion', 'percussion', 'percussion', 'kick', 'snare', 'clap', 'hihat', 'open-hat', 'cymbal', 'cymbal', 'percussion',
+];
+/** Sans charleston nommé « ouvert », le plus long en tient lieu à partir de cette durée. */
+const OPEN_HAT_MIN_MS = 200;
 
 /** Families read low to high across the keyboard, leftovers fill in that order. */
 const FAMILY_ORDER: Record<Op1SoundFamily, number> = {
@@ -476,6 +487,8 @@ export interface PlaceableSound {
   measurement?: SoundMeasurement;
   /** Family from the type tag, used when no buffer was ever decoded. */
   fallbackFamily?: Op1SoundFamily;
+  /** Son de batterie connu : il va d'abord sur un pad qui demande ce son. */
+  kind?: DrumKind;
 }
 
 /** Family order used to lay the leftovers out low to high across the keyboard. */
@@ -531,8 +544,29 @@ export function planKitPlacement(sounds: PlaceableSound[]): {
   // global pick when the zone has nothing to offer.
   const roles = assignConventionPads(measured);
   const placed = new Set<string>();
+  // D'abord le bon instrument sur le bon pad, les six repères en premier.
+  const rolePads = CONVENTION_ROLES.map((role) => ROLE_PADS[role] - 1);
+  for (const index of new Set([...rolePads, ...PAD_KIND.keys()])) {
+    const kind = PAD_KIND[index];
+    let pool = sounds.filter((s) => s.kind === kind && !placed.has(s.id));
+    if (!pool.length && kind === 'open-hat') {
+      pool = sounds
+        .filter((s) => s.kind === 'hihat' && !placed.has(s.id) && (s.measurement?.ms ?? 0) >= OPEN_HAT_MIN_MS)
+        .sort((a, b) => b.measurement!.ms - a.measurement!.ms)
+        .slice(0, 1);
+    }
+    if (!pool.length) continue;
+    const role = CONVENTION_ROLES.find((r) => ROLE_PADS[r] - 1 === index);
+    const ids = new Set(pool.map((s) => s.id));
+    const inPool = measured.filter((c) => ids.has(c.id!));
+    const best = role ? assignConventionPads(inPool).rows[role] : 0;
+    const chosen = (best ? inPool.find((c) => c.pad === best)?.id : undefined) ?? pool[0].id;
+    pads[index] = chosen;
+    placed.add(chosen);
+  }
   for (const role of CONVENTION_ROLES) {
     const padIndex = ROLE_PADS[role] - 1;
+    if (pads[padIndex]) continue;
     const zoneFam = PAD_SUGGESTED_FAMILY[padIndex];
     const globalPad = roles.rows[role];
     let chosen = globalPad ? measured.find((c) => c.pad === globalPad) : undefined;

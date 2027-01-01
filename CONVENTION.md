@@ -117,16 +117,16 @@ Les codes à trois lettres (`KCK`, `SNR`…) sont une option du renommage en mas
 | 12 | E | Perc 1 | `percussion` | ★ tom | libre |
 | 13 | F | Perc 2 | `percussion` |  | libre |
 | 14 | F# | Perc 3 | `percussion` |  | Ride |
-| 15 | G | 808 Sub | `808` |  | libre |
-| 16 | G# | Bass Hit | `bass` |  | Crash |
-| 17 | A | Chord Stab 1 | `pad` |  | libre |
-| 18 | A# | Chord Stab 2 | `pad` |  | libre |
-| 19 | B | Synth Lead 1 | `lead` |  | libre |
-| 20 | C | Vocal Chant 1 | `vocal` |  | Basse 1 |
-| 21 | C# | Vocal Chop 2 | `vocal` |  | Basse 2 |
-| 22 | D | FX Rise / Zap | `fx` |  | Basse 3 |
-| 23 | D# | FX Noise | `fx` |  | Basse 4 |
-| 24 | E | Break / Mini Loop | `loop` |  | Basse 5 |
+| 15 | G | Tom 1 | `percussion` |  | libre |
+| 16 | G# | Tom 2 | `percussion` |  | Crash |
+| 17 | A | Kick 4 | `kick` |  | libre |
+| 18 | A# | Snare 3 | `snare` |  | libre |
+| 19 | B | Clap 3 | `clap` |  | libre |
+| 20 | C | Hi-Hat Closed 3 | `hihat` |  | Basse 1 |
+| 21 | C# | Hi-Hat Open 2 | `hihat` |  | Basse 2 |
+| 22 | D | Ride / Cymbal 2 | `cymbal` |  | Basse 3 |
+| 23 | D# | Cymbal 3 | `cymbal` |  | Basse 4 |
+| 24 | E | Perc 4 | `percussion` |  | Basse 5 |
 <!-- /convention -->
 
 La dernière colonne est la disposition des kits d'usine, relevée dans le manuel de l'OP-1 (§6.6) ; « libre » = le manuel ne nomme pas de son. **Notre ordre est volontairement différent.** Une séquence créée sur un kit AZ se rejoue sur tous les kits AZ, mais pas telle quelle sur un kit d'usine.
@@ -160,7 +160,8 @@ La mesure confirme un son déjà identifié ; elle ne suffit pas à le nommer. U
 - Un style clair, annoncé par le nom du kit, et des sons qui vont ensemble.
 - Une variante doit servir : kick sec / rond / lourd, caisse claire / frappe sur le bord. Pas deux fois presque le même son.
 - Charleston fermé court, ouvert avec une vraie queue. Ne pas promettre que l'un coupe l'autre : le manuel de l'OP-1 original n'en parle pas.
-- Noter la note des sons accordés (808, basse, accords, lead).
+- **Que de la batterie.** Pas de basse, 808, accord, mélodie, voix, effet ni boucle : ces sons vont dans un patch synthé ou un kit « instrument ». On peut toujours en poser un à la main ; le kit quitte alors le rayon « Batterie ».
+- Au moins 12 sons sur 24 dans le style annoncé. Sinon, la fabrique refuse le kit : un « kit reggae » sans son reggae est un faux.
 - Si 12 secondes ne suffisent pas : choisir un son plus court ou couper proprement la fin. Ne jamais accélérer un son pour le faire entrer.
 
 Le temps conseillé pour chaque pad et les 50 styles de la gamme sont dans [CONVENTION-KITS-PRO](docs/CONVENTION-KITS-PRO-2027-01-01.md) ; l'ordre de remplissage est dans [CONVENTION-KITS](docs/CONVENTION-KITS.md).

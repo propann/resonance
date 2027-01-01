@@ -299,9 +299,11 @@ describe('zone convention (locked: every kit we fabricate uses this placement)',
       'aigu court', 'aigu court', 'aigu long', // hats 8-10
       'aigu long', // cymbal 11
       'perc', 'perc', 'perc', // percs 12-14
-      'grave', 'grave', // 808 / bass 15-16
-      'aigu long', 'aigu long', 'aigu long', 'aigu long', 'aigu long', // pad/lead/vocal 17-21
-      'aigu long', 'aigu long', 'aigu long', // fx / loop 22-24
+      'perc', 'perc', // toms 15-16
+      'grave', 'grave-médium', 'médium bruité', // kick, snare, clap 17-19
+      'aigu court', 'aigu long', // hats 20-21
+      'aigu long', 'aigu long', // cymbals 22-23
+      'perc', // perc 24
     ]);
   });
 
@@ -321,12 +323,12 @@ describe('zone convention (locked: every kit we fabricate uses this placement)',
 
   it('a synthetic kit lands every sound in its own zone, 24/24 pads filled', () => {
     const counts: [Op1SoundFamily, number][] = [
-      ['grave', 5], // kicks 1-3 + 808/bass 15-16
-      ['grave-médium', 2], // snares 4-5
-      ['médium bruité', 2], // claps 6-7
-      ['aigu court', 2], // hats fermes 8-9
-      ['aigu long', 10], // ho 10, cymbale 11, pad/lead/vocal/fx 17-24
-      ['perc', 3], // percs 12-14
+      ['grave', 4], // kicks 1-3, 17
+      ['grave-médium', 3], // snares 4-5, 18
+      ['médium bruité', 3], // claps 6-7, 19
+      ['aigu court', 3], // hats fermés 8-9, 20
+      ['aigu long', 5], // hats ouverts 10, 21, cymbales 11, 22-23
+      ['perc', 6], // percs et toms 12-16, 24
     ];
     const sounds: PlaceableSound[] = [];
     for (const [fam, count] of counts) {

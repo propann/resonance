@@ -6,12 +6,12 @@ Référence des audits 02–05 : `1a5751e84f2123d6d8f7f2ebe51e75aee1422f79` (PR 
 
 ## 1. Tableau de bord
 
-**185 entrées de suivi**, avec liens et critères de clôture. Ce sont des tickets/constats, et non des bugs tous indépendants : plusieurs symptômes ont la même cause ; les références croisées évitent de compter deux fois une réparation. Les entrées historiques et roadmap sont exclues des anomalies ouvertes.
+**188 entrées de suivi**, avec liens et critères de clôture. Ce sont des tickets/constats, et non des bugs tous indépendants : plusieurs symptômes ont la même cause ; les références croisées évitent de compter deux fois une réparation. Les entrées historiques et roadmap sont exclues des anomalies ouvertes.
 
 | Statut | Nombre | Sens |
 |---|---:|---|
 | OUVERT | 1 | Correction à faire ou dette identifiée ; lire le niveau de preuve. |
-| CORRIGE_CANDIDAT | 153 | Corrigé dans le code et testé sur ordinateur ; pas encore essayé sur le vrai OP-1. |
+| CORRIGE_CANDIDAT | 156 | Corrigé dans le code et testé sur ordinateur ; pas encore essayé sur le vrai OP-1. |
 | PARTIEL | 11 | Une partie réparée, reste des critères de recette. |
 | A_QUALIFIER | 8 | Test/condition de sortie manquant, pas nécessairement un bug. |
 | HISTORIQUE | 9 | Correction/documentation antérieure conservée, ne pas refaire sans régression. |
@@ -306,6 +306,9 @@ Les ID historiques ne changent pas. N01–N05 reproduits, N06 statique; N07–N2
 | N99 | P1 | CORRIGE_CANDIDAT | Inventaire OP-1 : 536 sons réels sur 536 classés « à vérifier ». La machine écrit en AIFC sowt, réglages v2 ; seuls nos propres fichiers étaient reconnus. | Essayé sur un vrai OP-1 original en mode disque, lecture seule : 50 kits, 23 samplers, 463 réglages, 0 inconnu. | |
 | N100 | P1 | CORRIGE_CANDIDAT | Fausses boucles : une durée tombant sur une mesure suffisait ; cymbales et effets longs partaient dans les boucles. | Trois attaques au moins sans mot de boucle ; `SFX` jamais en boucle. | |
 | N101 | P1 | CORRIGE_CANDIDAT | WAV sains refusés (8 bits, octet de bourrage absent) et calcul de crête trop lent sur les sons longs. | Lecture tolérante hors mode strict ; crête dix fois plus rapide, résultat identique testé. | |
+| N102 | P1 | CORRIGE_CANDIDAT | Des kits « batterie » remplis de basses, mélodies, voix et boucles : la convention réservait les pads 15 à 24 aux instruments, et la fabrique complétait avec des boucles. | 24 pads de batterie, six repères inchangés. Fabrique : nom et mesure vérifiés, 24 sons différents, style minimal. | |
+| N103 | P1 | CORRIGE_CANDIDAT | Ouvrir un kit pour le modifier : fonction cachée, un groupe replié par kit, et un seul son absent bloquait tout. | Bouton « Modifier », rayons ouverts selon le contenu, touche vide signalée si un son manque. | |
+| N104 | P1 | CORRIGE_CANDIDAT | Kits .aif, dont ceux copiés depuis l'OP-1, absents de la liste. | Listés et ouverts tranche par tranche, fichier d'origine jamais modifié. | |
 
 ## 3. Protocole de suivi pour chaque agent
 

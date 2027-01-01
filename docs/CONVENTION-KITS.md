@@ -20,8 +20,13 @@ Les 24 pads sont remplis **par zones de familles**, du grave vers l'aigu
 | 8–10 | Hi-hats (fermé ×2, ouvert) | `aigu court` / `aigu long` |
 | 11 | Cymbale | `aigu long` |
 | 12–14 | Percussions | `perc` |
-| 15–16 | 808 / basse | `grave` |
-| 17–24 | Pad / lead / vocal / FX / loop | `aigu long` |
+| 15–16 | Toms | `perc` |
+| 17–19 | Kick, caisse claire, clap | `grave`, `grave-médium`, `médium bruité` |
+| 20–21 | Charleston fermé, ouvert | `aigu court`, `aigu long` |
+| 22–23 | Cymbales | `aigu long` |
+| 24 | Percussion | `perc` |
+
+**Un kit de batterie ne contient que de la batterie** (`isDrumSound`, `PAD_KIND`). Le bon instrument va d'abord sur le bon pad ; les règles suivantes ne servent que s'il en manque. La fabrique vérifie en plus le nom et la mesure de chaque son, et ne remplace rien sans garder l'ancienne version dans `anciens/`. `--batterie --sortie <dossier>` prépare les kits hors de la bibliothèque.
 
 Règles, dans l'ordre (`planKitPlacement`) :
 

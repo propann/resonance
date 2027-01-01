@@ -26,7 +26,7 @@ import type { DrumPlaymode } from './op1Composite';
 import { CONVENTION_ROLE_LABELS, CONVENTION_ROLES, type KitConvention } from './op1KitPlacement';
 import { compressPunch, PUNCH_PRESET, type PunchSettings } from './punchCompressor';
 import type { SampleItem } from '../types/sample';
-import { OP1_VOLUME_UNITY } from './hardware/op1og';
+import { drumMarkerToSeconds, OP1_VOLUME_UNITY, playmodeFromMagic, readOp1PatchMeta, reverseFromMagic } from './hardware/op1og';
 
 export const OP1_PACK_FORMAT = 'resonance-op1-pack';
 export const OP1_PACK_VERSION = 2;
@@ -148,6 +148,36 @@ export function packFromSlices(
     pads,
     convention,
   };
+}
+
+/**
+ * Un kit `.aif` ouvert comme un pack : chaque pad est une tranche du fichier
+ * lui-même, qui n'est jamais modifié. Sans table de convention, c'est un
+ * brouillon : elle est mesurée à l'enregistrement.
+ */
+export function packFromAiff(rel: string, bytes: ArrayBuffer): Op1PackFile {
+  const json = readOp1PatchMeta(bytes).json as Record<string, unknown> | null;
+  const list = (key: string) => (Array.isArray(json?.[key]) ? (json[key] as number[]) : []);
+  const starts = list('start'), ends = list('end');
+  const pads: Op1PackPad[] = [];
+  for (let i = 0; i < Math.min(24, starts.length, ends.length); i++) {
+    const sourceStartSec = Math.max(0, drumMarkerToSeconds(starts[i]));
+    const sourceEndSec = drumMarkerToSeconds(ends[i]);
+    if (!(sourceEndSec - sourceStartSec > 0.005)) continue; // touche vide
+    const playmode = ({ oneshot: 0, loop: 1, gate: 2 } as const)[playmodeFromMagic(list('playmode')[i])];
+    const pitch = list('pitch')[i];
+    pads.push({
+      pad: i + 1, source: rel, gainDb: 0, sourceStartSec, sourceEndSec, playmode,
+      volume: list('volume')[i] ?? OP1_VOLUME_UNITY,
+      reverse: reverseFromMagic(list('reverse')[i]),
+      ...(pitch >= -24 && pitch <= 24 ? { pitch } : {}),
+    });
+  }
+  if (!pads.length) throw new Error('Ce fichier .aif n’est pas un kit batterie OP-1.');
+  return {
+    format: OP1_PACK_FORMAT, version: OP1_PACK_VERSION, target: OP1_PACK_TARGET, pads, createdAt: '', loudnessTargetLufs: PACK_TARGET_LUFS_ONE_SHOT,
+    name: packSafeName(rel.split('/').pop()!.replace(/\.aiff?$/i, '')),
+  } as unknown as Op1PackFile;
 }
 
 /** La table des six rôles doit être complète : un pad de 0 à 24 par rôle (E05). */

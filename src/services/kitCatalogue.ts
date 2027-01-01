@@ -13,6 +13,7 @@ const CONTENT_LABELS: [folder: string, one: string, many: string][] = [
  * qu'une fois, d'après son dossier : c'est une description, pas une mesure.
  */
 export function kitContents(pack: Pick<Op1PackFile, 'pads'>): string {
+  if (pack.pads.length && pack.pads.every((pad) => /\.aiff?$/i.test(pad.source))) return `${pack.pads.length} touches, sons tirés du fichier .aif`;
   const sources = new Set(pack.pads.map((pad) => pad.source));
   const counts = new Map<string, number>();
   for (const source of sources) {
@@ -28,6 +29,14 @@ export function kitContents(pack: Pick<Op1PackFile, 'pads'>): string {
   if (!parts.length) return 'Aucun son';
   const repeated = pack.pads.length - sources.size;
   return `${parts.join(', ')}${repeated > 0 ? ` · ${repeated} pad${repeated > 1 ? 's' : ''} en doublon` : ''}`;
+}
+
+export const DRUM_GROUP = 'Batterie', MIXED_GROUP = 'Avec instruments, voix, effets ou boucles', AIFF_GROUP = 'Fichiers OP-1 (.aif)';
+
+/** Le rayon d'un kit, d'après ce qu'il contient vraiment et non d'après son nom. */
+export function kitShelf(pack: Pick<Op1PackFile, 'pads'>): string {
+  if (pack.pads.some((pad) => /\.aiff?$/i.test(pad.source))) return AIFF_GROUP;
+  return pack.pads.length && pack.pads.every((pad) => `/${pad.source}`.includes('/01_ONE_SHOTS/01_DRUMS/')) ? DRUM_GROUP : MIXED_GROUP;
 }
 
 /** Exact names in the factory catalogue; never guess style by substring. */

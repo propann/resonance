@@ -81,6 +81,8 @@ describe('shared studio navigation', () => {
     expect(node.textContent).toContain('House (1)');
     click(button(node, 'AZ_HOUSE_KIT'));
     expect(load).toHaveBeenCalledWith(a);
+    click(node.querySelector<HTMLButtonElement>('[aria-label="Modifier MyHouse"]')!);
+    expect(load).toHaveBeenLastCalledWith(b);
     expect(preview).not.toHaveBeenCalled();
   });
   it('does not conceal different physical and indexed counts', () => {

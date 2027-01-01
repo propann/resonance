@@ -95,7 +95,7 @@ describe('explicit assistant replacements',()=>{
     const {bytes,candidates,manifest}=await fixture();
     const sources=new Map<string,Uint8Array>([['drum.wav',bytes]]);
     const kicks:AssistantCandidate[]=[];
-    for(let i=0;i<4;i++){
+    for(let i=0;i<5;i++){
       const data=new Float32Array(2400);data[20]=.4+i*.04;data[21]=-.1-i*.02;
       const b=Uint8Array.from(encodeWav24([data],24000)),source='kick-'+i+'.wav';
       sources.set(source,b);
@@ -104,7 +104,7 @@ describe('explicit assistant replacements',()=>{
     }
     const read=vi.fn(async(p:string)=>sources.get(p)!.buffer as ArrayBuffer);
     const {proposal,slices}=await verifyAssistantReview({...manifest,candidates:[...kicks,candidates[1]]},read,create);
-    expect(proposal.placed).toBe(4);
+    expect(proposal.placed).toBe(5);
     const alternative=assistantPadOptions(proposal,0)[1];
     const current=slices.map((s,i)=>i===0?{...s,pitch:7,volume:1234,reverse:true,playmode:1 as const}:s);
     read.mockClear();
@@ -130,8 +130,8 @@ describe('explicit assistant replacements',()=>{
     const b=Uint8Array.from(encodeWav24([pcm],24000));
     const alt={...candidates[0],source:'long.wav',sourceSha256:sha(b),...await fingerprintAssistantSegment(decodeNativeWav(b,true)!,0,pcm.length),
       sourceFrames:pcm.length,endFrame:pcm.length};
-    // Supply three short kicks, then one unused long kick.
-    const short=await Promise.all([0,1,2].map(async i=>{
+    // Supply four short kicks, then one unused long kick.
+    const short=await Promise.all([0,1,2,3].map(async i=>{
       const x=new Float32Array(2400);x[20]=.2+i*.02;x[21]=-.3;
       const a=Uint8Array.from(encodeWav24([x],24000));
       return {...candidates[0],source:'short'+i+'.wav',sourceSha256:sha(a),...await fingerprintAssistantSegment(decodeNativeWav(a,true)!,0,2400),sourceFrames:2400,endFrame:2400};
