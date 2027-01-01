@@ -171,3 +171,112 @@ it('real drum editor reopens raw referenced source with preserved pitch, reverse
   expect(document.body.textContent).toContain('ACTIF');
   expect(read).toHaveBeenCalledWith(pack.pads[0].source, 'fixture');
 });
+
+
+it('imports a verified native proposal into real drum studio, blocks export and preserves editor on wrong SHA',async()=>{
+  const {encodeWav24}=await import('../../tools/wav-node.mts');
+  const {decodeNativeWav}=await import('../services/nativeWav');
+  const {fingerprintAssistantSegment,SEGMENT_FINGERPRINT_VERSION}=await import('../services/assistantKitReview');
+  const {createHash}=await import('node:crypto');
+  const pcm=new Float32Array(2400);pcm[15]=.3;pcm[16]=-.2;
+  const bytes=Uint8Array.from(encodeWav24([pcm],24000));
+  const wav=decodeNativeWav(bytes,true)!;
+  const segment=await fingerprintAssistantSegment(wav,0,2400);
+  const c={source:'probe.wav',sourceSha256:createHash('sha256').update(bytes).digest('hex'),...segment,sourceFrames:2400,sampleRate:24000,startFrame:0,endFrame:2400,family:'kick',structure:'one-shot',evidence:'human'};
+  const variants=await Promise.all([1,2,3].map(async i=>{
+    const altPcm=new Float32Array(2400);altPcm[12]=.3+i*.05;altPcm[13]=-.1-i*.05;
+    const data=Uint8Array.from(encodeWav24([altPcm],24000));
+    return {data,candidate:{...c,source:'variant-'+i+'.wav',sourceSha256:createHash('sha256').update(data).digest('hex'),
+      ...await fingerprintAssistantSegment(decodeNativeWav(data,true)!,0,2400)}};
+  }));
+  const files=new Map([['probe.wav',bytes],...variants.map(v=>[v.candidate.source,v.data] as const)]);
+  const req={fingerprintVersion:SEGMENT_FINGERPRINT_VERSION,schemaVersion:1,factoryStyle:'AZ_TECHNO_KIT',candidates:[c,...variants.map(v=>v.candidate)]};
+  const read=vi.fn(async(p:string)=>files.get(p)!.buffer);
+  const write=vi.fn(async()=>true);
+  window.resonanceFS={readDir:async()=>[],stat:async()=>({exists:false}),readAudioBounded:read,writeFile:write} as unknown as DesktopFS;
+  vi.spyOn(window,'confirm').mockReturnValue(true);
+  await act(async()=>renderer.render(<Op1KitBuilderModal isOpen onClose={()=>undefined} libraryRoot="fixture" availableSamples={[]} resolveAudio={async()=>{throw new Error('not used');}}/>));
+  const input=document.querySelector('[aria-label="Manifeste proposition IA"]') as HTMLInputElement;
+  const load=async(value:unknown)=>{
+    const text=JSON.stringify(value);
+    Object.defineProperty(input,'files',{configurable:true,value:[{size:text.length,text:async()=>text}]});
+    await act(async()=>{input.dispatchEvent(new Event('change',{bubbles:true}));});
+    await act(async()=>{await new Promise(r=>setTimeout(r,20));});
+  };
+  await load(req);
+  expect(read).toHaveBeenCalledWith('probe.wav','fixture');
+  expect(document.body.textContent).toContain('Revue IA · écoute et sauvegarde en copie');
+  expect([...document.querySelectorAll('input')].some(e=>e.value==='AZ_TECHNO_KIT_REVUE')).toBe(true);
+  const find=(text:string)=>[...document.querySelectorAll('button')].find(x=>x.textContent?.trim()===text);
+  expect(find('Sauver copie revue')?.disabled).toBe(true);
+  expect(find('Exporter Patch OP-1 (.AIF)')?.disabled).toBe(true);
+  expect(write).not.toHaveBeenCalled();
+  const panel=document.querySelector('[aria-label="Alternatives IA du pad"]')!;
+  const option=[...panel.querySelectorAll('button')].find(b=>!b.disabled)!;
+  const path=option.getAttribute('title')!;
+  const originalHeading=[...document.querySelectorAll('h3')].find(h=>h.textContent?.includes('Paramètres Touche'))!.textContent;
+  await act(async()=>option.click());
+  await vi.waitFor(async()=>{await act(async()=>{});expect(document.body.textContent).toContain('Pad 1 : alternative vérifiée');},{timeout:3000});
+  expect(read).toHaveBeenCalledWith(path,'fixture');
+  const currentHeading=[...document.querySelectorAll('h3')].find(h=>h.textContent?.includes('Paramètres Touche'))!.textContent;
+  expect(currentHeading).toContain(path);expect(currentHeading).not.toBe(originalHeading);
+  const oldOption=[...document.querySelectorAll<HTMLButtonElement>('[aria-label="Alternatives IA du pad"] button')].find(b=>!b.disabled)! as HTMLButtonElement;
+  const oldPath=oldOption.title,originalBytes=files.get(oldPath)!;
+  const tampered=Uint8Array.from(originalBytes);tampered[50]^=1;files.set(oldPath,tampered);
+  await act(async()=>oldOption.click());
+  await vi.waitFor(async()=>{await act(async()=>{});expect(oldOption.disabled).toBe(false);},{timeout:3000});
+  expect([...document.querySelectorAll('h3')].find(h=>h.textContent?.includes('Paramètres Touche'))!.textContent).toBe(currentHeading);
+  files.set(oldPath,originalBytes);
+  expect(find('Exporter Patch OP-1 (.AIF)')?.disabled).toBe(true);
+  expect(write).not.toHaveBeenCalled();
+  await load({...req,candidates:[{...c,sourceSha256:'0'.repeat(64)}]});
+  expect([...document.querySelectorAll('input')].some(e=>e.value==='AZ_TECHNO_KIT_REVUE')).toBe(true);
+  expect(write).not.toHaveBeenCalled();
+},15000);
+
+
+it('saves a complete reviewed kit from studio without replacing a file, and refuses its transfer',async()=>{
+  const {encodeWav24}=await import('../../tools/wav-node.mts');
+  const {decodeNativeWav}=await import('../services/nativeWav');
+  const {fingerprintAssistantSegment,SEGMENT_FINGERPRINT_VERSION}=await import('../services/assistantKitReview');
+  const {OP1_DEFAULT_CATEGORIES}=await import('../services/op1Composite');
+  const {sendPackFileToMachine}=await import('../services/op1PackTransfer');
+  const {createHash}=await import('node:crypto');
+  const pcm=new Float32Array(24*2400);
+  for(let i=0;i<24;i++){pcm[i*2400+100]=.25+i*.01;pcm[i*2400+101]=-.15-i*.006;}
+  const bytes=Uint8Array.from(encodeWav24([pcm],24000));
+  const wav=decodeNativeWav(bytes,true)!;
+  const sourceSha256=createHash('sha256').update(bytes).digest('hex');
+  const candidates=await Promise.all(OP1_DEFAULT_CATEGORIES.map(async(d,i)=>({
+    source:'probe.wav',sourceSha256,...await fingerprintAssistantSegment(wav,i*2400,(i+1)*2400),
+    sourceFrames:pcm.length,sampleRate:24000,startFrame:i*2400,endFrame:(i+1)*2400,family:d.suggestedType,
+    structure:d.suggestedType==='loop'?'loop':'one-shot',evidence:'human',...(d.suggestedType==='hihat'?{hat:d.label.includes('Open')?'open':'closed'}:{})
+  })));
+  const req={fingerprintVersion:SEGMENT_FINGERPRINT_VERSION,schemaVersion:1,factoryStyle:'AZ_TECHNO_KIT',candidates};
+  const outputs=new Map<string,Uint8Array>();
+  const write=vi.fn(async(p:string,b:Uint8Array)=>{if(outputs.has(p))return false;outputs.set(p,Uint8Array.from(b));return true;});
+  window.resonanceFS={readDir:async()=>[],stat:async(p:string)=>({exists:outputs.has(p)}),readAudioBounded:async()=>bytes.buffer,
+    mkdirp:async()=>true,writeFileExclusive:write,readFile:async(p:string)=>Uint8Array.from(outputs.get(p)!).buffer} as unknown as DesktopFS;
+  vi.spyOn(window,'confirm').mockReturnValue(true);
+  await act(async()=>renderer.render(<Op1KitBuilderModal isOpen onClose={()=>undefined} libraryRoot="fixture" availableSamples={[]} resolveAudio={async()=>{throw new Error('not used');}}/>));
+  const input=document.querySelector('[aria-label="Manifeste proposition IA"]') as HTMLInputElement;
+  const text=JSON.stringify(req);
+  Object.defineProperty(input,'files',{configurable:true,value:[{size:text.length,text:async()=>text}]});
+  await act(async()=>{input.dispatchEvent(new Event('change',{bubbles:true}));});
+  await act(async()=>{await new Promise(r=>setTimeout(r,40));});
+  const find=(text:string)=>[...document.querySelectorAll('button')].find(x=>x.textContent?.trim()===text);
+  expect(find('Sauver copie revue')?.disabled).toBe(false);
+  await act(async()=>find('Sauver copie revue')!.click());
+  await act(async()=>{await vi.waitFor(()=>expect(write).toHaveBeenCalledTimes(2),{timeout:10000});});
+  const rel='03_HARDWARE/OP-1_DRUM_PATCHES/AZ_TECHNO_KIT_REVUE.pack.json';
+  const saved=JSON.parse(new TextDecoder().decode(outputs.get(rel)!));
+  expect(saved.reviewOnly).toBe(true);
+  expect(saved.pads).toHaveLength(24);
+  expect(saved.pads.every((p:{sourceSha256:string})=>p.sourceSha256===sourceSha256)).toBe(true);
+  expect(find('Exporter Patch OP-1 (.AIF)')?.disabled).toBe(true);
+  const send=vi.fn();
+  const prior=Object.getOwnPropertyDescriptor(window,'resonanceOP1');
+  Object.defineProperty(window,'resonanceOP1',{configurable:true,value:{sendPack:send}});
+  try{await expect(sendPackFileToMachine(rel,'fixture')).rejects.toThrow(/revue/);expect(send).not.toHaveBeenCalled();}
+  finally{if(prior)Object.defineProperty(window,'resonanceOP1',prior);else Reflect.deleteProperty(window,'resonanceOP1');}
+},15000);

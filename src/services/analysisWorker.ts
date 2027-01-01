@@ -31,6 +31,7 @@ import {
 export interface BufferLike {
   readonly sampleRate: number;
   readonly duration: number;
+  readonly length: number;
   readonly numberOfChannels: number;
   getChannelData(channel: number): Float32Array;
 }
@@ -40,6 +41,7 @@ export function bufferLike(channels: Float32Array[], sampleRate: number): Buffer
   const length = channels[0]?.length ?? 0;
   return {
     sampleRate,
+    length,
     duration: sampleRate > 0 ? length / sampleRate : 0,
     numberOfChannels: channels.length,
     getChannelData: (channel: number) => channels[Math.min(channel, channels.length - 1)],

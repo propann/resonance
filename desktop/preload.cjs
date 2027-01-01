@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('resonanceFS', {
   stat: (rel, expectedRoot) => ipcRenderer.invoke('fs:stat', rel, expectedRoot),
   readDir: (rel) => ipcRenderer.invoke('fs:readDir', rel),
   isDirEmpty: (rel) => ipcRenderer.invoke('fs:isDirEmpty', rel),
+  readAudioBounded: (rel,expectedRoot) => ipcRenderer.invoke('fs:readAudioBounded',rel,expectedRoot),
   readFile: (rel, expectedRoot) => ipcRenderer.invoke('fs:readFile', rel, expectedRoot),
   readFilePart: (rel, offset, length) => ipcRenderer.invoke('fs:readFilePart', rel, offset, length),
   writeFile: (rel, data, expectedRoot) => ipcRenderer.invoke('fs:writeFile', rel, data, expectedRoot),

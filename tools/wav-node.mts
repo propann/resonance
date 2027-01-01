@@ -5,12 +5,8 @@
  * — the tools import it, nothing is recopied.
  */
 
-export interface DecodedWav {
-  channels: Float32Array[];
-  sampleRate: number;
-  bitDepth: number;
-  codec: number;
-}
+import {decodeNativeWav,type DecodedWav} from '../src/services/nativeWav';
+export type {DecodedWav} from '../src/services/nativeWav';
 
 /** Minimal AudioBuffer lookalike: the analyzers only ever call these. */
 export function asAudioBuffer(wav: DecodedWav): AudioBuffer {
@@ -25,64 +21,8 @@ export function asAudioBuffer(wav: DecodedWav): AudioBuffer {
   } as unknown as AudioBuffer;
 }
 
-/** Read a PCM WAV (16/24-bit integer, 32-bit float). Anything else is refused. */
 export function decodeWav(buf: Buffer): DecodedWav | null {
-  if (buf.length < 44 || buf.readUInt32BE(0) !== 0x52494646 || buf.toString('ascii', 8, 12) !== 'WAVE' || buf.readUInt32LE(4) + 8 > buf.length) return null; // "RIFF"
-  let pos = 12;
-  let codec = 0;
-  let channels = 0;
-  let rate = 0;
-  let bits = 0;
-  let dataStart = -1;
-  let dataEnd = -1;
-  while (pos + 8 <= buf.length) {
-    const tag = buf.toString('ascii', pos, pos + 4);
-    const size = buf.readUInt32LE(pos + 4);
-    if (pos + 8 + size > buf.length || pos + 8 + size > buf.readUInt32LE(4) + 8) return null;
-    if (tag === 'fmt ' && size >= 16 && pos + 8 + 16 <= buf.length) {
-      codec = buf.readUInt16LE(pos + 8);
-      // WAVE_FORMAT_EXTENSIBLE (0xFFFE) : le vrai codec est dans le SubFormat
-      // (GUID, 2 premiers octets) — 1 = PCM, 3 = float. Écrit par ffmpeg pour
-      // le 24-bit, par exemple.
-      if (codec === 0xfffe && size >= 40 && pos + 8 + 40 <= buf.length) {
-        codec = buf.readUInt16LE(pos + 8 + 24);
-      }
-      channels = buf.readUInt16LE(pos + 10);
-      rate = buf.readUInt32LE(pos + 12);
-      bits = buf.readUInt16LE(pos + 22);
-    } else if (tag === 'data') {
-      dataStart = pos + 8;
-      dataEnd = pos + 8 + size;
-    }
-    pos += 8 + size + (size & 1);
-    if (tag === 'data') break;
-  }
-  if (dataStart < 0 || channels < 1 || channels > 32 || rate < 1 || rate > 768000) return null;
-  if (codec !== 1 && codec !== 3) return null; // PCM or float only
-  if (codec === 1 ? bits !== 16 && bits !== 24 : bits !== 32) return null;
-
-  const bytesPerSample = bits / 8;
-  const bytes = dataEnd - dataStart;
-  if (!bytes || bytes % (bytesPerSample * channels)) return null;
-  const frames = bytes / (bytesPerSample * channels);
-  const out: Float32Array[] = [];
-  for (let c = 0; c < channels; c++) out.push(new Float32Array(frames));
-  for (let i = 0; i < frames; i++) {
-    for (let c = 0; c < channels; c++) {
-      const o = dataStart + (i * channels + c) * bytesPerSample;
-      let v = 0;
-      if (codec === 3) {
-        v = buf.readFloatLE(o);
-      } else if (bits === 16) {
-        v = buf.readInt16LE(o) / 32768;
-      } else {
-        v = buf.readIntLE(o, 3) / 8388608;
-      }
-      if (!Number.isFinite(v)) return null;
-      out[c][i] = v;
-    }
-  }
-  return { channels: out, sampleRate: rate, bitDepth: bits, codec };
+  return decodeNativeWav(buf);
 }
 
 /** Encode mono/stereo float channels as a 24-bit PCM WAV at the given rate. */

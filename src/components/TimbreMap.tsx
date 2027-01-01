@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { SimilarSoundsPanel, type VerifyIndexedSource } from './SimilarSoundsPanel';
 import { Orbit, ZoomIn, ZoomOut, RotateCcw, Play, Search } from 'lucide-react';
 import type { SampleItem, SampleType } from '../types/sample';
 import {
@@ -18,6 +19,7 @@ interface TimbreMapProps {
   onPlaySample: (sample: SampleItem) => void;
   onAnalyzeSample: (sample: SampleItem) => Promise<void>;
   onBackToLibrary: () => void;
+  onVerifyIndexedSource: VerifyIndexedSource;
 }
 const TYPE_COLORS: Record<SampleType, string> = {
   kick: '#155A96',
@@ -52,10 +54,14 @@ export const TimbreMap: React.FC<TimbreMapProps> = ({
   onPlaySample,
   onAnalyzeSample,
   onBackToLibrary,
+  onVerifyIndexedSource,
 }) => {
   const canvas = useRef<HTMLCanvasElement>(null);
   const screen = useRef<ScreenPoint[]>([]);
   const drag = useRef<{ x: number; y: number; total: number; pan: boolean } | null>(null);
+  const [similarOpen, setSimilarOpen] = useState(false);
+  const [neighborPaths, setNeighborPaths] = useState<string[]>([]);
+  const candidatePaths = useMemo(() => new Set(neighborPaths), [neighborPaths]);
   const [camera, setCamera] = useState<Camera>(HOME);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [filter, setFilter] = useState<SampleType | 'all'>('all');
@@ -187,6 +193,17 @@ export const TimbreMap: React.FC<TimbreMapProps> = ({
       ctx.fill();
       ctx.globalAlpha = 1;
     }
+    // Candidate neighbors are annotations, never substitute physical coordinates.
+    ctx.setLineDash([2, 2]);
+    for (const point of screen.current) {
+      if (!point.sample.diskPath || !candidatePaths.has(point.sample.diskPath)) continue;
+      ctx.beginPath();
+      ctx.arc(point.x, point.y, point.radius + 6, 0, Math.PI * 2);
+      ctx.strokeStyle = '#694B8B';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
     // Draw selected/hover ring last, even if occluded by nearby points.
     for (const point of screen.current.filter(
       (p) => p.sample.id === selectedSampleId || p.sample.id === hover
@@ -197,7 +214,7 @@ export const TimbreMap: React.FC<TimbreMapProps> = ({
       ctx.lineWidth = 2;
       ctx.stroke();
     }
-  }, [camera, size, displayed, selectedSampleId, hover]);
+  }, [camera, size, displayed, selectedSampleId, hover, candidatePaths]);
   const hit = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
     let closest: ScreenPoint | undefined,
@@ -277,6 +294,16 @@ export const TimbreMap: React.FC<TimbreMapProps> = ({
               </option>
             ))}
           </select>
+          <button
+            className={button}
+            aria-expanded={similarOpen}
+            onClick={() => {
+              setSimilarOpen((v) => !v);
+              setNeighborPaths([]);
+            }}
+          >
+            Sons similaires
+          </button>
           <button className={button} onClick={onBackToLibrary}>
             Retour à la liste
           </button>
@@ -422,6 +449,15 @@ export const TimbreMap: React.FC<TimbreMapProps> = ({
           </button>
         </div>
       </div>
+      {similarOpen && (
+        <SimilarSoundsPanel
+          samples={matches}
+          selectedSampleId={selectedSampleId}
+          onVerify={onVerifyIndexedSource}
+          onNeighborPaths={setNeighborPaths}
+          onClose={() => setSimilarOpen(false)}
+        />
+      )}
       <footer className="p-3 space-y-2 text-xs border-t border-(--line)">
         <div className="grid gap-1 sm:grid-cols-3 text-(--text-2)">
           <span>
