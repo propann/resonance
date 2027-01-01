@@ -18,6 +18,7 @@ import { mkdtemp, mkdir, writeFile, readFile, rm, symlink } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { deflateSync } from 'node:zlib';
 
 import { encodeWav24, decodeWav, asAudioBuffer, type DecodedWav } from '../../tools/wav-node.mts';
 import {
@@ -55,7 +56,8 @@ const crc32 = (bytes: Uint8Array): number => {
   return (c ^ 0xffffffff) >>> 0;
 };
 
-/** Vraie image PNG 1×1 (structure complète : IHDR + IDAT + IEND, CRC réels). */
+/** Vraie image PNG W×H grise (structure complète : IHDR + IDAT décompressable
+ *  + IEND, CRC réels) — le décodeur de l'audit en PRODUIT les pixels. */
 function realPngBytes(width = 1, height = 1): Buffer {
   const chunk = (type: string, data: Buffer): Buffer => {
     const len = Buffer.alloc(4);
@@ -70,13 +72,40 @@ function realPngBytes(width = 1, height = 1): Buffer {
   ihdr.writeUInt32BE(height, 4);
   ihdr[8] = 8; // profondeur
   ihdr[9] = 0; // gris
-  // IDAT : flux zlib minimal d'une image 1×1 (ou remplie) — la STRUCTURE est
-  // ce que l'audit vérifie ; les pixels sont secondaires pour une pochette.
-  const idat = Buffer.from([0x78, 0x01, 0x63, 0x60, 0x18, 0x05, 0xa3, 0x60, 0x60, 0x60, 0x00, 0x00, 0x00, 0x04, 0x00, 0x01]);
+  // IDAT : scanlines réelles (octet de filtre 0 + W pixels) compressées.
+  const raw = Buffer.alloc(height * (1 + width));
+  for (let y = 0; y < height; y++) {
+    raw[y * (1 + width)] = 0; // filtre aucun
+    for (let x = 0; x < width; x++) raw[y * (1 + width) + 1 + x] = (x + y) % 256;
+  }
+  const idat = deflateSync(raw);
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     chunk('IHDR', ihdr),
     chunk('IDAT', idat),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
+/** PNG structurellement complet mais SANS IDAT — aucun pixel décodable
+ *  (contre-exemple b4d88e6 : structure valide sans image reste invalide). */
+function pngWithoutIdat(width = 1, height = 1): Buffer {
+  const chunk = (type: string, data: Buffer): Buffer => {
+    const len = Buffer.alloc(4);
+    len.writeUInt32BE(data.length, 0);
+    const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(crc32(body), 0);
+    return Buffer.concat([len, body, crc]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 0;
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', ihdr),
     chunk('IEND', Buffer.alloc(0)),
   ]);
 }
@@ -225,6 +254,7 @@ interface RunResult {
       observations?: string[];
       distinctPcm?: number;
       conventionLie?: string[];
+      aif?: { exists: boolean; problems: string[]; matchesRecipe: boolean | null };
     }[];
   } | null;
   stdout: string;
@@ -765,7 +795,9 @@ describe('audit-kits-zones — contre-recette Vibe 2 (N77, N86, N37)', () => {
       await writeFile(join(root, '01_ONE_SHOTS/FIXTURES/pad-01.wav'), wavBytes(Float32Array.from(longer)));
       const r = await runTool(root);
       expect(r.status).toBe(2);
-      expect(r.kits[0].problems.some((p) => p.includes('AIF livré : marqueurs ≠ recette'))).toBe(true);
+      // le différentiel canonique NOMME l'écart : fenêtres = réglages APPL
+      expect(r.kits[0].problems.some((p) => p.includes('AIF livré : réglages APPL ≠ recette'))).toBe(true);
+      expect(r.kits[0].problems.some((p) => p.includes('AIF livré : PCM ≠ recette'))).toBe(true);
     } finally {
       await rm(root, { recursive: true, force: true });
     }
@@ -819,6 +851,119 @@ describe('audit-kits-zones — contre-recette Vibe 2 (N77, N86, N37)', () => {
     } finally {
       await rm(root, { recursive: true, force: true });
       if (linkedRoot) await rm(linkedRoot, { recursive: true, force: true });
+    }
+  }, 180000);
+});
+
+// ------------- contre-recette b4d88e6 : AIF/PCM vs recette -------------------
+describe('audit-kits-zones — l’export enregistré est comparé à la recette (N77)', () => {
+  /** Localise le chunk SSND d'un AIF (aucune validation : le garde OG juge). */
+  function ssndRange(bytes: Buffer): { start: number; end: number } {
+    let off = 12;
+    while (off + 8 <= bytes.length) {
+      const size = bytes.readUInt32BE(off + 4);
+      if (bytes.toString('ascii', off, off + 4) === 'SSND') return { start: off + 8, end: off + 8 + size };
+      off += 8 + size + (size % 2);
+    }
+    throw new Error('SSND introuvable');
+  }
+
+  it('AIF exact → SHA identique à la recette, matchesRecipe=true, qualite', async () => {
+    const root = await buildKitRoot();
+    try {
+      const r = await runTool(root);
+      expect(r.status).toBe(0);
+      expect(r.kits[0].verdict).toBe('qualite');
+      expect(r.report?.kits[0].aif?.matchesRecipe).toBe(true);
+      expect(r.report?.kits[0].aif?.problems).toHaveLength(0);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }, 180000);
+
+  it('AIF livré au PCM silencieux (SSND zéro, en-tête intact) → invalide', async () => {
+    const root = await buildKitRoot();
+    try {
+      const aifPath = join(root, PACK_DIR, 'AZ_GREEN_KIT.aif');
+      const bytes = await readFile(aifPath);
+      const silent = Buffer.from(bytes);
+      const ssnd = ssndRange(silent);
+      silent.fill(0, ssnd.start + 8, ssnd.end); // PCM zéro, taille et APPL intacts
+      await writeFile(aifPath, silent);
+      const r = await runTool(root);
+      expect(r.status).toBe(2);
+      expect(r.kits[0].verdict).toBe('invalide');
+      // le garde OG PR #16 refuse le pad sans signal alternatif
+      expect(r.kits[0].problems.some((p) => p.includes('garde OG'))).toBe(true);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }, 180000);
+
+  it('AIF au type FORM AIFC (cible interdite) → invalide par le garde OG', async () => {
+    const root = await buildKitRoot();
+    try {
+      const aifPath = join(root, PACK_DIR, 'AZ_GREEN_KIT.aif');
+      const bytes = await readFile(aifPath);
+      const aifc = Buffer.from(bytes);
+      aifc.write('AIFC', 8, 'ascii');
+      await writeFile(aifPath, aifc);
+      const r = await runTool(root);
+      expect(r.status).toBe(2);
+      expect(r.kits[0].problems.some((p) => p.includes('garde OG') && p.includes('AIFF'))).toBe(true);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }, 180000);
+
+  it('AIF conforme mais au RÉGLAGE APPL changé → différentiel canonique, invalide', async () => {
+    const root = await buildKitRoot();
+    try {
+      const aifPath = join(root, PACK_DIR, 'AZ_GREEN_KIT.aif');
+      const bytes = await readFile(aifPath);
+      // même PCM, même marqueurs — UN SEUL réglage change (volume du pad 1).
+      const modified = await (async () => {
+        const { readOp1PatchMeta, writeOp1Aiff } = await import('./hardware/op1og');
+        const meta = readOp1PatchMeta(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer);
+        const json = meta.json as Record<string, unknown> & { volume: number[] };
+        const volume = [...json.volume];
+        volume[0] = volume[0] === 12345 ? 54321 : 12345;
+        const ssnd = ssndRange(bytes);
+        const frames = (ssnd.end - ssnd.start - 8) / 2;
+        const mono = new Float32Array(frames);
+        for (let i = 0; i < frames; i++) mono[i] = bytes.readInt16BE(ssnd.start + 8 + i * 2) / 32768;
+        const rebuilt = Buffer.from(await writeOp1Aiff(mono, { ...json, volume }).arrayBuffer());
+        return rebuilt;
+      })();
+      await writeFile(aifPath, modified);
+      const r = await runTool(root);
+      expect(r.status).toBe(2);
+      expect(r.kits[0].problems.some((p) => p.includes('réglages APPL ≠ recette : volume'))).toBe(true);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }, 180000);
+
+  it('PNG structurellement complet mais SANS IDAT → pochette corrompue, invalide', async () => {
+    const root = await buildKitRoot({ coverBytes: pngWithoutIdat(2, 2) });
+    try {
+      const r = await runTool(root);
+      expect(r.status).toBe(2);
+      expect(r.kits[0].verdict).toBe('invalide');
+      expect(r.kits[0].problems.some((p) => p.includes('pochette corrompue'))).toBe(true);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }, 180000);
+
+  it('vraie image PNG 2×2 (pixels réellement décodés) → pochette acceptée', async () => {
+    const root = await buildKitRoot({ coverBytes: realPngBytes(2, 2) });
+    try {
+      const r = await runTool(root);
+      expect(r.kits[0].verdict).toBe('qualite');
+      expect(r.status).toBe(0);
+    } finally {
+      await rm(root, { recursive: true, force: true });
     }
   }, 180000);
 });

@@ -1,5 +1,8 @@
 # RAPPORT CONTRE-RECETTE VIBE 2 — N77 · N86 · N37 (fix/qualification-kits-vibe2)
 
+> **Tour 2 (contre-recette b4d88e6, AIF/PCM)** : les trois faux verdicts
+> restants sont fermés — voir la section « Tour 2 » en fin de rapport.
+
 Reprise de la branche Vibe 2 (PR #14, tête 4b07c02) sur ordre opérateur.
 Contre-recettes lues et rejouées : **45a085d** (`CONTRE-RECETTE-VIBE2-REPRISE-2027-01-01.md`,
 harnais `tools/audit-vibe2-counter.mts`) et **a99e476** (`CONTRE-RECETTE-PR12-PR15-2027-01-01.md`,
@@ -157,3 +160,75 @@ remplacé au même chemin → `missing` signalé, imposteur jamais décodé.
   l'audit 4b07c02 : à rejouer sur le stock réel par l'opérateur — les
   verdicts changeront (AIF enregistré exigé, pochettes réellement décodées).
 - OP-1 original uniquement, aucun Field. Aucune écriture dans un stock réel.
+
+---
+
+# Tour 2 — contre-recette b4d88e6 : l'export enregistré vs la recette (AIF/PCM)
+
+Contre-recette `docs/CONTRE-RECETTE-VIBE2-AIF-PCM-2027-01-01.md` (SHA b4d88e6),
+harnais `tools/audit-vibe2-aif-pcm.mts` recopié verbatim dans la branche.
+Trois faux verdicts mesurés sur cdbeb4a, tous reproduits puis corrigés :
+
+## 1. PCM SSND entièrement remplacé par zéro → « qualite » (défaut le plus grave)
+
+**Correctif** : le PCM RÉELLEMENT livré est comparé à la recette.
+- L'audit matérialise le pack (lecture seule, jamais de régénération de
+  l'export livré) et garde **l'AIF de la recette** comme référence ;
+- **SHA-256 de l'AIF complet** : l'encodeur OG est déterministe — à recette
+  égale, l'export livré doit être identique octet pour octet ;
+- SHA divergent → **différentiel canonique explicite** : échantillons PCM
+  encodés (nombre d'échantillons différents + écart max), puis réglages APPL
+  complets (start, end, pitch, playmode, reverse, volume, octave, tables) ;
+- octets divergents sans écart canonique nommé → refusé aussi (encodeur
+  déterministe : une différence inexpliquée est un défaut) ;
+- ET le **garde OG de la PR #16** (`validateOriginalDrum`, porté verbatim
+  depuis `fix/op1-og-drum-transfer-2027-01-01`) refuse au préalable tout pad
+  sans signal alternatif : le PCM zéro ne passe même pas la garde.
+
+## 2. FORM AIFF → AIFC accepté
+
+**Correctif** : le garde OG PR #16 (réutilisé, pas réécrit — « pas un
+quatrième parseur permissif ») exige AIFF PCM mono 16 bits 44,1 kHz, FORM
+cohérent, COMM 18, SSND exact — **AIFC est refusé explicitement**, tout
+comme toute cible Field. L'ancien contrôle local (conformes + marche IFF
+maison) est retiré au profit du garde.
+
+## 3. PNG IHDR + IEND sans IDAT accepté « coverValid=true »
+
+**Correctif** : le décodeur de pochettes **produit réellement les pixels** :
+- IDAT collectés et **dÉcompressés** (zlib borné, 64 Mo max) ;
+- scanlines **dÉfiltrÉes** (filtres PNG 0..4, reconstruction complète) ;
+- taille décompressée **exacte** attendue (H × (1 + W×octets/pixel)) ;
+- dimensions non nulles et bornées (4096×4096) ;
+- **pas d'IDAT = invalide** : une structure valide sans image reste invalide ;
+- JPEG : SOS exigé avant EOI, scan non vide — pas d'image sans données.
+
+## Preuves (tour 2)
+
+- Harnais `tools/audit-vibe2-aif-pcm.mts` (b4d88e6, verbatim) : **casse à
+  la première assertion de défaut** (exit 2 ≠ 0 — le PCM silencieux est refusé).
+- Variante `tools/audit-vibe2-aif-pcm-preuve.mts` :
+  **`ALL_DEFECT_ASSERTIONS_BROKEN=true`** — baseline sain TIENT (exit 0,
+  qualite, matchesRecipe=true), les trois défauts CASSENT.
+- Non-régression du tour 1 : `tools/audit-vibe2-counter-preuve.mts` reste
+  `ALL_DEFECT_ASSERTIONS_BROKEN=true`.
+- Tests normatifs : **42/42** (36 + 6 nouveaux : AIF exact → SHA identique,
+  PCM silencieux → garde OG, AIFC → garde OG, réglage APPL changé →
+  différentiel canonique, PNG sans IDAT → corrompue, vraie image 2×2 → ok).
+
+## Garde OG PR #16 — portage et convergence
+
+`desktop/op1OriginalGuard.cjs` porté **verbatim** depuis
+`fix/op1-og-drum-transfer-2027-01-01` (197 lignes : validateOriginalDrum,
+validateDrumConvention, publishNewDrumPair, publishNewSampler) : la branche
+Vibe 2 réutilise le même garde que le transfert — pas de divergence de
+contrat à la fusion. L'audit y ajoute la qualification (recette vs livré),
+le garde reste la référence de forme.
+
+## Portes (tour 2)
+
+- vitest : **447/447 au périmètre** (452 total, mêmes 5 échecs préexistants
+  base, corrigés dans la lignée #12) ;
+- `tsc --noEmit` : 0 erreur ; eslint : 0 erreur (71 warnings) ; build OK ;
+- Aucune écriture dans un stock réel, aucune régénération de l'export livré
+  pendant l'audit, aucun transfert, aucun Field.

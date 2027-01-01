@@ -50,6 +50,8 @@ import * as fsp from 'node:fs/promises';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
+import { inflateSync } from 'node:zlib';
 
 import { decodeWav, downmixMono, asAudioBuffer, type DecodedWav } from './wav-node.mts';
 import {
@@ -58,13 +60,6 @@ import {
   PACK_COVERS_DIR,
   type Op1PackFile,
 } from '../src/services/op1Pack';
-import {
-  readOp1PatchMeta,
-  sanitizeOp1Name,
-  secondsToDrumMarker,
-  OP1_SAMPLE_RATE,
-  OP1_MAX_DRUM_SEC,
-} from '../src/services/hardware/op1og';
 import { measureSound, classifySound } from '../src/services/op1KitPlacement';
 import {
   normalizedPcmBytes,
@@ -89,6 +84,16 @@ function usage(): never {
 }
 
 if (!root || !fs.existsSync(root)) usage();
+
+// N77 (contre-recette b4d88e6) : le garde OG de la PR #16 est LA référence de
+// validation d'un export drum — l'audit le RÉUTILISE, il n'écrit pas un
+// quatrième parseur permissif. AIFF PCM mono 16 bits 44,1 kHz uniquement
+// (jamais AIFC, jamais Field), budget 12 s, tables OG exactes, marqueurs
+// ordonnés, signal alternatif par pad.
+const require = createRequire(import.meta.url);
+const { validateOriginalDrum } = require('../desktop/op1OriginalGuard.cjs') as {
+  validateOriginalDrum: (payload: { aif: ArrayBuffer; target: string }) => Buffer;
+};
 
 const OUT_DIR = '03_HARDWARE/OP-1_DRUM_PATCHES';
 const outDir = path.join(root, OUT_DIR);
@@ -126,9 +131,10 @@ function confinedReal(rel: string): boolean {
 }
 
 // ---- N77 : décodage structurel BORNÉ des pochettes --------------------------
-// Un fichier d'image n'est pas validé sur sa signature : sa STRUCTURE est
-// parcourue en entier (borné), ses dimensions lues, et la marque de FIN est
-// exigée — un fichier tronqué est refusé, quoi que dise son nom.
+// Un fichier d'image n'est pas validé sur sa signature ni sur sa seule
+// structure : le décodeur produit RÉELLEMENT des pixels (contre-recette
+// b4d88e6 : un PNG IHDR+IEND sans IDAT reste invalide), la marque de FIN est
+// exigée, les dimensions non nulles et bornées.
 
 interface ImageVerdict {
   valid: boolean;
@@ -139,6 +145,9 @@ interface ImageVerdict {
 }
 
 const BOUNDED_SCAN = 65536;
+/** Une pochette raisonnable : au-delà, on refuse (parseur borné). */
+const IMAGE_MAX_PIXELS = 4096 * 4096;
+const IMAGE_MAX_IDAT = 64 * 1024 * 1024;
 
 function invalidImage(format: string, reason: string): ImageVerdict {
   return { valid: false, width: 0, height: 0, format, reason };
@@ -149,12 +158,14 @@ function decodeJpegStructure(bytes: Uint8Array): ImageVerdict {
   let off = 2; // après SOI
   let width = 0;
   let height = 0;
+  let sawSos = false;
   let scans = 0;
   while (off + 4 <= bytes.length && scans++ < BOUNDED_SCAN) {
     if (bytes[off] !== 0xff) return invalidImage(format, 'structure JPEG cassée (octet non-marqueur)');
     const marker = bytes[off + 1];
     if (marker === 0xd9) {
-      // EOI trouvé : le fichier est complet.
+      // EOI trouvé : le fichier est complet — et il doit porter une image.
+      if (!sawSos) return invalidImage(format, 'JPEG sans données d’image (pas de SOS)');
       if (!width || !height) return invalidImage(format, 'dimensions absentes (pas de SOF)');
       if (width < 1 || height < 1) return invalidImage(format, 'dimensions nulles');
       return { valid: true, width, height, format, reason: null };
@@ -171,7 +182,8 @@ function decodeJpegStructure(bytes: Uint8Array): ImageVerdict {
       width = (bytes[off + 7] << 8) | bytes[off + 8];
     }
     if (marker === 0xda) {
-      // SOS : les données entropiques suivnent — chercher EOI directement.
+      // SOS : les données entropiques suivent — chercher EOI directement.
+      sawSos = true;
       off += 2 + len;
       let found = -1;
       for (let i = off; i + 1 < bytes.length && i < off + BOUNDED_SCAN * 8; i++) {
@@ -181,6 +193,7 @@ function decodeJpegStructure(bytes: Uint8Array): ImageVerdict {
         }
       }
       if (found < 0) return invalidImage(format, 'JPEG tronqué (pas d’EOI après les données)');
+      if (found <= off) return invalidImage(format, 'JPEG sans données d’image (scan vide)');
       if (!width || !height) return invalidImage(format, 'dimensions absentes (pas de SOF)');
       if (width < 1 || height < 1) return invalidImage(format, 'dimensions nulles');
       return { valid: true, width, height, format, reason: null };
@@ -188,6 +201,47 @@ function decodeJpegStructure(bytes: Uint8Array): ImageVerdict {
     off += 2 + len;
   }
   return invalidImage(format, 'JPEG tronqué (pas d’EOI)');
+}
+
+/** Unfilter PNG (filtres 0..4) : reconstruit les scanlines réelles. */
+function unfilterPng(
+  raw: Buffer,
+  width: number,
+  height: number,
+  bytesPerPixel: number
+): Buffer | null {
+  const line = width * bytesPerPixel;
+  if (line < 1 || height < 1) return null;
+  const out = Buffer.alloc(line * height);
+  let pos = 0;
+  for (let y = 0; y < height; y++) {
+    if (pos >= raw.length) return null;
+    const filter = raw[pos++];
+    const rowStart = y * line;
+    for (let x = 0; x < line; x++) {
+      const cur = raw[pos++];
+      if (pos > raw.length) return null;
+      const left = x >= bytesPerPixel ? out[rowStart + x - bytesPerPixel] : 0;
+      const up = y > 0 ? out[rowStart - line + x] : 0;
+      const upLeft = y > 0 && x >= bytesPerPixel ? out[rowStart - line + x - bytesPerPixel] : 0;
+      let value: number;
+      switch (filter) {
+        case 0: value = cur; break;
+        case 1: value = (cur + left) & 0xff; break;
+        case 2: value = (cur + up) & 0xff; break;
+        case 3: value = (cur + ((left + up) >> 1)) & 0xff; break;
+        case 4: {
+          const p = left + up - upLeft;
+          const pa = Math.abs(p - left), pb = Math.abs(p - up), pc = Math.abs(p - upLeft);
+          value = (cur + (pa <= pb && pa <= pc ? left : pb <= pc ? up : upLeft)) & 0xff;
+          break;
+        }
+        default: return null; // filtre inconnu : pas une image PNG
+      }
+      out[rowStart + x] = value;
+    }
+  }
+  return out;
 }
 
 function decodePngStructure(bytes: Uint8Array): ImageVerdict {
@@ -198,18 +252,59 @@ function decodePngStructure(bytes: Uint8Array): ImageVerdict {
   }
   const width = (bytes[16] << 24) | (bytes[17] << 16) | (bytes[18] << 8) | bytes[19];
   const height = (bytes[20] << 24) | (bytes[21] << 16) | (bytes[22] << 8) | bytes[23];
+  const depth = bytes[24];
+  const colorType = bytes[25];
   if (width < 1 || height < 1) return invalidImage(format, `dimensions nulles (${width}×${height})`);
-  // Marche des chunks jusqu'à IEND : borné par la taille réelle du fichier.
+  if (width * height > IMAGE_MAX_PIXELS) return invalidImage(format, `image démesurée (${width}×${height})`);
+  const channels: Record<number, number> = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
+  const ch = channels[colorType];
+  if (!ch || (depth !== 8 && depth !== 16)) {
+    return invalidImage(format, `PNG non décodable en lecture bornée (profondeur ${depth}, couleur ${colorType})`);
+  }
+  // Marche des chunks : IDAT collectés, IEND exigé, tout chunk coupé = tronqué.
   let off = 8;
   let hops = 0;
+  let sawIend = false;
+  let sawPlte = false;
+  const idat: Buffer[] = [];
+  let idatTotal = 0;
   while (off + 12 <= bytes.length && hops++ < BOUNDED_SCAN) {
     const len = (bytes[off] << 24) | (bytes[off + 1] << 16) | (bytes[off + 2] << 8) | bytes[off + 3];
     const type = String.fromCharCode(bytes[off + 4], bytes[off + 5], bytes[off + 6], bytes[off + 7]);
-    if (type === 'IEND') return { valid: true, width, height, format, reason: null };
-    if (len < 0 || off + 12 + len > bytes.length) return invalidImage(format, 'PNG tronqué (chunk coupé, pas d’IEND)');
+    if (off + 12 + len > bytes.length) return invalidImage(format, 'PNG tronqué (chunk coupé)');
+    if (type === 'IEND') {
+      sawIend = true;
+      break;
+    }
+    if (type === 'IDAT') {
+      idatTotal += len;
+      if (idatTotal > IMAGE_MAX_IDAT) return invalidImage(format, 'PNG démesuré (IDAT)');
+      idat.push(Buffer.from(bytes.subarray(off + 8, off + 8 + len)));
+    }
+    if (type === 'PLTE') sawPlte = true;
     off += 12 + len;
   }
-  return invalidImage(format, 'PNG tronqué (pas d’IEND)');
+  if (!sawIend) return invalidImage(format, 'PNG tronqué (pas d’IEND)');
+  if (!idat.length) return invalidImage(format, 'PNG sans IDAT : aucun pixel décodable');
+  if (colorType === 3 && !sawPlte) return invalidImage(format, 'PNG indexé sans palette (PLTE)');
+  // Décompression BORNÉE puis défiltrage : le décodeur PRODUIT les pixels.
+  let raw: Buffer;
+  try {
+    raw = inflateSync(Buffer.concat(idat), { maxOutputLength: IMAGE_MAX_IDAT });
+  } catch {
+    return invalidImage(format, 'PNG : flux IDAT non décompressable');
+  }
+  const bytesPerPixel = (depth / 8) * ch;
+  const line = width * bytesPerPixel;
+  const expected = height * (1 + line);
+  if (raw.length !== expected) {
+    return invalidImage(format, `PNG : ${raw.length} octets décompressés ≠ ${expected} attendus (${width}×${height})`);
+  }
+  const pixels = unfilterPng(raw, width, height, bytesPerPixel);
+  if (!pixels || pixels.length !== width * height * bytesPerPixel) {
+    return invalidImage(format, 'PNG : scanlines non reconstituables (filtres incohérents)');
+  }
+  return { valid: true, width, height, format, reason: null };
 }
 
 function decodeWebpStructure(bytes: Uint8Array): ImageVerdict {
@@ -257,34 +352,78 @@ function decodeImageStructure(bytes: Uint8Array): ImageVerdict {
   return invalidImage('?', 'signature JPEG/PNG/WebP absente');
 }
 
-// ---- N77 : intégrité structurelle du .aif (le SSND doit être ENTIER) -------
-// Un AIF coupé en deux garde un chunk APPL intact : ses marqueurs disent
-// la vérité mais l'AUDIO est absent. La marche IFF vérifie que le SSND
-// existe, tient dans le fichier et couvre exactement les frames déclarées.
-function verifyAifSoundData(bytes: Buffer, frames: number, channels: number): string | null {
-  if (bytes.length < 12) return 'AIF tronqué (moins de 12 octets)';
-  if (bytes.toString('ascii', 0, 4) !== 'FORM') return 'AIF : chunk FORM absent';
-  const formType = bytes.toString('ascii', 8, 12);
-  if (formType !== 'AIFF' && formType !== 'AIFC') return `AIF : type « ${formType} » ≠ AIFF`;
+// ---- N77 : différentiel canonique du .aif livré contre la recette -----------
+// L'encodeur OG est DÉTERMINISTE : à recette égale, l'AIF est identique octet
+// pour octet. Quand le SHA diverge, le différentiel nomme l'écart réel —
+// PCM (échantillons encodés) puis réglages APPL (tables complètes). La
+// validation de forme est déléguée au garde OG de la PR #16 ; ici on ne
+// fait que LOCALISER (jamais valider) les chunks pour comparer.
+function aifChunkMap(bytes: Buffer): Map<string, { start: number; end: number }> {
+  const chunks = new Map<string, { start: number; end: number }>();
   let off = 12;
   let hops = 0;
-  let ssnd: { off: number; size: number } | null = null;
   while (off + 8 <= bytes.length && hops++ < BOUNDED_SCAN) {
     const size = bytes.readUInt32BE(off + 4);
-    if (off + 8 + size > bytes.length) return `AIF tronqué : chunk « ${bytes.toString('ascii', off, off + 4)} » coupé`;
-    if (bytes.toString('ascii', off, off + 4) === 'SSND') {
-      ssnd = { off, size };
-      break; // SSND est le dernier chunk utile (données brutes ensuite)
-    }
-    off += 8 + size + (size % 2);
+    const start = off + 8;
+    if (start + size > bytes.length) break; // forme déjà refusée par le garde
+    chunks.set(bytes.toString('ascii', off, off + 4), { start, end: start + size });
+    off = start + size + (size % 2);
   }
-  if (!ssnd) return 'AIF : chunk SSND absent';
-  if (ssnd.size < 8) return 'AIF : SSND vide (pas de données audio)';
-  const dataBytes = ssnd.size - 8; // offset + blockSize
-  const expected = frames * channels * 2; // 16 bits
-  if (dataBytes + 8 + ssnd.off > bytes.length) return 'AIF tronqué : SSND coupé avant la fin';
-  if (dataBytes < expected) return `AIF tronqué : ${dataBytes} octets audio < ${expected} attendus (${frames} frames)`;
-  return null;
+  return chunks;
+}
+
+function aifApplJson(bytes: Buffer, chunks: Map<string, { start: number; end: number }>): Record<string, unknown> | null {
+  const appl = chunks.get('APPL');
+  if (!appl) return null;
+  try {
+    return JSON.parse(bytes.toString('utf8', appl.start + 4, appl.end).replace(/\0+$/, '').trim());
+  } catch {
+    return null;
+  }
+}
+
+/** Écarts CANONIQUES nommés entre l'export livré et la recette matérialisée. */
+function aifCanonicalDiff(recorded: Buffer, recipe: Buffer): string[] {
+  const problems: string[] = [];
+  const r = aifChunkMap(recorded);
+  const q = aifChunkMap(recipe);
+  const rs = r.get('SSND');
+  const qs = q.get('SSND');
+  if (rs && qs) {
+    const ra = recorded.subarray(rs.start + 8, rs.end);
+    const qa = recipe.subarray(qs.start + 8, qs.end);
+    if (ra.length !== qa.length) {
+      problems.push(`PCM : ${ra.length} octets livrés ≠ ${qa.length} attendus`);
+    } else {
+      let differing = 0;
+      let maxDelta = 0;
+      for (let i = 0; i + 1 < ra.length; i += 2) {
+        const a = ra.readInt16BE(i);
+        const b = qa.readInt16BE(i);
+        if (a !== b) {
+          differing++;
+          const d = Math.abs(a - b);
+          if (d > maxDelta) maxDelta = d;
+        }
+      }
+      if (differing) {
+        problems.push(`PCM ≠ recette : ${differing} échantillons différents (écart max ${maxDelta}/32767)`);
+      }
+    }
+  } else {
+    problems.push('différentiel impossible (SSND introuvable — forme déjà refusée par le garde)');
+  }
+  const rj = aifApplJson(recorded, r);
+  const qj = aifApplJson(recipe, q);
+  if (rj && qj) {
+    const differingKeys = Object.keys(qj).filter((k) => JSON.stringify(rj[k]) !== JSON.stringify(qj[k]));
+    if (differingKeys.length) {
+      problems.push(`réglages APPL ≠ recette : ${differingKeys.join(', ')}`);
+    }
+  } else {
+    problems.push('différentiel impossible (APPL illisible — forme déjà refusée par le garde)');
+  }
+  return problems;
 }
 
 /** Crée un AudioBuffer natif côté Node (double du Web Audio, injecté). */
@@ -484,7 +623,7 @@ for (const file of selected) {
   // ---- 5. Matérialisation lecture seule + sha256Of (E06, contrat PR #15) ---
   let truncatedPads: number[] = [];
   let missingSources: string[] = [];
-  let recipeWindows: Map<number, [number, number]> | null = null;
+  let recipeAifBytes: Buffer | null = null;
   if (pack && !schemaProblems.length) {
     try {
       const mat = await materializePack(
@@ -500,13 +639,9 @@ for (const file of selected) {
         async (rel) => (await readOnce(rel))?.sha256 ?? null
       );
       truncatedPads = mat.truncatedPads;
+      // La recette porte SON export : c'est la référence du différentiel N77.
+      recipeAifBytes = Buffer.from(await mat.aif.arrayBuffer());
       missingSources = mat.missing;
-      recipeWindows = new Map(
-        mat.slices.map((s) => {
-          const idx = Number(s.id.replace('pad-', ''));
-          return [idx, [s.startSec, s.endSec] as [number, number]];
-        })
-      );
       const silentSet = new Set(mat.quality.silentPads);
       const rate = mat.composite.sampleRate;
       const composite = mat.composite;
@@ -567,45 +702,35 @@ for (const file of selected) {
     if (!entry) continue;
     aif.exists = true;
     aif.rel = rel;
-    const meta = readOp1PatchMeta(entry.bytes.buffer.slice(entry.bytes.byteOffset, entry.bytes.byteOffset + entry.bytes.byteLength) as ArrayBuffer);
-    if (!meta.conforms) {
-      aif.problems.push(
-        `AIF livré non conforme OG : ${meta.sampleRate} Hz, ${meta.bits} bits, ${meta.channels} canal(aux), APPL op-1 ${meta.json ? 'présent' : 'absent'}${meta.error ? ' — ' + meta.error : ''}`
-      );
+    // N77 (b4d88e6) : le GARDE OG de la PR #16 valide la forme et le signal,
+    // octet par octet — AIFF PCM mono 16 bits 44,1 kHz (jamais AIFC, jamais
+    // Field), FORM cohérent, COMM 18, SSND exact, tables OG, marqueurs
+    // ordonnés, signal alternatif par pad. Pas de parseur local permissif.
+    try {
+      validateOriginalDrum({
+        aif: entry.bytes.buffer.slice(entry.bytes.byteOffset, entry.bytes.byteOffset + entry.bytes.byteLength),
+        target: 'op-1-original',
+      });
+    } catch (e) {
+      aif.problems.push(`AIF livré : garde OG — ${e instanceof Error ? e.message : String(e)}`);
     }
-    // N77 : l'audio livré doit être ENTIER — un APPL intact ne suffit pas.
-    const soundProblem = verifyAifSoundData(entry.bytes, meta.frames || 0, meta.channels || 1);
-    if (soundProblem) aif.problems.push(`AIF livré : ${soundProblem}`);
-    if (meta.durationSec > OP1_MAX_DRUM_SEC + 0.01) {
-      aif.problems.push(`AIF livré : durée ${meta.durationSec.toFixed(2)} s > ${OP1_MAX_DRUM_SEC} s`);
-    }
-    const json = meta.json as Record<string, unknown> | null;
-    if (!json || json.type !== 'drum') {
-      aif.problems.push(`AIF livré : type APPL = ${String(json?.type)}, attendu « drum »`);
-    } else if (!Array.isArray(json.start) || !Array.isArray(json.end) || (json.start as unknown[]).length !== 24 || (json.end as unknown[]).length !== 24) {
-      aif.problems.push(`AIF livré : marqueurs ${(json.start as unknown[])?.length ?? 0}/${(json.end as unknown[])?.length ?? 0} au lieu de 24`);
-    } else if (recipeWindows) {
-      // Correspondance à la recette : les marqueurs livrés doivent être les
-      // fenêtres EXACTES de la matérialisation (entiers déterministes).
-      const start = json.start as number[];
-      const end = json.end as number[];
-      const mismatch: number[] = [];
-      for (let i = 0; i < 24; i++) {
-        const window = recipeWindows.get(i + 1);
-        if (!window) continue;
-        if (secondsToDrumMarker(window[0]) !== start[i] || secondsToDrumMarker(window[1]) !== end[i]) {
-          mismatch.push(i + 1);
-        }
-      }
-      if (mismatch.length) {
-        aif.problems.push(`AIF livré : marqueurs ≠ recette aux pads ${mismatch.join(', ')}`);
-        aif.matchesRecipe = false;
-      } else {
+    // N77 (b4d88e6) : le PCM RÉELLEMENT livré est comparé à la recette.
+    // L'encodeur est déterministe : SHA identique = export exact. Sinon,
+    // différentiel canonique explicite (PCM puis réglages APPL).
+    if (recipeAifBytes) {
+      const shaRecorded = createHash('sha256').update(entry.bytes).digest('hex');
+      const shaRecipe = createHash('sha256').update(recipeAifBytes).digest('hex');
+      if (shaRecorded === shaRecipe) {
         aif.matchesRecipe = true;
-      }
-      const expectedName = sanitizeOp1Name(String(pack?.name ?? name));
-      if (json.name !== expectedName) {
-        aif.problems.push(`AIF livré : nom « ${String(json.name)} » ≠ attendu « ${expectedName} »`);
+      } else {
+        const diffProblems = aifCanonicalDiff(entry.bytes, recipeAifBytes);
+        for (const problem of diffProblems) aif.problems.push(`AIF livré : ${problem}`);
+        if (diffProblems.length) {
+          aif.matchesRecipe = false;
+        } else {
+          aif.problems.push('AIF livré : octets ≠ recette sans écart canonique nommé (encodeur déterministe — examen requis)');
+          aif.matchesRecipe = false;
+        }
       }
     }
     break; // premier candidat existant : un seul export par kit
@@ -744,5 +869,4 @@ if (mdOut) {
   await writeReport(mdOut, lines.join('\n'));
 }
 
-void OP1_SAMPLE_RATE;
 process.exit(invalid > 0 ? 2 : results.length === 0 ? 4 : qualite === results.length ? 0 : 3);
