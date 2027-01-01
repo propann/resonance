@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { lazy, Suspense, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { toast } from './stores/toastStore';
 import { Toaster } from './components/Toaster';
 import { useResizablePanels } from './hooks/useResizablePanels';
@@ -31,7 +31,6 @@ import { WaveformCanvas } from './components/WaveformCanvas';
 import { AtelierColumn } from './components/AtelierColumn';
 import { assertSourceSha, SOURCE_MAX_BYTES, type EmbeddingRow } from './services/embeddingNeighbors';
 import { desktopFS } from './services/desktopBridge';
-import { TimbreMap } from './components/TimbreMap';
 import { Splitter } from './components/Splitter';
 import { AppModals } from './components/AppModals';
 import { audioEngine } from './services/audioEngine';
@@ -60,6 +59,8 @@ import {
   setLastSampleId,
   type WorkFolderAudioFile,
 } from './services/localLibrary';
+
+const TimbreMap = lazy(() => import('./components/TimbreMap').then((m) => ({ default: m.TimbreMap })));
 
 export default function App() {
   const samples = useLibraryStore((s) => s.samples);
@@ -870,24 +871,26 @@ export default function App() {
             </>
           ) : (
             /* Timbre exploration */
-            <TimbreMap
-              key={libraryRoot??'browser'}
-              onVerifyIndexedSource={verifyIndexedSource}
-              samples={filteredSamples}
-              selectedSampleId={selectedSampleId}
-              onSelectSample={(s) => setSelectedSampleId(s.id)}
-              onPlaySample={(s) => void playResolved(s)}
-              onBackToLibrary={() => setActiveView('library')}
-              onAnalyzeSample={async (sample) => {
-                const loaded = await resolveAudio(sample);
-                if (rootRef.current !== libraryRoot || !useLibraryStore.getState().samples.includes(sample)) throw new Error('Sample ou dossier changé. Réessayez.');
-                const metrics = calculateAudioMetrics(loaded.audioBuffer);
-                setSamples(previous => previous.map(s => s === sample
-                  ? { ...s, ...metrics, duration: loaded.duration, measurementsAvailable: true }
-                  : s));
-                setSelectedSampleId(sample.id);
-              }}
-            />
+            <Suspense fallback={<p className="p-4 text-sm text-(--text-2)">Chargement de la carte…</p>}>
+              <TimbreMap
+                key={libraryRoot??'browser'}
+                onVerifyIndexedSource={verifyIndexedSource}
+                samples={filteredSamples}
+                selectedSampleId={selectedSampleId}
+                onSelectSample={(s) => setSelectedSampleId(s.id)}
+                onPlaySample={(s) => void playResolved(s)}
+                onBackToLibrary={() => setActiveView('library')}
+                onAnalyzeSample={async (sample) => {
+                  const loaded = await resolveAudio(sample);
+                  if (rootRef.current !== libraryRoot || !useLibraryStore.getState().samples.includes(sample)) throw new Error('Sample ou dossier changé. Réessayez.');
+                  const metrics = calculateAudioMetrics(loaded.audioBuffer);
+                  setSamples(previous => previous.map(s => s === sample
+                    ? { ...s, ...metrics, duration: loaded.duration, measurementsAvailable: true }
+                    : s));
+                  setSelectedSampleId(sample.id);
+                }}
+              />
+            </Suspense>
           )}
         </main>
 

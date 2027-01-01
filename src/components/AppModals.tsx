@@ -4,8 +4,9 @@ import type { SampleItem, SliceRegion } from '../types/sample';
 import type { DirectoryHandle, WorkFolderAudioFile } from '../services/localLibrary';
 import { useUiStore } from '../stores/uiStore';
 import { AudioRecorderModal } from './AudioRecorderModal';
-import { AutoCuratorModal } from './AutoCuratorModal';
 
+// Toujours monté (il range en arrière-plan), mais chargé après la fenêtre.
+const AutoCuratorModal = lazy(() => import('./AutoCuratorModal').then((m) => ({ default: m.AutoCuratorModal })));
 const AutoSlicerModal = lazy(() => import('./AutoSlicerModal').then((m) => ({ default: m.AutoSlicerModal })));
 const BatchConverterModal = lazy(() => import('./BatchConverterModal').then((m) => ({ default: m.BatchConverterModal })));
 const BatchNamingModal = lazy(() => import('./BatchNamingModal').then((m) => ({ default: m.BatchNamingModal })));
@@ -22,7 +23,7 @@ const PatchesModal = lazy(() => import('./PatchesModal').then((m) => ({ default:
  * Mounts a lazily-loaded modal only while it is open, so its chunk is fetched
  * on first use instead of at startup. Modals that must keep working while
  * closed (the auto-curator's background transfer, the recorder's mic
- * teardown) stay eagerly imported.
+ * teardown) stay mounted.
  */
 const LazyModal: React.FC<{ open: boolean; children: React.ReactNode }> = ({ open, children }) =>
   open ? <Suspense fallback={null}>{children}</Suspense> : null;
@@ -99,22 +100,24 @@ export const AppModals: React.FC<AppModalsProps> = ({
   return (
     <>
       {/* Auto-Curator Studio DSP Pipeline Modal */}
-      <AutoCuratorModal
-        isOpen={modals.autoCurator}
-        onClose={() => closeModal('autoCurator')}
-        librarySamples={samples}
-        initialFiles={pendingCurationFiles}
-        initialFilesAlreadyArchived={pendingFilesAlreadyArchived}
-        onInitialFilesHandled={onInitialFilesHandled}
-        libraryRoot={libraryRoot}
-        libraryName={libraryName}
-        onLibraryRootChange={adoptExternalRoot}
-        onLibraryChanged={() => void refreshLibrary()}
-        onProcessingChange={onProcessingChange}
-        onQueueResult={onQueueResult}
-        autoTransfer
-        onApplyCuration={onApplyCuration}
-      />
+      <Suspense fallback={null}>
+        <AutoCuratorModal
+          isOpen={modals.autoCurator}
+          onClose={() => closeModal('autoCurator')}
+          librarySamples={samples}
+          initialFiles={pendingCurationFiles}
+          initialFilesAlreadyArchived={pendingFilesAlreadyArchived}
+          onInitialFilesHandled={onInitialFilesHandled}
+          libraryRoot={libraryRoot}
+          libraryName={libraryName}
+          onLibraryRootChange={adoptExternalRoot}
+          onLibraryChanged={() => void refreshLibrary()}
+          onProcessingChange={onProcessingChange}
+          onQueueResult={onQueueResult}
+          autoTransfer
+          onApplyCuration={onApplyCuration}
+        />
+      </Suspense>
 
       {/* Market Benchmark Modal */}
       <LazyModal open={modals.benchmark}>

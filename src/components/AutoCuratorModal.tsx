@@ -18,87 +18,24 @@ import {
   Wand2,
 } from 'lucide-react';
 import { Modal } from './Modal';
-import { SampleItem, SampleCategory, SampleType, MusicGenre } from '../types/sample';
+import { curateSample, transferCuratedItems, type CuratorItem } from '../services/curatorPipeline';
+import { SampleItem } from '../types/sample';
 import { audioEngine } from '../services/audioEngine';
 import { analysisPool, workerCount } from '../services/analysisPool';
 import { analyseOnThisThread, type AnalysisResult } from '../services/analysisWorker';
-import {
-  classifyGenre,
-  assignEp133Slot,
-  generateEnrichedTags,
-} from '../services/audioAnalyzer';
-import {
-  audioBufferToWavBlob,
-  exportMultipleWavsAsZip,
-  triggerFileDownload,
-} from '../services/audioConverter';
-import {
-  cleanRawSampleName,
-  deriveSourceName,
-  generateStandardSampleName,
-  NamingConventionConfig,
-  DEFAULT_NAMING_CONFIG,
-  NamingConventionPreset,
-} from '../services/sampleNamingConvention';
+import { exportMultipleWavsAsZip, triggerFileDownload } from '../services/audioConverter';
+import { cleanRawSampleName, NamingConventionPreset } from '../services/sampleNamingConvention';
 import { classifySampleForLibrary } from '../services/proFolderOrganizer';
 import { parseOp1AiffPatch } from '../services/op1PatchEncoder';
 import {
   archiveIncomingFiles,
-  acquireLibraryMutation,
-  releaseLibraryMutation,
-  type LibraryMutationLease,
   chooseLibraryRoot,
   folderDisplayName,
-  getDirectoryForPath,
   restoreLibraryRoot,
   supportsLocalLibrary,
-  writeLibraryManifest,
-  getLibraryContentHashes,
-  getProcessedSourceFingerprints,
-  hashFileContent,
-  retireWorkFolderSources,
-  readLibraryFileBlob,
-  reserveUniqueFileName,
-  runWithConcurrency,
-  writeFileAt,
   type WorkFolderAudioFile,
   type DirectoryHandle,
 } from '../services/localLibrary';
-
-export interface CuratorItem {
-  id: string;
-  source: 'upload' | 'library';
-  file?: File;
-  originalName: string;
-  cleanName: string;
-  status: 'pending' | 'analyzing' | 'ready' | 'error';
-  progress: number;
-  audioBuffer?: AudioBuffer;
-  duration: number;
-  sampleRate: number;
-  bitDepth: number;
-  channels: number;
-  bpm?: number;
-  key?: string;
-  pitchHz?: number;
-  type: SampleType;
-  category: SampleCategory;
-  isLoop: boolean;
-  loopBars?: number;
-  genre: MusicGenre;
-  tags: string[];
-  timbralTags: string[];
-  lufs: number;
-  gainAdjustmentDb: number;
-  targetFolderPath: string;
-  targetFolderId: string;
-  ep133Slot?: number;
-  errorMessage?: string;
-  sampleItem?: SampleItem;
-  archivedToReception?: boolean;
-  sourcePath?: string;
-  isOp1Patch?: boolean;
-}
 
 interface AutoCuratorModalProps {
   isOpen: boolean;
@@ -125,8 +62,6 @@ const DECODE_AHEAD = 6;
  * worker but one idle. Matched to the pool's size.
  */
 const ANALYSE_AHEAD = workerCount();
-/** Destination files written at once. */
-const WRITE_CONCURRENCY = 6;
 /** Minimum gap between queue repaints while a batch is being analysed. */
 const PAINT_INTERVAL_MS = 200;
 
@@ -442,147 +377,12 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
         ).catch(() => analyseOnThisThread(buffer, item.originalName, i + 1));
         analysing.delete(item.id);
 
-        const { metrics, pitchKey, loopAnalysis, slices, classification, timbralTags } =
-          analysis;
-        const detectedBpm = analysis.bpm;
-
-        // An OP-1 patch is a kit whatever the audio looks like, so its type is
-        // decided here rather than by the classifier — and the two things that
-        // read the type have to be worked out again from it.
-        const sampleType = isOp1Patch ? 'multi-sound' : classification.type;
-        const genre = isOp1Patch
-          ? classifyGenre(sampleType, detectedBpm, metrics, item.originalName)
-          : analysis.genre;
-        const ep133Slot = isOp1Patch
-          ? assignEp133Slot(sampleType, loopAnalysis.isLoop, i + 1)
-          : analysis.ep133Slot;
-        const enrichedTags = generateEnrichedTags(
-          {
-            type: sampleType,
-            category: isOp1Patch ? 'multi-sound' : loopAnalysis.isLoop ? 'loop' : 'one-shot',
-            isLoop: isOp1Patch ? false : loopAnalysis.isLoop,
-            key: pitchKey?.keyString,
-            bpm: detectedBpm || loopAnalysis.bpm,
-            loopBars: loopAnalysis.loopBars,
-            genre,
-            tags: [...classification.tags, ...timbralTags, ...(isOp1Patch ? ['op-1', 'op1-drum-patch', '24-pad'] : [])],
-            ep133Slot,
-            sampleRate: targetFormat === '24b48k' ? 48000 : 44100,
-            bitDepth: targetFormat === '24b48k' ? 24 : 16,
-          },
-          buffer
-        );
-
-        // 8. Clean Standard Name Generation
-        const namingConfig: NamingConventionConfig = {
-          ...DEFAULT_NAMING_CONFIG,
-          preset: namingPreset,
-          prefix: namingPrefix,
-          includeKey: true,
-          includeBpm: true,
-          includeCategory: true,
-          includeSpecs: true,
-          includeSlot: false,
-        };
-
-        const targetBitDepth = targetFormat === '24b48k' ? 24 : 16;
-        const targetSampleRate = targetFormat === '24b48k' ? 48000 : 44100;
-
-        const dummySample: SampleItem = {
-          id: item.id,
-          // A source called "1-001_01" says nothing: fall back to its pack
-          // folder, then to its timbre, so the library does not fill up with
-          // AZ_808_01, AZ_808_01_2, AZ_808_01_3…
-          name: deriveSourceName(item.originalName, item.sourcePath, {
-            tags: [...classification.tags, ...timbralTags],
-          }),
-          originalFileName: item.originalName,
-          format: isOp1Patch ? 'aiff' : 'wav',
-          size: 0,
-          duration: buffer.duration,
-          sampleRate: targetSampleRate,
-          bitDepth: targetBitDepth,
-          channels: buffer.numberOfChannels,
-          bpm: detectedBpm || loopAnalysis.bpm,
-          key: pitchKey?.keyString,
-          pitchHz: pitchKey?.pitchHz,
-          type: sampleType,
-          category: isOp1Patch ? 'multi-sound' : loopAnalysis.isLoop ? 'loop' : 'one-shot',
-          isLoop: isOp1Patch ? false : loopAnalysis.isLoop,
-          loopBars: loopAnalysis.loopBars,
-          genre,
-          tags: enrichedTags,
-          folderId: 'f-drums',
-          folderPath: '/01_DRUMS',
-          favorite: false,
-          rating: 0,
-          spectralCentroid: metrics.spectralCentroid,
-          dynamicRangeDb: metrics.dynamicRangeDb,
-          peakDb: metrics.peakDb,
-          rmsDb: metrics.rmsDb,
-          lufs: metrics.lufs,
-          loudnessGainDb: metrics.loudnessGainDb,
-          zeroCrossingRate: metrics.zeroCrossingRate,
-          slices,
-          blobUrl: '',
-          dateAdded: Date.now(),
-          ep133Slot,
-        };
-
-        const standardCleanName = generateStandardSampleName(dummySample, namingConfig, i + 1);
-
-        // 9. Clean Target Folder
-        const folderInfo = isOp1Patch
-          ? { folderPath: '/03_HARDWARE/OP-1_DRUM_PATCHES', folderId: 'f-op1-patches', category: 'multi-sound' as const }
-          : classifySampleForLibrary(dummySample);
-
-        analyseMs += performance.now() - analyseStart;
-
-        // 10. Generate Final Standardized WAV Blob
-        const encodeStart = performance.now();
-        const wavBlob = audioBufferToWavBlob(buffer, {
-          bitDepth: targetBitDepth,
-          sampleRate: targetSampleRate,
-          normalize: true,
-          loudnessMatch: autoNormalizeLufs,
-          targetLufs: loopAnalysis.isLoop ? targetLufs : TARGET_LUFS_ONE_SHOT,
-          trimSilence,
+        const prepared = curateSample(item, buffer, isOp1Patch, analysis, i + 1, {
+          targetFormat, targetLufs, loudnessMatch: autoNormalizeLufs, trimSilence, namingPreset, prefix: namingPrefix,
         });
-
-        encodeMs += performance.now() - encodeStart;
-        const blobUrl = URL.createObjectURL(wavBlob);
-
-        const finalSampleItem: SampleItem = {
-          ...dummySample,
-          name: isOp1Patch ? `OP1_${standardCleanName}` : standardCleanName,
-          size: wavBlob.size,
-          blobUrl,
-          audioBuffer: buffer,
-          folderPath: folderInfo.folderPath,
-          folderId: folderInfo.folderId,
-        };
-
-        item.status = 'ready';
-        item.progress = 100;
-        item.cleanName = finalSampleItem.name;
-        item.bpm = detectedBpm || loopAnalysis.bpm;
-        item.key = pitchKey?.keyString;
-        item.pitchHz = pitchKey?.pitchHz;
-        item.type = sampleType;
-        item.category = loopAnalysis.isLoop ? 'loop' : 'one-shot';
-        item.category = isOp1Patch ? 'multi-sound' : item.category;
-        item.isLoop = isOp1Patch ? false : loopAnalysis.isLoop;
-        item.loopBars = loopAnalysis.loopBars;
-        item.genre = genre;
-        item.tags = enrichedTags;
-        item.timbralTags = timbralTags;
-        item.lufs = metrics.lufs;
-        item.gainAdjustmentDb = metrics.loudnessGainDb;
-        item.targetFolderPath = folderInfo.folderPath;
-        item.targetFolderId = folderInfo.folderId;
-        item.ep133Slot = ep133Slot;
-        item.sampleItem = finalSampleItem;
-        item.isOp1Patch = isOp1Patch;
+        Object.assign(item, prepared.item);
+        encodeMs += prepared.encodeMs;
+        analyseMs += performance.now() - analyseStart - prepared.encodeMs;
       } catch (err: unknown) {
         console.error('Curator DSP error on item', item.originalName, err);
         item.status = 'error';
@@ -659,7 +459,6 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
     } catch (err) {
       console.error('Erreur export ZIP', err);
       toast.error('Erreur lors de la génération du ZIP.');
-    } finally {
     }
   };
 
@@ -686,126 +485,13 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
       return;
     }
 
-    let mutationLease: LibraryMutationLease | undefined;
     try {
       const exportRoot = libraryRoot || await chooseLibraryRoot();
-      mutationLease = await acquireLibraryMutation(exportRoot);
       if (!libraryRoot) {
         setLibraryRoot(exportRoot);
         setLibraryName(exportRoot.name);
       }
-
-      const processedFingerprints = await getProcessedSourceFingerprints(exportRoot);
-      const knownContentHashes = await getLibraryContentHashes(exportRoot);
-      const transferredSourceFiles = new Map<string, { sha: string; identicalCopy: boolean }>();
-      const pendingManifest: Array<Record<string, unknown>> = [];
-      const pendingWrites: Array<{ relPath: string; blob: Blob; sha: string }> = [];
-      let duplicatesSkipped = 0;
-      const transferStart = performance.now();
-      // The destination listings are deliberately NOT reset here.
-      //
-      // They used to be, to start each batch from a fresh view of the folder.
-      // That cost a full `readDir` of every destination the batch touched, and
-      // 01_KICKS now holds 39 620 files: over IPC that listing was taking some
-      // twenty seconds per batch, dwarfing everything else in the transfer and
-      // growing with the library.
-      //
-      // Nothing is lost by keeping it. The cache learns every name as it is
-      // reserved, so our own writes stay accounted for, and `uniqueFileName`
-      // confirms the one name it settles on with a `stat` before using it —
-      // which is what actually guards against a file appearing behind our
-      // back, not the wholesale reset.
-      let hashMs = 0;
-      let writeMs = 0;
-      let blobMs = 0;
-      let done = 0;
-      let lastTick = performance.now();
-      for (const item of readyItems) {
-        // Progress heartbeat: a transfer that crawls is otherwise a black box.
-        if (performance.now() - lastTick > 5000) {
-          lastTick = performance.now();
-          console.info(
-            `[curator] transfert ${done}/${readyItems.length} — ` +
-              `${((performance.now() - transferStart) / 1000).toFixed(1)} s ` +
-              `(hachage ${Math.round(hashMs)} ms, blob ${Math.round(blobMs)} ms, écriture ${Math.round(writeMs)} ms)`
-          );
-        }
-        done++;
-        const sourceFingerprint = item.sourcePath && item.file
-          ? `${item.sourcePath}:${item.file.size}:${item.file.lastModified}`
-          : undefined;
-        if (sourceFingerprint && processedFingerprints.has(sourceFingerprint)) {
-          duplicatesSkipped++;
-          // A manifest reference is not proof the actual output still exists.
-          // Keep the duplicate source for review rather than deleting it.
-          continue;
-        }
-        // Same bytes as a source already recorded: preserve the duplicate
-        // for inspection; do not write another output or delete the only copy.
-        const hashStart = performance.now();
-        const contentHash = item.file ? await hashFileContent(item.file) : undefined;
-        hashMs += performance.now() - hashStart;
-        if (contentHash && knownContentHashes.has(contentHash)) {
-          duplicatesSkipped++;
-          continue;
-        }
-        const targetDirectory = await getDirectoryForPath(exportRoot, item.targetFolderPath);
-
-        const blobStart = performance.now();
-        const sourceBlob = item.isOp1Patch && item.file
-          ? item.file
-          : await fetch(item.sampleItem!.blobUrl).then((response) => response.blob());
-        blobMs += performance.now() - blobStart;
-        const extension = item.isOp1Patch ? '.aif' : '.wav';
-        const filename = `${item.sampleItem!.name.replace(/\.(wav|aif|aiff)$/i, '')}${extension}`;
-        // Name claimed now, bytes written later: the writes go out in parallel
-        // once every destination is decided.
-        const writtenFileName = await reserveUniqueFileName(targetDirectory, filename, exportRoot);
-        const outputHash = await hashFileContent(sourceBlob);
-        if (!outputHash) throw new Error('Impossible de vérifier le contenu de sortie : source conservée.');
-        pendingWrites.push({ relPath: `${targetDirectory}/${writtenFileName}`, blob: sourceBlob, sha: outputHash });
-        const manifestItem: Record<string, unknown> = {
-          name: item.sampleItem!.name,
-          fileName: writtenFileName,
-          originalName: item.originalName,
-          path: item.targetFolderPath,
-          type: item.type,
-          category: item.category,
-          bpm: item.bpm,
-          key: item.key,
-          tags: item.tags,
-          duration: item.duration,
-          sampleRate: item.sampleRate,
-          bitDepth: item.bitDepth,
-          channels: item.channels,
-          format: item.isOp1Patch ? 'op-1-aiff' : 'wav',
-          sourceFingerprint,
-          contentHash,
-          outputContentHash: outputHash,
-        };
-        // Collected, then committed once for the whole batch: rewriting the
-        // full manifest per file made every batch slower as the library grew.
-        pendingManifest.push(manifestItem);
-        if (sourceFingerprint) processedFingerprints.add(sourceFingerprint);
-        if (contentHash) knownContentHashes.add(contentHash);
-        if (item.sourcePath && contentHash) {
-          transferredSourceFiles.set(item.sourcePath, { sha: contentHash, identicalCopy: outputHash === contentHash });
-        }
-      }
-      // Writes overlap: one file at a time spent its life waiting on the disk.
-      const writeStart = performance.now();
-      await runWithConcurrency(pendingWrites, WRITE_CONCURRENCY, async (write) => {
-        await writeFileAt(write.relPath, write.blob, exportRoot);
-        const verified = await hashFileContent(await readLibraryFileBlob(write.relPath, exportRoot));
-        if (verified !== write.sha) throw new Error('Empreinte de sortie incorrecte : sources conservées.');
-      });
-      writeMs = performance.now() - writeStart;
-
-      // The sources only go once their destination *and* the manifest are on
-      // disk — that order is the guarantee the working folder never loses a
-      // sound.
-      if (pendingManifest.length > 0) await writeLibraryManifest(exportRoot, pendingManifest, mutationLease);
-      const removedCount = await retireWorkFolderSources(exportRoot, transferredSourceFiles);
+      const { written, removedCount, duplicatesSkipped } = await transferCuratedItems(exportRoot, readyItems);
       onLibraryChanged?.();
 
       if (autoTransfer && !isOpen) {
@@ -813,11 +499,6 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
         setItems((current) => current.filter((item) => !transferredIds.has(item.id)));
       }
 
-      const written = readyItems.length - duplicatesSkipped;
-      console.info(
-        `[curator] transfert de ${written} son(s) en ${((performance.now() - transferStart) / 1000).toFixed(1)} s ` +
-          `(hachage ${Math.round(hashMs)} ms, blob ${Math.round(blobMs)} ms, écriture ${Math.round(writeMs)} ms)`
-      );
       setNotification(
         `${written} son(s) rangé(s) et vérifié(s), ${removedCount} original(aux) sorti(s) de la réception et gardé(s) dans _MANIFEST/masters` +
           (duplicatesSkipped > 0 ? `, ${duplicatesSkipped} doublon(s) possible(s) conservé(s) en réception.` : '.')
@@ -826,8 +507,6 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
       if (err instanceof DOMException && err.name === 'AbortError') return;
       console.error('Erreur export vers dossier', err);
       setNotification(err instanceof Error ? err.message : "Impossible d'écrire dans ce dossier. Vérifiez l'autorisation puis réessayez.");
-    } finally {
-      if (mutationLease) await releaseLibraryMutation(mutationLease).catch((error) => toast.error(String(error)));
     }
   };
 

@@ -28,7 +28,7 @@ import {
   type QualiPad,
   type KitQualificationInput,
 } from './kitQualification';
-import { measureSound, classifySound, PAD_SUGGESTED_FAMILY, ROLE_PADS } from './op1KitPlacement';
+import { ROLE_PADS } from './op1KitPlacement';
 import { materializePack } from './op1Pack';
 import { greenSounds, silenceMs, dcMs, tone, FIXTURE_RATE } from '../../tools/kit-quali-fixtures.mts';
 

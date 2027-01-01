@@ -18,6 +18,8 @@ interface KitBrowserColumnProps {
   packs: string[];
   /** Pochettes résolues par chemin relatif (URL d'image ou null). */
   covers: Record<string, string | null>;
+  /** Ce que contient chaque kit, en une phrase. */
+  contents?: Record<string, string>;
   /** Chemin en cours d'écoute, ou null. */
   previewing: string | null;
   onPreview: (rel: string) => void;
@@ -42,6 +44,7 @@ interface KitBrowserColumnProps {
 export const KitBrowserColumn: FC<KitBrowserColumnProps> = ({
   packs,
   covers,
+  contents = {},
   previewing,
   onPreview, onLoad, selected, loading,
   onSend = null,
@@ -143,8 +146,8 @@ export const KitBrowserColumn: FC<KitBrowserColumnProps> = ({
               )}
               <div className="min-w-0 flex-1">
                 <button type="button" disabled={!onLoad || loading} aria-pressed={selected===rel} onClick={()=>onLoad?.(rel)} title={onLoad?`Charger ${name} dans l’éditeur`:name} className="block w-full text-left truncate text-xs font-medium text-(--ink)">{name}</button>
-                <p className="truncate font-mono text-[10px] text-(--text-2)">
-                  {rel.includes('/') ? rel.split('/').slice(0, -1).join('/') : 'pack de données'}
+                <p className="line-clamp-2 text-[11px] leading-snug text-(--text-2)" title={contents[rel] ?? rel}>
+                  {contents[rel] ?? rel.split('/').slice(0, -1).join('/')}
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-1">

@@ -1,4 +1,4 @@
-import { gainToTarget } from '../services/audioTargets';
+import { sampleFromBuffer } from '../services/importedSample';
 import React, { useState, useRef, useEffect } from 'react';
 import { Mic, Square, Play, Pause, Check } from 'lucide-react';
 import { AudioDeviceControls } from './AudioDeviceControls';
@@ -7,16 +7,6 @@ import { Modal } from './Modal';
 import { SampleItem } from '../types/sample';
 import { audioEngine } from '../services/audioEngine';
 import { useAudition } from '../stores/transportStore';
-import {
-  calculateAudioMetrics,
-  classifySample,
-  detectAutoSlices,
-  detectBpm,
-  detectPitchAndKey,
-  detectLoopVsOneShot,
-  classifyGenre,
-  assignEp133Slot,
-} from '../services/audioAnalyzer';
 import { audioBufferToWavBlob } from '../services/audioConverter';
 
 interface AudioRecorderModalProps {
@@ -220,59 +210,19 @@ export const AudioRecorderModal: React.FC<AudioRecorderModalProps> = ({
   const handleSaveToLibrary = () => {
     if (!recordedBuffer) return;
 
-    const metrics = calculateAudioMetrics(recordedBuffer);
-    const pitchKey = detectPitchAndKey(recordedBuffer);
-    const loopAnalysis = detectLoopVsOneShot(recordedBuffer);
-    const bpm = loopAnalysis.bpm || detectBpm(recordedBuffer);
-    const slices = detectAutoSlices(recordedBuffer, { sensitivity: 0.5 });
-    const classification = classifySample(recordedBuffer, sampleName, metrics, slices.length);
-    const genre = classifyGenre(sampleName, bpm, loopAnalysis.isLoop, classification.type);
-    const ep133Slot = assignEp133Slot(classification.type, loopAnalysis.isLoop, Math.floor(Math.random() * 80) + 1);
-
-    const loudnessGainDb = gainToTarget(metrics.lufs, loopAnalysis.isLoop);
-
     // La prise telle quelle : ce qui est écouté, mesuré et enregistré est le même son (N80).
     const wavBlob = audioBufferToWavBlob(recordedBuffer, { bitDepth: 24, normalize: false, removeDc: false });
-
-    const newSample: SampleItem = {
+    const newSample = sampleFromBuffer(recordedBuffer, {
       id: `rec-${Date.now().toString(36)}`,
       name: sampleName,
       originalFileName: `${sampleName}.wav`,
-      format: 'wav',
       size: wavBlob.size,
-      duration: recordedBuffer.duration,
-      sampleRate: recordedBuffer.sampleRate,
-      bitDepth: 24,
-      channels: recordedBuffer.numberOfChannels,
-      bpm,
-      key: pitchKey?.keyString,
-      musicalMode: pitchKey?.mode,
-      confidence: pitchKey?.confidence,
-      pitchHz: pitchKey?.pitchHz,
-      type: classification.type,
-      category: loopAnalysis.isLoop ? 'loop' : 'one-shot',
-      genre,
-      isLoop: loopAnalysis.isLoop,
-      loopBars: loopAnalysis.estimatedBars,
-      lufs: metrics.lufs,
-      loudnessGainDb,
-      ep133Slot,
-      tags: [...classification.tags, 'recorded', 'mic', genre.split(' ')[0]],
+      blobUrl: URL.createObjectURL(wavBlob),
       folderId: 'f-drums',
       folderPath: '/Recorded Samples',
-      favorite: false,
-      rating: 0,
-      spectralCentroid: metrics.spectralCentroid,
-      dynamicRangeDb: metrics.dynamicRangeDb,
-      peakDb: metrics.peakDb,
-      rmsDb: metrics.rmsDb,
-      zeroCrossingRate: metrics.zeroCrossingRate,
-      slices,
-      blobUrl: URL.createObjectURL(wavBlob),
-      audioBuffer: recordedBuffer,
-      dateAdded: Date.now(),
-      isMultiSound: classification.isMultiSound,
-    };
+      tags: ['recorded', 'mic'],
+      slot: Math.floor(Math.random() * 80) + 1,
+    });
 
     onSaveRecordedSample(newSample);
     onClose();

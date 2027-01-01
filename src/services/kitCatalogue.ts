@@ -1,3 +1,35 @@
+import type { Op1PackFile } from './op1Pack';
+
+/** Dossier de la bibliothèque → nom au singulier et au pluriel. */
+const CONTENT_LABELS: [folder: string, one: string, many: string][] = [
+  ['01_KICKS', 'kick', 'kicks'], ['02_SNARES', 'caisse claire', 'caisses claires'], ['04_CLAPS', 'clap', 'claps'],
+  ['03_HATS', 'charleston', 'charlestons'], ['05_CYMBALS', 'cymbale', 'cymbales'], ['06_PERCS', 'percussion', 'percussions'],
+  ['02_BASS_808', 'basse', 'basses'], ['03_MELODIC', 'son mélodique', 'sons mélodiques'], ['04_VOCALS', 'voix', 'voix'],
+  ['05_FX_TEXTURES', 'effet', 'effets'], ['02_LOOPS', 'boucle', 'boucles'],
+];
+
+/**
+ * La fiche d'un kit : « 3 kicks, 2 caisses claires… ». Chaque son n'est compté
+ * qu'une fois, d'après son dossier : c'est une description, pas une mesure.
+ */
+export function kitContents(pack: Pick<Op1PackFile, 'pads'>): string {
+  const sources = new Set(pack.pads.map((pad) => pad.source));
+  const counts = new Map<string, number>();
+  for (const source of sources) {
+    const folder = CONTENT_LABELS.find(([name]) => `/${source}`.includes(`/${name}/`))?.[0] ?? '';
+    counts.set(folder, (counts.get(folder) ?? 0) + 1);
+  }
+  const parts = CONTENT_LABELS.flatMap(([folder, one, many]) => {
+    const n = counts.get(folder) ?? 0;
+    return n ? [`${n} ${n > 1 ? many : one}`] : [];
+  });
+  const others = counts.get('') ?? 0;
+  if (others) parts.push(`${others} autre${others > 1 ? 's' : ''}`);
+  if (!parts.length) return 'Aucun son';
+  const repeated = pack.pads.length - sources.size;
+  return `${parts.join(', ')}${repeated > 0 ? ` · ${repeated} pad${repeated > 1 ? 's' : ''} en doublon` : ''}`;
+}
+
 /** Exact names in the factory catalogue; never guess style by substring. */
 export const FACTORY_STYLES: Record<string, string> = {
   AZ_808_KIT: 'Trap / 808',

@@ -50,4 +50,12 @@ describe('espace timbral 3D', () => {
     expect(new Set(result.map((x) => x.id)).size).toBe(result.length);
     expect(lod(items, '106000')).toEqual(result);
   });
+  it.each([50, 10_000, 100_000])('%i sons : tous comptés, affichage borné, vue refaite en moins de 100 ms', (count) => {
+    const items = Array.from({ length: count }, (_, i) => ({ ...fixture, id: String(i), duration: 0.01 + (i % 997) / 100 }));
+    const shown = lod(items.filter(measured), '7');
+    expect(shown).toHaveLength(Math.min(count, POINT_BUDGET));
+    const start = performance.now();
+    for (let turn = 0; turn < 5; turn++) for (const s of shown) project(coordinates(s), { ...HOME, yaw: turn }, 800, 600);
+    expect((performance.now() - start) / 5).toBeLessThan(100);
+  });
 });

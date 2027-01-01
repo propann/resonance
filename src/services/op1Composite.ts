@@ -30,7 +30,6 @@ import {
   ROLE_PADS,
   type KitConvention,
   type Op1SoundFamily,
-  type PadCandidate,
   type PlaceableSound,
   type SoundMeasurement,
 } from './op1KitPlacement';

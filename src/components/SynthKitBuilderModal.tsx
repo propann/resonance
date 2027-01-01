@@ -11,17 +11,7 @@
  * Fabrication OP-1 Original AIFF PCM mono ; Field seulement en catalogue/écoute.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  Music,
-  Play,
-  Square,
-  Waves,
-  Download,
-  Save,
-  Send,
-  Activity,
-  Usb,
-} from 'lucide-react';
+import { Music, Play, Waves, Download, Save, Send, Activity, Usb } from 'lucide-react';
 import { Modal } from './Modal';
 import { StudioSampleExplorer } from './StudioSampleExplorer';
 import { KitBrowserColumn } from './KitBrowserColumn';

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { audioBufferToWavBlob } from '../../services/audioConverter';
 import {
   envelopeGainAt,
   renderRegionChannels,
@@ -104,4 +105,20 @@ describe('renderRegionChannels', () => {
     });
     expect(out.length).toBe(100);
   });
+});
+
+it('la zone exportée est le signal écouté, à la précision du 24 bits (S09)', async () => {
+  // Un décalage continu et des bords en fondu : ce qu'un traitement en plus abîmerait.
+  const source = Float32Array.from({ length: 4410 }, (_, i) => 0.2 + 0.3 * Math.sin(i / 15));
+  const [heard] = renderRegionChannels([source], 44100, { startSec: 0.02, endSec: 0.08, points: [p(0, 1), p(0.08, 1.4)], fadeInMs: 3, fadeOutMs: 3 });
+  const buffer = { numberOfChannels: 1, length: heard.length, sampleRate: 44100, duration: heard.length / 44100, getChannelData: () => heard.slice() } as unknown as AudioBuffer;
+  const view = new DataView(await audioBufferToWavBlob(buffer, { bitDepth: 24, normalize: false, removeDc: false }).arrayBuffer());
+  expect(view.getUint32(40, true)).toBe(heard.length * 3);
+  let worst = 0;
+  for (let i = 0; i < heard.length; i++) {
+    const at = 44 + i * 3;
+    const value = (view.getInt8(at + 2) * 65536 + view.getUint16(at, true)) / 8388608;
+    worst = Math.max(worst, Math.abs(value - heard[i]));
+  }
+  expect(worst).toBeLessThan(1e-6);
 });

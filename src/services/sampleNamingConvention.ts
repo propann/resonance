@@ -1,5 +1,5 @@
 import { classifySampleForLibrary } from './proFolderOrganizer';
-import { SampleItem, SampleType, MusicGenre } from '../types/sample';
+import { SampleItem, SampleType } from '../types/sample';
 
 export type NamingConventionPreset =
   | 'industry_pro' // e.g. DRUM_KICK_F#_140BPM_PunchySub_24b44k

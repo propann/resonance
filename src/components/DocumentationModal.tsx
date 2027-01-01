@@ -1,18 +1,6 @@
 import React, { useState } from 'react';
 import { Modal } from './Modal';
-import {
-  BookOpen,
-  FileCode,
-  FolderTree,
-  Activity,
-  Cpu,
-  Keyboard,
-  CheckCircle2,
-  Copy,
-  Sparkles,
-  Sliders,
-  Layers,
-} from 'lucide-react';
+import { BookOpen, FileCode, FolderTree, Activity, Cpu, Keyboard, CheckCircle2, Copy, Sparkles, Sliders } from 'lucide-react';
 import { soundConvention } from '../services/soundConvention';
 
 interface DocumentationModalProps {

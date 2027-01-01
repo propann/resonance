@@ -1,4 +1,4 @@
-import { SampleItem, SampleType } from '../types/sample';
+import { SampleItem } from '../types/sample';
 import { audioEngine } from './audioEngine';
 import { requireLoadedSample, type SampleAudioResolver } from './sampleAudioResolver';
 import { audioBufferToWavBlob } from './audioConverter';
@@ -26,27 +26,14 @@ export {
 } from './op1Composite';
 
 import {
-  encodeOp1DrumPatch,
   drumMarkerToSeconds,
   playmodeFromMagic,
   readOp1PatchMeta,
   reverseFromMagic,
   OP1_MAX_DRUM_SEC,
-  OP1_SAMPLE_RATE,
   OP1_VOLUME_UNITY,
-  type Op1DrumSliceInput,
 } from './hardware/op1og';
-import {
-  CONVENTION_ROLES,
-  CONVENTION_ROLE_LABELS,
-  assignConventionPads,
-  measureSound,
-  planKitPlacement,
-  type KitConvention,
-  type Op1SoundFamily,
-  type PlaceableSound,
-  type SoundMeasurement,
-} from './op1KitPlacement';
+import { CONVENTION_ROLES, CONVENTION_ROLE_LABELS, type KitConvention } from './op1KitPlacement';
 import JSZip from 'jszip';
 
 
@@ -195,7 +182,8 @@ export async function extractSlicesToWavBlobs(
       }
     }
 
-    const wavBlob = audioBufferToWavBlob(sliceBuf);
+    // La tranche telle qu'on l'entend, sans traitement ajouté.
+    const wavBlob = audioBufferToWavBlob(sliceBuf, { bitDepth: 24, normalize: false, removeDc: false });
     const padNum = String(s.index || i + 1).padStart(2, '0');
     const cleanLabel = (s.label || `Slice_${padNum}`).replace(/[^a-zA-Z0-9_-]/g, '_');
     const fileName = `${baseName}_P${padNum}_${cleanLabel}.wav`;

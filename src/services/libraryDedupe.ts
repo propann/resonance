@@ -15,7 +15,6 @@ import {
   readLibraryFileHead,
   readLibraryManifest,
   releaseLibraryMutation,
-  removeWorkFolderFiles,
   replaceLibraryManifest,
   runWithConcurrency,
   writeLibraryManifest,
