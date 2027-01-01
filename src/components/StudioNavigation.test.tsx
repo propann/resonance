@@ -62,6 +62,20 @@ describe('shared studio navigation', () => {
     expect(node.textContent).toContain('1 sons');
     expect(node.textContent).toContain('AUDIT_120');
   });
+  it('studio batterie : choisir ne place rien, le bouton + place, la ligne se glisse', () => {
+    const select = vi.fn(), place = vi.fn(), drag = vi.fn();
+    const node = mount(
+      <StudioSampleExplorer samples={fixture()} onSelect={select} onPlace={place} placeLabel="la touche C1" onDragStart={drag} />
+    );
+    click(button(node, 'AUDIT_0'));
+    expect(select).toHaveBeenCalledOnce();
+    expect(place).not.toHaveBeenCalled();
+    const plus = node.querySelector<HTMLElement>('[aria-label$="sur la touche C1"]')!;
+    click(plus);
+    expect(place).toHaveBeenCalledOnce();
+    act(() => void plus.closest('[draggable="true"]')!.dispatchEvent(new Event('dragstart', { bubbles: true })));
+    expect(drag).toHaveBeenCalledOnce();
+  });
   it('styles only known factory names, loading never auditions', () => {
     const a = '03_HARDWARE/OP-1_DRUM_PATCHES/AZ_HOUSE_KIT.pack.json',
       b = '03_HARDWARE/OP-1_DRUM_PATCHES/MyHouse.pack.json';

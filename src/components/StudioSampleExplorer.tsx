@@ -1,7 +1,7 @@
 import { TYPE_BADGES } from './sampleTableColumns';
 import { useMemo, useState } from 'react';
 import type { ReactNode, DragEvent } from 'react';
-import { Play, Search } from 'lucide-react';
+import { Play, Plus, Search } from 'lucide-react';
 import { LibraryFolderTree } from './LibraryFolderTree';
 import { folderMatcher } from '../services/libraryFolders';
 import { useLibraryStore } from '../stores/libraryStore';
@@ -12,6 +12,8 @@ export function StudioSampleExplorer({
   selectedId,
   onSelect,
   onPreview,
+  onPlace,
+  placeLabel = 'le kit',
   onDragStart,
   footer,
 }: {
@@ -19,6 +21,9 @@ export function StudioSampleExplorer({
   selectedId?: string | null;
   onSelect: (sample: SampleItem) => void;
   onPreview?: (sample: SampleItem) => void;
+  /** Placer sans la souris ; remplace le bouton d'écoute quand la sélection joue déjà le son. */
+  onPlace?: (sample: SampleItem) => void;
+  placeLabel?: string;
   onDragStart?: (event: DragEvent, sample: SampleItem) => void;
   footer?: ReactNode;
 }) {
@@ -81,20 +86,31 @@ export function StudioSampleExplorer({
             key={s.id}
             draggable={!!onDragStart}
             onDragStart={(e) => onDragStart?.(e, s)}
-            className={`flex gap-1 items-center border rounded p-1 ${selectedId === s.id ? 'border-(--focus) bg-(--rail)' : 'border-(--line)'}`}
+            className={`flex gap-1 items-center border rounded p-1 ${onDragStart ? 'cursor-grab active:cursor-grabbing' : ''} ${selectedId === s.id ? 'border-(--focus) bg-(--rail)' : 'border-(--line)'}`}
           >
             <button
               type="button"
               onClick={() => onSelect(s)}
-              className="min-w-0 flex-1 text-left"
+              className={`min-w-0 flex-1 text-left ${onDragStart ? 'cursor-grab active:cursor-grabbing' : ''}`}
               aria-pressed={selectedId === s.id}
-              title={s.name}
+              title={onDragStart ? `${s.name} — cliquer pour écouter, glisser sur une touche pour placer` : s.name}
             >
               <span className="block truncate text-xs">{s.name}</span>
               <span className="block text-[10px] text-(--text-2)">
                 {TYPE_BADGES[s.type]?.label ?? s.type} · {s.duration > 0 ? `${s.duration.toFixed(2)} s` : 'durée non mesurée'}
               </span>
             </button>
+            {onPlace && (
+              <button
+                aria-label={`Placer ${s.name} sur ${placeLabel}`}
+                title={`Placer sur ${placeLabel}`}
+                type="button"
+                onClick={() => onPlace(s)}
+                className="p-1 text-(--focus)"
+              >
+                <Plus size={12} />
+              </button>
+            )}
             {onPreview && (
               <button
                 aria-label={`Écouter ${s.name}`}

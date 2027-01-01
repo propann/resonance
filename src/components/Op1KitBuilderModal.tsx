@@ -121,6 +121,8 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
   const [activeTab, setActiveTab] = useState<'editor' | 'batch' | 'packs' | 'help'>('editor');
 
   // Left sidebar search & filter
+  // Le son choisi dans la liste : il s'écoute, il ne change pas le kit.
+  const [browsedSample, setBrowsedSample] = useState<SampleItem | null>(null);
   const [draggedSampleId, setDraggedSampleId] = useState<string | null>(null);
   const [draggedPadSourceIndex, setDraggedPadSourceIndex] = useState<number | null>(null);
   const [hoveredDropTargetPad, setHoveredDropTargetPad] = useState<number | null>(null);
@@ -509,6 +511,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
   // Drag & Drop Handlers
   const handleDragStartFromLibrary = (e: React.DragEvent, sample: SampleItem) => {
     e.dataTransfer.setData('application/json', JSON.stringify({ type: 'library-sample', sampleId: sample.id }));
+    e.dataTransfer.effectAllowed = 'copy';
     setDraggedSampleId(sample.id);
     setDraggedPadSourceIndex(null);
   };
@@ -536,6 +539,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
   const handleDropOnPad = (e: React.DragEvent, targetPadIndex: number) => {
     e.preventDefault();
     setHoveredDropTargetPad(null);
+    if (loadingPack) return;
 
     try {
       const rawData = e.dataTransfer.getData('application/json');
@@ -599,7 +603,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
   // The same transient planner as AutoSlicer and the offline CLI; never
   // fill 24 artificial equal slices just because the hardware has 24 pads.
   const handleAutoSliceSelectedSample = async () => {
-    const target = currentSelectedSample;
+    const target = browsedSample ?? currentSelectedSample;
     if (!target) {toast.info('Sélectionner un sample à découper.');return;}
     const original=currentReviewRef.current;
     const compileAtStart=compileRequest.current;
@@ -1109,7 +1113,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
         {/* Content Tabs */}
         {activeTab === 'editor' && (
           <div className="flex-1 flex overflow-hidden">
-            <StudioSampleExplorer samples={availableSamples} selectedId={slices[selectedPadIndex]?.sampleItem?.id} onSelect={sample=>{if(!loadingPack)assignSampleToPad(sample,selectedPadIndex)}} onPreview={sample=>void auditionSource(sample)} onDragStart={handleDragStartFromLibrary} footer={<button className="p-2 border-t border-(--line) text-xs" onClick={()=>folderInputRef.current?.click()}>Importer d'autres fichiers</button>}/>
+            <StudioSampleExplorer samples={availableSamples} selectedId={browsedSample?.id} onSelect={sample=>{setBrowsedSample(sample);void auditionSource(sample);}} onPlace={sample=>{if(!loadingPack)assignSampleToPad(sample,selectedPadIndex)}} placeLabel={`la touche ${OP1_KEY_NAMES[selectedPadIndex]}`} onDragStart={handleDragStartFromLibrary} footer={<button className="p-2 border-t border-(--line) text-xs" onClick={()=>folderInputRef.current?.click()}>Importer d'autres fichiers</button>}/>
 
             {/* RIGHT MAIN AREA: Waveform + 24 Pad Matrix + Pad Controls */}
             <div inert={loadingPack} className="min-w-0 flex-1 overflow-y-auto p-5 space-y-4 flex flex-col bg-(--panel)">
@@ -1263,17 +1267,9 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                     CLAVIER OP-1 (2 OCTAVES : 24 TOUCHES PHYSIQUES)
                   </span>
                   <span className="text-[11px] text-(--text-2)">
-                    Glisser un sample de la colonne de gauche ou réorganiser entre touches
+                    Cliquer un son pour l&apos;écouter, le glisser sur une touche pour le placer
                   </span>
                 </div>
-                <PlayInputControls midi={midiStatus} />
-                <label className="flex items-center gap-1.5 text-[10px] text-(--text-2)">
-                  Note MIDI du pad 01 :
-                  <input type="number" min={0} max={104} value={drumNote}
-                    onChange={(e) => setDrumNote(Number(e.target.value))}
-                    className="w-14 border border-(--control) bg-(--paper) p-0.5 text-(--ink)" />
-                  <span>pads 01 à 24 = notes {drumNote} à {drumNote + 23}</span>
-                </label>
 
                 <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-12 gap-1.5">
                   {slices.map((slice, idx) => {
@@ -1378,6 +1374,14 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                     );
                   })}
                 </div>
+                <PlayInputControls midi={midiStatus} />
+                <label className="flex items-center gap-1.5 text-[10px] text-(--text-2)">
+                  Note MIDI du pad 01 :
+                  <input type="number" min={0} max={104} value={drumNote}
+                    onChange={(e) => setDrumNote(Number(e.target.value))}
+                    className="w-14 border border-(--control) bg-(--paper) p-0.5 text-(--ink)" />
+                  <span>pads 01 à 24 = notes {drumNote} à {drumNote + 23}</span>
+                </label>
               </div>
 
               {/* Strike Convention: one sequencer line, one pad — measured on the layout */}
@@ -1597,7 +1601,15 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
         )}
         {activeTab === 'help' && <KitHelpTab />}
 
-        <Op1StorageReserve />
+        {/* Replié : les 24 touches restent visibles pour y déposer un son. */}
+        <details className="border-t border-(--line) text-xs">
+          <summary className="cursor-pointer px-3 py-1 text-(--text-2)">
+            Place sur l&apos;OP-1 <Op1StorageReserve compact />
+            {op1Status === 'connected' && op1Storage?.storageState === 'protected' && <span className="text-(--warning)"> · transfert bloqué</span>}
+            {op1Status === 'ambiguous' && <span className="text-(--warning)"> · plusieurs volumes détectés</span>}
+          </summary>
+          <Op1StorageReserve />
+        </details>
         {/* Footer actions */}
         <div className="flex items-center justify-between px-5 py-3 border-t border-(--line) bg-(--panel)">
           <div className="flex items-center gap-3 text-xs font-mono text-(--text-2)">
