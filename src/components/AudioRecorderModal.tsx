@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { toast } from '../stores/toastStore';
 import { Mic, Square, Play, Pause, Check } from 'lucide-react';
+import { AudioDeviceControls } from './AudioDeviceControls';
+import { audioInputError, studioInputConstraints, useAudioRouting } from '../services/audioRouting';
 import { Modal } from './Modal';
 import { SampleItem } from '../types/sample';
 import { audioEngine } from '../services/audioEngine';
@@ -29,80 +30,129 @@ export const AudioRecorderModal: React.FC<AudioRecorderModalProps> = ({
   onSaveRecordedSample,
 }) => {
   const [isRecording, setIsRecording] = useState<boolean>(false);
+  const [starting, setStarting] = useState(false);
+  const [captureStatus, setCaptureStatus] = useState('');
+  const inputId = useAudioRouting(s => s.inputId);
+  const captureEpoch = useRef(0);
+  const streamRef = useRef<MediaStream | null>(null);
+  const sourceRef = useRef<MediaStreamAudioSourceNode | null>(null);
   const [recordedBuffer, setRecordedBuffer] = useState<AudioBuffer | null>(null);
   const [recordingDuration, setRecordingDuration] = useState<number>(0);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [sampleName, setSampleName] = useState<string>('Mic_Recording_01');
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const audioChunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<number | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const animationFrameRef = useRef<number | null>(null);
 
+  const clearCapture = () => {
+    if (timerRef.current !== null) clearInterval(timerRef.current);
+    if (animationFrameRef.current !== null) cancelAnimationFrame(animationFrameRef.current);
+    timerRef.current = null;
+    animationFrameRef.current = null;
+    sourceRef.current?.disconnect();
+    sourceRef.current = null;
+    analyserRef.current = null;
+    streamRef.current?.getTracks().forEach(track => track.stop());
+    streamRef.current = null;
+  };
+
   useEffect(() => {
-    if (!isOpen) {
-      stopRecording();
+    if (!isOpen) return;
+    return () => {
+      ++captureEpoch.current;
+      const recorder = mediaRecorderRef.current;
+      if (recorder?.state === 'recording') recorder.stop();
+      clearCapture();
+      mediaRecorderRef.current = null;
+      setStarting(false);
+      setIsRecording(false);
       setRecordedBuffer(null);
       setRecordingDuration(0);
-    }
+      setCaptureStatus('');
+    };
   }, [isOpen]);
 
   const startRecording = async () => {
+    const epoch = ++captureEpoch.current;
+    setStarting(true);
+    setRecordedBuffer(null);
+    setCaptureStatus('Ouverture de l’entrée audio…');
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await navigator.mediaDevices.getUserMedia(studioInputConstraints(inputId));
+      if (epoch !== captureEpoch.current) {
+        stream.getTracks().forEach(track => track.stop());
+        return;
+      }
+      streamRef.current = stream;
+      const track = stream.getAudioTracks()[0];
+      if (!track) throw new Error('Entrée sans piste audio');
+      setCaptureStatus(`Entrée active : ${track.label || 'nom non fourni'}`);
       const ctx = audioEngine.getAudioContext();
       const source = ctx.createMediaStreamSource(stream);
+      sourceRef.current = source;
       const analyser = ctx.createAnalyser();
       analyser.fftSize = 256;
       source.connect(analyser);
       analyserRef.current = analyser;
 
-      mediaRecorderRef.current = new MediaRecorder(stream);
-      audioChunksRef.current = [];
-
-      mediaRecorderRef.current.ondataavailable = (e) => {
-        if (e.data.size > 0) {
-          audioChunksRef.current.push(e.data);
-        }
+      const recorder = new MediaRecorder(stream);
+      mediaRecorderRef.current = recorder;
+      const chunks: Blob[] = [];
+      let interrupted = false;
+      recorder.ondataavailable = (event) => {
+        if (event.data.size > 0) chunks.push(event.data);
       };
-
-      mediaRecorderRef.current.onstop = async () => {
-        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
-        const arrayBuf = await audioBlob.arrayBuffer();
+      recorder.onstop = async () => {
+        if (epoch !== captureEpoch.current) return;
+        clearCapture();
+        setIsRecording(false);
+        setStarting(true); // no new take until this one finishes decoding
+        if (!interrupted) setCaptureStatus('Capture terminée — décodage…');
         try {
-          const decoded = await ctx.decodeAudioData(arrayBuf);
+          const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
+          const decoded = await ctx.decodeAudioData(await blob.arrayBuffer());
+          if (epoch !== captureEpoch.current) return;
           setRecordedBuffer(decoded);
-        } catch (err) {
-          console.error('Error decoding recorded audio:', err);
+          if (!interrupted) setCaptureStatus('Capture terminée.');
+        } catch {
+          if (epoch === captureEpoch.current) setCaptureStatus('Capture interrompue ou illisible.');
+        } finally {
+          if (epoch === captureEpoch.current) setStarting(false);
         }
-        stream.getTracks().forEach((track) => track.stop());
       };
-
-      mediaRecorderRef.current.start(100);
+      const interrupt = () => {
+        if (epoch !== captureEpoch.current) return;
+        interrupted = true;
+        setCaptureStatus('Entrée audio interrompue. Rebranchez-la ou choisissez « Défaut système ». La prise peut être partielle.');
+        if (recorder.state === 'recording') recorder.stop();
+      };
+      track.addEventListener('ended', interrupt, { once: true });
+      recorder.onerror = interrupt;
+      recorder.start(100);
       setIsRecording(true);
       setRecordingDuration(0);
-
       const startTime = Date.now();
       timerRef.current = window.setInterval(() => {
         setRecordingDuration((Date.now() - startTime) / 1000);
       }, 100);
-
-      // Start live visualizer
       drawLiveScope();
-    } catch (err) {
-      console.error('Microphone access error:', err);
-      toast.error("Impossible d'accéder au microphone. Vérifiez les permissions.");
+    } catch (error) {
+      if (epoch === captureEpoch.current) {
+        clearCapture();
+        setCaptureStatus(audioInputError(error));
+      }
+    } finally {
+      if (epoch === captureEpoch.current) setStarting(false);
     }
   };
 
   const stopRecording = () => {
-    if (mediaRecorderRef.current && isRecording) {
+    if (mediaRecorderRef.current?.state === 'recording') {
       mediaRecorderRef.current.stop();
-      setIsRecording(false);
-      if (timerRef.current) clearInterval(timerRef.current);
-      if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
+      setStarting(true);
     }
   };
 
@@ -244,6 +294,8 @@ export const AudioRecorderModal: React.FC<AudioRecorderModalProps> = ({
     >
         {/* Body */}
         <div className="space-y-5 text-center">
+          <AudioDeviceControls active={isOpen} capturing={isRecording || starting} />
+          <p role="status" className="text-xs text-(--text-2)">{captureStatus}</p>
           {/* Waveform / Live Canvas */}
           <div className="relative w-full h-32 bg-(--paper) rounded-lg border border-(--line) overflow-hidden flex items-center justify-center">
             <canvas ref={canvasRef} width={400} height={128} className="w-full h-full block" />
@@ -261,6 +313,7 @@ export const AudioRecorderModal: React.FC<AudioRecorderModalProps> = ({
               <button
                 id="start-recording-btn"
                 onClick={startRecording}
+                disabled={starting}
                 className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-(--error) hover:opacity-90 text-(--text-inv) font-bold text-xs shadow-md transition font-mono active:scale-95"
               >
                 <Mic className="w-4 h-4" />
