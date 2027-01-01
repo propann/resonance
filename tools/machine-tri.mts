@@ -27,6 +27,7 @@ import { createHash } from 'node:crypto';
 import { declaredTypeFromName } from '../src/services/nameTokens';
 import {
   calculateAudioMetrics,
+  classifyDrumByCurve,
   classifySample,
   detectBpm,
   detectLoopVsOneShot,
@@ -341,6 +342,52 @@ async function main(): Promise<void> {
         classification = second;
       }
     }
+    // ——— N43 : un nom de fichier n'est PAS une preuve acoustique. ———
+    // Un verdict nominal (mot-clé, type déclaré) porte une confiance
+    // acoustique de 0 : sans corroboration mesurée, le son n'est PAS
+    // classé automatiquement — il part en « À vérifier » et reste en place.
+    // Le même PCM doit obtenir la même décision quel que soit son nom.
+    let reviewReason: string | null = null;
+    if (classification.acousticConfidence <= 0) {
+      const loopCorroborated =
+        loopInfo.isLoop && (classification.type === 'loop' || classification.type === 'multi-sound');
+      if (loopCorroborated) {
+        // « loop » + boucle MESURÉE (BPM/métrique détectés) : corroboration.
+        classification = {
+          ...classification,
+          acousticConfidence: 0.6,
+          acousticDetails: `${classification.acousticDetails} + boucle mesurée (${bpm ?? '?'} BPM)`,
+        };
+      } else if (buffer.duration < 1.2) {
+        const curve = classifyDrumByCurve(analysis, metrics);
+        if (!curve || curve.confidence < 0.85) {
+          reviewReason = "confiance acoustique insuffisante — le nom seul n'est pas une preuve";
+        } else if (curve.type !== classification.type) {
+          reviewReason = `indices contradictoires — nom « ${classification.type} » vs mesure « ${curve.type} »`;
+        } else {
+          classification = {
+            ...classification,
+            acousticConfidence: curve.confidence,
+            acousticDetails: `corroboré : ${curve.details}`,
+          };
+        }
+      } else {
+        reviewReason = "confiance acoustique insuffisante — le nom seul n'est pas une preuve";
+      }
+    }
+    if (reviewReason) {
+      // Proposition, jamais application : le son reste où il est, la
+      // décision monte à l'opérateur (contrat agent IA audio, N43).
+      results.push({
+        from: file, to: null, type: classification.type, category: loopInfo.category,
+        key: undefined, bpm: loopInfo.isLoop ? bpm : undefined, lufsBefore: metrics.lufs,
+        lufsTarget: 0, gainDb: 0, truePeakAfterDb: 0, confidence: classification.acousticConfidence,
+        details: `À vérifier : ${reviewReason} (hypothèse nominale « ${classification.type} », provenance ${classification.acousticDetails})`,
+        skipped: `À vérifier : ${reviewReason}`,
+      });
+      continue;
+    }
+
     // A sound the classifier cannot name, found inside the drum tree, is more
     // likely a nameless drum than a texture: keep the app's 'other' verdict
     // for the record but file it with the percussion, not in FX.
@@ -520,6 +567,11 @@ async function main(): Promise<void> {
   if (skipped.length) {
     console.log('\nrefusés :');
     for (const r of skipped.slice(0, 10)) console.log(`  ${r.from} — ${r.skipped}`);
+  }
+  const toVerify = results.filter((r) => r.skipped?.startsWith('À vérifier'));
+  if (toVerify.length) {
+    console.log(`\nÀ vérifier (conservés en place, aucun déplacement automatique) : ${toVerify.length}`);
+    for (const r of toVerify.slice(0, 12)) console.log(`  ${path.basename(r.from)} — ${r.skipped}`);
   }
   const others = results.filter((r) => r.type === 'other');
   if (others.length) {
