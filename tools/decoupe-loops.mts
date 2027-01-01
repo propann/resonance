@@ -7,170 +7,191 @@
  *   npx tsx tools/decoupe-loops.mts "C:\\MaMusique" --apply --limit 500
  *   npx tsx tools/decoupe-loops.mts "C:\\MaMusique" --from 02_LOOPS/01_DRUM_LOOPS
  *
- * Stratégie : BPM détecté → découpe sur la grille de temps (1 temps, ou 1/2
- * temps si le loop est long) ; sinon onsets d'énergie (pic RMS > 1,5× le
- * précédent, au moins 10 % du max). Chaque slice = [onset − 10 ms, onset
- * suivant). Bornes : 40 ms min, 24 slices max par loop, loops > 30 s ignorés.
- * Sortie : 00_RECEPTION/LOOP_SLICES/<loop>/slice_NN.wav (24-bit, taux source),
- * puis `machine-tri --from 00_RECEPTION --apply` range les slices.
+ * Même plan de candidats que le Studio, sans grille BPM; 24 régions maximum,
+ * 30 s par source. Dérivés WAV float32 et manifeste, aucun tri automatique.
  * Idempotent : un dossier de slices déjà rempli n'est pas régénéré.
  */
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
-import { detectBpm } from '../src/services/audioAnalyzer';
-import { asAudioBuffer, decodeWav, encodeWav24 } from './wav-node.mts';
-
-const RECEPTION = '00_RECEPTION';
-const SLICES_DIR = 'LOOP_SLICES';
-const MIN_SLICE_SEC = 0.04;
-const MAX_SLICES = 24;
-const MAX_LOOP_SEC = 30;
-const ONSET_RATIO = 1.5;
-const ONSET_FLOOR = 0.1;
-const PRE_MS = 10;
-
-async function walkWavs(dir: string): Promise<string[]> {
-  const out: string[] = [];
-  const stack = [dir];
-  while (stack.length) {
-    const d = stack.pop()!;
-    let entries;
-    try { entries = await fsp.readdir(d, { withFileTypes: true }); } catch { continue; }
-    for (const e of entries) {
-      const p = path.join(d, e.name);
-      if (e.isDirectory()) stack.push(p);
-      else if (e.isFile() && /\.wav$/i.test(e.name)) out.push(p);
+import { createHash } from 'node:crypto';
+import { asAudioBuffer, decodeWav } from './wav-node.mts';
+import {
+  planOneShots,
+  validatedFrameRegions,
+  ONE_SHOT_PLAN_VERSION,
+} from '../src/services/oneShotPlan';
+import { audioBufferToWavBlob } from '../src/services/audioConverter';
+const hash = (bytes: Buffer | ArrayBuffer) =>
+  createHash('sha256')
+    .update(Buffer.from(bytes as ArrayBuffer))
+    .digest('hex');
+async function safe(root: string, target: string) {
+  const rel = path.relative(root, target);
+  if (rel === '..' || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel))
+    throw new Error('Chemin hors bibliothèque.');
+  let current = root;
+  for (const p of rel.split(path.sep).filter(Boolean)) {
+    current = path.join(current, p);
+    try {
+      if ((await fsp.lstat(current)).isSymbolicLink()) throw new Error('Lien symbolique refusé');
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e;
     }
   }
-  return out.sort();
 }
-
-/** Mono RMS envelope, hop 256 / win 1024. */
-function envelope(mono: Float32Array): Float32Array {
-  const hop = 256;
-  const win = 1024;
-  const n = Math.max(1, Math.floor((mono.length - win) / hop) + 1);
-  const env = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
-    let s = 0;
-    const o = i * hop;
-    for (let j = 0; j < win; j += 4) s += mono[o + j] * mono[o + j];
-    env[i] = Math.sqrt(s / (win / 4));
+async function walk(dir: string): Promise<string[]> {
+  const result: string[] = [];
+  for (const entry of await fsp.readdir(dir, { withFileTypes: true })) {
+    const p = path.join(dir, entry.name);
+    if (
+      entry.isDirectory() &&
+      !['LOOP_SLICES', '03_HARDWARE', '_MANIFEST', '90_ARCHIVES_ET_INFOS'].includes(entry.name)
+    )
+      result.push(...(await walk(p)));
+    else if (entry.isFile() && /\.wav$/i.test(entry.name)) result.push(p);
   }
-  return env;
+  return result.sort();
 }
-
-/** Positions de découpe en secondes. */
-function slicePoints(mono: Float32Array, rate: number, bpm?: number): number[] {
-  const env = envelope(mono);
-  const hopSec = 256 / rate;
-  const max = Math.max(...env, 1e-9);
-  let cuts: number[] = [];
-  if (bpm && bpm > 40 && bpm < 300) {
-    const beat = 60 / bpm;
-    const step = beat; // 1 temps
-    for (let t = 0; t < mono.length / rate - MIN_SLICE_SEC; t += step) cuts.push(t);
-  }
-  // onsets : pic d'énergie (utile pour breakbeats, ou si pas de BPM)
-  const onsets: number[] = [];
-  for (let i = 2; i < env.length - 1; i++) {
-    if (env[i] > env[i - 1] * ONSET_RATIO && env[i] >= max * ONSET_FLOOR && env[i] >= env[i - 2]) {
-      onsets.push(i * hopSec);
-    }
-  }
-  if (onsets.length >= 4) cuts = onsets; // onsets plus fiables que la grille si détectés
-  if (cuts.length > MAX_SLICES) cuts = cuts.slice(0, MAX_SLICES);
-  // borne : min slice
-  const kept: number[] = [];
-  let last = -1;
-  for (const c of cuts) {
-    if (c - last >= MIN_SLICE_SEC || kept.length === 0) {
-      kept.push(c);
-      last = c;
-    }
-  }
-  return kept;
-}
-
-async function main(): Promise<void> {
+async function main() {
   const args = process.argv.slice(2);
-  const root = path.resolve(args[0] ?? '');
-  if (!root || !fs.existsSync(root)) {
-    console.error('usage: npx tsx tools/decoupe-loops.mts <libRoot> [--from 02_LOOPS/01_DRUM_LOOPS] [--apply] [--limit N]');
-    process.exit(2);
-  }
-  const APPLY = args.includes('--apply');
-  const fromArg = args.indexOf('--from');
-  const from = fromArg >= 0 ? args[fromArg + 1] : '02_LOOPS/01_DRUM_LOOPS';
-  const limitArg = args.indexOf('--limit');
-  const LIMIT = limitArg >= 0 ? parseInt(args[limitArg + 1], 10) : Infinity;
-  const skipArg = args.indexOf('--skip');
-  const SKIP = skipArg >= 0 ? parseInt(args[skipArg + 1], 10) : 0;
-
-  const srcDir = path.join(root, from);
-  const outBase = path.join(root, RECEPTION, SLICES_DIR);
-  console.log(`découpe de loops : ${srcDir}`);
-  console.log(`  -> ${outBase}${APPLY ? '' : '  (DRY-RUN, --apply pour écrire)'}`);
-  if (!fs.existsSync(srcDir)) {
-    console.error(`dossier source introuvable : ${srcDir}`);
-    process.exit(2);
-  }
-
-  const files = (await walkWavs(srcDir)).slice(SKIP, SKIP + LIMIT);
-  console.log(`  ${files.length} loops à traiter`);
-  let loops = 0;
-  let slices = 0;
-  let skipped = 0;
-  for (const f of files) {
-    // Préfixe « loop_ » : le tri ignore les dossiers « AZ_* » (déjà conventionnés).
-    const dest = path.join(outBase, 'loop_' + path.basename(f, path.extname(f)).replace(/[^A-Za-z0-9_.-]/g, '_'));
-    if (fs.existsSync(dest) && fs.readdirSync(dest).length > 0) {
-      skipped++;
-      continue;
-    }
-    const wav = decodeWav(await fsp.readFile(f));
+  if (!args[0] || args[0].startsWith('-'))
+    throw new Error('Usage: decoupe-loops.mts <bibliothèque> [--from dossier relatif] [--apply]');
+  const root = await fsp.realpath(path.resolve(args[0]));
+  if (root === path.parse(root).root) throw new Error('Racine système refusée');
+  const value = (flag: string, fallback: string) =>
+    args.includes(flag) ? (args[args.indexOf(flag) + 1] ?? '') : fallback;
+  const from = value('--from', '02_LOOPS/01_DRUM_LOOPS');
+  if (!from || path.isAbsolute(from)) throw new Error('--from doit être relatif');
+  const dir = path.resolve(root, from);
+  await safe(root, dir);
+  if (
+    dir === root ||
+    path
+      .relative(root, dir)
+      .split(path.sep)
+      .some((p) =>
+        [
+          '03_HARDWARE',
+          '_MANIFEST',
+          'LOOP_SLICES',
+          '90_ARCHIVES_ET_INFOS',
+          '90_Doublons_A_Verifier',
+        ].includes(p)
+      )
+  )
+    throw new Error('Dossier source protégé');
+  const limit = Number(value('--limit', 'Infinity')),
+    skip = Number(value('--skip', '0'));
+  if (!(limit > 0) || !Number.isSafeInteger(skip) || skip < 0) throw new Error('Limite invalide');
+  const apply = args.includes('--apply'),
+    out = path.join(root, '00_RECEPTION', 'LOOP_SLICES');
+  await safe(root, out);
+  const files = (await walk(dir)).slice(skip, skip + limit);
+  let accepted = 0,
+    count = 0,
+    review = 0;
+  for (const file of files) {
+    await safe(root, file);
+    const original = await fsp.readFile(file);
+    const wav = decodeWav(original);
     if (!wav) {
-      skipped++;
+      console.log(`À vérifier : ${path.basename(file)} WAV invalide`);
+      review++;
       continue;
     }
-    const dur = wav.channels[0].length / wav.sampleRate;
-    if (dur < MIN_SLICE_SEC || dur > MAX_LOOP_SEC) {
-      skipped++;
+    const pcm = asAudioBuffer(wav);
+    if (pcm.duration > 30) {
+      console.log(`À vérifier : ${path.basename(file)} >30 s (limite CLI)`);
+      review++;
       continue;
     }
-    const mono = new Float32Array(wav.channels[0].length);
-    for (let c = 0; c < wav.channels.length; c++) {
-      const ch = wav.channels[c];
-      for (let i = 0; i < ch.length; i++) mono[i] += ch[i] / wav.channels.length;
-    }
-    const bpm = detectBpm(asAudioBuffer({ channels: [mono], sampleRate: wav.sampleRate, bitDepth: wav.bitDepth, codec: wav.codec }));
-    const cuts = slicePoints(mono, wav.sampleRate, bpm);
-    if (cuts.length < 2) {
-      skipped++;
+    const plan = planOneShots(pcm, { maxSlices: 24 });
+    if (!plan.regions.length) {
+      console.log(`À vérifier : ${path.basename(file)} : ${plan.warnings.join('; ')}`);
+      review++;
       continue;
     }
-    loops++;
-    if (APPLY) {
-      await fsp.mkdir(dest, { recursive: true });
-      for (let i = 0; i < cuts.length; i++) {
-        const startSec = Math.max(0, cuts[i] - PRE_MS / 1000);
-        const endSec = i + 1 < cuts.length ? cuts[i + 1] : dur;
-        const start = Math.floor(startSec * wav.sampleRate);
-        const end = Math.min(wav.channels[0].length, Math.ceil(endSec * wav.sampleRate));
-        if (end - start < MIN_SLICE_SEC * wav.sampleRate) continue;
-        const part = wav.channels.map((ch) => ch.slice(start, end));
-        const name = `slice_${String(i + 1).padStart(2, '0')}.wav`;
-        await fsp.writeFile(path.join(dest, name), encodeWav24(part, wav.sampleRate));
-        slices++;
+    const regions = validatedFrameRegions(pcm, plan.regions);
+    const sourceSha = hash(original);
+    const name =
+      path
+        .basename(file, path.extname(file))
+        .replace(/[^A-Za-z0-9_-]/g, '_')
+        .slice(0, 70) || 'source';
+    const dest = path.join(out, `loop_${name}_${sourceSha.slice(0, 12)}`);
+    await safe(root, dest);
+    const outputs = [];
+    for (const [i, { start, end }] of regions.entries()) {
+      const blob = audioBufferToWavBlob(pcm, {
+        bitDepth: 32,
+        preservePcm: true,
+        startSec: start / pcm.sampleRate,
+        endSec: end / pcm.sampleRate,
+      });
+      const bytes = Buffer.from(await blob.arrayBuffer());
+      outputs.push({
+        fileName: `slice_${String(i + 1).padStart(2, '0')}.wav`,
+        startFrame: start,
+        endFrameExclusive: end,
+        frames: end - start,
+        sha256: hash(bytes),
+        bytes,
+      });
+    }
+    if (apply) {
+      // Exclusive directory, never overwrite a prior export. A failure leaves
+      // explicit partial evidence and the source unchanged for manual review.
+      await fsp.mkdir(out, { recursive: true });
+      if (fs.existsSync(dest)) {
+        console.log(`Déjà présent, non réécrit : ${path.basename(dest)}`);
+        review++;
+        continue;
       }
-    } else {
-      slices += cuts.length;
+      await fsp.mkdir(dest);
+      for (const output of outputs) {
+        const target = path.join(dest, output.fileName);
+        await fsp.writeFile(target, output.bytes, { flag: 'wx' });
+        if (hash(await fsp.readFile(target)) !== output.sha256)
+          throw new Error('Relecture différente');
+      }
+      await fsp.writeFile(
+        path.join(dest, 'MANIFEST.json'),
+        JSON.stringify(
+          {
+            version: 1,
+            algorithm: ONE_SHOT_PLAN_VERSION,
+            source: {
+              path: path.relative(root, file).split(path.sep).join('/'),
+              sha256: sourceSha,
+              rate: pcm.sampleRate,
+              frames: pcm.length,
+              channels: pcm.numberOfChannels,
+            },
+            settings: plan.settings,
+            warnings: plan.warnings,
+            outputs: outputs.map(({fileName,startFrame,endFrameExclusive,frames,sha256})=>({fileName,startFrame,endFrameExclusive,frames,sha256})),
+            encoding: 'WAV float32 sans DSP',
+          },
+          null,
+          2
+        ),
+        { flag: 'wx' }
+      );
+      if (hash(await fsp.readFile(file)) !== sourceSha)
+        throw new Error('Source modifiée pendant la copie');
     }
-    if (loops % 50 === 0) console.log(`  … ${loops} loops traités (${slices} slices)`);
+    accepted++;
+    count += outputs.length;
+    console.log(
+      `${path.basename(file)} : ${outputs.length} candidats${plan.warnings.length ? ' · ' + plan.warnings.join('; ') : ''}`
+    );
   }
-  console.log(`terminé : ${loops} loops découpés, ${slices} slices, ${skipped} ignorés${APPLY ? '' : ' (dry-run)'}.`);
-  console.log(`ensuite : machine-tri.mts <lib> --from ${RECEPTION}/${SLICES_DIR} --apply`);
+  console.log(
+    `${apply ? 'Copies dérivées' : 'DRY-RUN'} : ${accepted} sources, ${count} candidats, ${review} à vérifier. Aucun master modifié.`
+  );
 }
-
-await main();
+await main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

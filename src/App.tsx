@@ -14,6 +14,7 @@ import { sortLibrary } from './services/librarySorter';
 import { hydrateManifestEntries, reconcileManifestSamples } from './services/libraryManifest';
 import { filterAndSortSamples } from './services/sampleFilter';
 import {
+  cacheBuffer, cacheBlobUrl,
   getCachedBlobUrl,
   getCachedBuffer,
   libraryAudioCacheKey,
@@ -26,6 +27,8 @@ import { Sidebar } from './components/Sidebar';
 import { SampleTable } from './components/SampleTable';
 import { WaveformCanvas } from './components/WaveformCanvas';
 import { AtelierColumn } from './components/AtelierColumn';
+import { assertSourceSha, SOURCE_MAX_BYTES, type EmbeddingRow } from './services/embeddingNeighbors';
+import { desktopFS } from './services/desktopBridge';
 import { TimbreMap } from './components/TimbreMap';
 import { Splitter } from './components/Splitter';
 import { AppModals } from './components/AppModals';
@@ -164,6 +167,33 @@ export default function App() {
       if (request === playRequest.current) toast.error(error instanceof Error ? error.message : 'Lecture impossible.');
     }
   }, [resolveAudio]);
+
+  // Explicit pilot action. Re-read original bytes, never trust the path-index or decoded path cache.
+  const verifyIndexedSource = useCallback(async (sample: SampleItem, row: EmbeddingRow, action: 'verify'|'select'|'play') => {
+    if (!libraryRoot || sample.diskPath !== row.path) throw new Error('Dossier ou source disque non connecté.');
+    const current = () => rootRef.current === libraryRoot &&
+      useLibraryStore.getState().samples.includes(sample) && useUiStore.getState().activeView === 'timbre';
+    const request = action === 'play' ? ++playRequest.current : null;
+    const valid = () => current() && (request === null || request === playRequest.current);
+    const fs = desktopFS();
+    const stat = await fs.stat(row.path,libraryRoot);
+    if (!valid() || !stat.exists || !stat.isFile || stat.size <= 0 || stat.size > SOURCE_MAX_BYTES)
+      throw new Error('Source changée, absente ou supérieure à 64 Mio.');
+    const bytes = await fs.readFile(row.path,libraryRoot);
+    await assertSourceSha(bytes,row.sha256);
+    if (!valid()) throw new Error('Source ou action changée.');
+    if (action === 'verify') return;
+    const buffer = await audioEngine.decodeAudioData(bytes);
+    if (!valid() || !buffer.length) throw new Error('Source ou action changée.');
+    // Use existing shared audio cache, with the freshly verified bytes and decoded buffer.
+    const key = libraryAudioCacheKey(libraryRoot,row.path);
+    cacheBuffer(key,buffer);
+    cacheBlobUrl(key,URL.createObjectURL(new Blob([bytes])),bytes.byteLength);
+    if (sample.audioBuffer) setSamples(previous=>previous.map(s=>s===sample?{...s,audioBuffer:buffer}:s));
+    setLoadedAudioVersion(v=>v+1);
+    setSelectedSampleId(sample.id);
+    if(action==='play') audioEngine.play(buffer,sample.id,sample.loudnessGainDb);
+  },[libraryRoot,setSamples,setSelectedSampleId]);
 
   // Hidden file input: the IMPORTER button and the FICHIER menu open it.
   const menuFileInputRef = useRef<HTMLInputElement>(null);
@@ -820,6 +850,8 @@ export default function App() {
           ) : (
             /* Timbre exploration */
             <TimbreMap
+              key={libraryRoot??'browser'}
+              onVerifyIndexedSource={verifyIndexedSource}
               samples={filteredSamples}
               selectedSampleId={selectedSampleId}
               onSelectSample={(s) => setSelectedSampleId(s.id)}

@@ -1,4 +1,5 @@
 import JSZip from 'jszip';
+import { ONE_SHOT_PLAN_VERSION, validatedFrameRegions, type OneShotOptions } from './oneShotPlan';
 import { BatchConvertSettings, SampleItem, SliceRegion } from '../types/sample';
 import { batchGenerateOp1Kits } from './op1PatchEncoder';
 import { requireLoadedSample, type SampleAudioResolver } from './sampleAudioResolver';
@@ -46,6 +47,8 @@ export function audioBufferToWavBlob(
     targetLufs?: number;
     targetPeakDb?: number;
     removeDc?: boolean;
+    /** Exact Float32 PCM derivative; no gain, DC removal, saturation or resampling. */
+    preservePcm?: boolean;
     monoSum?: boolean;
     trimSilence?: boolean;
     silenceThresholdDb?: number;
@@ -59,7 +62,9 @@ export function audioBufferToWavBlob(
   const normalize = options?.normalize ?? false;
   const loudnessMatch = options?.loudnessMatch ?? false;
   const targetPeakDb = options?.targetPeakDb ?? -0.3;
-  const removeDc = options?.removeDc ?? true;
+  const preserve = options?.preservePcm === true;
+  if(preserve && (bitDepth!==32 || options?.normalize || options?.loudnessMatch || options?.removeDc || options?.monoSum || options?.trimSilence || (options?.sampleRate && options.sampleRate!==buffer.sampleRate))) throw new Error("Options incompatibles avec une copie PCM fidèle.");
+  const removeDc = preserve ? false : options?.removeDc ?? true;
   const monoSum = options?.monoSum ?? false;
 
   const targetSampleRate = options?.sampleRate || buffer.sampleRate;
@@ -67,10 +72,10 @@ export function audioBufferToWavBlob(
   const srcSampleRate = sourceBuffer.sampleRate;
   const numChannels = monoSum ? 1 : sourceBuffer.numberOfChannels;
 
-  let startSample = Math.max(0, Math.floor((options?.startSec ?? 0) * srcSampleRate));
+  let startSample = Math.max(0, (preserve ? Math.round : Math.floor)((options?.startSec ?? 0) * srcSampleRate));
   let endSample = Math.min(
     sourceBuffer.length,
-    Math.floor((options?.endSec ?? sourceBuffer.duration) * srcSampleRate)
+    (preserve ? Math.round : Math.floor)((options?.endSec ?? sourceBuffer.duration) * srcSampleRate)
   );
 
   // Optional micro-silence trimming at head and tail
@@ -88,6 +93,7 @@ export function audioBufferToWavBlob(
     }
   }
 
+  if(preserve && (!Number.isSafeInteger(startSample)||!Number.isSafeInteger(endSample)||endSample<=startSample||startSample<0||endSample>sourceBuffer.length))throw new Error("Bornes PCM invalides");
   const length = Math.max(1, endSample - startSample);
 
   // Extract channels
@@ -148,6 +154,7 @@ export function audioBufferToWavBlob(
   for (let c = 0; c < numChannels; c++) {
     const data = channels[c];
     for (let i = 0; i < length; i++) {
+      if(preserve){if(!Number.isFinite(data[i]))throw new Error("PCM non fini");continue;}
       const scaled = data[i] * gain;
       // Soft-knee ceiling limit to prevent digital distortion
       if (scaled > 0.98) {
@@ -237,40 +244,26 @@ export function audioBufferToWavBlob(
 /**
  * Multi-Sound Slice Pack Export: creates a zip with all slices
  */
-export async function exportSlicesZip(
-  sample: SampleItem,
-  slices: SliceRegion[]
-): Promise<Blob> {
-  if (!sample.audioBuffer) {
-    throw new Error('AudioBuffer not loaded for sample');
+export async function exportSlicesZip(sample: SampleItem, slices: SliceRegion[], settings?: OneShotOptions): Promise<Blob> {
+  const source=sample.audioBuffer;
+  if (!source) throw new Error('AudioBuffer non chargé');
+  const regions=validatedFrameRegions(source,slices);
+  const zip=new JSZip(); const cleanBaseName=sample.name.replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,80)||'source';
+  const folder=zip.folder(`${cleanBaseName}_slices`)||zip;
+  const digest=async(bytes:ArrayBuffer)=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+  const pcmHashes=await Promise.all(Array.from({length:source.numberOfChannels},(_,c)=>{
+    const data=source.getChannelData(c);return digest(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength) as ArrayBuffer);
+  }));
+  const outputs=[];
+  for(const [i,{slice,start,end}] of regions.entries()){
+    const wav=audioBufferToWavBlob(source,{startSec:start/source.sampleRate,endSec:end/source.sampleRate,bitDepth:32,preservePcm:true});
+    const bytes=await wav.arrayBuffer();
+    const fileName=`${cleanBaseName}_slice_${String(i+1).padStart(2,'0')}.wav`;
+    folder.file(fileName,bytes);
+    outputs.push({fileName,startFrame:start,endFrameExclusive:end,frames:end-start,label:slice.label,declaredType:slice.detectedType??null,sha256:await digest(bytes)});
   }
-
-  const zip = new JSZip();
-  const cleanBaseName = sample.name.replace(/[^a-zA-Z0-9_-]/g, '_');
-  const folder = zip.folder(`${cleanBaseName}_slices`) || zip;
-
-  for (let i = 0; i < slices.length; i++) {
-    const slice = slices[i];
-    const sliceBlob = audioBufferToWavBlob(sample.audioBuffer, {
-      startSec: slice.startSec,
-      endSec: slice.endSec,
-      bitDepth: 24,
-      normalize: true,
-      targetPeakDb: -0.2,
-      removeDc: true,
-      trimSilence: true,
-    });
-
-    const padIndex = String(i + 1).padStart(2, '0');
-    const sliceLabel = (slice.label || `hit_${padIndex}`).replace(/[^a-zA-Z0-9_-]/g, '_');
-    const keyPart = sample.key ? `_${sample.key.replace(/\s+/g, '')}` : '';
-    const bpmPart = sample.bpm ? `_${sample.bpm}BPM` : '';
-    const fileName = `${cleanBaseName}_slice_${padIndex}_${sliceLabel}${keyPart}${bpmPart}.wav`;
-
-    folder.file(fileName, sliceBlob);
-  }
-
-  return await zip.generateAsync({ type: 'blob' });
+  folder.file('MANIFEST.json',JSON.stringify({version:1,algorithm:ONE_SHOT_PLAN_VERSION,settings:settings??null,source:{name:sample.originalFileName||sample.name,id:sample.id,pcmSha256PerChannel:pcmHashes,rate:source.sampleRate,frames:source.length,channels:source.numberOfChannels},encoding:'WAV IEEE float32, original rate/channels, exclusive frame end, no DSP',outputs},null,2));
+  return zip.generateAsync({type:'blob'});
 }
 
 /**

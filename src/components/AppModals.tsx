@@ -130,6 +130,7 @@ export const AppModals: React.FC<AppModalsProps> = ({
       <LazyModal open={!!slicerSample}>
         {slicerSample && (
           <AutoSlicerModal
+            resolveAudio={resolveAudio}
             sample={liveSample(slicerSample)!}
             isOpen
             onClose={() => setSlicerTarget(null)}
