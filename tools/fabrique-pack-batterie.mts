@@ -513,6 +513,51 @@ async function loadSource(root: string, rel: string): Promise<AudioBuffer> {
   return asAudioBuffer({ channels: [downmixMono(wav)], sampleRate: wav.sampleRate, bitDepth: wav.bitDepth, codec: wav.codec });
 }
 
+/**
+ * E06 : résout un SHA-256 de source en chemin actuel via le manifeste + journal
+ * (contentHash / machine.outputSha256). Utilisé comme repli quand le chemin
+ * stocké dans un pack a bougé (tri, renommage, dédoublonnage).
+ */
+/**
+ * E06 : SHA-256 des octets reellement presents, calcule par le CLI a chaque
+ * ouverture — le chemin existe encore ne prouve pas que c'est le meme son.
+ */
+function makeShaVerifier(root: string) {
+  return async (rel: string): Promise<string | null> => {
+    try {
+      return createHash('sha256').update(await fsp.readFile(path.join(root, rel))).digest('hex');
+    } catch {
+      return null;
+    }
+  };
+}
+
+function makeHashResolver(root: string): (sha256: string) => Promise<string | null> {
+  let index: Map<string, string> | null = null;
+  return async (sha) => {
+    if (!index) {
+      index = new Map();
+      const collect = (entries: unknown[]) => {
+        for (const e of entries) {
+          if (!e || typeof e !== 'object') continue;
+          const entry = e as Record<string, unknown>;
+          const m = entry.machine as { outputSha256?: string } | undefined;
+          const rel = `${String(entry.path ?? '').replace(/^[/\\]+/, '')}/${String(entry.fileName ?? '')}`;
+          const h = (entry.contentHash as string) || m?.outputSha256;
+          if (typeof h === 'string' && rel) index!.set(h, rel);
+        }
+      };
+      try { collect(JSON.parse(await fsp.readFile(path.join(root, '_MANIFEST', 'resonance-library.json'), 'utf8')).samples ?? []); } catch { /* absent */ }
+      try {
+        for (const line of (await fsp.readFile(path.join(root, '_MANIFEST', 'resonance-library.journal.ndjson'), 'utf8')).split('\n').filter(Boolean)) {
+          collect([JSON.parse(line)]);
+        }
+      } catch { /* absent */ }
+    }
+    return index.get(sha) ?? null;
+  };
+}
+
 async function buildPack(root: string, def: KitDef): Promise<{ pack: Op1PackFile; sounds: string[] }> {
   const items: SampleItem[] = [];
   for (const [folder, quota] of def.families) {
@@ -523,12 +568,17 @@ async function buildPack(root: string, def: KitDef): Promise<{ pack: Op1PackFile
     for (const file of files.slice(0, quota)) {
       if (items.length >= 24) break;
       let wav: DecodedWav | null = null;
+      let raw: Buffer | null = null;
       try {
-        wav = decodeWav(await fsp.readFile(file));
+        raw = await fsp.readFile(file);
+        wav = decodeWav(raw);
       } catch {
         wav = null;
       }
-      if (!wav) continue;
+      if (!wav || !raw) continue;
+      // E06 : empreinte du fichier source, pour retrouver le son même après un
+      // déplacement/renommage (repli par hash à la matérialisation).
+      const sourceSha256 = createHash('sha256').update(raw).digest('hex');
       // Punch AVANT la mesure : le gain de loudness est calculé sur le son déjà
       // compressé, comme à la matérialisation (même traitement app + CLI).
       const mono = compressPunch(downmixMono(wav), wav.sampleRate, PUNCH_PRESET);
@@ -556,6 +606,7 @@ async function buildPack(root: string, def: KitDef): Promise<{ pack: Op1PackFile
         diskPath: rel,
         audioBuffer: buffer,
         loudnessGainDb,
+        sourceSha256,
       } as unknown as SampleItem);
     }
   }
@@ -717,8 +768,32 @@ async function main(): Promise<void> {
   }
 
   const PURGE = args.includes('--purge-machine');
-  if (PURGE && MACHINE) await purgeMachine(MACHINE);
-  else if (PURGE) console.log('--purge-machine ignoré sans --machine');
+  if (PURGE && MACHINE) {
+    // E07 : préflight exhaustif AVANT toute mutation de la machine — on
+    // génère et vérifie tous les kits en mémoire ; si un seul échoue, AUCUNE
+    // purge n'a lieu et la machine reste intacte.
+    console.log('préflight (E07) : génération + vérification de tous les kits avant purge…');
+    let preFail = 0;
+    for (const def of defs) {
+      try {
+        const { pack } = await buildPack(root, def);
+        const mat = await materializePack(pack, (rel) => loadSource(root, rel), nodeCreateBuffer, undefined, makeHashResolver(root), makeShaVerifier(root));
+        const aif = Buffer.from(await mat.aif.arrayBuffer());
+        const check = verifyMaterialized(aif, packConventionTable(pack, mat.convention, distinctOf(aif)));
+        const bad = validatePack(pack).length || !check.ok || mat.missing.length > 0 || !mat.quality.ready;
+        if (bad) { preFail++; console.log(`  ✘ préflight ${def.name}`); }
+      } catch (err) {
+        preFail++;
+        console.log(`  ✘ préflight ${def.name} : ${err instanceof Error ? err.message : String(err)}`);
+      }
+    }
+    if (preFail > 0) {
+      console.error(`Préflight échoué (${preFail}/${defs.length} kit(s)) : aucune purge effectuée, machine intacte.`);
+      process.exit(1);
+    }
+    console.log(`  préflight OK (${defs.length}/${defs.length}) — purge autorisée.`);
+    await purgeMachine(MACHINE);
+  } else if (PURGE) console.log('--purge-machine ignoré sans --machine');
 
   console.log(`fabrique de packs batterie (données) — ${APPLY ? 'APPLY' : CHECK ? 'VÉRIFICATION' : 'ESSAI À BLANC'} sur ${root}`);
   console.log(`packs écrits dans: ${outDir}${MACHINE ? ` · machine: ${MACHINE}` : ''}\n`);
@@ -726,7 +801,12 @@ async function main(): Promise<void> {
   let failures = 0;
   const t0 = Date.now();
 
-  for (const def of defs) {
+  // N76 : --check seul ne REGÉNÈRE rien — il lit les packs réellement enregistrés
+  // sur disque (section « vérification » en fin de run). La boucle de build ne
+  // tourne que si on applique ou pousse sur la machine.
+  const buildLoop = APPLY || !!MACHINE;
+
+  for (const def of buildLoop ? defs : []) {
     process.stdout.write(`  ${def.name} … `);
     try {
       const { pack, sounds } = await buildPack(root, def);
@@ -744,7 +824,7 @@ async function main(): Promise<void> {
       const needAif = APPLY || !!MACHINE || CHECK;
       let check: PackCheck | null = null;
       if (needAif) {
-        const mat = await materializePack(pack, (rel) => loadSource(root, rel), nodeCreateBuffer);
+        const mat = await materializePack(pack, (rel) => loadSource(root, rel), nodeCreateBuffer, undefined, makeHashResolver(root), makeShaVerifier(root));
         const aif = Buffer.from(await mat.aif.arrayBuffer());
         const conventionJson = packConventionTable(pack, mat.convention, distinctOf(aif));
         check = verifyMaterialized(aif, conventionJson);
@@ -787,7 +867,7 @@ async function main(): Promise<void> {
 
         if (MACHINE) {
           const machinePack = { ...pack, name: pack.name.toLowerCase() };
-          const mat = await materializePack(machinePack, (rel) => loadSource(root, rel), nodeCreateBuffer);
+          const mat = await materializePack(machinePack, (rel) => loadSource(root, rel), nodeCreateBuffer, undefined, makeHashResolver(root), makeShaVerifier(root));
           const aif = Buffer.from(await mat.aif.arrayBuffer());
           const conventionJson = packConventionTable(machinePack, mat.convention, distinctOf(aif));
           if (mat.missing.length || !mat.quality.ready) throw new Error(`Kit incomplet avant envoi: ${mat.quality.problems.join('; ')}`);
@@ -815,7 +895,7 @@ async function main(): Promise<void> {
       try {
         const pack = JSON.parse(await fsp.readFile(packPath, 'utf8')) as Op1PackFile;
         const problems = validatePack(pack);
-        const mat = await materializePack(pack, (rel) => loadSource(root, rel), nodeCreateBuffer);
+        const mat = await materializePack(pack, (rel) => loadSource(root, rel), nodeCreateBuffer, undefined, makeHashResolver(root), makeShaVerifier(root));
         const aif = Buffer.from(await mat.aif.arrayBuffer());
         const check = verifyMaterialized(aif, packConventionTable(pack, mat.convention, distinctOf(aif)));
         console.log(

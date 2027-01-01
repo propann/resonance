@@ -17,19 +17,37 @@ const image = (root: string) => Object.fromEntries(files(root).map(f=>[path.rela
 function journal(root: string) { return readFileSync(path.join(root,'_MANIFEST/resonance-library.journal.ndjson'),'utf8').trim().split('\n').map(l=>JSON.parse(l)); }
 
 describe('real sorter CLI on isolated synthetic files',()=>{
-  it('dry-run byte-identical; apply files the known family, retains native rate, journals exact data, repeat idempotent',()=>{
-    const r=createRoot(); const source=probe(70); place(r,'AZ_Kick_Unsorted.wav',source); place(r,'Snare_Probe.wav',probe(1200)); place(r,'Pad_Oneshot_Probe.wav',probe(440,3.2));
-    const before=image(r); expect(run(r,'--from','00_RECEPTION').status).toBe(0); expect(image(r)).toEqual(before);
-    expect(run(r,'--from','00_RECEPTION','--apply').status).toBe(0);
-    const rows=journal(r); expect(rows).toHaveLength(3);
-    expect(rows.find(x=>x.type==='kick')).toMatchObject({name:'AZ_Kick_Unsorted',path:'/01_ONE_SHOTS/01_DRUMS/01_KICKS'});
-    expect(rows.find(x=>x.type==='pad')).toMatchObject({key:'A',category:'one-shot',path:'/01_ONE_SHOTS/03_MELODIC'});
+  it('dry-run byte-identical; apply moves only the acoustically proven kick — name-only sounds stay put as À vérifier; repeat idempotent',()=>{
+    const r=createRoot(); const source=probe(70); const snareProbe=probe(1200); const padProbe=probe(440,3.2);
+    place(r,'AZ_Kick_Unsorted.wav',source); place(r,'Snare_Probe.wav',snareProbe); place(r,'Pad_Oneshot_Probe.wav',padProbe);
+    // N43 : « Snare »/« Pad » ne sont que des noms — des sinus purs ne sont
+    // pas des preuves acoustiques. Seul le kick corroboré par sa courbe
+    // (sub 70 Hz, attaque instantanée) est déplacé ; exit 1 signale la
+    // révision humaine, jamais un classement au hasard.
+    const before=image(r);
+    const dry=run(r,'--from','00_RECEPTION');
+    expect(dry.status).toBe(1); expect(dry.stdout).toContain('À vérifier'); expect(image(r)).toEqual(before);
+    const applied=run(r,'--from','00_RECEPTION','--apply');
+    expect(applied.status).toBe(1); expect(applied.stdout).toContain('À vérifier');
+    const rows=journal(r); expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({name:'AZ_Kick_Unsorted',type:'kick',path:'/01_ONE_SHOTS/01_DRUMS/01_KICKS'});
     for (const row of rows) { const bytes=readFileSync(path.join(r,row.path,row.fileName)); const wav=decodeWav(bytes)!; expect(wav.sampleRate).toBe(24000); expect(wav.bitDepth).toBe(24); expect(digest(bytes)).toBe(row.machine.outputSha256); expect(row.fileName.length).toBeLessThanOrEqual(64); expect(row.machine.truePeakDb).toBeLessThanOrEqual(-.5); }
-    expect(rows.find(x=>x.type==='kick').machine.sourceSha256).toBe(digest(source));
-    const after=image(r); expect(run(r,'--apply').status).toBe(0); expect(image(r)).toEqual(after);
-    const verify = spawnSync(process.execPath,['--import','tsx','tools/verifier-tri.mts',r],{encoding:'utf8'}); expect(verify.status).toBe(0);expect(verify.stdout).toContain('total : 3');
+    expect(rows[0].machine.sourceSha256).toBe(digest(source));
+    // les sons non prouvés restent EN PLACE, octets strictement intacts
+    expect(readFileSync(path.join(r,'00_RECEPTION','Snare_Probe.wav'))).toEqual(snareProbe);
+    expect(readFileSync(path.join(r,'00_RECEPTION','Pad_Oneshot_Probe.wav'))).toEqual(padProbe);
+    const after=image(r);
+    const again=run(r,'--apply');
+    expect(again.status).toBe(1); expect(again.stdout).toContain('À vérifier'); expect(image(r)).toEqual(after); expect(journal(r)).toHaveLength(1);
+    const verify = spawnSync(process.execPath,['--import','tsx','tools/verifier-tri.mts',r],{encoding:'utf8'}); expect(verify.status).toBe(0);expect(verify.stdout).toContain('total : 1');
     const empty = createRoot();expect(spawnSync(process.execPath,['--import','tsx','tools/verifier-tri.mts',empty],{encoding:'utf8'}).status).not.toBe(0);
-    expect(run(r,'--rebuild-manifest').status).toBe(0); const snap=JSON.parse(readFileSync(path.join(r,'_MANIFEST/resonance-library.json'),'utf8')); expect(snap.samples).toHaveLength(3); expect(snap.samples[0].machine.outputSha256).toBeTruthy();
+    expect(run(r,'--rebuild-manifest').status).toBe(0); const snap=JSON.parse(readFileSync(path.join(r,'_MANIFEST/resonance-library.json'),'utf8'));
+    // le disque est la vérité : le kick rangé + les deux sons EN ATTENTE de vérification
+    expect(snap.samples).toHaveLength(3);
+    const kickRow=snap.samples.find((s: {path: string})=>s.path==='/01_ONE_SHOTS/01_DRUMS/01_KICKS');
+    expect(kickRow.machine.outputSha256).toBeTruthy();
+    expect(snap.samples.filter((s: {path: string})=>s.path==='/00_RECEPTION')).toHaveLength(2);
+    expect(snap.samples.every((s: { path: string; machine?: { outputSha256?: string } })=>s.path==='/00_RECEPTION' ? s.machine===undefined : true)).toBe(true);
   });
   it('refuses silence/truncation/duplicate without losing input and reports nonzero; duplicates remain recognized on retry',()=>{
     const r=createRoot(); const tone=probe(70); place(r,'Kick_A.wav',tone); const duplicate=place(r,'Kick_B.wav',tone); const silence=place(r,'Silence.wav',probe(70,.12,0)); const malformed=place(r,'Truncated.wav',tone.subarray(0,-6));

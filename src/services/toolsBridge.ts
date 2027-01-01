@@ -8,6 +8,8 @@ export interface ToolInfo {
   id: string;
   label: string;
   disabledReason?: string;
+  /** Action destructive (tri --apply, nettoyage, purge machine) : exige une confirmation opérateur (N06). */
+  destructive?: boolean;
 }
 
 export interface ToolOutput {
@@ -22,7 +24,7 @@ export interface ToolDone {
 
 interface ToolsBridge {
   list: () => Promise<ToolInfo[]>;
-  run: (id: string) => Promise<{ ok: boolean; error?: string }>;
+  run: (id: string, opts?: { confirm?: boolean; dryRun?: boolean }) => Promise<{ ok: boolean; error?: string }>;
   stop: () => Promise<boolean>;
   status: () => Promise<string[]>;
   onOutput: (cb: (p: ToolOutput) => void) => void;

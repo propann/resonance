@@ -42,7 +42,8 @@ export function decodeNativeWav(buf: Uint8Array, strict = false): DecodedWav | n
       channels = view.getUint16(pos+10,true);
       rate = view.getUint32(pos+12,true);
       bits = view.getUint16(pos+22,true);
-      if(strict && (view.getUint16(pos+20,true)!==channels*bits/8 || view.getUint32(pos+16,true)!==rate*channels*bits/8))return null;
+      // N33 : un en-tête incohérent est toujours refusé, même hors mode strict.
+      if(view.getUint16(pos+20,true)!==channels*bits/8 || view.getUint32(pos+16,true)!==rate*channels*bits/8)return null;
     } else if (tag === 'data') {
       if(strict && (seenData || !seenFmt))return null;
       seenData=true;

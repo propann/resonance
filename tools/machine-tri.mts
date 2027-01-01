@@ -27,6 +27,7 @@ import { createHash } from 'node:crypto';
 import { declaredTypeFromName } from '../src/services/nameTokens';
 import {
   calculateAudioMetrics,
+  classifyDrumByCurve,
   classifySample,
   detectBpm,
   detectLoopVsOneShot,
@@ -218,20 +219,40 @@ async function main(): Promise<void> {
     return;
   }
 
-  const duplicates = new Map<string, { file: string; sha?: string }>();
+  const duplicates = new Map<string, { file: string; sha?: string; fromHistory?: boolean }>();
   const addHistory = (entry: Record<string, unknown>) => {
     const machine = entry.machine as { sourceSha256?: string; outputSha256?: string } | undefined;
     if (machine?.sourceSha256 && machine.outputSha256) {
       const folder = String(entry.path ?? '').replace(/^[/\\]+/, '');
-      duplicates.set(machine.sourceSha256, { file: path.resolve(root, folder, String(entry.fileName)), sha: machine.outputSha256 });
+      // fromHistory : entrée d'un run précédent (reprise N40), pas un doublon
+      // détecté dans le run courant (qui doit toujours être signalé).
+      duplicates.set(machine.sourceSha256, { file: path.resolve(root, folder, String(entry.fileName)), sha: machine.outputSha256, fromHistory: true });
     }
   };
+  // N31 : un snapshot/journal invalide est refusé AVANT toute mutation.
   try {
     const snapshot = JSON.parse(await fsp.readFile(snapshotPath, 'utf8'));
-    if (Array.isArray(snapshot.samples)) for (const entry of snapshot.samples) addHistory(entry);
-  } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
+    const { validateManifestSnapshot } = await import('../src/services/libraryManifest');
+    const problems = validateManifestSnapshot(snapshot);
+    if (problems.length) {
+      console.error(`Manifeste invalide (${problems.length} problème(s), ex: ${problems[0]}) — aucune mutation, --rebuild-manifest pour reconstruire depuis le disque.`);
+      process.exit(2);
+    }
+    for (const entry of snapshot.samples) addHistory(entry);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') { /* pas de snapshot */ }
+    else if (error instanceof SyntaxError) { console.error('Manifeste illisible (JSON invalide) — aucune mutation.'); process.exit(2); }
+    else throw error;
+  }
   try {
-    for (const line of (await fsp.readFile(journalPath, 'utf8')).split('\n').filter((s) => s.trim())) addHistory(JSON.parse(line));
+    for (const line of (await fsp.readFile(journalPath, 'utf8')).split('\n').filter((s) => s.trim())) {
+      const entry = JSON.parse(line);
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+        console.error('Journal invalide (ligne non objet) — aucune mutation.');
+        process.exit(2);
+      }
+      addHistory(entry);
+    }
   } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
 
   const namingConfig = { ...DEFAULT_NAMING_CONFIG, preset: 'splice_pro' as const };
@@ -251,9 +272,22 @@ async function main(): Promise<void> {
     if (duplicate) {
       await safePath(root, duplicate.file);
       let verified = !duplicate.sha; // earlier proposed target, dry-run only
+      let targetExists = false;
       if (duplicate.sha) {
-        try { verified = hash(await fsp.readFile(duplicate.file)) === duplicate.sha; }
-        catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
+        try {
+          targetExists = true;
+          verified = hash(await fsp.readFile(duplicate.file)) === duplicate.sha;
+        } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
+      }
+      if (verified && targetExists && duplicate.fromHistory) {
+        // N40 : reprise idempotente — la sortie journallée existe encore avec la
+        // bonne empreinte : on saute sans rien écrire ni supprimer.
+        results.push({
+          from: file, to: duplicate.file, type: 'other', category: 'one-shot', lufsBefore: 0, lufsTarget: 0,
+          gainDb: 0, truePeakAfterDb: 0, confidence: 0, details: '',
+          skipped: `déjà trié (reprise idempotente, sha ${sourceSha.slice(0, 12)}…)`,
+        });
+        continue;
       }
       if (verified) throw new Error(`Doublon SHA-256 : ${duplicate.file}; source conservée pour vérification`);
     }
@@ -273,6 +307,11 @@ async function main(): Promise<void> {
 
     const peak = wav.channels.reduce((max, ch) => ch.reduce((p, value) => Math.max(p, Math.abs(value)), max), 0);
     if (!wav.channels[0].length || !Number.isFinite(peak) || peak < 1 / 32768) throw new Error('Signal silencieux, vide ou non fini : source conservée.');
+    // N46 : un DC constant seul (offset fixe, aucune énergie AC) n'est pas un
+    // son utilisable — on refuse avant toute transformation.
+    const { acPeak } = await import('./safe-fs.mts');
+    const ac = wav.channels.reduce((m, ch) => Math.max(m, acPeak(ch)), 0);
+    if (!Number.isFinite(ac) || ac < 1 / 32768) throw new Error('DC seul, aucune énergie AC : source conservée (quarantaine « à vérifier »).');
     const buffer = asAudioBuffer(wav);
     // Metadata analysis uses the strongest-energy channel, not an arbitrary
     // silent left channel. Output always retains every source channel.
@@ -303,6 +342,52 @@ async function main(): Promise<void> {
         classification = second;
       }
     }
+    // ——— N43 : un nom de fichier n'est PAS une preuve acoustique. ———
+    // Un verdict nominal (mot-clé, type déclaré) porte une confiance
+    // acoustique de 0 : sans corroboration mesurée, le son n'est PAS
+    // classé automatiquement — il part en « À vérifier » et reste en place.
+    // Le même PCM doit obtenir la même décision quel que soit son nom.
+    let reviewReason: string | null = null;
+    if (classification.acousticConfidence <= 0) {
+      const loopCorroborated =
+        loopInfo.isLoop && (classification.type === 'loop' || classification.type === 'multi-sound');
+      if (loopCorroborated) {
+        // « loop » + boucle MESURÉE (BPM/métrique détectés) : corroboration.
+        classification = {
+          ...classification,
+          acousticConfidence: 0.6,
+          acousticDetails: `${classification.acousticDetails} + boucle mesurée (${bpm ?? '?'} BPM)`,
+        };
+      } else if (buffer.duration < 1.2) {
+        const curve = classifyDrumByCurve(analysis, metrics);
+        if (!curve || curve.confidence < 0.85) {
+          reviewReason = "confiance acoustique insuffisante — le nom seul n'est pas une preuve";
+        } else if (curve.type !== classification.type) {
+          reviewReason = `indices contradictoires — nom « ${classification.type} » vs mesure « ${curve.type} »`;
+        } else {
+          classification = {
+            ...classification,
+            acousticConfidence: curve.confidence,
+            acousticDetails: `corroboré : ${curve.details}`,
+          };
+        }
+      } else {
+        reviewReason = "confiance acoustique insuffisante — le nom seul n'est pas une preuve";
+      }
+    }
+    if (reviewReason) {
+      // Proposition, jamais application : le son reste où il est, la
+      // décision monte à l'opérateur (contrat agent IA audio, N43).
+      results.push({
+        from: file, to: null, type: classification.type, category: loopInfo.category,
+        key: undefined, bpm: loopInfo.isLoop ? bpm : undefined, lufsBefore: metrics.lufs,
+        lufsTarget: 0, gainDb: 0, truePeakAfterDb: 0, confidence: classification.acousticConfidence,
+        details: `À vérifier : ${reviewReason} (hypothèse nominale « ${classification.type} », provenance ${classification.acousticDetails})`,
+        skipped: `À vérifier : ${reviewReason}`,
+      });
+      continue;
+    }
+
     // A sound the classifier cannot name, found inside the drum tree, is more
     // likely a nameless drum than a texture: keep the app's 'other' verdict
     // for the record but file it with the percussion, not in FX.
@@ -482,6 +567,11 @@ async function main(): Promise<void> {
   if (skipped.length) {
     console.log('\nrefusés :');
     for (const r of skipped.slice(0, 10)) console.log(`  ${r.from} — ${r.skipped}`);
+  }
+  const toVerify = results.filter((r) => r.skipped?.startsWith('À vérifier'));
+  if (toVerify.length) {
+    console.log(`\nÀ vérifier (conservés en place, aucun déplacement automatique) : ${toVerify.length}`);
+    for (const r of toVerify.slice(0, 12)) console.log(`  ${path.basename(r.from)} — ${r.skipped}`);
   }
   const others = results.filter((r) => r.type === 'other');
   if (others.length) {

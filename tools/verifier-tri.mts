@@ -61,6 +61,8 @@ async function listWavs(dir: string): Promise<string[]> {
     }
     for (const e of entries) {
       const full = path.join(d, e.name);
+      // N37 : aucun lien (fichier ou dossier) ne peut faire sortir du périmètre.
+      if (e.isSymbolicLink()) throw new Error(`Lien symbolique refusé: ${full}`);
       if (e.isDirectory()) stack.push(full);
       else if (e.isFile() && /\.wav$/i.test(e.name)) out.push(full);
     }
@@ -178,7 +180,45 @@ async function main(): Promise<void> {
     console.log(`\nmal reconnus (${bad.length}) — exemples :`);
     for (const r of bad.slice(0, 12)) console.log(`  ${r.file}  →  ${r.recognized}`);
   }
-  process.exit(nDec > 0 || nTp < tot || nName < tot || nType < tot ? 1 : 0);
+
+  // N38 : cohérence stock ↔ manifeste/journal — tout fichier échantillonné dont
+  // le manifeste/journal porte une empreinte est re-haché ; un écart = sortie
+  // modifiée après journalisation → exit non nul (séparé du sondage acoustique).
+  let hashMismatch = 0;
+  let hashChecked = 0;
+  try {
+    const { createHash } = await import('node:crypto');
+    const expectedByRel = new Map<string, string>();
+    const loadEntries = (entries: unknown[]) => {
+      for (const e of entries) {
+        if (!e || typeof e !== 'object') continue;
+        const entry = e as Record<string, unknown>;
+        const m = entry.machine as { outputSha256?: string } | undefined;
+        const rel = `${String(entry.path ?? '').replace(/^[/\\]+/, '')}/${String(entry.fileName ?? '')}`;
+        const sha = (entry.contentHash as string) || m?.outputSha256;
+        if (typeof sha === 'string' && rel) expectedByRel.set(rel, sha);
+      }
+    };
+    try { loadEntries(JSON.parse(await fsp.readFile(path.join(root, '_MANIFEST', 'resonance-library.json'), 'utf8')).samples ?? []); } catch { /* absent */ }
+    try {
+      for (const line of (await fsp.readFile(path.join(root, '_MANIFEST', 'resonance-library.journal.ndjson'), 'utf8')).split('\n').filter(Boolean)) {
+        loadEntries([JSON.parse(line)]);
+      }
+    } catch { /* absent */ }
+    for (const job of jobs) {
+      const rel = path.relative(root, job.file).split(path.sep).join('/');
+      const expected = expectedByRel.get(rel);
+      if (!expected) continue;
+      hashChecked++;
+      const actual = createHash('sha256').update(await fsp.readFile(job.file)).digest('hex');
+      if (actual !== expected) {
+        hashMismatch++;
+        console.log(`  ✘ empreinte différente du journal : ${rel} (attendu ${expected.slice(0, 12)}…, lu ${actual.slice(0, 12)}…)`);
+      }
+    }
+    console.log(`\ncohérence stock/journal : ${hashChecked} empreintes vérifiées, ${hashMismatch} écart(s)`);
+  } catch { /* manifeste illisible : déjà couvert par machine-tri (N31) */ }
+  process.exit(nDec > 0 || nTp < tot || nName < tot || nType < tot || hashMismatch > 0 ? 1 : 0);
 }
 
 main().catch((err) => {

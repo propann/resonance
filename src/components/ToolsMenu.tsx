@@ -14,6 +14,7 @@ export const ToolsMenu: React.FC = () => {
   const [running, setRunning] = useState<string | null>(null);
   const [lastCode, setLastCode] = useState<Record<string, number | null>>({});
   const [lines, setLines] = useState<string[]>([]);
+  const [confirmDestructive, setConfirmDestructive] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -44,11 +45,16 @@ export const ToolsMenu: React.FC = () => {
 
   if (!isToolsAvailable()) return null;
 
-  const run = async (id: string) => {
+  const run = async (id: string, destructive?: boolean) => {
     const bridge = toolsBridge();
     if (!bridge) return;
+    // N06 : action destructive → case de confirmation obligatoire.
+    if (destructive && !confirmDestructive) {
+      toast.error('Action destructive : cochez la case de confirmation avant de lancer.');
+      return;
+    }
     setLines([]);
-    const res = await bridge.run(id);
+    const res = await bridge.run(id, { confirm: destructive ? true : undefined, dryRun: destructive ? false : undefined });
     if (!res.ok) {
       toast.error(res.error ?? "L'outil n'a pas pu démarrer.");
       return;
@@ -83,6 +89,15 @@ export const ToolsMenu: React.FC = () => {
             )}
           </div>
 
+          <label className="flex items-center gap-2 text-[10px] text-(--text-2) select-none" title="N06 : confirmation opérateur requise pour toute action destructive (tri, nettoyage, purge machine)">
+            <input
+              type="checkbox"
+              checked={confirmDestructive}
+              onChange={(e) => setConfirmDestructive(e.target.checked)}
+              className="accent-red-500"
+            />
+            Confirmer les actions destructives
+          </label>
           <div className="space-y-1">
             {tools.map((t) => {
               const isRunning = running === t.id;
@@ -94,11 +109,11 @@ export const ToolsMenu: React.FC = () => {
                       isRunning ? 'bg-(--focus) animate-pulse' : code === 0 ? 'bg-emerald-400' : code === null || code === undefined ? 'bg-(--rail)' : 'bg-red-400'
                     }`}
                   />
-                  <span className="flex-1 text-[11px] text-(--ink) truncate" title={t.label}>{t.label}</span>
+                  <span className="flex-1 text-[11px] text-(--ink) truncate" title={t.label}>{t.label}{t.destructive ? ' ⚠' : ''}</span>
                   <button
                     disabled={running !== null || Boolean(t.disabledReason)}
                     title={t.disabledReason}
-                    onClick={() => void run(t.id)}
+                    onClick={() => void run(t.id, t.destructive)}
                     className="flex items-center gap-1 px-2 py-0.5 rounded bg-(--sel)/15 hover:bg-(--sel)/30 text-(--focus) border border-(--focus)/30 text-[10px] font-mono disabled:opacity-40"
                   >
                     <Play className="w-2.5 h-2.5 fill-current" />

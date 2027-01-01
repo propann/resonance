@@ -20,6 +20,8 @@ import * as fsp from 'node:fs/promises';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { PAD_SUGGESTED_FAMILY, ROLE_PADS, CONVENTION_ROLES, type Op1SoundFamily } from '../src/services/op1KitPlacement';
+import { decodeWav, downmixMono } from './wav-node.mts';
+import { createHash } from 'node:crypto';
 
 const args = process.argv.slice(2);
 const root = args[0];
@@ -70,23 +72,51 @@ for (const file of packFiles) {
   const name = file.replace(/\.pack\.json$/i, '');
   const problems: string[] = [];
   const zoneFallbacks: KitReport['zoneFallbacks'] = [];
-  const pack = JSON.parse(await fsp.readFile(path.join(outDir, file), 'utf8'));
-  const pads: { pad: number; source?: string }[] = pack.pads ?? [];
+  // N77 : un pack illisible ou sans schéma est refusé, pas accepté.
+  let pack: { name?: string; pads?: { pad: number; source?: string }[] } | null = null;
+  try {
+    pack = JSON.parse(await fsp.readFile(path.join(outDir, file), 'utf8'));
+  } catch {
+    problems.push('pack.json illisible');
+  }
+  if (pack) {
+    if (pack.name !== name) problems.push(`schéma: name=${pack.name} ≠ fichier ${name}`);
+    if (!Array.isArray(pack.pads)) problems.push('schéma: pads[] absent');
+  }
+  const pads: { pad: number; source?: string }[] = pack?.pads ?? [];
 
   if (pads.length !== 24) problems.push(`${pads.length} pads (24 attendus)`);
   const padNums = pads.map((p) => p.pad).sort((a, b) => a - b);
   if (padNums.some((p, i) => p !== i + 1)) problems.push('numéros de pads non 1..24');
   if (pads.some((p) => !p.source)) problems.push('pad sans source');
 
+  // N77/DK05 : chaque source doit exister, se décoder en vrai WAV, et le PCM
+  // décodé doit être distinct d'un pad à l'autre (24 pads sur le même PCM = refus).
+  const pcmHashes = new Set<string>();
   for (const p of pads) {
     if (!p.source) continue;
-    if (!fs.existsSync(path.join(root, p.source))) {
+    const abs = path.join(root, p.source);
+    if (!fs.existsSync(abs)) {
       problems.push(`pad ${p.pad}: source absente ${p.source}`);
       continue;
     }
+    let pcm: string | null = null;
+    try {
+      const wav = decodeWav(await fsp.readFile(abs));
+      if (!wav) throw new Error('non décodable');
+      const mono = downmixMono(wav);
+      pcm = createHash('sha256').update(Buffer.from(mono.buffer as ArrayBuffer)).digest('hex');
+    } catch {
+      problems.push(`pad ${p.pad}: source non décodable (faux WAV ?) ${p.source}`);
+      continue;
+    }
+    pcmHashes.add(pcm);
     const fam = familyFromFolder(p.source);
     const want = PAD_SUGGESTED_FAMILY[p.pad - 1];
     if (fam !== want) zoneFallbacks.push({ pad: p.pad, want, got: fam });
+  }
+  if (pads.length === 24 && pcmHashes.size < 6) {
+    problems.push(`PCM distincts: ${pcmHashes.size}/24 (minimum 6 sources réelles — 24 pads sur le même PCM = refus)`);
   }
 
   // Table de convention livrée avec le kit.
@@ -104,8 +134,22 @@ for (const file of packFiles) {
     problems.push('convention-pads.json illisible');
   }
 
-  const cover = covers.has(name.toLowerCase() + '.jpg') || covers.has(name.toLowerCase() + '.png');
-  if (!cover) problems.push('pochette manquante');
+  // N77/DK05 : la pochette doit exister ET avoir un vrai magic number image.
+  const coverName = [name.toLowerCase() + '.jpg', name.toLowerCase() + '.png'].find((c) => covers.has(c));
+  let cover = false;
+  if (!coverName) {
+    problems.push('pochette manquante');
+  } else {
+    try {
+      const head = await fsp.readFile(path.join(coversDir, coverName));
+      const isJpeg = head[0] === 0xff && head[1] === 0xd8;
+      const isPng = head[0] === 0x89 && head[1] === 0x50 && head[2] === 0x4e && head[3] === 0x47;
+      if (!isJpeg && !isPng) problems.push(`pochette invalide (pas une vraie image JPEG/PNG): ${coverName}`);
+      else cover = true;
+    } catch {
+      problems.push('pochette illisible');
+    }
+  }
 
   reports.push({ name, ok: problems.length === 0, problems, zoneFallbacks, roles, distinct, cover });
 }

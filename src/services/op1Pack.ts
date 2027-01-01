@@ -171,7 +171,7 @@ export function validatePack(pack: unknown): string[] {
     else seen.add(pad.pad);
     if (!isValidPackSource(pad.source)) problems.push(`source invalide au pad ${pad.pad} : ${String(pad.source).slice(0, 60)}`);
     if(pad.sourceSha256!==undefined){
-      if(typeof pad.sourceSha256!=='string'||!/^[a-f0-9]{64}$/.test(pad.sourceSha256))problems.push('SHA source invalide au pad '+pad.pad);
+      if(typeof pad.sourceSha256!=='string'||!/^[a-f0-9]{64}$/.test(pad.sourceSha256))problems.push('sourceSha256 malformé au pad '+pad.pad);
       const old=hashes.get(pad.source);
       if(old && old!==pad.sourceSha256)problems.push('SHA source contradictoires : '+pad.source);
       hashes.set(pad.source,pad.sourceSha256);
@@ -235,7 +235,12 @@ export async function materializePack(
   createBuffer: CreateBuffer,
   /** A verified single-read loader hashes the exact bytes used for decoding.
    * For a hash-bearing pad, no ordinary loader or separate hash is accepted. */
-  loadVerified?: (source:string,expectedSha:string)=>Promise<{buffer:AudioBuffer;sha256:string}>
+  loadVerified?: (source:string,expectedSha:string)=>Promise<{buffer:AudioBuffer;sha256:string}>,
+  /** E06 : retrouve un son déplacé par son empreinte ; le chemin trouvé est revérifié. */
+  resolveByHash?: (sha256: string) => Promise<string | null>,
+  /** Empreinte des octets présents, pour les appelants sans `loadVerified`. Sans
+   * aucun vérificateur, un pad avec empreinte part en `missing`, jamais substitué. */
+  sha256Of?: (source: string) => Promise<string | null>
 ): Promise<MaterializedPack> {
   const problems = validatePack(pack);
   if (problems.length) throw new Error('pack invalide : ' + problems.join('; '));
@@ -243,22 +248,33 @@ export async function materializePack(
   const slices: Op1DrumSlice[] = new Array(24).fill(undefined);
   const missing: string[] = [];
   const decoded = new Map<string, AudioBuffer | undefined>();
-  for (const pad of pack.pads) {
+  /** Lit un son. Avec une empreinte attendue, les octets doivent correspondre
+   * AVANT d'accepter le son : un fichier remplacé au même chemin est refusé. */
+  const read = async (source: string, expected?: string): Promise<AudioBuffer | undefined> => {
+    const key = source + '|' + (expected ?? '');
+    if (decoded.has(key)) return decoded.get(key);
     let buffer: AudioBuffer | undefined;
     try {
-      const key=pad.source+'|'+(pad.sourceSha256??'');
-      if(!decoded.has(key)){
-        if(pad.sourceSha256){
-          if(!loadVerified)throw new Error('Lecture SHA liée au décodage requise.');
-          const value=await loadVerified(pad.source,pad.sourceSha256);
-          if(value.sha256!==pad.sourceSha256)throw new Error('Source SHA différente.');
-          decoded.set(key,value.buffer);
-        }else decoded.set(key,await load(pad.source));
+      if (!expected) buffer = await load(source);
+      else if (loadVerified) {
+        const value = await loadVerified(source, expected);
+        if (value.sha256 === expected) buffer = value.buffer;
+      } else if (sha256Of && (await sha256Of(source)) === expected) buffer = await load(source);
+    } catch { /* illisible ou différent : signalé dans `missing` */ }
+    decoded.set(key, buffer);
+    return buffer;
+  };
+
+  for (const pad of pack.pads) {
+    let source = pad.source;
+    let buffer = await read(source, pad.sourceSha256);
+    if (!buffer && pad.sourceSha256 && resolveByHash) {
+      // E06 : le son a pu être déplacé ou renommé — on le retrouve par son empreinte.
+      const moved = await resolveByHash(pad.sourceSha256).catch(() => null);
+      if (moved) {
+        buffer = await read(moved, pad.sourceSha256);
+        if (buffer) source = moved;
       }
-      buffer=decoded.get(key);
-    } catch {
-      decoded.set(pad.source+'|'+(pad.sourceSha256??''),undefined);
-      buffer = undefined;
     }
     if (!buffer) {
       missing.push(pad.source);
@@ -283,7 +299,7 @@ export async function materializePack(
       sourceStartSec: pad.sourceStartSec,
       sourceEndSec: pad.sourceEndSec,
       audioBuffer: buffer,
-      sampleItem: { loudnessGainDb: pad.gainDb, diskPath: pad.source, sourceSha256:pad.sourceSha256 } as SampleItem,
+      sampleItem: { loudnessGainDb: pad.gainDb, diskPath: source, sourceSha256: pad.sourceSha256 } as SampleItem,
       color: undefined,
     };
   }

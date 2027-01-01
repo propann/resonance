@@ -255,3 +255,54 @@ Les ID historiques ne changent pas. N01–N05 reproduits, N06 statique; N07–N2
 - [Interface PR #2](https://github.com/propann/resonance/pull/2), [convention et 50 kits PR #3](https://github.com/propann/resonance/pull/3), [audit visuel](AUDIT-OUTIL-CONTRASTE-2027-01-01.md), [audit historique](AUDIT-2026-12-31.md), [roadmap](ROADMAP.md).
 
 **Résultat d'une livraison = preuve + intégrité + test.** Aucun déploiement, aucune fusion, aucun changement des fichiers audio dans ce lot documentaire.
+
+## LOT 01 — sécurité des données (branche fix/qualite-conservation, 2027-01-01)
+
+Corrigés et prouvés (tests `tools/lot01-safety.test.mjs` + preuves CLI) :
+E07 (préflight avant purge, machine factice testée), E08 (quarantaine au lieu de
+suppression des non-convertis), E10 (staging + publication atomique + done après
+succès), S02 (replaceVerified, SHA avant retrait), E14 (validation AIF/APPL côté
+processus principal, refus d'écrasement, tmp+rename+relecture), N06 (actions
+destructives exigent une confirmation opérateur), N37 (confinement + liens
+refusés), N46 (DC seul refusé).
+Partiels : S01 (verrou commun uniquement sur le nouveau code), S05 (transaction
+paire pack+convention et garde de racine covers à finaliser).
+Restent ouverts : E09, N28, N30, N31, N32, N38, N40, N41 (lots suivants).
+Rapport de lot : docs/RAPPORT-LOT01-SECURITE-2027-01-01.md.
+
+## LOT 02 — reconnaissance acoustique (fix/qualite-conservation)
+
+Corrigés et prouvés (tests src/services/lot02-acoustic.test.ts, 5/5) :
+N35 (silence/DC jamais classé, confiance 0), N43 (nom déclaré ≠ mesure : confiance
+acoustique 0, « non mesuré »), E11 (pic/énergie mesurés sur tous les canaux),
+N36 (centroïde en Hz réels, invariant au taux : zcr × fs/2), N33 (en-tête WAV
+blockAlign/byteRate validé), N46 (garde DC, LOT 01).
+Restent ouverts : E12 (rééchantillonnage anti-repliement), E16 (taux réel conservé
+avant traitement), N27 (métadonnées inventées à l'hydratation), N34 (boucle sans
+BPM), N44 (BPM depuis le nom), N45 (token vendeur mal routé).
+Rapport : docs/RAPPORT-LOT02-RECONNAISSANCE-2027-01-01.md.
+
+## LOT 03 — persistance et identité (fix/qualite-conservation)
+
+Corrigés et prouvés (tests src/services/lot03-persistence.test.ts 5/5 + intégration
+machine-tri verte) : N28 (périmètre canonique 01_ONE_SHOTS + 02_LOOPS, hardware et
+réception jamais promus), N30 (move = identité par fileName, métadonnées conservées,
+pas de fantôme), N31 (snapshot/journal invalide refusé avant mutation, exit 2),
+N38 (vérificateur re-hache vs manifeste/journal, écart = exit 1), N40 (reprise
+idempotente par SHA depuis l'historique), E06 (sourceSha256 dans les packs + repli
+par hash à la matérialisation), E09 (dedupe protège 03_HARDWARE et sources de packs).
+Restent ouverts : N32 (chunks natifs WAV au master), N41 (checkpoint snapshot).
+Rapport : docs/RAPPORT-LOT03-PERSISTANCE-2027-01-01.md.
+
+## LOT 04 — contre-recette LOT 02 + qualification drumkits (fix/qualite-conservation)
+
+Contre-exemples acoustiques corrigés (tests src/services/lot02b-contre-recette.test.ts, 7/7) :
+N35/N46 (gate sur énergie AC par canal : DC 0,4, NaN, hors plage = invalide, confiance 0),
+E11 (peak par canal + monoPeakDb + phaseCancellation : opposition de phase détectée),
+N36 (ZCR sur le downmix mono ; centroïde = FFT réelle en Hz, invariante au taux),
+N43 (toutes les règles keyword, AZ ou non, passent à acousticConfidence 0 — un nom n'est
+pas une mesure ; la provenance reste dans le détail).
+N76 : fabrique --check ne régénère plus (lit les packs enregistrés). N77/DK05 :
+audit-kits-zones durci (schéma, pack illisible refusé, WAV décodé requis, PCM distincts
+≥ 6, pochette avec vrai magic JPEG/PNG) — tests tools/lot04-audit-kits.test.mjs 3/3.
+Rapport : docs/RAPPORT-LOT04-CONTRE-RECETTE-2027-01-01.md.

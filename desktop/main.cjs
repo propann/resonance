@@ -720,7 +720,6 @@ function coversDriveDir() {
   if (process.env.RESONANCE_COVERS_DRIVE) return process.env.RESONANCE_COVERS_DRIVE;
   const os = require('node:os');
   const fsSync = require('node:fs');
-const { randomUUID } = require('node:crypto');
   const candidates = [];
   for (const d of ['G:', 'H:', 'I:']) candidates.push(path.join(d, 'Mon Drive', 'OP-1_DRUM_PATCHES_COVERS'));
   candidates.push(path.join(os.homedir(), 'Google Drive', 'Mon Drive', 'OP-1_DRUM_PATCHES_COVERS'));
@@ -732,7 +731,8 @@ const TOOLS = {
   tri: {
     label: 'Trier la bibliothèque (hors-ligne)',
     script: 'tools/machine-tri.mts',
-    args: (root) => [root, '--apply'],
+    args: (root, opts) => (opts && opts.dryRun ? [root] : [root, '--apply']),
+    destructive: true, // N06 : --apply déplace/renomme des fichiers
   },
   pochettes: {
     label: 'Synchroniser les pochettes (Drive → bibliothèque)',
@@ -749,6 +749,7 @@ const TOOLS = {
     label: 'Nettoyer (archives reçues → D:, vider la réception)',
     script: 'tools/reception-downloads.mts',
     args: (root) => [root, '--clean-only'],
+    destructive: true, // N06/E08 : supprime/déplace des fichiers téléchargés
   },
   decoupe: {
     label: 'Découper les loops batterie en one-shots (00_RECEPTION/LOOP_SLICES)',
@@ -787,12 +788,18 @@ const TOOLS = {
 };
 const runningTools = new Map(); // id -> child
 
-ipcMain.handle('tools:list', () => Object.entries(TOOLS).map(([id, t]) => ({ id, label: t.label, disabledReason: t.disabledReason })));
+ipcMain.handle('tools:list', () => Object.entries(TOOLS).map(([id, t]) => ({ id, label: t.label, disabledReason: t.disabledReason, destructive: !!t.destructive })));
 
-ipcMain.handle('tools:run', (_e, id) => {
+ipcMain.handle('tools:run', (_e, id, opts) => {
   const t = TOOLS[id];
   if (!t) return { ok: false, error: 'outil inconnu' };
   if (t.disabledReason) return {ok:false,error:t.disabledReason};
+  // N06 : toute action destructive exige une confirmation explicite de
+  // l'opérateur (case cochée dans l'UI → { confirm: true }). Sans confirmation,
+  // un outil destructif ne fait que son essai à blanc / simulation.
+  if (t.destructive && !(opts && opts.confirm)) {
+    return { ok: false, error: `« ${t.label} » est une action destructive : cochez la case de confirmation pour l'exécuter réellement.` };
+  }
   if (runningTools.size > 0) return { ok: false, error: `« ${TOOLS[runningTools.keys().next().value].label} » tourne déjà — un seul outil à la fois.` };
   const root = currentRoot;
   if (!root) return { ok: false, error: 'pas de dossier de travail choisi' };
@@ -802,10 +809,10 @@ ipcMain.handle('tools:run', (_e, id) => {
   // Les outils marqués `electron` (ex. sync-pochettes.cjs) ont besoin de
   // nativeImage : on les lance comme vrai process main electron, sans le flag.
   const child = t.electron
-    ? spawn(process.execPath, [path.join(repoRoot, t.script), ...t.args(root)], { cwd: repoRoot, env: process.env })
+    ? spawn(process.execPath, [path.join(repoRoot, t.script), ...t.args(root, opts || {})], { cwd: repoRoot, env: process.env })
     : spawn(
         process.execPath,
-        ['--import', 'tsx', path.join(repoRoot, t.script), ...t.args(root)],
+        ['--import', 'tsx', path.join(repoRoot, t.script), ...t.args(root, opts || {})],
         { cwd: repoRoot, env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } }
       );
   runningTools.set(id, child);

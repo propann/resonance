@@ -59,6 +59,12 @@ const MANAGED_TOP_LEVEL_FOLDERS = new Set([
   '_MANIFEST',
 ]);
 
+// N28 : périmètre canonique du manifeste = les espaces triés uniquement.
+// 03_HARDWARE (packs OP-1/EP-133) et 00_RECEPTION (non traité) n'en font
+// jamais partie — un rebuild ne doit ni promouvoir la réception, ni réinscrire
+// les patches hardware comme des samples.
+const LIBRARY_SCAN_TOP = ['01_ONE_SHOTS', '02_LOOPS'] as const;
+
 const AUDIO_FILE = /\.(wav|mp3|ogg|flac|aif|aiff|m4a|webm)$/i;
 
 // --- path helpers ------------------------------------------------------------
@@ -440,7 +446,7 @@ export async function scanManagedLibrary(_root: LibraryRoot): Promise<LibrarySca
     return count;
   };
 
-  for (const top of ['01_ONE_SHOTS', '02_LOOPS', '03_HARDWARE']) {
+  for (const top of LIBRARY_SCAN_TOP) {
     totalSamples += await scan(top);
   }
   return { totalSamples, folderCounts };
@@ -477,7 +483,7 @@ export async function listManagedLibraryFiles(_root?: LibraryRoot): Promise<Mana
     }
   };
 
-  for (const top of ['01_ONE_SHOTS', '02_LOOPS', '03_HARDWARE']) await walk(top);
+  for (const top of LIBRARY_SCAN_TOP) await walk(top);
   return out;
 }
 
