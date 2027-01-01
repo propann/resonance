@@ -34,8 +34,8 @@ function buf(ch:number,n:number,sr:number):AudioBuffer {
 const pcm=buf(1,4410,44100); pcm.getChannelData(0)[20]=.4;
 const pack={format:'resonance-op1-pack',version:1,name:'AZ_AUDIT_KIT',target:'op-1-drum-24',createdAt:'2027-01-01T00:00:00Z',loudnessTargetLufs:-18,pads:[{pad:1,source:'drums/source.wav',sourceSha256:'a'.repeat(64)}],convention:{rows:{kick:1,snare:4,chat:8,ohat:10,clap:6,tom:12},evidence:{},notes:[]}} as any;
 let resolverCalls=0;
-const replaced=await materializePack(pack,async()=>pcm,buf,async()=>{resolverCalls++;return 'drums/expected.wav';});
-const fallback=await materializePack(pack,async (p)=>{if(p===pack.pads[0].source)throw Error('missing');return pcm;},buf,async()=> 'drums/unverified.wav');
+const replaced=await materializePack(pack,async()=>pcm,buf,undefined,async()=>{resolverCalls++;return 'drums/expected.wav';});
+const fallback=await materializePack(pack,async (p)=>{if(p===pack.pads[0].source)throw Error('missing');return pcm;},buf,undefined,async()=> 'drums/unverified.wav');
 result.E06={directReplacementMissing:replaced.missing.length,resolverCalls,fallbackMissing:fallback.missing.length,fallbackDiskPath:fallback.slices[0].sampleItem?.diskPath,invalidHashValidation:validatePack({...pack,pads:[{...pack.pads[0],sourceSha256:'not-sha'}]})};
 assert.equal(replaced.missing.length,0); assert.equal(resolverCalls,0); assert.equal(fallback.missing.length,0);
 const k='01_ONE_SHOTS/keep.wav', d='01_ONE_SHOTS/changed.wav', pck='03_HARDWARE/OP-1_DRUM_PATCHES/legacy.pack.json';
