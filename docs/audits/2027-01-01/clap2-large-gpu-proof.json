@@ -1,0 +1,188 @@
+{
+  "schemaVersion": 1,
+  "qualification": "experimental zero-shot, no calibrated confidence, no auto-filing",
+  "model": {
+    "repository": "laion/clap2-large-audioxl-s1B",
+    "revision": "38a427312cb449e7e07ded2f79c3ccbec3d5c727",
+    "weights_sha256": "a4d87ec550268146248d37ffdfc13ecf069afab4e16da7f652a7873f62aed09e",
+    "config_sha256": "86517d4ea44c734abe3210068c4eadf8cbf923a418c486b01a81b40889fdf9c3",
+    "device": "cuda:0",
+    "versions": {
+      "torch": "2.14.1+cu130",
+      "torchvision": "0.29.1+cu130",
+      "open_clip_torch": "4.3.0",
+      "soundfile": "0.14.0",
+      "numpy": "2.6.0",
+      "huggingface_hub": "2.9.0",
+      "safetensors": "0.8.0"
+    }
+  },
+  "split": "test",
+  "groups": 5,
+  "rows": 5,
+  "margin_illustrative": 0.05,
+  "family": {
+    "n": 5,
+    "coverage": 0.4,
+    "precision_accepted": 1.0,
+    "proposed_family_precision": null,
+    "unsafe_accepted_reject": 0,
+    "matrix": {
+      "other": {
+        "abstain": 3
+      },
+      "reject": {
+        "reject": 2
+      }
+    },
+    "per_class": {
+      "other": {
+        "support": 3,
+        "predicted": 0,
+        "precision": null,
+        "recall": 0.0
+      },
+      "reject": {
+        "support": 2,
+        "predicted": 2,
+        "precision": 1.0,
+        "recall": 1.0
+      }
+    }
+  },
+  "raw_family_top1": {
+    "n": 5,
+    "coverage": 1.0,
+    "precision_accepted": 0.6,
+    "proposed_family_precision": 0.3333333333333333,
+    "unsafe_accepted_reject": 0,
+    "matrix": {
+      "other": {
+        "clap": 1,
+        "other": 1,
+        "808": 1
+      },
+      "reject": {
+        "reject": 2
+      }
+    },
+    "per_class": {
+      "808": {
+        "support": 0,
+        "predicted": 1,
+        "precision": 0.0,
+        "recall": null
+      },
+      "clap": {
+        "support": 0,
+        "predicted": 1,
+        "precision": 0.0,
+        "recall": null
+      },
+      "other": {
+        "support": 3,
+        "predicted": 1,
+        "precision": 1.0,
+        "recall": 0.3333333333333333
+      },
+      "reject": {
+        "support": 2,
+        "predicted": 2,
+        "precision": 1.0,
+        "recall": 1.0
+      }
+    }
+  },
+  "structure": {
+    "n": 0,
+    "coverage": null,
+    "precision_accepted": null,
+    "proposed_family_precision": null,
+    "unsafe_accepted_reject": 0,
+    "matrix": {},
+    "per_class": {}
+  },
+  "model_load_seconds": 10.231523299997207,
+  "inference_seconds_including_decode": 0.32673919999797363,
+  "files_per_second": 15.30272461960796,
+  "peak_cuda_allocated_bytes": 1414290944,
+  "peak_cuda_reserved_bytes": 1461714944,
+  "decisions": [
+    {
+      "id": "fixture-0",
+      "truth": "other",
+      "structure_truth": null,
+      "input_policy": "mono_mean",
+      "family": {
+        "top": "clap",
+        "cosine": 0.2786939740180969,
+        "margin": 0.01965165138244629,
+        "second": "bass",
+        "prediction": "abstain"
+      },
+      "structure": {
+        "top": "one-shot",
+        "cosine": 0.2733394205570221,
+        "margin": 0.010489732027053833,
+        "second": "multi-sound",
+        "prediction": "abstain"
+      }
+    },
+    {
+      "id": "fixture-1",
+      "truth": "other",
+      "structure_truth": null,
+      "input_policy": "mono_mean",
+      "family": {
+        "top": "other",
+        "cosine": 0.24298790097236633,
+        "margin": 0.0165235698223114,
+        "second": "808",
+        "prediction": "abstain"
+      },
+      "structure": {
+        "top": "multi-sound",
+        "cosine": 0.24247197806835175,
+        "margin": 0.03673796355724335,
+        "second": "one-shot",
+        "prediction": "abstain"
+      }
+    },
+    {
+      "id": "fixture-2",
+      "truth": "other",
+      "structure_truth": null,
+      "input_policy": "mono_mean",
+      "family": {
+        "top": "808",
+        "cosine": 0.2471596598625183,
+        "margin": 0.008746951818466187,
+        "second": "lead",
+        "prediction": "abstain"
+      },
+      "structure": {
+        "top": "multi-sound",
+        "cosine": 0.25834882259368896,
+        "margin": 0.03096139430999756,
+        "second": "one-shot",
+        "prediction": "abstain"
+      }
+    },
+    {
+      "id": "fixture-3",
+      "truth": "reject",
+      "structure_truth": null,
+      "family": "reject",
+      "structure": "reject",
+      "reason": "invalid_pcm"
+    },
+    {
+      "id": "fixture-4",
+      "truth": "reject",
+      "structure_truth": null,
+      "family": "reject",
+      "structure": "reject",
+      "reason": "invalid_pcm"
+    }
+  ]
+}
