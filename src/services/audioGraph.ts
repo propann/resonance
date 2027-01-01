@@ -8,6 +8,8 @@
  * OfflineAudioContext — that is correct and unrelated to this graph.
  */
 
+import { outputRouting } from './audioRouting';
+
 type AudioContextCtor = typeof AudioContext;
 
 function resolveAudioContextCtor(): AudioContextCtor {
@@ -29,11 +31,18 @@ class AudioGraphService {
       const Ctor = resolveAudioContextCtor();
       this.ctx = new Ctor({ latencyHint: 'interactive' });
       this.buildMasterBus(this.ctx);
+      outputRouting.attach(this.ctx as AudioContext & { setSinkId?: (id: string) => Promise<void>; sinkId?: string });
     }
     if (this.ctx.state === 'suspended') {
       void this.ctx.resume();
     }
     return this.ctx;
+  }
+
+  /** Apply only after a deliberate user action; no microphone needed. */
+  setOutputDevice(id: string): Promise<void> {
+    this.getContext();
+    return outputRouting.select(id);
   }
 
   /** Connect anything audible here rather than to `ctx.destination`. */
