@@ -22,8 +22,10 @@ import { DEFAULT_OCTAVE } from '../services/playableKeys';
 import { useMidiInput } from '../hooks/useMidiInput';
 import { toast } from '../stores/toastStore';
 import { listPackFiles, packCoverUrl, previewPackFile } from '../services/op1PackTransfer';
+import { useUiStore } from '../stores/uiStore';
+import { StudioSampleExplorer } from './StudioSampleExplorer';
 import { KitBrowserColumn } from './KitBrowserColumn';
-import { Play, Search, Music } from 'lucide-react';
+
 import type { SampleAudioResolver } from '../services/sampleAudioResolver';
 import type { SampleItem } from '../types/sample';
 
@@ -68,7 +70,6 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
   /* The sounds column (same spirit as the drum window): search, quick
      listen, and pick the input the processor engines work from — the
      table selection stays the default until the user picks here. */
-  const [soundQuery, setSoundQuery] = useState('');
   const [pickedSampleId, setPickedSampleId] = useState<string | null>(null);
   const [loadedSample, setLoadedSample] = useState<SampleItem | null>(null);
   const sourceRequest = useRef(0);
@@ -113,12 +114,7 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
     }
   };
 
-  const filteredSounds = useMemo(() => {
-    const needle = soundQuery.trim().toLowerCase();
-    return samples
-      .filter((s) => s.name.toLowerCase().includes(needle))
-      .slice(0, 80);
-  }, [samples, soundQuery]);
+
 
   /** The bridge of the selected engine, loaded once per engine and cached. */
   useEffect(() => {
@@ -296,77 +292,12 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
         </span>
       }
     >
-      {/* LEFT: the sounds column — search, quick listen, pick the input
-          (the drum window's column, same spirit; the engine panel below
-          stays untouched). */}
-      <div className="flex w-40 xl:w-60 shrink-0 flex-col border-r border-(--line) bg-(--paper)">
-        <div className="space-y-2 border-b border-(--line) p-3">
-          <span className="flex items-center gap-1.5 font-mono text-xs font-semibold text-(--ink)">
-            <Music className="h-3.5 w-3.5 text-(--focus)" />
-            Sons ({filteredSounds.length}{filteredSounds.length === 80 ? '+' : ''})
-          </span>
-          <div className="relative">
-            <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-(--text-2)" />
-            <input
-              type="text"
-              value={soundQuery}
-              onChange={(e) => setSoundQuery(e.target.value)}
-              placeholder="Chercher un son…"
-              className="w-full rounded-lg border border-(--line) bg-(--panel) py-1.5 pl-8 pr-2 font-mono text-xs text-(--ink) placeholder-(--text-2) focus:border-(--focus) focus:outline-none"
-            />
-          </div>
-        </div>
-        <div className="min-h-0 flex-1 space-y-1 overflow-y-auto p-2">
-          {filteredSounds.map((s) => {
-            const isInput = activeSample?.id === s.id;
-            return (
-              <div
-                key={s.id}
-                onClick={async () => {
-                  setPickedSampleId(s.id);
-                  setLoadedSample(null);
-                  const request = ++sourceRequest.current;
-                  setLoadingSource(true);
-                  try {
-                    const loaded = await resolveAudio(s);
-                    if (request !== sourceRequest.current) return;
-                    setLoadedSample(loaded);
-                    audioEngine.play(loaded.audioBuffer, loaded.id, { loudnessGainDb: loaded.loudnessGainDb ?? 0 });
-                  } catch (error) {
-                    if (request === sourceRequest.current) toast.error(error instanceof Error ? error.message : 'Lecture impossible.');
-                  } finally { if (request === sourceRequest.current) setLoadingSource(false); }
-                }}
-                className={`group flex cursor-pointer items-center gap-2 rounded-lg border p-1.5 transition-all ${
-                  isInput
-                    ? 'border-(--focus)/40 bg-(--sel)/15'
-                    : 'border-(--line) bg-(--panel) hover:border-(--control) hover:bg-(--rail)'
-                }`}
-                title={`Cliquez : écouter et prendre comme entrée des moteurs de transformation`}
-              >
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-(--rail) text-(--text-2) transition group-hover:text-(--focus)">
-                  <Play className="h-2.5 w-2.5 fill-current" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-medium text-(--ink)">{s.name}</p>
-                  <p className="font-mono text-[10px] text-(--text-2)">
-                    {s.duration.toFixed(2)}s{s.key ? ` · ${s.key}` : ''}
-                  </p>
-                </div>
-              </div>
-            );
-          })}
-          {filteredSounds.length === 0 && (
-            <p className="rounded-lg border border-(--line) bg-(--panel) p-3 font-mono text-[10px] text-(--text-2)">
-              Aucun son ne correspond.
-            </p>
-          )}
-        </div>
-        <div className="border-t border-(--line) bg-(--panel) px-2 py-1.5">
-          <p className="truncate font-mono text-[10px] text-(--text-2)" title={activeSample?.name ?? ''}>
-            Entrée : {activeSample ? activeSample.name : 'sélection de la table'}{loadingSource ? ' (chargement…)' : ''}
-          </p>
-        </div>
-      </div>
+      <StudioSampleExplorer samples={samples} selectedId={activeSample?.id} onSelect={async s=>{
+        setPickedSampleId(s.id);setLoadedSample(null); const request=++sourceRequest.current;setLoadingSource(true);
+        try { const loaded=await resolveAudio(s); if(request!==sourceRequest.current)return;setLoadedSample(loaded);audioEngine.play(loaded.audioBuffer,loaded.id,{loudnessGainDb:loaded.loudnessGainDb??0}); }
+        catch(error){if(request===sourceRequest.current) toast.error(error instanceof Error?error.message:'Lecture impossible.');}
+        finally {if(request===sourceRequest.current)setLoadingSource(false);}
+      }} footer={<p className="p-2 text-[10px] truncate">Entrée : {activeSample?.name ?? 'sélection de la table'}{loadingSource?' (chargement…)':''}</p>}/>
 
       {/* Engine list */}
       <div className="flex w-36 xl:w-56 shrink-0 flex-col border-r border-(--line) bg-(--paper)">
@@ -525,6 +456,7 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
       <KitBrowserColumn
         packs={packFiles}
         covers={kitCovers}
+        onLoad={rel=>{audioEngine.stop();useUiStore.getState().editDrumPack(rel)}}
         previewing={previewingKit}
         onPreview={(rel) => void handlePreviewKit(rel)}
       />

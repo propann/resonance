@@ -22,5 +22,6 @@ export const DEFAULT_FOLDERS: FolderItem[] = [
   { id: 'f-lp-vocals', name: '03_VOCAL_LOOPS', path: '/02_LOOPS/03_VOCAL_LOOPS', color: 'var(--error)', icon: 'Mic', count: 0, parentId: 'f-root-loops' },
   { id: 'f-lp-atmo', name: '04_TEXTURES', path: '/02_LOOPS/04_TEXTURES', color: 'var(--bas)', icon: 'Layers', count: 0, parentId: 'f-root-loops' },
   { id: 'f-root-hardware', name: '03_HARDWARE', path: '/03_HARDWARE', color: 'var(--hw)', icon: 'Cpu', count: 0 },
+  { id: 'f-op1-synth-patches', name: 'OP-1_SYNTH_PATCHES', path: '/03_HARDWARE/OP-1_SYNTH_PATCHES', color: 'var(--hw)', icon: 'Music', count: 0, parentId: 'f-root-hardware' },
   { id: 'f-op1-patches', name: 'OP-1_DRUM_PATCHES', path: '/03_HARDWARE/OP-1_DRUM_PATCHES', color: 'var(--hw)', icon: 'Disc', count: 0, parentId: 'f-root-hardware' },
 ];

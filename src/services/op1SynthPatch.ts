@@ -294,12 +294,15 @@ export function decodeSynthPatchAudio(bytes: Uint8Array): DecodedSynthAudio | nu
   const little = compression === AIFC_COMPRESSION_SOWT;
   if (channels < 1 || frames < 1) return null;
 
-  const data = ssnd.offset + 8; // saute offset + blockSize
+  if (ssnd.size < 8 || ssnd.offset + ssnd.size > bytes.byteLength || comm.offset + comm.size > bytes.byteLength || view.getInt16(comm.offset+6,false)!==16 || (compression && compression!==AIFC_COMPRESSION_SOWT && compression!=='NONE')) return null;
+  const offset = view.getUint32(ssnd.offset,false);
+  const data = ssnd.offset + 8 + offset;
+  if (data + frames * channels * 2 > ssnd.offset + ssnd.size) return null;
   const left = new Float32Array(frames);
   const right = new Float32Array(frames);
   for (let i = 0; i < frames; i++) {
     const base = data + i * channels * 2;
-    if (base + 1 >= bytes.byteOffset + bytes.byteLength) break;
+    if (base + channels * 2 > bytes.byteLength) return null;
     const l = view.getInt16(base, little);
     left[i] = l / (l < 0 ? 0x8000 : 0x7fff);
     if (channels > 1) {

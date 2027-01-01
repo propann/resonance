@@ -35,6 +35,9 @@ const ALL_CLOSED: Record<ModalKey, boolean> = {
 interface UiStore {
   modals: Record<ModalKey, boolean>;
   activeView: WorkspaceView;
+  pendingDrumPack: string|null;
+  editDrumPack: (rel:string)=>void;
+  consumeDrumPack: ()=>void;
   openModal: (key: ModalKey) => void;
   closeModal: (key: ModalKey) => void;
   setActiveView: (view: WorkspaceView) => void;
@@ -48,6 +51,9 @@ interface UiStore {
 export const useUiStore = create<UiStore>((set) => ({
   modals: { ...ALL_CLOSED },
   activeView: 'library',
+  pendingDrumPack:null,
+  editDrumPack: rel=>set(s=>({pendingDrumPack:rel,modals:{...s.modals,engines:false,op1Studio:true}})),
+  consumeDrumPack:()=>set({pendingDrumPack:null}),
   openModal: (key) => set((state) => ({ modals: { ...state.modals, [key]: true } })),
   closeModal: (key) => set((state) => ({ modals: { ...state.modals, [key]: false } })),
   setActiveView: (view) => set({ activeView: view }),

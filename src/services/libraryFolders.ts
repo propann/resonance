@@ -76,10 +76,28 @@ export function folderMatcher(
   const base = folder ? normalizeFolderPath(folder.path) : undefined;
 
   return (sample) => {
-    if (sample.folderId && ids.has(sample.folderId)) return true;
-    if (!base || !sample.folderPath) return false;
+    if (!sample.folderPath) return !!sample.folderId && ids.has(sample.folderId);
+    if (!base) return false;
     const path = normalizeFolderPath(sample.folderPath);
     // `/02_LOOPS` must not swallow a `/02_LOOPS_ARCHIVE` sitting beside it.
     return path === base || path.startsWith(`${base}/`);
   };
+}
+
+/** A single metadata pass, counting each matching physical ancestor (rather
+ * than scanning the entire library once for every displayed folder). */
+export function libraryFolderCounts(samples: FolderPlacement[], folders: FolderItem[] = DEFAULT_FOLDERS): Map<string, number> {
+  const counts = new Map(folders.map(f=>[f.id,0]));
+  const idsByPath = new Map<string,string[]>();
+  const byId = new Map(folders.map(f=>[f.id,f]));
+  for(const f of folders){const path=normalizeFolderPath(f.path);idsByPath.set(path,[...(idsByPath.get(path)??[]),f.id]);}
+  for(const s of samples){
+    if(s.folderPath){
+      let p=normalizeFolderPath(s.folderPath);
+      while(p){for(const id of idsByPath.get(p)??[])counts.set(id,(counts.get(id)??0)+1);const next=p.lastIndexOf('/'); if(next<=0)break;p=p.slice(0,next);}
+    }else if(s.folderId){
+      let f=byId.get(s.folderId);const seen=new Set<string>();while(f&&!seen.has(f.id)){seen.add(f.id);counts.set(f.id,(counts.get(f.id)??0)+1);f=f.parentId?byId.get(f.parentId):undefined;}
+    }
+  }
+  return counts;
 }

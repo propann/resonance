@@ -37,9 +37,9 @@ export async function listPackFiles(): Promise<string[]> {
 }
 
 /** Lit et valide un pack de données. */
-export async function readPackFile(rel: string): Promise<Op1PackFile> {
+export async function readPackFile(rel: string, expectedRoot?: string): Promise<Op1PackFile> {
   if (!isDesktop()) throw new Error('build navigateur : pas de bibliothèque disque');
-  const text = new TextDecoder().decode(await desktopFS().readFile(rel));
+  const text = new TextDecoder().decode(await desktopFS().readFile(rel, expectedRoot));
   const pack = JSON.parse(text) as Op1PackFile;
   const problems = validatePack(pack);
   if (problems.length) throw new Error('pack invalide : ' + problems.join('; '));

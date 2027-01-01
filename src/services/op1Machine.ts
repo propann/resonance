@@ -52,7 +52,7 @@ export interface Op1Bridge {
     conventionJson: string;
   }): Promise<Op1SendResult>;
   /** Push one sampler patch (.aif) into the machine's synth/ folder. */
-  sendSynthPatch(payload: { fileName: string; aif: ArrayBuffer }): Promise<Op1SynthSendResult>;
+  sendSynthPatch(payload: { target: 'op-1-original'; fileName: string; aif: ArrayBuffer }): Promise<Op1SynthSendResult>;
 }
 
 declare global {

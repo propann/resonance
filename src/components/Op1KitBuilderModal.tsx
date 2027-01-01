@@ -16,8 +16,6 @@ import {
   Music,
   Scissors,
   HardDrive,
-  Search,
-  GripVertical,
   Trash2,
   Plus,
   FileCode2,
@@ -33,6 +31,8 @@ import { inspectOp1Kit } from '../services/op1Composite';
 import type { SampleAudioResolver } from '../services/sampleAudioResolver';
 import { useAudition } from '../stores/transportStore';
 import { useMidiInput } from '../hooks/useMidiInput';
+import { useUiStore } from '../stores/uiStore';
+import { StudioSampleExplorer } from './StudioSampleExplorer';
 import { KitBrowserColumn } from './KitBrowserColumn';
 import {
   Op1DrumSlice,
@@ -54,8 +54,8 @@ import { triggerFileDownload } from '../services/audioConverter';
 import { desktopFS, isDesktop } from '../services/desktopBridge';
 import { op1Bridge } from '../services/op1Machine';
 import { useOp1Store } from '../stores/op1Store';
-import { packFileName, packFromSlices } from '../services/op1Pack';
-import { listPackFiles, packCoverUrl, previewPackFile, sendPackFileToMachine, setPackCover } from '../services/op1PackTransfer';
+import { packFileName, packFromSlices, toMonoPunched, type Op1PackFile } from '../services/op1Pack';
+import { listPackFiles, readPackFile, packCoverUrl, previewPackFile, sendPackFileToMachine, setPackCover } from '../services/op1PackTransfer';
 import { Modal } from './Modal';
 import {
   calculateAudioMetrics,
@@ -72,6 +72,7 @@ interface Op1KitBuilderModalProps {
   isOpen: boolean;
   onClose: () => void;
   availableSamples: SampleItem[];
+  libraryRoot?: string|null;
   resolveAudio: SampleAudioResolver;
   currentSelectedSample?: SampleItem | null;
   onImportNewSamples?: (samples: SampleItem[]) => void;
@@ -92,31 +93,22 @@ const fmtBytes = (bytes: number | null | undefined): string => {
 
 // Familles de donnees DS 2.3 : tous les drums partagent le bleu de famille,
 // le role (kick, snare...) reste porte par le libelle.
-const TYPE_BADGES: Record<SampleType, { bg: string; text: string; label: string }> = {  kick: { bg: 'bg-(--drm)/10 border-(--drm)/30', text: 'text-(--drm)', label: 'Kick' },
-  '808': { bg: 'bg-(--bas)/10 border-(--bas)/30', text: 'text-(--bas)', label: '808' },
-  snare: { bg: 'bg-(--drm)/10 border-(--drm)/30', text: 'text-(--drm)', label: 'Snare' },
-  hihat: { bg: 'bg-(--drm)/10 border-(--drm)/30', text: 'text-(--drm)', label: 'Hi-Hat' },
-  clap: { bg: 'bg-(--drm)/10 border-(--drm)/30', text: 'text-(--drm)', label: 'Clap' },
-  cymbal: { bg: 'bg-(--drm)/10 border-(--drm)/30', text: 'text-(--drm)', label: 'Cymbal' },
-  percussion: { bg: 'bg-(--drm)/10 border-(--drm)/30', text: 'text-(--drm)', label: 'Perc' },
-  bass: { bg: 'bg-(--bas)/10 border-(--bas)/30', text: 'text-(--bas)', label: 'Bass' },
-  lead: { bg: 'bg-(--mel)/10 border-(--mel)/30', text: 'text-(--mel)', label: 'Lead' },
-  pad: { bg: 'bg-(--mel)/10 border-(--mel)/30', text: 'text-(--mel)', label: 'Pad' },
-  vocal: { bg: 'bg-(--vox)/10 border-(--vox)/30', text: 'text-(--vox)', label: 'Vocal' },
-  fx: { bg: 'bg-(--fx)/10 border-(--fx)/30', text: 'text-(--fx)', label: 'FX' },
-  loop: { bg: 'bg-(--loop)/10 border-(--loop)/30', text: 'text-(--loop)', label: 'Loop' },
-  'multi-sound': { bg: 'bg-(--aut)/10 border-(--aut)/30', text: 'text-(--aut)', label: 'Multi' },
-  other: { bg: 'bg-(--panel) border-(--line)', text: 'text-(--text-2)', label: 'Sample' },
-};
+
 
 export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
   isOpen,
   onClose,
   availableSamples,
+  libraryRoot,
   resolveAudio,
   currentSelectedSample,
   onImportNewSamples,
 }) => {
+  const [loadedPack, setLoadedPack] = useState<{rel:string;pack:Op1PackFile}|null>(null);
+  const [loadingPack, setLoadingPack] = useState(false);
+  const [savedSignature, setSavedSignature] = useState('');
+  const packLoadRequest = useRef(0);
+  const punchRef = useRef<Op1PackFile['punch']>(undefined);
   const [kitName, setKitName] = useState<string>('Resonance_OP1_Kit');
   const op1Status = useOp1Store((st) => st.status);
   const op1Root = useOp1Store((st) => st.root);
@@ -146,8 +138,6 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
   const [activeTab, setActiveTab] = useState<'editor' | 'batch' | 'packs' | 'help'>('editor');
 
   // Left sidebar search & filter
-  const [searchQuery, setSearchQuery] = useState<string>('');
-  const [selectedTypeFilter, setSelectedTypeFilter] = useState<string>('all');
   const [draggedSampleId, setDraggedSampleId] = useState<string | null>(null);
   const [draggedPadSourceIndex, setDraggedPadSourceIndex] = useState<number | null>(null);
   const [hoveredDropTargetPad, setHoveredDropTargetPad] = useState<number | null>(null);
@@ -162,11 +152,12 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
   const wasOpenRef = useRef(false);
   useEffect(() => {
     if (isOpen && !wasOpenRef.current) {
+      if(useUiStore.getState().pendingDrumPack){wasOpenRef.current=true;return;}
       const initialSlots = autoPopulate24Op1Slots(availableSamples);
       setSlices(initialSlots);
       void rebuildCompositeBuffer(initialSlots, useMono, loudnessMatch, true);
     }
-    if (!isOpen) { compileRequest.current++; auditionRequest.current++; }
+    if (!isOpen) { compileRequest.current++; auditionRequest.current++; packLoadRequest.current++; }
     wasOpenRef.current = isOpen;
   }, [isOpen]);
 
@@ -194,13 +185,15 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
         const candidates = [...new Map(loaded.flatMap(s => s.sampleItem && s.audioBuffer ? [[s.sampleItem.id, s.sampleItem] as const] : [])).values()];
         if (candidates.length) loaded = autoPopulate24Op1Slots(candidates);
       }
+      const raw=loaded;
+      if(punchRef.current) loaded=loaded.map(slice=>slice.audioBuffer?{...slice,audioBuffer:toMonoPunched(slice.audioBuffer,(c,l,r)=>audioEngine.getAudioContext().createBuffer(c,l,r),punchRef.current)}:slice);
       const { audioBuffer, exportBuffer: pcm, calculatedSlices, truncatedPads } = await buildOp1DrumBuffer(loaded, {
         useMono: mono, loudnessMatch: match, maxTotalDurationSec: 12.0,
       });
       if (request !== compileRequest.current) return;
       setCompositeBuffer(audioBuffer);
       setExportBuffer(pcm);
-      setSlices(calculatedSlices);
+      setSlices(calculatedSlices.map((slice,i)=>({...slice,audioBuffer:raw[i]?.audioBuffer,sampleItem:raw[i]?.sampleItem})));
       setCompileNotice([
         errors.length ? `Sources non chargées : ${errors.join(', ')}` : '',
         truncatedPads.length ? `Queues raccourcies pour respecter 12 s : pads ${truncatedPads.join(', ')}` : '',
@@ -221,21 +214,6 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
       if (request === auditionRequest.current) toast.error(error instanceof Error ? error.message : 'Lecture impossible.');
     }
   };
-
-  // Filter available samples in left drawer
-  const filteredLibrarySamples = useMemo(() => {
-    return availableSamples.filter((sample) => {
-      const matchesSearch =
-        searchQuery.trim() === '' ||
-        sample.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        sample.tags.some((t) => t.toLowerCase().includes(searchQuery.toLowerCase())) ||
-        sample.genre?.toLowerCase().includes(searchQuery.toLowerCase());
-
-      const matchesType = selectedTypeFilter === 'all' || sample.type === selectedTypeFilter;
-
-      return matchesSearch && matchesType;
-    });
-  }, [availableSamples, searchQuery, selectedTypeFilter]);
 
   // Draw 12-second visual waveform with 24 colored slice zones (Compact & crisp)
   useEffect(() => {
@@ -745,6 +723,41 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
 
   const safeKitName = () => kitName.replace(/[^a-zA-Z0-9_-]/g, '_');
 
+  const signature = (name:string, pads:Op1DrumSlice[], match:boolean, mono:boolean) => JSON.stringify([name,match,mono,pads.map(s=>[s.sampleItem?.diskPath??s.sampleItem?.id,s.pitch,s.reverse,s.playmode,s.volume,s.sourceStartSec,s.sourceEndSec,s.sampleItem?.loudnessGainDb])]);
+  const dirty = slices.length>0 && signature(kitName,slices,loudnessMatch,useMono)!==savedSignature;
+  const confirmDiscard=()=>!dirty || window.confirm('Le kit contient des modifications non enregistrées. Les abandonner ?');
+  const handleLoadPack=async(rel:string)=>{
+    if(loadingPack || !confirmDiscard())return;
+    const request=++packLoadRequest.current;setLoadingPack(true);
+    try {
+      const pack=await readPackFile(rel,libraryRoot??undefined);
+      const fs=desktopFS(); const cache=new Map<string,Promise<AudioBuffer>>();
+      const raw=await Promise.all(OP1_DEFAULT_CATEGORIES.map(async(def,i)=>{
+        const pad=pack.pads.find(p=>p.pad===i+1);
+        const empty:Op1DrumSlice={id:`pad-${i+1}`,name:def.label,type:def.suggestedType,startSec:0,endSec:0,pitch:0,reverse:false,playmode:0 as const,volume:OP1_VOLUME_UNITY,color:OP1_KEY_COLORS[i]};
+        if(!pad)return empty;
+        if(!cache.has(pad.source))cache.set(pad.source,fs.readFile(pad.source,libraryRoot??undefined).then(bytes=>audioEngine.decodeAudioData(bytes)));
+        const buffer=await cache.get(pad.source)!;
+        const source=availableSamples.find(s=>s.diskPath?.replace(/\\/g,'/').replace(/^\//,'')===pad.source);
+        const sampleItem={...source,id:source?.id??pad.source,name:source?.name??pad.source.split('/').pop()!,diskPath:pad.source,loudnessGainDb:pad.gainDb,audioBuffer:buffer,duration:buffer.duration,type:source?.type??def.suggestedType} as SampleItem;
+        return {...empty,name:sampleItem.name,type:sampleItem.type,pitch:pad.pitch??0,reverse:pad.reverse??false,playmode:pad.playmode??0,volume:pad.volume??OP1_VOLUME_UNITY,sourceStartSec:pad.sourceStartSec,sourceEndSec:pad.sourceEndSec,audioBuffer:buffer,sampleItem};
+      }));
+      const renderable=raw.map(slice=>slice.audioBuffer&&pack.punch?{...slice,audioBuffer:toMonoPunched(slice.audioBuffer,(c,l,r)=>audioEngine.getAudioContext().createBuffer(c,l,r),pack.punch)}:slice);
+      const built=await buildOp1DrumBuffer(renderable,{useMono:true,loudnessMatch:true,maxTotalDurationSec:12});
+      if(request!==packLoadRequest.current)return;
+      compileRequest.current++;setIsCompiling(false);
+      audioEngine.stop();setPreviewingPack(null);setLoadedPack({rel,pack});punchRef.current=pack.punch;
+      setKitName(pack.name);setLoudnessMatch(true);setUseMono(true);setSelectedPadIndex(0);setActiveTab('editor');
+      const restored=built.calculatedSlices.map((slice,i)=>({...slice,audioBuffer:raw[i].audioBuffer,sampleItem:raw[i].sampleItem}));
+      setSavedSignature(signature(pack.name,restored,true,true));setSlices(restored);setCompositeBuffer(built.audioBuffer);setExportBuffer(built.exportBuffer);
+      setCompileNotice(built.truncatedPads.length?`Queues raccourcies : pads ${built.truncatedPads.join(', ')}`:null);
+      toast.success(`Pack chargé : ${pack.name}`);
+    } catch(error) {if(request===packLoadRequest.current)toast.error(`Chargement refusé : ${error instanceof Error?error.message:String(error)}`);}
+    finally {if(request===packLoadRequest.current)setLoadingPack(false);}
+  };
+
+  useEffect(()=>{const rel=useUiStore.getState().pendingDrumPack;if(isOpen&&rel){useUiStore.getState().consumeDrumPack();void handleLoadPack(rel);}},[isOpen]);
+
   // Save the kit as a DATA pack into the library (03_HARDWARE/OP-1_DRUM_PATCHES):
   // a .pack.json listing which library sound goes on which pad — a few KB, not
   // the ~1 MB .aif. The .aif is only materialized when sending to the machine.
@@ -755,20 +768,24 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
       return;
     }
     try {
-      const pack = packFromSlices(kitName, slices.map(s => loudnessMatch ? s : ({ ...s, sampleItem: s.sampleItem ? { ...s.sampleItem, loudnessGainDb: 0 } : undefined })), kitConvention, null);
+      const pack = packFromSlices(kitName, slices.map(s => loudnessMatch ? s : ({ ...s, sampleItem: s.sampleItem ? { ...s.sampleItem, loudnessGainDb: 0 } : undefined })), kitConvention, punchRef.current ?? null);
+      if(loadedPack?.pack.cover)pack.cover=loadedPack.pack.cover;
       if (pack.pads.length !== 24) throw new Error('24 sources disque sont requises.');
       const dir = '03_HARDWARE/OP-1_DRUM_PATCHES';
       await desktopFS().mkdirp(dir);
-      await desktopFS().writeFile(`${dir}/${packFileName(kitName)}`, new TextEncoder().encode(JSON.stringify(pack, null, 2)));
-      await desktopFS().writeFile(
+      const existing=await desktopFS().stat(`${dir}/${packFileName(kitName)}`);
+      if(existing.exists&&!window.confirm('Remplacer explicitement le pack existant ?'))return;
+      if(!(await desktopFS().writeFile(`${dir}/${packFileName(kitName)}`, new TextEncoder().encode(JSON.stringify(pack, null, 2)))))throw new Error("Écriture refusée");
+      if(!(await desktopFS().writeFile(
         `${dir}/${safeKitName()}.convention-pads.json`,
         new TextEncoder().encode(conventionTableJson())
-      );
+      )))throw new Error("Convention non écrite : pack enregistré, contrôle manuel nécessaire");
       toast.success(`Pack de données enregistré : ${packFileName(kitName)} (${pack.pads.length} pads référencés)`);
+      setSavedSignature(signature(kitName,slices,loudnessMatch,useMono));
       setPackFiles(await listPackFiles());
     } catch (error) {
       console.error('Écriture du pack impossible', error);
-      toast.error("Le pack n'a pas pu être écrit dans la bibliothèque.");
+      toast.error(error instanceof Error ? error.message : "Le pack n'a pas pu être écrit dans la bibliothèque.");
     }
   };
 
@@ -948,7 +965,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
   return (
     <Modal
       open={isOpen}
-      onClose={onClose}
+      onClose={()=>{if(confirmDiscard()){packLoadRequest.current++;onClose();}}}
       size="full"
       accent='var(--hw)'
       icon={<Music className="h-5 w-5" />}
@@ -1016,143 +1033,10 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
         {/* Content Tabs */}
         {activeTab === 'editor' && (
           <div className="flex-1 flex overflow-hidden">
-            {/* LEFT COLUMN: Clean Somber Sample Library Drawer (Drag Source) */}
-            <div className="w-80 border-r border-(--line) bg-(--paper) flex flex-col shrink-0">
-              {/* Drawer Header */}
-              <div className="p-3.5 border-b border-(--line) space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-mono font-semibold text-(--ink) flex items-center gap-1.5">
-                    <FolderOpen className="w-3.5 h-3.5 text-(--focus)" />
-                    Base de Samples ({filteredLibrarySamples.length})
-                  </span>
-                  <span className="text-[10px] font-mono text-(--text-2) px-1.5 py-0.5 rounded bg-(--panel)">
-                    Glisser vers les pads
-                  </span>
-                </div>
-
-                {/* Search Field */}
-                <div className="relative">
-                  <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-(--text-2)" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Chercher un sample, kick, snare..."
-                    className="w-full bg-(--panel) border border-(--line) rounded-lg pl-8 pr-3 py-1.5 text-xs font-mono text-(--ink) placeholder-(--text-2) focus:outline-none focus:border-(--focus)"
-                  />
-                  {searchQuery && (
-                    <button
-                      onClick={() => setSearchQuery('')}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 text-(--text-2) hover:text-(--ink)"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  )}
-                </div>
-
-                {/* Type Filter Pills */}
-                <div className="flex flex-wrap gap-1">
-                  {['all', 'kick', 'snare', 'hihat', 'clap', '808', 'percussion', 'bass', 'lead'].map((t) => (
-                    <button
-                      key={t}
-                      onClick={() => setSelectedTypeFilter(t)}
-                      className={`px-2 py-0.5 rounded text-[10px] font-mono uppercase transition-all ${
-                        selectedTypeFilter === t
-                          ? 'bg-(--focus) text-(--text-inv) font-bold'
-                          : 'bg-(--panel) text-(--text-2) hover:text-(--ink) hover:bg-(--rail)'
-                      }`}
-                    >
-                      {t}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Sample List (Draggable Items) */}
-              <div className="flex-1 overflow-y-auto p-2 space-y-1.5">
-                {filteredLibrarySamples.length === 0 ? (
-                  <div className="p-6 text-center text-xs font-mono text-(--text-2)">
-                    Aucun sample correspondant.
-                  </div>
-                ) : (
-                  /* 73 000 lignes rendues d'un coup montaient la modale en
-                     70 s (un canvas MiniWaveform par sample) : sans filtre
-                     ni recherche, on n'affiche que les premiers — la
-                     recherche et le filtre par type affinent le reste. */
-                  filteredLibrarySamples.slice(0, 100).map((sample) => {
-                    const badge = TYPE_BADGES[sample.type] || TYPE_BADGES.other;
-                    const isCurrent = currentSelectedSample?.id === sample.id;
-
-                    return (
-                      <div
-                        key={sample.id}
-                        draggable
-                        onDragStart={(e) => handleDragStartFromLibrary(e, sample)}
-                        onClick={() => void auditionSource(sample)}
-                        className={`group p-2 rounded-lg border flex items-center justify-between cursor-grab active:cursor-grabbing select-none transition-all ${
-                          isCurrent
-                            ? 'bg-(--rail) border-(--focus)/40'
-                            : 'bg-(--panel) border-(--line) hover:bg-(--rail) hover:border-(--control)'
-                        }`}
-                        title="Cliquez pour écouter, glissez sur une touche pour l'assigner"
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <GripVertical className="w-3 h-3 text-(--text-2) group-hover:text-(--focus) shrink-0" />
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              void auditionSource(sample);
-                            }}
-                            className="w-5 h-5 rounded bg-(--rail) hover:bg-(--focus) hover:text-(--ink) text-(--text-2) flex items-center justify-center shrink-0 transition-colors"
-                          >
-                            <Play className="w-2.5 h-2.5 fill-current" />
-                          </button>
-                          <div className="min-w-0 flex-1">
-                            <p className="text-xs font-medium text-(--ink) truncate group-hover:text-(--focus)">
-                              {sample.name}
-                            </p>
-                            <div className="flex items-center gap-1 text-[10px] font-mono text-(--text-2)">
-                              <span>{sample.duration.toFixed(2)}s</span>
-                              <span>•</span>
-                              <span>{sample.lufs ? `${sample.lufs.toFixed(0)} LUFS` : 'WAV'}</span>
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <MiniWaveform
-                            audioBuffer={sample.audioBuffer}
-                            sampleId={sample.id}
-                            type={sample.type}
-                            width={55}
-                            height={18}
-                          />
-                          <span
-                            className={`text-[10px] font-mono px-1.5 py-0.5 rounded border uppercase shrink-0 ${badge.bg} ${badge.text}`}
-                          >
-                            {badge.label}
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-
-              {/* Bottom Quick Ingest button */}
-              <div className="p-3 border-t border-(--line) bg-(--paper)">
-                <button
-                  onClick={() => folderInputRef.current?.click()}
-                  className="w-full py-2 rounded-lg bg-(--rail) hover:bg-(--rail) border border-(--line) text-xs font-mono text-(--ink) flex items-center justify-center gap-1.5 transition-all"
-                >
-                  <Plus className="w-3.5 h-3.5 text-(--focus)" />
-                  Importer d'autres fichiers
-                </button>
-              </div>
-            </div>
+            <StudioSampleExplorer samples={availableSamples} selectedId={slices[selectedPadIndex]?.sampleItem?.id} onSelect={sample=>{if(!loadingPack)assignSampleToPad(sample,selectedPadIndex)}} onPreview={sample=>void auditionSource(sample)} onDragStart={handleDragStartFromLibrary} footer={<button className="p-2 border-t border-(--line) text-xs" onClick={()=>folderInputRef.current?.click()}>Importer d'autres fichiers</button>}/>
 
             {/* RIGHT MAIN AREA: Waveform + 24 Pad Matrix + Pad Controls */}
-            <div className="flex-1 overflow-y-auto p-5 space-y-4 flex flex-col bg-(--panel)">
+            <div inert={loadingPack} className="min-w-0 flex-1 overflow-y-auto p-5 space-y-4 flex flex-col bg-(--panel)">
               {/* Top Toolbar: Kit Name & Actions */}
               <div className="flex flex-wrap items-center justify-between gap-3 bg-(--paper) p-3 rounded-xl border border-(--line)">
                 <div className="flex items-center gap-2.5">
@@ -1577,6 +1461,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
             <KitBrowserColumn
               packs={packFiles}
               covers={coverUrls}
+              selected={loadedPack?.rel} loading={loadingPack} onLoad={rel=>void handleLoadPack(rel)}
               previewing={previewingPack}
               onPreview={(rel) => void handlePreviewPack(rel)}
               onSend={op1Status === 'connected' ? (rel) => void handleSendPackFile(rel) : null}

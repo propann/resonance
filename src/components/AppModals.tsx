@@ -156,6 +156,7 @@ export const AppModals: React.FC<AppModalsProps> = ({
       {/* OP-1 OG Drum Kit Builder Modal */}
       <LazyModal open={modals.op1Studio}>
         <Op1KitBuilderModal
+          libraryRoot={libraryRoot}
           resolveAudio={resolveAudio}
           isOpen={modals.op1Studio}
           onClose={() => closeModal('op1Studio')}
@@ -168,6 +169,7 @@ export const AppModals: React.FC<AppModalsProps> = ({
       {/* OP-1 Synth Patch Builder — jumeau du Studio Kits, trois colonnes */}
       <LazyModal open={modals.op1Synth}>
         <SynthKitBuilderModal
+          libraryRoot={libraryRoot}
           resolveAudio={resolveAudio}
           isOpen={modals.op1Synth}
           onClose={() => closeModal('op1Synth')}
