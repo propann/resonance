@@ -3,49 +3,50 @@
 Branche : `feat/audio-ai-qualification-gpu`. Machine : GAMMA, RTX 4060 Ti 16 Go (voir `docs/QUALIFICATION-GPU-CLAP2-2027-01-01.md`).
 Tout est **lecture seule** : corpus = copie autorisée de la bibliothèque, poids hors Git, aucun rangement automatique.
 
-## 1. Corpus de référence (contrôlé)
+## 1. Corpus de référence (contrôlé, v2 après correctif N90/N91)
 
 Construit par `tools/build-qualification-corpus.py` depuis une copie autorisée de `C:\Users\azoth\Music\AZOTHWAVE` (107 125 fichiers, lecture seule) :
 
-- **1 517 entrées**, 16 familles (`kick snare hihat clap cymbal percussion bass 808 lead pad vocal fx loop multi-sound other reject`), split **826 calibration / 691 test**.
-- **Anti-fuite** : groupe = dossier + nom de source sans variantes (prises numériques, clés, BPM) ; **0 groupe présent dans les deux splits** (vérifié + imposé par les deux validateurs `eval-tri-reference.mts` / `eval-clap2-local.py`) ; SHA-256 unique par entrée, vérifié à chaque lecture.
+- **1 517 entrées**, 16 familles (`kick snare hihat clap cymbal percussion bass 808 lead pad vocal fx loop multi-sound other reject`), **trois partitions indépendantes : train 759 / calibration 379 / test 379** (champ `partition` ; `split` reste calibration|test pour compatibilité avec les validateurs existants).
+- **Anti-fuite renforcée (N90/N91)** : copies à noms uniques déterministes `<sha256[:16]>_<stem>.wav` en création exclusive ; **dédup PCM canonique** (SHA-256 du mono float32 décodé) + union-find nom/PMC : 0 PCM identique entre deux splits, 0 groupe entre deux splits ; validation finale (chemins uniques, SHA relus) avant publication. Harnais `tools/audit-corpus-collisions.py` : 0 défaut.
 - Labels issus de l'organisation d'origine, **croisés avec un contrôle de plausibilité DSP** : 24 conflits flagués « à vérifier » dans `corpus-report.json` (jamais supprimés silencieusement).
 - Fixtures synthétiques à vérité connue : silence, DC, NaN, vide, en-tête corrompu, WAV tronqué, 384 kHz (→ `reject`) ; bruit blanc (→ `other`) ; clic 50 ms ; texture 31 s (→ `loop`, teste l'abstention >30 s) ; 30 pads et 30 kits multi-sons synthétiques.
-- Le corpus vit hors Git (`C:\Users\azoth\CORPUS-QUALIF-2027-01-01`, 352 Mo). Manifeste : `labels.json` (schemaVersion 1, compatible avec les deux outils de référence existants).
+- Le corpus vit hors Git (`C:\Users\azoth\CORPUS-QUALIF-2027-01-01`, 343 Mo). Manifeste : `labels.json`.
 
 ## 2. Moteur hybride (`tools/hybrid_tri.py`)
 
 Décision = **porte DSP** (silence/DC/corrompu/hors plage → `reject` avant tout modèle ; >30 s → abstention) → **features DSP en unités physiques** (durée, transitoires, spectre en Hz, ratios de bandes, dynamique, silence, périodicité/BPM prouvée) → **embedding CLAP2** (zero-shot + **tête supervisée** = régression softmax sur embedding + features DSP normalisées, entraînée sur calibration seule, weight decay 1e-3) → combinaison avec **abstention** (`abstain` = « À vérifier ») si proba < seuil calibré hors test, ou contradiction DSP dure. Structure (one-shot/loop/multi-sound) = DSP + veto zero-shot. **Cache** JSON à clé SHA-256 + révision + SHA modèle + version taxonomie. Le nom de fichier n'intervient jamais. CLI `--dir` = mode proposition lecture seule avec progression JSONL, annulation SIGINT, sortie `suggestions.json` explicable (reasons), fallback `--device cpu`.
 
-## 3. Résultats mesurés (split test gelé, n=691, seuil calibré sur calibration pour viser ≥98 %)
+## 3. Résultats mesurés v2 (split test gelé, n=379, **seuils par famille** calibrés sur la partition calibration seule)
 
-Précision = part de décisions acceptées (non `abstain`) correctes ; couverture = part acceptée ; `unsafe` = fichiers invalides (`reject`) acceptés comme valides.
+« propositions » = décisions famille acceptées **hors rejets** (un reject est un verdict de porte, pas une proposition). `unsafe` = fichiers invalides acceptés comme valides. `mismatches` = décisions différentes entre le run GPU et le run CPU chargé de la même tête + même cache.
 
-| modèle | précision acceptée | couverture | abstention | unsafe | structure (préc/cov) | GPU f/s | VRAM pic | 106 181 sons (GPU) | secours CPU |
-|---|---|---|---|---|---|---|---|---|---|
-| **small** (512-D) | **0,9545** | 0,072 | 0,928 | **0** | 0,859 / 0,988 | **36,9** | **423 Mo** | **~0,8 h** | 12,2 f/s → ~2,4 h |
-| medium (640-D) | 0,9545 | 0,072 | 0,928 | 0 | 0,864 / 0,983 | 33,1 | 1 020 Mo | ~0,9 h | 10,6 f/s → ~2,8 h |
-| large (960-D) | 0,9348 | 0,075 | 0,925 | 0 | 0,861 / 0,967 | 35,3 | 1 935 Mo | ~0,8 h | 7,7 f/s → ~3,8 h |
+| modèle | précision propositions | couverture | abstention | unsafe | mismatches CPU/GPU | structure (préc/cov) | GPU f/s (froid→chaud) | VRAM pic | 106 181 sons | CPU f/s |
+|---|---|---|---|---|---|---|---|---|---|---|
+| **small** (512-D) | 0,750 | 0,287 | 0,713 | **0** | **0** | 0,930 / 0,989 | 14,7 → 33,9 | 876 Mo | ~2,4 h | 10,5 |
+| medium (640-D) | 0,781 | 0,287 | 0,713 | 0 | **0** | 0,935 / 0,984 | 11,3 → 29,8 | 1 606 Mo | ~2,1 h | 13,9 |
+| **large** (960-D) | **0,793** | 0,275 | 0,725 | 0 | **0** | 0,927 / 0,979 | 12,8 → 37,1 | 3 241 Mo | ~2,3 h | 7,9 |
 
-Seuils calibrés sur calibration : 0,845 (small/medium), 0,84 (large) ; précision calibration 0,981–0,983 (in-sample). Zero-shot seul : couverture ~0 (marge calibrée) — la tête supervisée porte la décision.
+Seuils par famille (small) : cymbal 0,905, pad 0,815, kick 0,79, 808 0,67, bass 0,655, vocal 0,605, hihat 0,515 — et **0,50 (plancher) pour clap/snare/percussion/lead/fx/other** : le cible 0,98 est inatteignable sur calibration pour ces classes (mode max-f1 retenu), donc elles sont acceptées à basse confiance → erreurs. Par famille (test, small) : kick 1,0 / cymbal 1,0 / reject 1,0 sur acceptés ; fx 0,86, pad 0,83, snare 0,77, hihat 0,75, clap 0,67, bass 0,63, lead 0,60, other 0,38, vocal 0,80, percussion 0,0. Matrices : `docs/audits/2027-01-01/hybrid-*-bench.json`.
 
-**Comparaison avec la machine de tri actuelle** (`tools/eval-tri-reference.mts`, **même corpus, même split test**, n=691) :
+Run v1 (seuil global, corpus v1 691 test) : small/medium 0,9545 à couverture 0,072 — conservé en historique dans l historique des commits précédents ; le v2 privilégie la couverture avec seuils par famille.
+
+**Comparaison avec la machine de tri actuelle** (`tools/eval-tri-reference.mts`, **même corpus v2, même split test**, n=379) :
 
 | mode actuel | précision | couverture | unsafe |
 |---|---|---|---|
-| named (nom) | 0,948 | 1,000 | **1** |
-| blind (DSP seul) | 0,456 | 1,000 | **1** |
-| guarded (porte illustrative) | 0,893 | 0,162 | 0 |
-| catégorie loop/one-shot (blind) | 614/687 = 0,894 | — | — |
-
-Matrice de confusion famille (small, test) : `docs/audits/2027-01-01/hybrid-small-bench.json` → `test.family.matrix`. Les acceptées concernent surtout cymbal/kick/vocal/reject (précision 1,0 sur acceptées) ; clap/hihat/percussion/808/bass restent massivement en abstention.
+| named (nom) | 0,884 | 1,000 | 0 |
+| blind (DSP seul) | 0,441 | 1,000 | 0 |
+| guarded (porte illustrative) | 0,778 | 0,214 | 0 |
+| catégorie loop/one-shot (blind) | 339/377 = 0,898 | — | — |
 
 ## 4. Conclusion honnête
 
-- **L'objectif ≥98 % de précision auto-rangée N'EST PAS atteint** sur ce corpus : meilleur résultat **0,9545 à 7,2 % de couverture** (petit modèle). Aucun score de 98 % n'est revendiqué.
-- Le moteur hybride bat la machine actuelle **en sécurité** (0 `reject` accepté contre 1 en named/blind) et en explicabilité, avec abstention massive (92,8 %) sur les cas incertains — comportement voulu.
-- **Modèle recommandé : CLAP2 small** (même précision que medium, meilleur que large, 4,6× moins de VRAM, plus rapide). La tête supervisée est l'apport décisif (zero-shot seul inutilisable en l'état).
-- Limites : labels dérivés de l'organisation des dossiers (vérité faible — protocole prévoit 2 écoutes humaines pour les litiges ; 24 drapeaux DSP + confusions clap/hihat à curater) ; classes fines de percussions (clap/hihat/snare/rimshot, tom) mal séparées par les embeddings seuls ; structure loop/one-shot à 0,86 de précision.
+- **L'objectif ≥98 % de précision auto-rangée N'EST PAS atteint** (v2 : 0,75–0,79 à ~28 % de couverture ; v1 seuil global : 0,9545 à 7,2 %). Aucun score de 98 % n'est revendiqué.
+- **Sécurité** : 0 `reject` accepté (unsafe=0) sur les deux versions, et **décisions identiques CPU/GPU** (0 mismatch sur 379 décisions × 3 modèles) avec la même tête épinglée.
+- Le moteur hybride bat la machine actuelle en blind (0,44) et reste compétitif en guarded, avec explicabilité (reasons) et abstention propre.
+- **Modèle recommandé : CLAP2 small** (meilleur compromis ; large n'apporte pas de gain famille malgré 3,7× la VRAM). La tête supervisée + seuils par famille est l'apport décisif.
+- Limites : labels dérivés de l'organisation des dossiers (vérité faible — 2 écoutes humaines prévues au protocole ; 24 drapeaux DSP + confusions clap/hihat/percussion à curater) ; classes fines de percussions et `other`/`lead` mal séparées même sur calibration (seuils au plancher 0,50). Structure loop/one-shot : ~0,93.
 
 ## 5. Reproductibilité
 

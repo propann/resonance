@@ -3,41 +3,43 @@
 of the sound library. The library is only READ; selected files are COPIED to
 the output corpus directory. Nothing is moved, renamed or deleted at the source.
 
+Hardening (audit 0ce8881, N90/N91):
+- every copy gets a UNIQUE deterministic name (<sha256[:16]>_<stem>.wav) and is
+  created with O_CREAT|O_EXCL: a collision never overwrites, it fails loudly;
+- files are grouped by UNION-FIND over (name/source group) AND (canonical PCM
+  SHA-256): identical PCM in different containers/names can never land in two
+  different splits, and variants of one source share a group;
+- three independent partitions: train (fit) / calibration (thresholds) / test
+  (frozen). labels.json keeps split=calibration|test for compatibility with
+  eval-tri-reference.mts / eval-clap2-local.py, plus a 'partition' field;
+- a final validation pass re-reads every copied file, checks path uniqueness
+  and manifest SHA-256, and exits non-zero on any inconsistency.
+
 Labels come from the library's own curated organization (folder + name tokens),
 cross-checked by a DSP plausibility pass; conflicts are flagged in the report
-(and listed as "a verifier"), never silently dropped.
+("a verifier"), never silently dropped.
 
-Split rule: groups are derived from the source/pack identity (path + stem with
-trailing numeric variant stripped). A group belongs to exactly one split, so no
-duplicate and no variant of the same source can appear in both splits.
-SHA-256 duplicates are refused, exactly like tools/eval-tri-reference.mts.
-
-Synthetic fixtures (silence, DC, corrupt header, truncated, white noise, one
-very short hit, one >30 s texture) are generated locally with known truth.
-
-Output: <out>/labels.json (schemaVersion 1, compatible with
-eval-tri-reference.mts and eval-clap2-local.py) + <out>/corpus-report.json.
 No audio is ever committed to Git; the corpus stays on local disk.
 
     python tools/build-qualification-corpus.py --library "C:/Users/azoth/Music/AZOTHWAVE" \
-        --out "C:/Users/azoth/CORPUS-QUALIF-2027-01-01" --per-family 120 --seed 20270101
+        --out "C:/Users/azoth/CORPUS-QUALIF-2027-01-01" --seed 20270101
 """
 from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
 import math
+import os
 import random
 import re
-import wave
+import stat
 from pathlib import Path
 
 import numpy as np
 import soundfile as sf
 
-# (relative source dir) scanned for the library layout; the type comes from
-# folder + name tokens (classify_name). Extra scan roots for rare types.
 SOURCES = [
     "01_ONE_SHOTS/01_DRUMS/01_KICKS",
     "01_ONE_SHOTS/01_DRUMS/02_SNARES",
@@ -51,7 +53,6 @@ SOURCES = [
     "01_ONE_SHOTS/05_FX_TEXTURES",
     "01_ONE_SHOTS/06_KITS_MULTI",
     "02_LOOPS",
-    "01_ONE_SHOTS",   # fallback scan for rare name tokens (pad, strings...)
 ]
 TARGETS = {"kick": 120, "snare": 120, "hihat": 120, "clap": 120, "cymbal": 100,
            "percussion": 120, "bass": 80, "808": 80, "lead": 120, "pad": 80,
@@ -65,9 +66,24 @@ def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def pcm_sha(data: bytes) -> str | None:
+    """Canonical PCM fingerprint: decoded mono float32 at native rate.
+    Container differences (extra chunks, bit depth) with identical audio
+    produce the same fingerprint."""
+    try:
+        w, r = sf.read(io.BytesIO(data), dtype="float32", always_2d=True)
+    except Exception:
+        return None
+    if w.size == 0 or not np.isfinite(w).all():
+        return None
+    return sha256(struct_pack(rate=r, raw=w.mean(axis=1).astype("<f4").tobytes()))
+
+
+def struct_pack(rate: int, raw: bytes) -> bytes:
+    return hashlib.sha256(str(rate).encode() + b"\0" + raw).digest()
+
+
 def classify_name(rel_dir: str, stem: str) -> tuple[str, str]:
-    """Folder + name tokens -> (type, subtype). Name tokens refine, never replace,
-    the folder label; anything unknown falls back to the folder type."""
     low = stem.lower()
     if "01_KICKS" in rel_dir:
         return "kick", "kick"
@@ -82,20 +98,18 @@ def classify_name(rel_dir: str, stem: str) -> tuple[str, str]:
     if "06_PERCS" in rel_dir:
         if "tom" in low:
             return "percussion", "tom"
-        if "rim" in low or "rimshot" in low:
+        if "rim" in low:
             return "percussion", "rimshot"
         return "percussion", "perc"
     if "02_BASS_808" in rel_dir:
         return ("808", "808") if "808" in low else ("bass", "bass")
-    if "03_MELODIC" in rel_dir or rel_dir == "01_ONE_SHOTS":
+    if "03_MELODIC" in rel_dir:
         if "pad" in low:
             return "pad", "pad"
         if "piano" in low:
             return "lead", "piano"
         if "string" in low or "cello" in low or "violin" in low:
             return "lead", "strings"
-        if rel_dir == "01_ONE_SHOTS":
-            return "other", "unknown"  # generic fallback scan: only named tokens kept
         return "lead", "synth"
     if "04_VOCALS" in rel_dir:
         return "vocal", "vocal"
@@ -110,52 +124,76 @@ def classify_name(rel_dir: str, stem: str) -> tuple[str, str]:
     return "other", "unknown"
 
 
-def group_of(rel_dir: str, stem: str) -> str:
+def name_group(rel_dir: str, stem: str) -> str:
     """Source/pack identity: folder + stem stripped of ALL trailing variant
-    tokens (numeric takes, musical keys, BPM tags), so no variant of the same
-    source can appear in both splits (leak check enforced by both validators)."""
+    tokens (numeric takes, musical keys, BPM tags)."""
     s = re.sub(r"(_(\d+|[A-G](#|b)?(maj|min|m)?|\d+BPM))+$", "", stem, flags=re.IGNORECASE)
     return rel_dir + "|" + s
 
 
+class UnionFind:
+    def __init__(self):
+        self.parent = {}
+
+    def find(self, x):
+        self.parent.setdefault(x, x)
+        while self.parent[x] != x:
+            self.parent[x] = self.parent[self.parent[x]]
+            x = self.parent[x]
+        return x
+
+    def union(self, a, b):
+        self.parent[self.find(a)] = self.find(b)
+
+
 def dsp_plausibility(ctype: str, mono: np.ndarray, rate: int) -> bool:
-    """Flag only CLEAR contradictions with the folder label (e.g. a 'kick' that
-    is pure high-frequency hiss with no low band). Used to mark corpus rows for
-    human review, never as a prediction and never to drop a file."""
+    """Flag only CLEAR contradictions with the folder label."""
     if mono.size < 64:
         return ctype == "reject"
-    dur = mono.size / rate
     x = mono - mono.mean()
     if np.max(np.abs(x)) < 1 / 32768:
         return ctype == "reject"
-    n = 1 << int(math.floor(math.log2(min(mono.size, 65536))))
-    n = max(n, 64)
+    n = max(64, 1 << int(math.floor(math.log2(min(mono.size, 65536)))))
     spec = np.abs(np.fft.rfft(x[:n] * np.hanning(n)))
     freqs = np.fft.rfftfreq(n, 1 / rate)
-    if spec.sum() <= 0:
+    ssum = spec.sum()
+    if ssum <= 0:
         return False
-    centroid = float((freqs * spec).sum() / spec.sum())
-    low = float(spec[freqs < 160].sum() / spec.sum())
+    centroid = float((freqs * spec).sum() / ssum)
+    low = float(spec[freqs < 160].sum() / ssum)
     if ctype in ("kick", "808", "bass"):
-        return not (low < 0.08 and centroid > 3000)   # no low band at all + bright
+        return not (low < 0.08 and centroid > 3000)
     if ctype in ("hihat", "cymbal"):
-        return not (low > 0.5 and centroid < 1200)      # pure low thump labelled hat
+        return not (low > 0.5 and centroid < 1200)
     if ctype in ("snare", "clap", "percussion"):
-        return not (centroid > 9000 and low < 0.02)  # only ultrasonic hiss
+        return not (centroid > 9000 and low < 0.02)
+    return True
+
+
+def exclusive_write(path: Path, data: bytes) -> bool:
+    """N90: create-only write. Returns False if the file already exists with the
+    same content (idempotent), raises if it exists with different content."""
+    try:
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError:
+        if path.is_file() and not path.is_symlink() and sha256(path.read_bytes()) == sha256(data):
+            return False
+        raise ValueError(f"N90: destination already exists with different content: {path}")
+    with os.fdopen(fd, "wb") as f:
+        f.write(data)
+        f.flush()
+        os.fsync(f.fileno())
     return True
 
 
 def _wav_bytes(arr: np.ndarray, rate: int, subtype: str = "PCM_16") -> bytes:
-    import io
     buf = io.BytesIO()
     sf.write(buf, arr.astype("float32"), rate, format="WAV", subtype=subtype)
     return buf.getvalue()
 
 
-def synth_fixtures(out: Path, rng: random.Random, rate: int = 44100) -> list[dict]:
-    """Synthetic rows with KNOWN truth, generated locally (never copied, never
-    from a third-party sample): invalid files (reject), noise (other), a very
-    short hit, a >30 s texture (loop), pads and multi-sound kits."""
+def synth_fixtures(out: Path, rate: int = 44100) -> list[dict]:
+    """Synthetic rows with KNOWN truth, generated locally."""
     rows: list[dict] = []
     g = np.random.default_rng(7)
     t2 = np.arange(int(rate * 2)) / rate
@@ -173,36 +211,26 @@ def synth_fixtures(out: Path, rng: random.Random, rate: int = 44100) -> list[dic
     for name, arr, ctype, cat in specs:
         if name == "click":
             arr = click
-        data = _wav_bytes(arr, rate)
-        rows.append({"name": name, "data": data, "type": ctype, "category": cat})
+        rows.append({"name": name, "data": _wav_bytes(arr, rate), "type": ctype, "category": cat})
     rows.append({"name": "corrupt", "data": b"RIFF" + b"\x00" * 64, "type": "reject", "category": None})
     good = _wav_bytes(np.zeros(8, dtype=np.float32), rate)
     rows.append({"name": "truncated", "data": good[: len(good) // 2], "type": "reject", "category": None})
     rows.append({"name": "rate384k", "data": _wav_bytes(np.zeros(int(384000), dtype=np.float32), 384000), "type": "reject", "category": None})
-    # synthetic pads: detuned saw chord, slow attack, 2 s
-    for i in range(30):
+    for i in range(30):  # synthetic pads (varied per i)
         t = np.arange(int(rate * 2)) / rate
         f0 = 110 * (2 ** (i % 12 / 12))
         env = np.minimum(1.0, t / 0.4) * np.minimum(1.0, (2 - t) / 0.5)
         arr = sum(np.sign(np.sin(2 * np.pi * f0 * (1 + 0.003 * k) * t)) * 0.12 for k in range(3)) + 0.1 * np.sin(2 * np.pi * 2 * f0 * t)
         arr = arr + np.random.default_rng(100 + i).standard_normal(len(t)) * 0.01
         rows.append({"name": f"pad{i:02d}", "data": _wav_bytes((arr * env).astype(np.float32), rate), "type": "pad", "category": "one-shot"})
-    # synthetic multi-sound: 6 distinct separated hits in one clip (varied per i)
-    for i in range(30):
+    for i in range(30):  # synthetic multi-sound kits (varied per i)
         arr = np.zeros(int(rate * 3), dtype=np.float32)
         base = 80 * (1.13 ** i)
         for k, f in enumerate([base * m for m in (1, 3.7, 15, 37, 75, 110)]):
-            s = int(rate * 0.4 * k)
+            s0 = int(rate * 0.4 * k)
             seg = np.arange(int(rate * 0.25)) / rate
-            arr[s : s + len(seg)] += 0.6 * np.exp(-seg * 20) * np.sin(2 * np.pi * f * seg)
+            arr[s0: s0 + len(seg)] += 0.6 * np.exp(-seg * 20) * np.sin(2 * np.pi * f * seg)
         rows.append({"name": f"multi{i:02d}", "data": _wav_bytes(arr, rate), "type": "multi-sound", "category": "multi-sound"})
-    for r in rows:
-        p = out / r["type"] / f"synth_{r['name']}.wav"
-        p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_bytes(r["data"])
-        r["path"] = f"{r['type']}/synth_{r['name']}.wav"
-        r["sha256"] = sha256(r["data"])
-        r["group"] = f"synth|{r['name']}"
     return rows
 
 
@@ -210,7 +238,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--library", required=True)
     ap.add_argument("--out", required=True)
-    ap.add_argument("--per-family", type=int, default=120, help="default target per type; TARGETS overrides per type")
+    ap.add_argument("--per-family", type=int, default=120)
     ap.add_argument("--seed", type=int, default=20270101)
     ap.add_argument("--max-bytes", type=int, default=MAX_BYTES)
     args = ap.parse_args()
@@ -225,14 +253,38 @@ def main():
     targets = {t: (args.per_family if args.per_family != 120 else v) for t, v in TARGETS.items()}
 
     entries: list[dict] = []
+    uf = UnionFind()
     report = {"library": str(lib), "seed": args.seed, "targets": targets,
               "families": {}, "duplicates_skipped": 0, "too_big_skipped": 0, "dsp_conflicts": []}
-    seen_sha: set[str] = set()
+    seen_file_sha: set[str] = set()
+    seen_pcm: set[str] = set()
     per_type: dict[str, int] = {}
 
+    def add_entry(data: bytes, rel_dir: str, stem: str, ctype: str, subtype: str, category, conflict: bool, src_hint: str):
+        h = sha256(data)
+        if h in seen_file_sha:
+            report["duplicates_skipped"] += 1
+            return None
+        seen_file_sha.add(h)
+        pcm = pcm_sha(data)
+        if pcm is not None:
+            if pcm in seen_pcm:
+                report["duplicates_skipped"] += 1  # identical PCM: dedup (N91)
+                return None
+            seen_pcm.add(pcm)
+        # N90: unique deterministic destination, exclusive create
+        rel_out = f"{ctype}/{h[:16]}_{stem}.wav"
+        dst = out / rel_out
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        exclusive_write(dst, data)
+        ng = name_group(rel_dir, stem)
+        uf.union("name|" + ng, "pcm|" + (pcm or h))  # N91: PCM twins share a group
+        e = {"file": rel_out, "sha256": h, "pcm_sha256": pcm, "group_key": uf.find("name|" + ng),
+             "type": ctype, "subtype": subtype, "category": category, "conflict": conflict}
+        entries.append(e)
+        per_type[ctype] = per_type.get(ctype, 0) + 1
+
     for rel_dir in SOURCES:
-        if rel_dir == "01_ONE_SHOTS":
-            continue  # known subfolders already scanned; no generic fallback
         src = lib / rel_dir
         if not src.is_dir():
             continue
@@ -247,77 +299,88 @@ def main():
                 report["too_big_skipped"] += 1
                 continue
             data = p.read_bytes()
-            h = sha256(data)
-            if h in seen_sha:
+            h0 = sha256(data)
+            if h0 in seen_file_sha:
                 report["duplicates_skipped"] += 1
                 continue
-            seen_sha.add(h)
-            rel_out = f"{ctype}/{stem}.wav"
-            dst = out / rel_out
-            dst.parent.mkdir(parents=True, exist_ok=True)
-            dst.write_bytes(data)  # copy; the source is never modified
             category = "loop" if ctype == "loop" else ("multi-sound" if ctype == "multi-sound" else "one-shot")
             conflict = False
             try:
-                import io
                 w, r = sf.read(io.BytesIO(data), dtype="float32", always_2d=True)
                 conflict = not dsp_plausibility(ctype, w.mean(axis=1), r)
             except Exception:
                 conflict = True
-            entries.append({"file": rel_out, "sha256": h, "group": group_of(rel_dir, stem),
-                            "type": ctype, "subtype": subtype, "category": category, "conflict": conflict})
-            per_type[ctype] = per_type.get(ctype, 0) + 1
+            if add_entry(data, rel_dir, stem, ctype, subtype, category, conflict, str(p)) is None:
+                continue
         if all(per_type.get(t, 0) >= targets.get(t, 0) for t in targets):
             break
 
-    # synthetic fixtures fill the types the library cannot supply in quantity
-    # (reject, multi-sound, pad). Truth is known by construction.
-    for fx in synth_fixtures(out, rng):
+    for fx in synth_fixtures(out):
         ctype = fx["type"]
         if per_type.get(ctype, 0) >= targets.get(ctype, 30):
             continue
-        if fx["sha256"] in seen_sha:
-            continue
-        seen_sha.add(fx["sha256"])
-        entries.append({"file": fx["path"], "sha256": fx["sha256"], "group": fx["group"],
-                        "type": ctype, "subtype": "synthetic", "category": fx["category"], "conflict": False})
-        per_type[ctype] = per_type.get(ctype, 0) + 1
+        add_entry(fx["data"], "synthetic", f"synth_{fx['name']}", ctype, "synthetic", fx["category"], False, "synthetic")
 
-    # group-level split: a group lives in exactly one split
+    # three partitions by FINAL union-find group: 25% test, then 2/3 train + 1/3 calibration
     groups: dict[str, list[dict]] = {}
     for e in entries:
-        groups.setdefault(e["group"], []).append(e)
+        groups.setdefault(e["group_key"], []).append(e)
     gnames = list(groups)
     rng.shuffle(gnames)
+    n_test = max(1, round(len(gnames) * 0.25))
     for i, gname in enumerate(gnames):
-        split = "calibration" if i % 2 == 0 else "test"
+        if i < n_test:
+            split, partition = "test", "test"
+        elif i < n_test + round((len(gnames) - n_test) * 2 / 3):
+            split, partition = "calibration", "train"
+        else:
+            split, partition = "calibration", "calibration"
         for e in groups[gname]:
             e["split"] = split
+            e["partition"] = partition
     for e in entries:
         if e["conflict"]:
             report["dsp_conflicts"].append({"file": e["file"], "type": e["type"]})
-        f = report["families"].setdefault(e["type"], {"selected": 0, "calibration": 0, "test": 0, "groups": set()})
+        f = report["families"].setdefault(e["type"], {"selected": 0, "train": 0, "calibration": 0, "test": 0, "groups": set()})
         f["selected"] += 1
-        f[e["split"]] += 1
-        f["groups"].add(e["group"])
+        f[e["partition"]] += 1
+        f["groups"].add(e["group_key"])
     for f in report["families"].values():
         f["groups"] = len(f["groups"])
 
+    # ---- N90/N91 final validation: unique paths, SHA match on re-read,
+    # PCM groups never span splits, then publish labels.json
+    paths = [e["file"] for e in entries]
+    assert len(paths) == len(set(paths)), "N90: duplicate output path"
+    pcm_splits: dict[str, set] = {}
+    for e in entries:
+        p = out / e["file"]
+        assert not p.is_symlink() and p.is_file(), f"missing copy {e['file']}"
+        assert sha256(p.read_bytes()) == e["sha256"], f"N90: manifest SHA mismatch {e['file']}"
+        if e["pcm_sha256"]:
+            pcm_splits.setdefault(e["pcm_sha256"], set()).add(e["split"])
+    leaks = [k for k, v in pcm_splits.items() if len(v) > 1]
+    assert not leaks, f"N91: identical PCM across splits: {len(leaks)} groups"
+    group_splits: dict[str, set] = {}
+    for e in entries:
+        group_splits.setdefault(e["group_key"], set()).add(e["split"])
+    assert not [k for k, v in group_splits.items() if len(v) > 1], "group across splits"
+
     label_entries = []
     for i, e in enumerate(entries):
-        row = {"id": f"Q{i:04d}", "file": e["file"], "sha256": e["sha256"], "group": e["group"],
-               "split": e["split"], "type": e["type"], "subtype": e["subtype"]}
-        if e["category"] is not None:  # node validator requires the key to be absent, not null
+        row = {"id": f"Q{i:04d}", "file": e["file"], "sha256": e["sha256"], "group": e["group_key"],
+               "split": e["split"], "partition": e["partition"], "type": e["type"], "subtype": e["subtype"]}
+        if e["category"] is not None:
             row["category"] = e["category"]
         label_entries.append(row)
-    labels = {"schemaVersion": 1, "entries": label_entries}
-    (out / "labels.json").write_text(json.dumps(labels, ensure_ascii=False, indent=1))
+    (out / "labels.json").write_text(json.dumps({"schemaVersion": 1, "entries": label_entries}, ensure_ascii=False, indent=1))
     report["total_entries"] = len(entries)
-    report["by_split"] = {s: sum(1 for e in entries if e["split"] == s) for s in ("calibration", "test")}
+    report["partitions"] = {p: sum(1 for e in entries if e["partition"] == p) for p in ("train", "calibration", "test")}
+    report["pcm_dedup_groups"] = len(pcm_splits)
     (out / "corpus-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1))
-    print(json.dumps({"out": str(out), "total": len(entries), **report["by_split"],
+    print(json.dumps({"out": str(out), "total": len(entries), **report["partitions"],
                       "types": len(report["families"]), "dsp_conflicts": len(report["dsp_conflicts"]),
-                      "per_type": {t: report["families"].get(t, {}).get("selected", 0) for t in sorted(set(targets) | {"reject", "multi-sound"})}}, indent=1))
+                      "validation": "paths-unique+sha-ok+pcm-no-split-leak+groups-no-split-leak"}, indent=1))
 
 
 if __name__ == "__main__":

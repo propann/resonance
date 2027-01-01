@@ -3,362 +3,393 @@
   "split": "calibration",
   "qualification": "indicative-core-classifier-only-no-auto-filing",
   "threshold": "illustrative 0.9 uncalibrated",
-  "groups": 336,
-  "rows": 826,
+  "groups": 1138,
+  "rows": 1138,
   "named": {
-    "n": 826,
-    "accepted": 826,
+    "n": 1138,
+    "accepted": 1138,
     "coverage": 1,
-    "precisionConditional": 0.9588377723970944,
-    "accuracyAll": 0.9588377723970944,
-    "autoFiled": 824,
-    "autoFilePrecision": 0.9587378640776699,
+    "precisionConditional": 0.9244288224956063,
+    "accuracyAll": 0.9244288224956063,
+    "autoFiled": 1135,
+    "autoFilePrecision": 0.9242290748898678,
     "eligibleCoverage": 1,
-    "unsafeAcceptedReject": 1,
+    "unsafeAcceptedReject": 2,
     "matrix": {
       "808": {
-        "808": 61
+        "808": 58,
+        "kick": 2
       },
       "kick": {
-        "kick": 56
+        "kick": 97
       },
       "snare": {
-        "snare": 72,
+        "snare": 84,
+        "kick": 1,
         "percussion": 1
       },
       "hihat": {
-        "hihat": 84
+        "808": 1,
+        "hihat": 89
       },
       "clap": {
-        "clap": 12
+        "clap": 89,
+        "kick": 3
       },
       "cymbal": {
-        "cymbal": 38
+        "cymbal": 75,
+        "kick": 1
       },
       "percussion": {
-        "percussion": 95,
-        "kick": 3,
+        "percussion": 86,
+        "kick": 4,
         "other": 1
       },
       "bass": {
-        "bass": 62
+        "808": 8,
+        "bass": 50,
+        "kick": 4
       },
       "lead": {
-        "lead": 58
+        "lead": 92,
+        "kick": 1
       },
       "pad": {
-        "pad": 53
+        "808": 1,
+        "pad": 65,
+        "kick": 2
       },
       "vocal": {
-        "vocal": 64
-      },
-      "other": {
-        "other": 30
+        "vocal": 87
       },
       "fx": {
-        "fx": 60
+        "fx": 65,
+        "kick": 1
+      },
+      "other": {
+        "808": 1,
+        "other": 49,
+        "percussion": 3,
+        "clap": 2,
+        "kick": 1,
+        "bass": 1
       },
       "multi-sound": {
-        "multi-sound": 1,
-        "lead": 13
+        "loop": 1,
+        "lead": 20,
+        "kick": 1
       },
       "loop": {
-        "808": 5,
-        "loop": 44,
-        "pad": 3,
-        "multi-sound": 1,
-        "cymbal": 1,
-        "hihat": 2,
-        "fx": 2,
-        "vocal": 1
+        "808": 7,
+        "kick": 5,
+        "pad": 4,
+        "loop": 63,
+        "clap": 1,
+        "cymbal": 2,
+        "fx": 3,
+        "hihat": 1
       },
       "reject": {
-        "reject": 2,
-        "lead": 1
+        "lead": 2,
+        "reject": 3
       }
     },
     "perClass": {
       "808": {
-        "support": 61,
-        "predicted": 66,
-        "tp": 61,
-        "precision": 0.9242424242424242,
-        "recall": 1,
+        "support": 60,
+        "predicted": 76,
+        "tp": 58,
+        "precision": 0.7631578947368421,
+        "recall": 0.9666666666666667,
         "abstained": 0
       },
       "bass": {
         "support": 62,
-        "predicted": 62,
-        "tp": 62,
-        "precision": 1,
-        "recall": 1,
+        "predicted": 51,
+        "tp": 50,
+        "precision": 0.9803921568627451,
+        "recall": 0.8064516129032258,
         "abstained": 0
       },
       "clap": {
-        "support": 12,
-        "predicted": 12,
-        "tp": 12,
-        "precision": 1,
-        "recall": 1,
+        "support": 92,
+        "predicted": 92,
+        "tp": 89,
+        "precision": 0.967391304347826,
+        "recall": 0.967391304347826,
         "abstained": 0
       },
       "cymbal": {
-        "support": 38,
-        "predicted": 39,
-        "tp": 38,
-        "precision": 0.9743589743589743,
-        "recall": 1,
+        "support": 76,
+        "predicted": 77,
+        "tp": 75,
+        "precision": 0.974025974025974,
+        "recall": 0.9868421052631579,
         "abstained": 0
       },
       "fx": {
-        "support": 60,
-        "predicted": 62,
-        "tp": 60,
-        "precision": 0.967741935483871,
-        "recall": 1,
+        "support": 66,
+        "predicted": 68,
+        "tp": 65,
+        "precision": 0.9558823529411765,
+        "recall": 0.9848484848484849,
         "abstained": 0
       },
       "hihat": {
-        "support": 84,
-        "predicted": 86,
-        "tp": 84,
-        "precision": 0.9767441860465116,
-        "recall": 1,
+        "support": 90,
+        "predicted": 90,
+        "tp": 89,
+        "precision": 0.9888888888888889,
+        "recall": 0.9888888888888889,
         "abstained": 0
       },
       "kick": {
-        "support": 56,
-        "predicted": 59,
-        "tp": 56,
-        "precision": 0.9491525423728814,
+        "support": 97,
+        "predicted": 123,
+        "tp": 97,
+        "precision": 0.7886178861788617,
         "recall": 1,
         "abstained": 0
       },
       "lead": {
-        "support": 58,
-        "predicted": 72,
-        "tp": 58,
-        "precision": 0.8055555555555556,
-        "recall": 1,
+        "support": 93,
+        "predicted": 114,
+        "tp": 92,
+        "precision": 0.8070175438596491,
+        "recall": 0.989247311827957,
         "abstained": 0
       },
       "loop": {
-        "support": 59,
-        "predicted": 44,
-        "tp": 44,
-        "precision": 1,
-        "recall": 0.7457627118644068,
+        "support": 86,
+        "predicted": 64,
+        "tp": 63,
+        "precision": 0.984375,
+        "recall": 0.7325581395348837,
         "abstained": 0
       },
       "multi-sound": {
-        "support": 14,
-        "predicted": 2,
-        "tp": 1,
-        "precision": 0.5,
-        "recall": 0.07142857142857142,
+        "support": 22,
+        "predicted": 0,
+        "tp": 0,
+        "precision": null,
+        "recall": 0,
         "abstained": 0
       },
       "other": {
-        "support": 30,
-        "predicted": 31,
-        "tp": 30,
-        "precision": 0.967741935483871,
-        "recall": 1,
+        "support": 57,
+        "predicted": 50,
+        "tp": 49,
+        "precision": 0.98,
+        "recall": 0.8596491228070176,
         "abstained": 0
       },
       "pad": {
-        "support": 53,
-        "predicted": 56,
-        "tp": 53,
-        "precision": 0.9464285714285714,
-        "recall": 1,
+        "support": 68,
+        "predicted": 69,
+        "tp": 65,
+        "precision": 0.9420289855072463,
+        "recall": 0.9558823529411765,
         "abstained": 0
       },
       "percussion": {
-        "support": 99,
-        "predicted": 96,
-        "tp": 95,
-        "precision": 0.9895833333333334,
-        "recall": 0.9595959595959596,
+        "support": 91,
+        "predicted": 90,
+        "tp": 86,
+        "precision": 0.9555555555555556,
+        "recall": 0.945054945054945,
         "abstained": 0
       },
       "reject": {
-        "support": 3,
-        "predicted": 2,
-        "tp": 2,
+        "support": 5,
+        "predicted": 3,
+        "tp": 3,
         "precision": 1,
-        "recall": 0.6666666666666666,
+        "recall": 0.6,
         "abstained": 0
       },
       "snare": {
-        "support": 73,
-        "predicted": 72,
-        "tp": 72,
+        "support": 86,
+        "predicted": 84,
+        "tp": 84,
         "precision": 1,
-        "recall": 0.9863013698630136,
+        "recall": 0.9767441860465116,
         "abstained": 0
       },
       "vocal": {
-        "support": 64,
-        "predicted": 65,
-        "tp": 64,
-        "precision": 0.9846153846153847,
+        "support": 87,
+        "predicted": 87,
+        "tp": 87,
+        "precision": 1,
         "recall": 1,
         "abstained": 0
       }
     }
   },
   "blind": {
-    "n": 826,
-    "accepted": 826,
+    "n": 1138,
+    "accepted": 1138,
     "coverage": 1,
-    "precisionConditional": 0.47336561743341404,
-    "accuracyAll": 0.47336561743341404,
-    "autoFiled": 824,
-    "autoFilePrecision": 0.4720873786407767,
+    "precisionConditional": 0.47363796133567665,
+    "accuracyAll": 0.47363796133567665,
+    "autoFiled": 1135,
+    "autoFilePrecision": 0.4722466960352423,
     "eligibleCoverage": 1,
-    "unsafeAcceptedReject": 1,
+    "unsafeAcceptedReject": 2,
     "matrix": {
       "808": {
-        "808": 49,
-        "kick": 3,
-        "bass": 4,
+        "808": 46,
+        "kick": 7,
+        "bass": 2,
         "percussion": 5
       },
       "kick": {
-        "808": 4,
-        "bass": 8,
-        "percussion": 4,
-        "kick": 38,
+        "808": 8,
+        "kick": 65,
+        "bass": 15,
+        "percussion": 7,
         "other": 1,
         "clap": 1
       },
       "snare": {
-        "percussion": 24,
-        "clap": 40,
-        "kick": 4,
-        "snare": 1,
-        "loop": 1,
+        "808": 1,
+        "percussion": 27,
+        "clap": 46,
+        "snare": 4,
+        "bass": 1,
+        "loop": 2,
+        "kick": 3,
         "other": 1,
-        "hihat": 2
+        "hihat": 1
       },
       "hihat": {
-        "hihat": 57,
-        "clap": 25,
+        "clap": 45,
+        "hihat": 41,
+        "percussion": 2,
         "other": 1,
         "loop": 1
       },
       "clap": {
-        "clap": 9,
+        "snare": 1,
+        "clap": 80,
+        "percussion": 9,
         "loop": 1,
-        "percussion": 2
+        "other": 1
       },
       "cymbal": {
-        "cymbal": 20,
-        "loop": 4,
-        "clap": 13,
-        "hihat": 1
+        "808": 1,
+        "cymbal": 43,
+        "loop": 9,
+        "clap": 19,
+        "hihat": 3,
+        "other": 1
       },
       "percussion": {
-        "percussion": 95,
-        "kick": 3,
+        "percussion": 88,
+        "kick": 2,
         "other": 1
       },
       "bass": {
         "808": 8,
-        "bass": 53,
-        "kick": 1
+        "bass": 51,
+        "kick": 3
       },
       "lead": {
-        "808": 8,
-        "percussion": 25,
-        "bass": 2,
-        "kick": 16,
-        "other": 4,
-        "clap": 3
+        "808": 12,
+        "kick": 24,
+        "clap": 8,
+        "percussion": 37,
+        "loop": 2,
+        "other": 9,
+        "bass": 1
       },
       "pad": {
-        "808": 27,
-        "loop": 13,
-        "kick": 1,
-        "pad": 11,
+        "808": 25,
+        "pad": 28,
+        "kick": 2,
+        "loop": 10,
+        "percussion": 1,
+        "other": 1,
         "clap": 1
       },
       "vocal": {
         "808": 1,
-        "clap": 8,
-        "percussion": 30,
-        "other": 8,
-        "loop": 13,
+        "clap": 9,
+        "percussion": 34,
+        "other": 13,
+        "loop": 25,
         "cymbal": 2,
-        "snare": 1,
+        "snare": 2,
         "kick": 1
+      },
+      "fx": {
+        "808": 17,
+        "loop": 15,
+        "other": 7,
+        "hihat": 2,
+        "kick": 2,
+        "clap": 9,
+        "percussion": 9,
+        "cymbal": 5
       },
       "other": {
         "808": 1,
-        "other": 27,
-        "bass": 1,
-        "snare": 1
-      },
-      "fx": {
-        "808": 15,
-        "hihat": 1,
-        "kick": 2,
-        "clap": 11,
-        "percussion": 11,
-        "loop": 11,
-        "cymbal": 3,
-        "other": 6
+        "other": 50,
+        "percussion": 3,
+        "clap": 2,
+        "bass": 1
       },
       "multi-sound": {
-        "loop": 14
+        "loop": 18,
+        "cymbal": 4
       },
       "loop": {
-        "808": 10,
-        "loop": 29,
-        "cymbal": 13,
-        "pad": 7
+        "808": 15,
+        "loop": 40,
+        "pad": 11,
+        "cymbal": 18,
+        "kick": 2
       },
       "reject": {
         "808": 1,
-        "reject": 2
+        "kick": 1,
+        "reject": 3
       }
     },
     "perClass": {
       "808": {
-        "support": 61,
-        "predicted": 124,
-        "tp": 49,
-        "precision": 0.3951612903225806,
-        "recall": 0.8032786885245902,
+        "support": 60,
+        "predicted": 136,
+        "tp": 46,
+        "precision": 0.3382352941176471,
+        "recall": 0.7666666666666667,
         "abstained": 0
       },
       "bass": {
         "support": 62,
-        "predicted": 68,
-        "tp": 53,
-        "precision": 0.7794117647058824,
-        "recall": 0.8548387096774194,
+        "predicted": 71,
+        "tp": 51,
+        "precision": 0.7183098591549296,
+        "recall": 0.8225806451612904,
         "abstained": 0
       },
       "clap": {
-        "support": 12,
-        "predicted": 111,
-        "tp": 9,
-        "precision": 0.08108108108108109,
-        "recall": 0.75,
+        "support": 92,
+        "predicted": 220,
+        "tp": 80,
+        "precision": 0.36363636363636365,
+        "recall": 0.8695652173913043,
         "abstained": 0
       },
       "cymbal": {
-        "support": 38,
-        "predicted": 38,
-        "tp": 20,
-        "precision": 0.5263157894736842,
-        "recall": 0.5263157894736842,
+        "support": 76,
+        "predicted": 72,
+        "tp": 43,
+        "precision": 0.5972222222222222,
+        "recall": 0.5657894736842105,
         "abstained": 0
       },
       "fx": {
-        "support": 60,
+        "support": 66,
         "predicted": 0,
         "tp": 0,
         "precision": null,
@@ -366,23 +397,23 @@
         "abstained": 0
       },
       "hihat": {
-        "support": 84,
-        "predicted": 61,
-        "tp": 57,
-        "precision": 0.9344262295081968,
-        "recall": 0.6785714285714286,
+        "support": 90,
+        "predicted": 47,
+        "tp": 41,
+        "precision": 0.8723404255319149,
+        "recall": 0.45555555555555555,
         "abstained": 0
       },
       "kick": {
-        "support": 56,
-        "predicted": 69,
-        "tp": 38,
-        "precision": 0.5507246376811594,
-        "recall": 0.6785714285714286,
+        "support": 97,
+        "predicted": 112,
+        "tp": 65,
+        "precision": 0.5803571428571429,
+        "recall": 0.6701030927835051,
         "abstained": 0
       },
       "lead": {
-        "support": 58,
+        "support": 93,
         "predicted": 0,
         "tp": 0,
         "precision": null,
@@ -390,15 +421,15 @@
         "abstained": 0
       },
       "loop": {
-        "support": 59,
-        "predicted": 87,
-        "tp": 29,
-        "precision": 0.3333333333333333,
-        "recall": 0.4915254237288136,
+        "support": 86,
+        "predicted": 123,
+        "tp": 40,
+        "precision": 0.3252032520325203,
+        "recall": 0.46511627906976744,
         "abstained": 0
       },
       "multi-sound": {
-        "support": 14,
+        "support": 22,
         "predicted": 0,
         "tp": 0,
         "precision": null,
@@ -406,47 +437,47 @@
         "abstained": 0
       },
       "other": {
-        "support": 30,
-        "predicted": 49,
-        "tp": 27,
-        "precision": 0.5510204081632653,
-        "recall": 0.9,
+        "support": 57,
+        "predicted": 86,
+        "tp": 50,
+        "precision": 0.5813953488372093,
+        "recall": 0.8771929824561403,
         "abstained": 0
       },
       "pad": {
-        "support": 53,
-        "predicted": 18,
-        "tp": 11,
-        "precision": 0.6111111111111112,
-        "recall": 0.20754716981132076,
+        "support": 68,
+        "predicted": 39,
+        "tp": 28,
+        "precision": 0.717948717948718,
+        "recall": 0.4117647058823529,
         "abstained": 0
       },
       "percussion": {
-        "support": 99,
-        "predicted": 196,
-        "tp": 95,
-        "precision": 0.4846938775510204,
-        "recall": 0.9595959595959596,
+        "support": 91,
+        "predicted": 222,
+        "tp": 88,
+        "precision": 0.3963963963963964,
+        "recall": 0.967032967032967,
         "abstained": 0
       },
       "reject": {
-        "support": 3,
-        "predicted": 2,
-        "tp": 2,
+        "support": 5,
+        "predicted": 3,
+        "tp": 3,
         "precision": 1,
-        "recall": 0.6666666666666666,
+        "recall": 0.6,
         "abstained": 0
       },
       "snare": {
-        "support": 73,
-        "predicted": 3,
-        "tp": 1,
-        "precision": 0.3333333333333333,
-        "recall": 0.0136986301369863,
+        "support": 86,
+        "predicted": 7,
+        "tp": 4,
+        "precision": 0.5714285714285714,
+        "recall": 0.046511627906976744,
         "abstained": 0
       },
       "vocal": {
-        "support": 64,
+        "support": 87,
         "predicted": 0,
         "tp": 0,
         "precision": null,
@@ -456,81 +487,85 @@
     }
   },
   "guarded": {
-    "n": 826,
-    "accepted": 177,
-    "coverage": 0.21428571428571427,
-    "precisionConditional": 0.9491525423728814,
-    "accuracyAll": 0.2033898305084746,
-    "autoFiled": 174,
-    "autoFilePrecision": 0.9482758620689655,
-    "eligibleCoverage": 0.21142162818955043,
+    "n": 1138,
+    "accepted": 227,
+    "coverage": 0.19947275922671354,
+    "precisionConditional": 0.8942731277533039,
+    "accuracyAll": 0.17838312829525482,
+    "autoFiled": 222,
+    "autoFilePrecision": 0.8918918918918919,
+    "eligibleCoverage": 0.19593998234774934,
     "unsafeAcceptedReject": 0,
     "matrix": {
       "808": {
-        "808": 49,
-        "abstain": 12
+        "808": 45,
+        "abstain": 15
       },
       "kick": {
-        "abstain": 18,
-        "kick": 38
+        "kick": 65,
+        "abstain": 32
       },
       "snare": {
-        "abstain": 72,
-        "snare": 1
+        "abstain": 82,
+        "snare": 4
       },
       "hihat": {
-        "hihat": 57,
-        "abstain": 27
+        "abstain": 49,
+        "hihat": 41
       },
       "clap": {
-        "abstain": 12
+        "abstain": 92
       },
       "cymbal": {
-        "cymbal": 20,
-        "abstain": 18
+        "cymbal": 43,
+        "abstain": 33
       },
       "percussion": {
-        "abstain": 96,
-        "kick": 3
+        "abstain": 89,
+        "kick": 2
       },
       "bass": {
-        "abstain": 62
+        "808": 8,
+        "abstain": 51,
+        "kick": 3
       },
       "lead": {
-        "abstain": 58
+        "abstain": 92,
+        "kick": 1
       },
       "pad": {
-        "abstain": 53
+        "abstain": 68
       },
       "vocal": {
-        "abstain": 64
-      },
-      "other": {
-        "abstain": 30
+        "abstain": 87
       },
       "fx": {
-        "abstain": 60
+        "abstain": 66
+      },
+      "other": {
+        "808": 1,
+        "abstain": 56
       },
       "multi-sound": {
-        "abstain": 14
+        "abstain": 22
       },
       "loop": {
-        "808": 5,
-        "abstain": 53,
-        "cymbal": 1
+        "808": 7,
+        "abstain": 77,
+        "cymbal": 2
       },
       "reject": {
-        "reject": 3
+        "reject": 5
       }
     },
     "perClass": {
       "808": {
-        "support": 61,
-        "predicted": 54,
-        "tp": 49,
-        "precision": 0.9074074074074074,
-        "recall": 0.8032786885245902,
-        "abstained": 12
+        "support": 60,
+        "predicted": 61,
+        "tp": 45,
+        "precision": 0.7377049180327869,
+        "recall": 0.75,
+        "abstained": 15
       },
       "bass": {
         "support": 62,
@@ -538,119 +573,119 @@
         "tp": 0,
         "precision": null,
         "recall": 0,
-        "abstained": 62
+        "abstained": 51
       },
       "clap": {
-        "support": 12,
+        "support": 92,
         "predicted": 0,
         "tp": 0,
         "precision": null,
         "recall": 0,
-        "abstained": 12
+        "abstained": 92
       },
       "cymbal": {
-        "support": 38,
-        "predicted": 21,
-        "tp": 20,
-        "precision": 0.9523809523809523,
-        "recall": 0.5263157894736842,
-        "abstained": 18
+        "support": 76,
+        "predicted": 45,
+        "tp": 43,
+        "precision": 0.9555555555555556,
+        "recall": 0.5657894736842105,
+        "abstained": 33
       },
       "fx": {
-        "support": 60,
+        "support": 66,
         "predicted": 0,
         "tp": 0,
         "precision": null,
         "recall": 0,
-        "abstained": 60
+        "abstained": 66
       },
       "hihat": {
-        "support": 84,
-        "predicted": 57,
-        "tp": 57,
+        "support": 90,
+        "predicted": 41,
+        "tp": 41,
         "precision": 1,
-        "recall": 0.6785714285714286,
-        "abstained": 27
+        "recall": 0.45555555555555555,
+        "abstained": 49
       },
       "kick": {
-        "support": 56,
-        "predicted": 41,
-        "tp": 38,
-        "precision": 0.926829268292683,
-        "recall": 0.6785714285714286,
-        "abstained": 18
+        "support": 97,
+        "predicted": 71,
+        "tp": 65,
+        "precision": 0.9154929577464789,
+        "recall": 0.6701030927835051,
+        "abstained": 32
       },
       "lead": {
-        "support": 58,
+        "support": 93,
         "predicted": 0,
         "tp": 0,
         "precision": null,
         "recall": 0,
-        "abstained": 58
+        "abstained": 92
       },
       "loop": {
-        "support": 59,
+        "support": 86,
         "predicted": 0,
         "tp": 0,
         "precision": null,
         "recall": 0,
-        "abstained": 53
+        "abstained": 77
       },
       "multi-sound": {
-        "support": 14,
+        "support": 22,
         "predicted": 0,
         "tp": 0,
         "precision": null,
         "recall": 0,
-        "abstained": 14
+        "abstained": 22
       },
       "other": {
-        "support": 30,
+        "support": 57,
         "predicted": 0,
         "tp": 0,
         "precision": null,
         "recall": 0,
-        "abstained": 30
+        "abstained": 56
       },
       "pad": {
-        "support": 53,
+        "support": 68,
         "predicted": 0,
         "tp": 0,
         "precision": null,
         "recall": 0,
-        "abstained": 53
+        "abstained": 68
       },
       "percussion": {
-        "support": 99,
+        "support": 91,
         "predicted": 0,
         "tp": 0,
         "precision": null,
         "recall": 0,
-        "abstained": 96
+        "abstained": 89
       },
       "reject": {
-        "support": 3,
-        "predicted": 3,
-        "tp": 3,
+        "support": 5,
+        "predicted": 5,
+        "tp": 5,
         "precision": 1,
         "recall": 1,
         "abstained": 0
       },
       "snare": {
-        "support": 73,
-        "predicted": 1,
-        "tp": 1,
+        "support": 86,
+        "predicted": 4,
+        "tp": 4,
         "precision": 1,
-        "recall": 0.0136986301369863,
-        "abstained": 72
+        "recall": 0.046511627906976744,
+        "abstained": 82
       },
       "vocal": {
-        "support": 64,
+        "support": 87,
         "predicted": 0,
         "tp": 0,
         "precision": null,
         "recall": 0,
-        "abstained": 64
+        "abstained": 87
       }
     }
   },
@@ -658,219 +693,322 @@
     "Q0001",
     "Q0002",
     "Q0010",
+    "Q0021",
+    "Q0027",
+    "Q0031",
     "Q0033",
     "Q0037",
+    "Q0039",
+    "Q0041",
     "Q0042",
     "Q0045",
+    "Q0047",
+    "Q0048",
     "Q0050",
     "Q0057",
+    "Q0060",
     "Q0063",
     "Q0065",
     "Q0067",
     "Q0068",
+    "Q0075",
+    "Q0082",
     "Q0084",
+    "Q0087",
+    "Q0093",
     "Q0094",
     "Q0095",
     "Q0096",
-    "Q0107",
-    "Q0120",
+    "Q0106",
+    "Q0115",
+    "Q0119",
+    "Q0121",
     "Q0122",
-    "Q0123",
     "Q0124",
     "Q0125",
+    "Q0126",
     "Q0127",
+    "Q0128",
     "Q0129",
-    "Q0132",
+    "Q0130",
+    "Q0131",
     "Q0133",
     "Q0134",
-    "Q0137",
     "Q0138",
     "Q0139",
-    "Q0141",
+    "Q0140",
+    "Q0142",
+    "Q0143",
     "Q0145",
     "Q0146",
     "Q0148",
-    "Q0151",
-    "Q0152",
+    "Q0150",
     "Q0153",
     "Q0154",
+    "Q0155",
     "Q0156",
-    "Q0157",
     "Q0158",
-    "Q0159",
-    "Q0160",
-    "Q0161",
+    "Q0162",
     "Q0163",
     "Q0164",
+    "Q0165",
     "Q0166",
     "Q0169",
+    "Q0171",
     "Q0172",
+    "Q0173",
+    "Q0174",
     "Q0175",
     "Q0176",
+    "Q0177",
     "Q0178",
+    "Q0179",
     "Q0180",
     "Q0181",
+    "Q0182",
     "Q0184",
+    "Q0185",
     "Q0186",
     "Q0188",
+    "Q0189",
     "Q0190",
     "Q0191",
     "Q0192",
+    "Q0195",
     "Q0196",
     "Q0197",
     "Q0198",
+    "Q0200",
     "Q0201",
     "Q0202",
-    "Q0203",
-    "Q0205",
+    "Q0204",
+    "Q0206",
     "Q0207",
-    "Q0208",
     "Q0209",
     "Q0210",
     "Q0212",
-    "Q0213",
     "Q0215",
-    "Q0217",
     "Q0218",
     "Q0219",
     "Q0220",
-    "Q0221",
     "Q0222",
-    "Q0225",
-    "Q0226",
+    "Q0223",
+    "Q0227",
+    "Q0228",
     "Q0229",
+    "Q0230",
     "Q0231",
     "Q0232",
-    "Q0233",
+    "Q0234",
     "Q0235",
+    "Q0237",
     "Q0239",
+    "Q0240",
     "Q0242",
     "Q0243",
+    "Q0248",
+    "Q0256",
+    "Q0257",
     "Q0258",
-    "Q0259",
     "Q0260",
+    "Q0261",
     "Q0266",
     "Q0268",
-    "Q0269",
+    "Q0271",
     "Q0272",
+    "Q0279",
+    "Q0280",
     "Q0281",
     "Q0283",
     "Q0286",
     "Q0287",
+    "Q0288",
+    "Q0292",
+    "Q0293",
+    "Q0294",
     "Q0296",
-    "Q0309",
+    "Q0297",
+    "Q0299",
+    "Q0300",
+    "Q0308",
+    "Q0312",
+    "Q0314",
+    "Q0315",
     "Q0317",
+    "Q0318",
     "Q0320",
-    "Q0321",
+    "Q0322",
+    "Q0325",
     "Q0327",
+    "Q0328",
     "Q0331",
-    "Q0332",
+    "Q0334",
+    "Q0337",
+    "Q0339",
     "Q0341",
+    "Q0344",
     "Q0345",
-    "Q0348",
     "Q0349",
+    "Q0352",
     "Q0358",
     "Q0359",
+    "Q0360",
+    "Q0369",
+    "Q0375",
+    "Q0376",
+    "Q0385",
     "Q0390",
     "Q0392",
+    "Q0398",
+    "Q0414",
+    "Q0437",
     "Q0441",
+    "Q0457",
+    "Q0462",
+    "Q0465",
+    "Q0469",
+    "Q0484",
     "Q0486",
     "Q0487",
-    "Q0490",
-    "Q0494",
-    "Q0495",
+    "Q0497",
     "Q0499",
     "Q0503",
     "Q0504",
+    "Q0505",
+    "Q0508",
+    "Q0509",
+    "Q0511",
+    "Q0514",
+    "Q0515",
     "Q0516",
-    "Q0517",
+    "Q0518",
     "Q0519",
+    "Q0520",
+    "Q0525",
+    "Q0526",
+    "Q0527",
     "Q0530",
-    "Q0538",
+    "Q0533",
+    "Q0540",
     "Q0541",
     "Q0542",
-    "Q0549",
+    "Q0555",
+    "Q0556",
+    "Q0558",
+    "Q0562",
+    "Q0564",
+    "Q0568",
+    "Q0569",
     "Q0571",
-    "Q0574",
+    "Q0615",
+    "Q0688",
     "Q0705",
-    "Q0709",
+    "Q0706",
+    "Q0712",
     "Q0723",
+    "Q0724",
     "Q0725",
+    "Q0726",
+    "Q0739",
     "Q0743",
     "Q0755",
-    "Q0761",
     "Q0762",
     "Q0771",
-    "Q0778",
+    "Q0781",
     "Q0786",
     "Q0789",
     "Q0791",
-    "Q0794",
-    "Q0813",
-    "Q0821",
-    "Q0826",
-    "Q0828",
-    "Q0839",
-    "Q0840",
-    "Q0842",
-    "Q0865",
+    "Q0860",
+    "Q0861",
+    "Q0862",
+    "Q0863",
     "Q0866",
+    "Q0867",
+    "Q0868",
     "Q0869",
-    "Q0871",
-    "Q0872",
     "Q0873",
+    "Q0874",
+    "Q0875",
     "Q0876",
     "Q0877",
-    "Q0878",
     "Q0879",
-    "Q0884",
+    "Q0881",
+    "Q0882",
+    "Q0883",
     "Q0885",
     "Q0886",
     "Q0887",
     "Q0888",
+    "Q0889",
+    "Q0890",
     "Q0891",
-    "Q0896",
+    "Q0892",
+    "Q0893",
+    "Q0895",
     "Q0897",
     "Q0898",
     "Q0899",
-    "Q0902",
+    "Q0901",
     "Q0904",
+    "Q0905",
     "Q0906",
     "Q0907",
+    "Q0908",
     "Q0910",
     "Q0911",
     "Q0912",
+    "Q0913",
     "Q0915",
     "Q0916",
     "Q0917",
+    "Q0918",
     "Q0919",
     "Q0920",
-    "Q0922",
+    "Q0921",
     "Q0923",
+    "Q0925",
+    "Q0926",
     "Q0927",
-    "Q0928",
     "Q0929",
+    "Q0931",
     "Q0932",
     "Q0933",
     "Q0934",
-    "Q0935",
+    "Q0936",
     "Q0937",
-    "Q0939",
+    "Q0938",
     "Q0940",
     "Q0941",
+    "Q0942",
+    "Q0945",
+    "Q0946",
+    "Q0947",
+    "Q0949",
     "Q0950",
     "Q0951",
+    "Q0952",
+    "Q0953",
+    "Q0954",
     "Q0956",
     "Q0957",
     "Q0958",
+    "Q0959",
+    "Q0960",
+    "Q0961",
     "Q0963",
-    "Q0966",
-    "Q0969",
+    "Q0964",
+    "Q0965",
+    "Q0967",
+    "Q0968",
     "Q0970",
     "Q0971",
+    "Q0972",
+    "Q0973",
     "Q0975",
     "Q0976",
+    "Q0977",
     "Q0978",
+    "Q0980",
     "Q0981",
     "Q0982",
     "Q0985",
@@ -880,31 +1018,31 @@
     "Q0996",
     "Q0997",
     "Q0999",
+    "Q1001",
     "Q1002",
     "Q1004",
     "Q1006",
-    "Q1009",
+    "Q1007",
     "Q1011",
     "Q1012",
     "Q1013",
+    "Q1015",
     "Q1017",
     "Q1020",
-    "Q1021",
     "Q1022",
     "Q1023",
+    "Q1024",
     "Q1026",
+    "Q1027",
     "Q1030",
-    "Q1031",
     "Q1032",
     "Q1033",
-    "Q1035",
     "Q1036",
-    "Q1037",
     "Q1038",
     "Q1040",
     "Q1041",
+    "Q1042",
     "Q1044",
-    "Q1046",
     "Q1047",
     "Q1048",
     "Q1050",
@@ -913,176 +1051,222 @@
     "Q1056",
     "Q1058",
     "Q1059",
-    "Q1061",
-    "Q1062",
-    "Q1068",
+    "Q1063",
+    "Q1064",
+    "Q1065",
+    "Q1067",
     "Q1069",
+    "Q1070",
+    "Q1071",
     "Q1073",
-    "Q1075",
-    "Q1076",
+    "Q1074",
     "Q1077",
     "Q1078",
     "Q1079",
-    "Q1081",
+    "Q1080",
+    "Q1082",
+    "Q1083",
     "Q1084",
     "Q1086",
     "Q1087",
+    "Q1088",
     "Q1089",
     "Q1090",
-    "Q1093",
+    "Q1092",
+    "Q1094",
     "Q1095",
+    "Q1096",
     "Q1097",
     "Q1098",
     "Q1099",
     "Q1100",
+    "Q1101",
+    "Q1102",
     "Q1103",
+    "Q1104",
+    "Q1105",
     "Q1106",
     "Q1108",
     "Q1110",
     "Q1111",
+    "Q1112",
     "Q1113",
-    "Q1114",
+    "Q1115",
+    "Q1116",
+    "Q1117",
+    "Q1118",
     "Q1119",
+    "Q1120",
+    "Q1121",
     "Q1122",
-    "Q1123",
-    "Q1124",
     "Q1125",
-    "Q1128",
+    "Q1126",
+    "Q1127",
+    "Q1129",
     "Q1130",
     "Q1131",
-    "Q1132",
     "Q1133",
     "Q1134",
-    "Q1136",
+    "Q1135",
     "Q1138",
+    "Q1139",
     "Q1141",
+    "Q1144",
     "Q1145",
-    "Q1146",
     "Q1148",
+    "Q1150",
     "Q1151",
+    "Q1152",
+    "Q1153",
     "Q1154",
     "Q1155",
     "Q1156",
     "Q1157",
+    "Q1158",
     "Q1159",
     "Q1160",
+    "Q1161",
     "Q1162",
-    "Q1165",
     "Q1166",
-    "Q1167",
     "Q1169",
+    "Q1170",
     "Q1171",
     "Q1172",
     "Q1173",
     "Q1175",
+    "Q1176",
     "Q1177",
     "Q1178",
+    "Q1179",
+    "Q1181",
+    "Q1188",
     "Q1194",
     "Q1195",
     "Q1198",
     "Q1201",
     "Q1202",
+    "Q1204",
     "Q1206",
+    "Q1208",
     "Q1209",
-    "Q1210",
     "Q1211",
+    "Q1213",
     "Q1215",
     "Q1218",
-    "Q1219",
+    "Q1220",
     "Q1222",
-    "Q1223",
     "Q1224",
     "Q1226",
     "Q1227",
     "Q1228",
     "Q1231",
-    "Q1232",
-    "Q1233",
     "Q1235",
     "Q1236",
     "Q1238",
     "Q1242",
-    "Q1244",
+    "Q1243",
     "Q1245",
-    "Q1256",
+    "Q1250",
+    "Q1258",
     "Q1261",
-    "Q1262",
     "Q1263",
-    "Q1266",
-    "Q1267",
+    "Q1268",
     "Q1273",
+    "Q1275",
+    "Q1278",
     "Q1280",
     "Q1287",
     "Q1288",
     "Q1292",
     "Q1298",
     "Q1301",
-    "Q1304",
-    "Q1306",
+    "Q1302",
     "Q1307",
     "Q1308",
-    "Q1311",
     "Q1313",
     "Q1314",
     "Q1316",
-    "Q1321",
+    "Q1319",
     "Q1323",
+    "Q1324",
     "Q1325",
-    "Q1333",
+    "Q1327",
+    "Q1330",
+    "Q1334",
     "Q1335",
     "Q1341",
-    "Q1342",
-    "Q1345",
+    "Q1343",
+    "Q1344",
+    "Q1346",
     "Q1347",
-    "Q1348",
     "Q1349",
     "Q1350",
     "Q1353",
-    "Q1354",
+    "Q1355",
     "Q1358",
-    "Q1361",
+    "Q1359",
+    "Q1364",
     "Q1372",
+    "Q1373",
     "Q1374",
-    "Q1383",
+    "Q1375",
+    "Q1381",
     "Q1387",
     "Q1388",
+    "Q1391",
     "Q1402",
-    "Q1410",
     "Q1412",
+    "Q1416",
     "Q1419",
-    "Q1422",
+    "Q1423",
     "Q1424",
+    "Q1426",
     "Q1427",
-    "Q1437",
+    "Q1432",
+    "Q1438",
     "Q1441",
+    "Q1443",
     "Q1450",
     "Q1453",
     "Q1455",
+    "Q1457",
     "Q1458",
     "Q1459",
+    "Q1462",
+    "Q1464",
     "Q1467",
     "Q1471",
+    "Q1476",
     "Q1477",
-    "Q1479",
+    "Q1478",
     "Q1482",
     "Q1484",
+    "Q1485",
     "Q1490",
+    "Q1491",
     "Q1492",
+    "Q1493",
     "Q1494",
+    "Q1496",
+    "Q1497",
     "Q1498",
-    "Q1501",
+    "Q1500",
+    "Q1502",
     "Q1503",
     "Q1504",
     "Q1505",
-    "Q1506",
     "Q1507",
     "Q1508",
+    "Q1510",
     "Q1511",
-    "Q1512"
+    "Q1512",
+    "Q1514",
+    "Q1515",
+    "Q1516"
   ],
-  "categoryLabeled": 823,
-  "categoryNamedCorrect": 794,
-  "categoryBlindCorrect": 761,
+  "categoryLabeled": 1133,
+  "categoryNamedCorrect": 1088,
+  "categoryBlindCorrect": 1036,
   "disagreements": [
     {
       "id": "Q0001",
@@ -1106,6 +1290,27 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q0021",
+      "truth": "kick",
+      "named": "kick",
+      "blind": "bass",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0027",
+      "truth": "kick",
+      "named": "kick",
+      "blind": "bass",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0031",
+      "truth": "kick",
+      "named": "kick",
+      "blind": "bass",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q0033",
       "truth": "kick",
       "named": "kick",
@@ -1117,6 +1322,20 @@
       "truth": "kick",
       "named": "kick",
       "blind": "other",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0039",
+      "truth": "kick",
+      "named": "kick",
+      "blind": "808",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0041",
+      "truth": "kick",
+      "named": "kick",
+      "blind": "percussion",
       "guarded": "abstain"
     },
     {
@@ -1134,6 +1353,20 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q0047",
+      "truth": "kick",
+      "named": "kick",
+      "blind": "bass",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0048",
+      "truth": "kick",
+      "named": "kick",
+      "blind": "808",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q0050",
       "truth": "kick",
       "named": "kick",
@@ -1145,6 +1378,13 @@
       "truth": "kick",
       "named": "kick",
       "blind": "808",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0060",
+      "truth": "kick",
+      "named": "kick",
+      "blind": "bass",
       "guarded": "abstain"
     },
     {
@@ -1176,10 +1416,38 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q0075",
+      "truth": "kick",
+      "named": "kick",
+      "blind": "bass",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0082",
+      "truth": "kick",
+      "named": "kick",
+      "blind": "bass",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q0084",
       "truth": "kick",
       "named": "kick",
       "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0087",
+      "truth": "kick",
+      "named": "kick",
+      "blind": "808",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0093",
+      "truth": "kick",
+      "named": "kick",
+      "blind": "808",
       "guarded": "abstain"
     },
     {
@@ -1204,14 +1472,28 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0107",
+      "id": "Q0106",
+      "truth": "kick",
+      "named": "kick",
+      "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0115",
       "truth": "kick",
       "named": "kick",
       "blind": "808",
       "guarded": "abstain"
     },
     {
-      "id": "Q0120",
+      "id": "Q0119",
+      "truth": "kick",
+      "named": "kick",
+      "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0121",
       "truth": "snare",
       "named": "snare",
       "blind": "percussion",
@@ -1220,15 +1502,8 @@
     {
       "id": "Q0122",
       "truth": "snare",
-      "named": "snare",
+      "named": "kick",
       "blind": "percussion",
-      "guarded": "abstain"
-    },
-    {
-      "id": "Q0123",
-      "truth": "snare",
-      "named": "snare",
-      "blind": "clap",
       "guarded": "abstain"
     },
     {
@@ -1246,10 +1521,24 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q0126",
+      "truth": "snare",
+      "named": "snare",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q0127",
       "truth": "snare",
       "named": "snare",
       "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0128",
+      "truth": "snare",
+      "named": "snare",
+      "blind": "percussion",
       "guarded": "abstain"
     },
     {
@@ -1260,10 +1549,17 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0132",
+      "id": "Q0130",
       "truth": "snare",
       "named": "snare",
-      "blind": "kick",
+      "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0131",
+      "truth": "snare",
+      "named": "snare",
+      "blind": "clap",
       "guarded": "abstain"
     },
     {
@@ -1275,13 +1571,6 @@
     },
     {
       "id": "Q0134",
-      "truth": "snare",
-      "named": "snare",
-      "blind": "percussion",
-      "guarded": "abstain"
-    },
-    {
-      "id": "Q0137",
       "truth": "snare",
       "named": "snare",
       "blind": "percussion",
@@ -1302,7 +1591,21 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0141",
+      "id": "Q0140",
+      "truth": "snare",
+      "named": "snare",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0142",
+      "truth": "snare",
+      "named": "snare",
+      "blind": "bass",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0143",
       "truth": "snare",
       "named": "snare",
       "blind": "clap",
@@ -1330,17 +1633,10 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0151",
+      "id": "Q0150",
       "truth": "snare",
       "named": "snare",
-      "blind": "clap",
-      "guarded": "abstain"
-    },
-    {
-      "id": "Q0152",
-      "truth": "snare",
-      "named": "snare",
-      "blind": "percussion",
+      "blind": "kick",
       "guarded": "abstain"
     },
     {
@@ -1358,14 +1654,14 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0156",
+      "id": "Q0155",
       "truth": "snare",
       "named": "snare",
       "blind": "clap",
       "guarded": "abstain"
     },
     {
-      "id": "Q0157",
+      "id": "Q0156",
       "truth": "snare",
       "named": "snare",
       "blind": "clap",
@@ -1379,24 +1675,10 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0159",
+      "id": "Q0162",
       "truth": "snare",
       "named": "snare",
       "blind": "clap",
-      "guarded": "abstain"
-    },
-    {
-      "id": "Q0160",
-      "truth": "snare",
-      "named": "snare",
-      "blind": "percussion",
-      "guarded": "abstain"
-    },
-    {
-      "id": "Q0161",
-      "truth": "snare",
-      "named": "snare",
-      "blind": "percussion",
       "guarded": "abstain"
     },
     {
@@ -1414,6 +1696,13 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q0165",
+      "truth": "snare",
+      "named": "snare",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q0166",
       "truth": "snare",
       "named": "snare",
@@ -1428,10 +1717,31 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q0171",
+      "truth": "snare",
+      "named": "snare",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q0172",
       "truth": "snare",
       "named": "snare",
       "blind": "kick",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0173",
+      "truth": "snare",
+      "named": "snare",
+      "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0174",
+      "truth": "snare",
+      "named": "snare",
+      "blind": "clap",
       "guarded": "abstain"
     },
     {
@@ -1449,7 +1759,21 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q0177",
+      "truth": "snare",
+      "named": "snare",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q0178",
+      "truth": "snare",
+      "named": "snare",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0179",
       "truth": "snare",
       "named": "snare",
       "blind": "clap",
@@ -1470,7 +1794,21 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q0182",
+      "truth": "snare",
+      "named": "snare",
+      "blind": "808",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q0184",
+      "truth": "snare",
+      "named": "snare",
+      "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0185",
       "truth": "snare",
       "named": "snare",
       "blind": "percussion",
@@ -1491,6 +1829,13 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q0189",
+      "truth": "snare",
+      "named": "snare",
+      "blind": "hihat",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q0190",
       "truth": "snare",
       "named": "snare",
@@ -1506,6 +1851,13 @@
     },
     {
       "id": "Q0192",
+      "truth": "snare",
+      "named": "snare",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0195",
       "truth": "snare",
       "named": "snare",
       "blind": "clap",
@@ -1533,6 +1885,13 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q0200",
+      "truth": "snare",
+      "named": "snare",
+      "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q0201",
       "truth": "snare",
       "named": "snare",
@@ -1547,28 +1906,21 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0203",
-      "truth": "snare",
-      "named": "snare",
-      "blind": "clap",
-      "guarded": "abstain"
-    },
-    {
-      "id": "Q0205",
-      "truth": "snare",
-      "named": "snare",
-      "blind": "kick",
-      "guarded": "abstain"
-    },
-    {
-      "id": "Q0207",
+      "id": "Q0204",
       "truth": "snare",
       "named": "snare",
       "blind": "percussion",
       "guarded": "abstain"
     },
     {
-      "id": "Q0208",
+      "id": "Q0206",
+      "truth": "snare",
+      "named": "snare",
+      "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0207",
       "truth": "snare",
       "named": "snare",
       "blind": "percussion",
@@ -1596,13 +1948,6 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0213",
-      "truth": "snare",
-      "named": "snare",
-      "blind": "clap",
-      "guarded": "abstain"
-    },
-    {
       "id": "Q0214",
       "truth": "snare",
       "named": "percussion",
@@ -1611,13 +1956,6 @@
     },
     {
       "id": "Q0215",
-      "truth": "snare",
-      "named": "snare",
-      "blind": "percussion",
-      "guarded": "abstain"
-    },
-    {
-      "id": "Q0217",
       "truth": "snare",
       "named": "snare",
       "blind": "percussion",
@@ -1645,13 +1983,6 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0221",
-      "truth": "snare",
-      "named": "snare",
-      "blind": "clap",
-      "guarded": "abstain"
-    },
-    {
       "id": "Q0222",
       "truth": "snare",
       "named": "snare",
@@ -1659,21 +1990,35 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0225",
+      "id": "Q0223",
       "truth": "snare",
       "named": "snare",
-      "blind": "hihat",
+      "blind": "clap",
       "guarded": "abstain"
     },
     {
-      "id": "Q0226",
+      "id": "Q0227",
       "truth": "snare",
       "named": "snare",
-      "blind": "hihat",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0228",
+      "truth": "snare",
+      "named": "snare",
+      "blind": "percussion",
       "guarded": "abstain"
     },
     {
       "id": "Q0229",
+      "truth": "snare",
+      "named": "snare",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0230",
       "truth": "snare",
       "named": "snare",
       "blind": "clap",
@@ -1694,10 +2039,10 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0233",
+      "id": "Q0234",
       "truth": "snare",
       "named": "snare",
-      "blind": "clap",
+      "blind": "percussion",
       "guarded": "abstain"
     },
     {
@@ -1708,10 +2053,24 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q0237",
+      "truth": "snare",
+      "named": "snare",
+      "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q0239",
       "truth": "snare",
       "named": "snare",
       "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0240",
+      "truth": "hihat",
+      "named": "hihat",
+      "blind": "clap",
       "guarded": "abstain"
     },
     {
@@ -1729,6 +2088,27 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q0248",
+      "truth": "hihat",
+      "named": "hihat",
+      "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0256",
+      "truth": "hihat",
+      "named": "hihat",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0257",
+      "truth": "hihat",
+      "named": "hihat",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q0258",
       "truth": "hihat",
       "named": "hihat",
@@ -1736,14 +2116,14 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0259",
+      "id": "Q0260",
       "truth": "hihat",
       "named": "hihat",
       "blind": "clap",
       "guarded": "abstain"
     },
     {
-      "id": "Q0260",
+      "id": "Q0261",
       "truth": "hihat",
       "named": "hihat",
       "blind": "clap",
@@ -1764,14 +2144,28 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0269",
+      "id": "Q0271",
+      "truth": "hihat",
+      "named": "hihat",
+      "blind": "other",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0272",
       "truth": "hihat",
       "named": "hihat",
       "blind": "clap",
       "guarded": "abstain"
     },
     {
-      "id": "Q0272",
+      "id": "Q0279",
+      "truth": "hihat",
+      "named": "hihat",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0280",
       "truth": "hihat",
       "named": "hihat",
       "blind": "clap",
@@ -1806,6 +2200,34 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q0288",
+      "truth": "hihat",
+      "named": "hihat",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0292",
+      "truth": "hihat",
+      "named": "808",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0293",
+      "truth": "hihat",
+      "named": "hihat",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0294",
+      "truth": "hihat",
+      "named": "hihat",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q0296",
       "truth": "hihat",
       "named": "hihat",
@@ -1813,14 +2235,63 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0309",
+      "id": "Q0297",
       "truth": "hihat",
       "named": "hihat",
-      "blind": "other",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0299",
+      "truth": "hihat",
+      "named": "hihat",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0300",
+      "truth": "hihat",
+      "named": "hihat",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0308",
+      "truth": "hihat",
+      "named": "hihat",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0312",
+      "truth": "hihat",
+      "named": "hihat",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0314",
+      "truth": "hihat",
+      "named": "hihat",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0315",
+      "truth": "hihat",
+      "named": "hihat",
+      "blind": "clap",
       "guarded": "abstain"
     },
     {
       "id": "Q0317",
+      "truth": "hihat",
+      "named": "hihat",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0318",
       "truth": "hihat",
       "named": "hihat",
       "blind": "clap",
@@ -1834,14 +2305,28 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0321",
+      "id": "Q0322",
       "truth": "hihat",
       "named": "hihat",
       "blind": "clap",
       "guarded": "abstain"
     },
     {
+      "id": "Q0325",
+      "truth": "hihat",
+      "named": "hihat",
+      "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q0327",
+      "truth": "hihat",
+      "named": "hihat",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0328",
       "truth": "hihat",
       "named": "hihat",
       "blind": "clap",
@@ -1855,7 +2340,21 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0332",
+      "id": "Q0334",
+      "truth": "hihat",
+      "named": "hihat",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0337",
+      "truth": "hihat",
+      "named": "hihat",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0339",
       "truth": "hihat",
       "named": "hihat",
       "blind": "clap",
@@ -1869,6 +2368,13 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q0344",
+      "truth": "hihat",
+      "named": "hihat",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q0345",
       "truth": "hihat",
       "named": "hihat",
@@ -1876,14 +2382,14 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0348",
+      "id": "Q0349",
       "truth": "hihat",
       "named": "hihat",
       "blind": "clap",
       "guarded": "abstain"
     },
     {
-      "id": "Q0349",
+      "id": "Q0352",
       "truth": "hihat",
       "named": "hihat",
       "blind": "clap",
@@ -1904,6 +2410,111 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q0360",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "snare",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0361",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0363",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0365",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0366",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0367",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0368",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0369",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0371",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0372",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0373",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0374",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0375",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0376",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0378",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q0379",
       "truth": "clap",
       "named": "clap",
@@ -1911,7 +2522,56 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q0380",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0381",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0382",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0383",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0385",
+      "truth": "clap",
+      "named": "kick",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q0387",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0388",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0389",
       "truth": "clap",
       "named": "clap",
       "blind": "clap",
@@ -1925,6 +2585,13 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q0391",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q0392",
       "truth": "clap",
       "named": "clap",
@@ -1932,7 +2599,168 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q0393",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0395",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0396",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0397",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0398",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0399",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0401",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0403",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0404",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0405",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0406",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0407",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q0408",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0409",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0410",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0411",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0412",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0413",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0414",
+      "truth": "clap",
+      "named": "kick",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0415",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0416",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0418",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0419",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0422",
       "truth": "clap",
       "named": "clap",
       "blind": "clap",
@@ -1953,6 +2781,62 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q0428",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0430",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0431",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0432",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0435",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0436",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0437",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0439",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q0441",
       "truth": "clap",
       "named": "clap",
@@ -1960,7 +2844,168 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0454",
+      "id": "Q0442",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0443",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0445",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0446",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0448",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0450",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0451",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0452",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0453",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0456",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0457",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0458",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0459",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0460",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0461",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0462",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0463",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0464",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0465",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "other",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0467",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0468",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0469",
+      "truth": "clap",
+      "named": "kick",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0470",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0471",
       "truth": "clap",
       "named": "clap",
       "blind": "clap",
@@ -1988,6 +3033,34 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q0475",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0476",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0477",
+      "truth": "clap",
+      "named": "clap",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0484",
+      "truth": "cymbal",
+      "named": "cymbal",
+      "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q0486",
       "truth": "cymbal",
       "named": "cymbal",
@@ -2002,21 +3075,7 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0490",
-      "truth": "cymbal",
-      "named": "cymbal",
-      "blind": "loop",
-      "guarded": "abstain"
-    },
-    {
-      "id": "Q0494",
-      "truth": "cymbal",
-      "named": "cymbal",
-      "blind": "clap",
-      "guarded": "abstain"
-    },
-    {
-      "id": "Q0495",
+      "id": "Q0497",
       "truth": "cymbal",
       "named": "cymbal",
       "blind": "clap",
@@ -2039,6 +3098,48 @@
     {
       "id": "Q0504",
       "truth": "cymbal",
+      "named": "kick",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0505",
+      "truth": "cymbal",
+      "named": "cymbal",
+      "blind": "808",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0508",
+      "truth": "cymbal",
+      "named": "cymbal",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0509",
+      "truth": "cymbal",
+      "named": "cymbal",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0511",
+      "truth": "cymbal",
+      "named": "cymbal",
+      "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0514",
+      "truth": "cymbal",
+      "named": "cymbal",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0515",
+      "truth": "cymbal",
       "named": "cymbal",
       "blind": "clap",
       "guarded": "abstain"
@@ -2051,7 +3152,7 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0517",
+      "id": "Q0518",
       "truth": "cymbal",
       "named": "cymbal",
       "blind": "clap",
@@ -2065,6 +3166,34 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q0520",
+      "truth": "cymbal",
+      "named": "cymbal",
+      "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0525",
+      "truth": "cymbal",
+      "named": "cymbal",
+      "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0526",
+      "truth": "cymbal",
+      "named": "cymbal",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0527",
+      "truth": "cymbal",
+      "named": "cymbal",
+      "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q0530",
       "truth": "cymbal",
       "named": "cymbal",
@@ -2072,7 +3201,14 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0538",
+      "id": "Q0533",
+      "truth": "cymbal",
+      "named": "cymbal",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0540",
       "truth": "cymbal",
       "named": "cymbal",
       "blind": "clap",
@@ -2093,7 +3229,49 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0549",
+      "id": "Q0555",
+      "truth": "cymbal",
+      "named": "cymbal",
+      "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0556",
+      "truth": "cymbal",
+      "named": "cymbal",
+      "blind": "hihat",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0558",
+      "truth": "cymbal",
+      "named": "cymbal",
+      "blind": "hihat",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0562",
+      "truth": "cymbal",
+      "named": "cymbal",
+      "blind": "other",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0564",
+      "truth": "cymbal",
+      "named": "cymbal",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0568",
+      "truth": "cymbal",
+      "named": "cymbal",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0569",
       "truth": "cymbal",
       "named": "cymbal",
       "blind": "clap",
@@ -2107,10 +3285,10 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0574",
-      "truth": "cymbal",
-      "named": "cymbal",
-      "blind": "clap",
+      "id": "Q0580",
+      "truth": "percussion",
+      "named": "percussion",
+      "blind": "percussion",
       "guarded": "abstain"
     },
     {
@@ -2121,7 +3299,7 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0582",
+      "id": "Q0583",
       "truth": "percussion",
       "named": "percussion",
       "blind": "percussion",
@@ -2129,13 +3307,6 @@
     },
     {
       "id": "Q0584",
-      "truth": "percussion",
-      "named": "percussion",
-      "blind": "percussion",
-      "guarded": "abstain"
-    },
-    {
-      "id": "Q0585",
       "truth": "percussion",
       "named": "percussion",
       "blind": "percussion",
@@ -2198,27 +3369,6 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0595",
-      "truth": "percussion",
-      "named": "percussion",
-      "blind": "percussion",
-      "guarded": "abstain"
-    },
-    {
-      "id": "Q0596",
-      "truth": "percussion",
-      "named": "percussion",
-      "blind": "percussion",
-      "guarded": "abstain"
-    },
-    {
-      "id": "Q0597",
-      "truth": "percussion",
-      "named": "percussion",
-      "blind": "percussion",
-      "guarded": "abstain"
-    },
-    {
       "id": "Q0598",
       "truth": "percussion",
       "named": "percussion",
@@ -2226,7 +3376,14 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0600",
+      "id": "Q0599",
+      "truth": "percussion",
+      "named": "percussion",
+      "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0601",
       "truth": "percussion",
       "named": "percussion",
       "blind": "percussion",
@@ -2234,13 +3391,6 @@
     },
     {
       "id": "Q0602",
-      "truth": "percussion",
-      "named": "percussion",
-      "blind": "percussion",
-      "guarded": "abstain"
-    },
-    {
-      "id": "Q0603",
       "truth": "percussion",
       "named": "percussion",
       "blind": "percussion",
@@ -2296,6 +3446,13 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q0612",
+      "truth": "percussion",
+      "named": "percussion",
+      "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q0613",
       "truth": "percussion",
       "named": "percussion",
@@ -2306,6 +3463,13 @@
       "id": "Q0614",
       "truth": "percussion",
       "named": "percussion",
+      "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0615",
+      "truth": "percussion",
+      "named": "kick",
       "blind": "percussion",
       "guarded": "abstain"
     },
@@ -2338,7 +3502,7 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0620",
+      "id": "Q0621",
       "truth": "percussion",
       "named": "percussion",
       "blind": "percussion",
@@ -2380,13 +3544,6 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0627",
-      "truth": "percussion",
-      "named": "percussion",
-      "blind": "percussion",
-      "guarded": "abstain"
-    },
-    {
       "id": "Q0628",
       "truth": "percussion",
       "named": "percussion",
@@ -2395,13 +3552,6 @@
     },
     {
       "id": "Q0629",
-      "truth": "percussion",
-      "named": "percussion",
-      "blind": "percussion",
-      "guarded": "abstain"
-    },
-    {
-      "id": "Q0630",
       "truth": "percussion",
       "named": "percussion",
       "blind": "percussion",
@@ -2422,13 +3572,6 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0633",
-      "truth": "percussion",
-      "named": "percussion",
-      "blind": "percussion",
-      "guarded": "abstain"
-    },
-    {
       "id": "Q0634",
       "truth": "percussion",
       "named": "percussion",
@@ -2443,14 +3586,14 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0636",
+      "id": "Q0637",
       "truth": "percussion",
       "named": "percussion",
       "blind": "percussion",
       "guarded": "abstain"
     },
     {
-      "id": "Q0637",
+      "id": "Q0638",
       "truth": "percussion",
       "named": "percussion",
       "blind": "percussion",
@@ -2492,14 +3635,7 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0644",
-      "truth": "percussion",
-      "named": "percussion",
-      "blind": "percussion",
-      "guarded": "abstain"
-    },
-    {
-      "id": "Q0645",
+      "id": "Q0646",
       "truth": "percussion",
       "named": "percussion",
       "blind": "percussion",
@@ -2520,14 +3656,14 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0650",
+      "id": "Q0651",
       "truth": "percussion",
       "named": "percussion",
       "blind": "percussion",
       "guarded": "abstain"
     },
     {
-      "id": "Q0652",
+      "id": "Q0653",
       "truth": "percussion",
       "named": "percussion",
       "blind": "percussion",
@@ -2555,20 +3691,6 @@
       "guarded": "kick"
     },
     {
-      "id": "Q0657",
-      "truth": "percussion",
-      "named": "percussion",
-      "blind": "percussion",
-      "guarded": "abstain"
-    },
-    {
-      "id": "Q0658",
-      "truth": "percussion",
-      "named": "other",
-      "blind": "other",
-      "guarded": "abstain"
-    },
-    {
       "id": "Q0659",
       "truth": "percussion",
       "named": "percussion",
@@ -2590,7 +3712,7 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0662",
+      "id": "Q0663",
       "truth": "percussion",
       "named": "percussion",
       "blind": "percussion",
@@ -2639,7 +3761,7 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0671",
+      "id": "Q0670",
       "truth": "percussion",
       "named": "percussion",
       "blind": "percussion",
@@ -2653,7 +3775,7 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0674",
+      "id": "Q0673",
       "truth": "percussion",
       "named": "percussion",
       "blind": "percussion",
@@ -2681,7 +3803,21 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q0678",
+      "truth": "percussion",
+      "named": "percussion",
+      "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q0679",
+      "truth": "percussion",
+      "named": "percussion",
+      "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0680",
       "truth": "percussion",
       "named": "percussion",
       "blind": "percussion",
@@ -2702,7 +3838,7 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0684",
+      "id": "Q0683",
       "truth": "percussion",
       "named": "percussion",
       "blind": "percussion",
@@ -2732,7 +3868,7 @@
     {
       "id": "Q0688",
       "truth": "percussion",
-      "named": "percussion",
+      "named": "kick",
       "blind": "percussion",
       "guarded": "abstain"
     },
@@ -2744,17 +3880,10 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0690",
+      "id": "Q0692",
       "truth": "percussion",
-      "named": "percussion",
-      "blind": "percussion",
-      "guarded": "abstain"
-    },
-    {
-      "id": "Q0691",
-      "truth": "percussion",
-      "named": "percussion",
-      "blind": "percussion",
+      "named": "other",
+      "blind": "other",
       "guarded": "abstain"
     },
     {
@@ -2772,25 +3901,11 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0695",
-      "truth": "percussion",
-      "named": "percussion",
-      "blind": "percussion",
-      "guarded": "abstain"
-    },
-    {
       "id": "Q0696",
       "truth": "percussion",
       "named": "percussion",
       "blind": "percussion",
       "guarded": "abstain"
-    },
-    {
-      "id": "Q0697",
-      "truth": "percussion",
-      "named": "kick",
-      "blind": "kick",
-      "guarded": "kick"
     },
     {
       "id": "Q0698",
@@ -2821,10 +3936,10 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0709",
-      "truth": "bass",
-      "named": "bass",
-      "blind": "808",
+      "id": "Q0706",
+      "truth": "808",
+      "named": "808",
+      "blind": "kick",
       "guarded": "abstain"
     },
     {
@@ -2832,6 +3947,13 @@
       "truth": "bass",
       "named": "bass",
       "blind": "bass",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0712",
+      "truth": "808",
+      "named": "808",
+      "blind": "kick",
       "guarded": "abstain"
     },
     {
@@ -2849,17 +3971,17 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0722",
-      "truth": "bass",
-      "named": "bass",
+      "id": "Q0723",
+      "truth": "808",
+      "named": "kick",
       "blind": "bass",
       "guarded": "abstain"
     },
     {
-      "id": "Q0723",
+      "id": "Q0724",
       "truth": "808",
       "named": "808",
-      "blind": "bass",
+      "blind": "kick",
       "guarded": "abstain"
     },
     {
@@ -2870,7 +3992,21 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q0726",
+      "truth": "bass",
+      "named": "kick",
+      "blind": "bass",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q0730",
+      "truth": "bass",
+      "named": "bass",
+      "blind": "bass",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0732",
       "truth": "bass",
       "named": "bass",
       "blind": "bass",
@@ -2884,10 +4020,17 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0735",
+      "id": "Q0736",
       "truth": "bass",
       "named": "bass",
       "blind": "bass",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0739",
+      "truth": "808",
+      "named": "kick",
+      "blind": "808",
       "guarded": "abstain"
     },
     {
@@ -2933,13 +4076,6 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0761",
-      "truth": "808",
-      "named": "808",
-      "blind": "bass",
-      "guarded": "abstain"
-    },
-    {
       "id": "Q0762",
       "truth": "808",
       "named": "808",
@@ -2968,13 +4104,6 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0774",
-      "truth": "bass",
-      "named": "bass",
-      "blind": "bass",
-      "guarded": "abstain"
-    },
-    {
       "id": "Q0777",
       "truth": "bass",
       "named": "bass",
@@ -2982,17 +4111,10 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0778",
+      "id": "Q0781",
       "truth": "808",
       "named": "808",
-      "blind": "bass",
-      "guarded": "abstain"
-    },
-    {
-      "id": "Q0782",
-      "truth": "bass",
-      "named": "bass",
-      "blind": "bass",
+      "blind": "kick",
       "guarded": "abstain"
     },
     {
@@ -3033,9 +4155,9 @@
     {
       "id": "Q0794",
       "truth": "bass",
-      "named": "bass",
+      "named": "808",
       "blind": "808",
-      "guarded": "abstain"
+      "guarded": "808"
     },
     {
       "id": "Q0796",
@@ -3059,11 +4181,11 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0805",
+      "id": "Q0808",
       "truth": "bass",
-      "named": "bass",
-      "blind": "bass",
-      "guarded": "abstain"
+      "named": "808",
+      "blind": "808",
+      "guarded": "808"
     },
     {
       "id": "Q0810",
@@ -3080,10 +4202,10 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0813",
+      "id": "Q0812",
       "truth": "bass",
       "named": "bass",
-      "blind": "808",
+      "blind": "bass",
       "guarded": "abstain"
     },
     {
@@ -3095,13 +4217,6 @@
     },
     {
       "id": "Q0816",
-      "truth": "bass",
-      "named": "bass",
-      "blind": "bass",
-      "guarded": "abstain"
-    },
-    {
-      "id": "Q0817",
       "truth": "bass",
       "named": "bass",
       "blind": "bass",
@@ -3122,11 +4237,18 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q0820",
+      "truth": "bass",
+      "named": "808",
+      "blind": "808",
+      "guarded": "808"
+    },
+    {
       "id": "Q0821",
       "truth": "bass",
-      "named": "bass",
+      "named": "808",
       "blind": "808",
-      "guarded": "abstain"
+      "guarded": "808"
     },
     {
       "id": "Q0822",
@@ -3150,13 +4272,6 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0826",
-      "truth": "bass",
-      "named": "bass",
-      "blind": "808",
-      "guarded": "abstain"
-    },
-    {
       "id": "Q0827",
       "truth": "bass",
       "named": "bass",
@@ -3164,11 +4279,11 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0828",
+      "id": "Q0829",
       "truth": "bass",
-      "named": "bass",
-      "blind": "808",
-      "guarded": "abstain"
+      "named": "kick",
+      "blind": "kick",
+      "guarded": "kick"
     },
     {
       "id": "Q0830",
@@ -3199,6 +4314,13 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q0834",
+      "truth": "bass",
+      "named": "bass",
+      "blind": "bass",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q0835",
       "truth": "bass",
       "named": "bass",
@@ -3207,13 +4329,6 @@
     },
     {
       "id": "Q0836",
-      "truth": "bass",
-      "named": "bass",
-      "blind": "bass",
-      "guarded": "abstain"
-    },
-    {
-      "id": "Q0837",
       "truth": "bass",
       "named": "bass",
       "blind": "bass",
@@ -3229,16 +4344,16 @@
     {
       "id": "Q0839",
       "truth": "bass",
-      "named": "bass",
+      "named": "kick",
       "blind": "kick",
-      "guarded": "abstain"
+      "guarded": "kick"
     },
     {
       "id": "Q0840",
       "truth": "bass",
-      "named": "bass",
+      "named": "808",
       "blind": "808",
-      "guarded": "abstain"
+      "guarded": "808"
     },
     {
       "id": "Q0841",
@@ -3250,8 +4365,22 @@
     {
       "id": "Q0842",
       "truth": "bass",
-      "named": "bass",
+      "named": "808",
       "blind": "808",
+      "guarded": "808"
+    },
+    {
+      "id": "Q0843",
+      "truth": "bass",
+      "named": "bass",
+      "blind": "bass",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0844",
+      "truth": "bass",
+      "named": "bass",
+      "blind": "bass",
       "guarded": "abstain"
     },
     {
@@ -3262,11 +4391,11 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0847",
+      "id": "Q0846",
       "truth": "bass",
-      "named": "bass",
-      "blind": "bass",
-      "guarded": "abstain"
+      "named": "808",
+      "blind": "808",
+      "guarded": "808"
     },
     {
       "id": "Q0848",
@@ -3290,6 +4419,27 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q0851",
+      "truth": "bass",
+      "named": "bass",
+      "blind": "bass",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0852",
+      "truth": "bass",
+      "named": "kick",
+      "blind": "kick",
+      "guarded": "kick"
+    },
+    {
+      "id": "Q0853",
+      "truth": "bass",
+      "named": "808",
+      "blind": "808",
+      "guarded": "808"
+    },
+    {
       "id": "Q0854",
       "truth": "bass",
       "named": "bass",
@@ -3311,24 +4461,31 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0858",
-      "truth": "bass",
-      "named": "bass",
-      "blind": "bass",
+      "id": "Q0860",
+      "truth": "lead",
+      "named": "lead",
+      "blind": "kick",
       "guarded": "abstain"
     },
     {
-      "id": "Q0859",
-      "truth": "bass",
-      "named": "bass",
-      "blind": "bass",
+      "id": "Q0861",
+      "truth": "lead",
+      "named": "lead",
+      "blind": "clap",
       "guarded": "abstain"
     },
     {
-      "id": "Q0865",
+      "id": "Q0862",
       "truth": "lead",
       "named": "lead",
       "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0863",
+      "truth": "lead",
+      "named": "lead",
+      "blind": "clap",
       "guarded": "abstain"
     },
     {
@@ -3339,6 +4496,20 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q0867",
+      "truth": "lead",
+      "named": "lead",
+      "blind": "kick",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0868",
+      "truth": "lead",
+      "named": "lead",
+      "blind": "kick",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q0869",
       "truth": "lead",
       "named": "lead",
@@ -3346,24 +4517,24 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0871",
-      "truth": "lead",
-      "named": "lead",
-      "blind": "bass",
-      "guarded": "abstain"
-    },
-    {
-      "id": "Q0872",
-      "truth": "lead",
-      "named": "lead",
-      "blind": "808",
-      "guarded": "abstain"
-    },
-    {
       "id": "Q0873",
       "truth": "lead",
       "named": "lead",
       "blind": "808",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0874",
+      "truth": "lead",
+      "named": "lead",
+      "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0875",
+      "truth": "lead",
+      "named": "lead",
+      "blind": "percussion",
       "guarded": "abstain"
     },
     {
@@ -3381,13 +4552,6 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0878",
-      "truth": "lead",
-      "named": "lead",
-      "blind": "percussion",
-      "guarded": "abstain"
-    },
-    {
       "id": "Q0879",
       "truth": "lead",
       "named": "lead",
@@ -3395,7 +4559,21 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0884",
+      "id": "Q0881",
+      "truth": "lead",
+      "named": "lead",
+      "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0882",
+      "truth": "lead",
+      "named": "lead",
+      "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0883",
       "truth": "lead",
       "named": "lead",
       "blind": "percussion",
@@ -3430,6 +4608,20 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q0889",
+      "truth": "lead",
+      "named": "lead",
+      "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0890",
+      "truth": "lead",
+      "named": "lead",
+      "blind": "kick",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q0891",
       "truth": "lead",
       "named": "lead",
@@ -3437,10 +4629,24 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0896",
+      "id": "Q0892",
       "truth": "lead",
       "named": "lead",
-      "blind": "kick",
+      "blind": "other",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0893",
+      "truth": "lead",
+      "named": "lead",
+      "blind": "808",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0895",
+      "truth": "lead",
+      "named": "lead",
+      "blind": "percussion",
       "guarded": "abstain"
     },
     {
@@ -3465,17 +4671,38 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0902",
+      "id": "Q0900",
+      "truth": "pad",
+      "named": "pad",
+      "blind": "pad",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0901",
       "truth": "lead",
       "named": "lead",
-      "blind": "kick",
+      "blind": "808",
       "guarded": "abstain"
+    },
+    {
+      "id": "Q0902",
+      "truth": "lead",
+      "named": "kick",
+      "blind": "kick",
+      "guarded": "kick"
     },
     {
       "id": "Q0904",
       "truth": "lead",
       "named": "lead",
       "blind": "other",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0905",
+      "truth": "lead",
+      "named": "lead",
+      "blind": "clap",
       "guarded": "abstain"
     },
     {
@@ -3490,6 +4717,13 @@
       "truth": "lead",
       "named": "lead",
       "blind": "808",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0908",
+      "truth": "lead",
+      "named": "lead",
+      "blind": "kick",
       "guarded": "abstain"
     },
     {
@@ -3508,6 +4742,13 @@
     },
     {
       "id": "Q0912",
+      "truth": "lead",
+      "named": "lead",
+      "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0913",
       "truth": "lead",
       "named": "lead",
       "blind": "percussion",
@@ -3535,6 +4776,13 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q0918",
+      "truth": "lead",
+      "named": "lead",
+      "blind": "808",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q0919",
       "truth": "lead",
       "named": "lead",
@@ -3549,10 +4797,10 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0922",
-      "truth": "pad",
-      "named": "pad",
-      "blind": "loop",
+      "id": "Q0921",
+      "truth": "lead",
+      "named": "lead",
+      "blind": "percussion",
       "guarded": "abstain"
     },
     {
@@ -3563,14 +4811,21 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0927",
+      "id": "Q0925",
       "truth": "lead",
       "named": "lead",
-      "blind": "percussion",
+      "blind": "clap",
       "guarded": "abstain"
     },
     {
-      "id": "Q0928",
+      "id": "Q0926",
+      "truth": "lead",
+      "named": "lead",
+      "blind": "kick",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0927",
       "truth": "lead",
       "named": "lead",
       "blind": "percussion",
@@ -3581,6 +4836,13 @@
       "truth": "lead",
       "named": "lead",
       "blind": "kick",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0931",
+      "truth": "lead",
+      "named": "lead",
+      "blind": "other",
       "guarded": "abstain"
     },
     {
@@ -3605,10 +4867,10 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0935",
+      "id": "Q0936",
       "truth": "lead",
       "named": "lead",
-      "blind": "percussion",
+      "blind": "kick",
       "guarded": "abstain"
     },
     {
@@ -3619,10 +4881,10 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0939",
+      "id": "Q0938",
       "truth": "lead",
       "named": "lead",
-      "blind": "percussion",
+      "blind": "other",
       "guarded": "abstain"
     },
     {
@@ -3640,6 +4902,41 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q0942",
+      "truth": "lead",
+      "named": "lead",
+      "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0945",
+      "truth": "lead",
+      "named": "lead",
+      "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0946",
+      "truth": "lead",
+      "named": "lead",
+      "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0947",
+      "truth": "lead",
+      "named": "lead",
+      "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0949",
+      "truth": "lead",
+      "named": "lead",
+      "blind": "kick",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q0950",
       "truth": "lead",
       "named": "lead",
@@ -3651,6 +4948,27 @@
       "truth": "lead",
       "named": "lead",
       "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0952",
+      "truth": "lead",
+      "named": "lead",
+      "blind": "other",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0953",
+      "truth": "lead",
+      "named": "lead",
+      "blind": "kick",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0954",
+      "truth": "lead",
+      "named": "lead",
+      "blind": "kick",
       "guarded": "abstain"
     },
     {
@@ -3675,6 +4993,27 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q0959",
+      "truth": "lead",
+      "named": "lead",
+      "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0960",
+      "truth": "lead",
+      "named": "lead",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0961",
+      "truth": "lead",
+      "named": "lead",
+      "blind": "kick",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q0963",
       "truth": "lead",
       "named": "lead",
@@ -3682,17 +5021,31 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q0966",
+      "id": "Q0964",
       "truth": "lead",
       "named": "lead",
-      "blind": "kick",
+      "blind": "percussion",
       "guarded": "abstain"
     },
     {
-      "id": "Q0969",
+      "id": "Q0965",
       "truth": "lead",
       "named": "lead",
-      "blind": "kick",
+      "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0967",
+      "truth": "lead",
+      "named": "lead",
+      "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0968",
+      "truth": "lead",
+      "named": "lead",
+      "blind": "808",
       "guarded": "abstain"
     },
     {
@@ -3710,6 +5063,20 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q0972",
+      "truth": "lead",
+      "named": "lead",
+      "blind": "other",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0973",
+      "truth": "lead",
+      "named": "lead",
+      "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q0975",
       "truth": "lead",
       "named": "lead",
@@ -3724,10 +5091,24 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q0977",
+      "truth": "lead",
+      "named": "lead",
+      "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q0978",
       "truth": "lead",
       "named": "lead",
       "blind": "kick",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0980",
+      "truth": "lead",
+      "named": "lead",
+      "blind": "808",
       "guarded": "abstain"
     },
     {
@@ -3761,7 +5142,7 @@
     {
       "id": "Q0985",
       "truth": "pad",
-      "named": "pad",
+      "named": "kick",
       "blind": "808",
       "guarded": "abstain"
     },
@@ -3770,6 +5151,13 @@
       "truth": "pad",
       "named": "pad",
       "blind": "808",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0987",
+      "truth": "pad",
+      "named": "pad",
+      "blind": "pad",
       "guarded": "abstain"
     },
     {
@@ -3795,6 +5183,27 @@
     },
     {
       "id": "Q0991",
+      "truth": "pad",
+      "named": "pad",
+      "blind": "pad",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0992",
+      "truth": "pad",
+      "named": "pad",
+      "blind": "pad",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0993",
+      "truth": "pad",
+      "named": "pad",
+      "blind": "pad",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q0994",
       "truth": "pad",
       "named": "pad",
       "blind": "pad",
@@ -3836,10 +5245,24 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q1001",
+      "truth": "pad",
+      "named": "pad",
+      "blind": "kick",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q1002",
       "truth": "pad",
       "named": "pad",
       "blind": "808",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1003",
+      "truth": "pad",
+      "named": "pad",
+      "blind": "pad",
       "guarded": "abstain"
     },
     {
@@ -3850,6 +5273,13 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q1005",
+      "truth": "pad",
+      "named": "pad",
+      "blind": "pad",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q1006",
       "truth": "pad",
       "named": "pad",
@@ -3857,10 +5287,17 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q1009",
+      "id": "Q1007",
+      "truth": "pad",
+      "named": "808",
+      "blind": "pad",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1008",
       "truth": "pad",
       "named": "pad",
-      "blind": "loop",
+      "blind": "pad",
       "guarded": "abstain"
     },
     {
@@ -3885,10 +5322,38 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q1014",
+      "truth": "pad",
+      "named": "pad",
+      "blind": "pad",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1015",
+      "truth": "pad",
+      "named": "pad",
+      "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1016",
+      "truth": "pad",
+      "named": "pad",
+      "blind": "pad",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q1017",
       "truth": "pad",
       "named": "pad",
       "blind": "808",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1018",
+      "truth": "pad",
+      "named": "pad",
+      "blind": "pad",
       "guarded": "abstain"
     },
     {
@@ -3906,13 +5371,6 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q1021",
-      "truth": "pad",
-      "named": "pad",
-      "blind": "loop",
-      "guarded": "abstain"
-    },
-    {
       "id": "Q1022",
       "truth": "pad",
       "named": "pad",
@@ -3927,6 +5385,20 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q1024",
+      "truth": "pad",
+      "named": "pad",
+      "blind": "808",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1025",
+      "truth": "pad",
+      "named": "pad",
+      "blind": "pad",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q1026",
       "truth": "pad",
       "named": "pad",
@@ -3934,17 +5406,31 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q1027",
+      "truth": "pad",
+      "named": "pad",
+      "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1028",
+      "truth": "pad",
+      "named": "pad",
+      "blind": "pad",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1029",
+      "truth": "pad",
+      "named": "pad",
+      "blind": "pad",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q1030",
       "truth": "pad",
       "named": "pad",
       "blind": "808",
-      "guarded": "abstain"
-    },
-    {
-      "id": "Q1031",
-      "truth": "pad",
-      "named": "pad",
-      "blind": "loop",
       "guarded": "abstain"
     },
     {
@@ -3969,21 +5455,7 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q1035",
-      "truth": "pad",
-      "named": "pad",
-      "blind": "808",
-      "guarded": "abstain"
-    },
-    {
       "id": "Q1036",
-      "truth": "pad",
-      "named": "pad",
-      "blind": "808",
-      "guarded": "abstain"
-    },
-    {
-      "id": "Q1037",
       "truth": "pad",
       "named": "pad",
       "blind": "808",
@@ -3994,6 +5466,13 @@
       "truth": "pad",
       "named": "pad",
       "blind": "808",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1039",
+      "truth": "pad",
+      "named": "pad",
+      "blind": "pad",
       "guarded": "abstain"
     },
     {
@@ -4008,6 +5487,13 @@
       "truth": "pad",
       "named": "pad",
       "blind": "808",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1042",
+      "truth": "pad",
+      "named": "pad",
+      "blind": "other",
       "guarded": "abstain"
     },
     {
@@ -4032,16 +5518,9 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q1046",
-      "truth": "pad",
-      "named": "pad",
-      "blind": "808",
-      "guarded": "abstain"
-    },
-    {
       "id": "Q1047",
       "truth": "pad",
-      "named": "pad",
+      "named": "kick",
       "blind": "clap",
       "guarded": "abstain"
     },
@@ -4050,6 +5529,13 @@
       "truth": "pad",
       "named": "pad",
       "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1049",
+      "truth": "pad",
+      "named": "pad",
+      "blind": "pad",
       "guarded": "abstain"
     },
     {
@@ -4067,7 +5553,7 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q1052",
+      "id": "Q1053",
       "truth": "pad",
       "named": "pad",
       "blind": "pad",
@@ -4102,24 +5588,31 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q1061",
-      "truth": "vocal",
-      "named": "vocal",
-      "blind": "808",
-      "guarded": "abstain"
-    },
-    {
-      "id": "Q1062",
+      "id": "Q1063",
       "truth": "vocal",
       "named": "vocal",
       "blind": "clap",
       "guarded": "abstain"
     },
     {
-      "id": "Q1068",
+      "id": "Q1064",
       "truth": "vocal",
       "named": "vocal",
       "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1065",
+      "truth": "vocal",
+      "named": "vocal",
+      "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1067",
+      "truth": "vocal",
+      "named": "vocal",
+      "blind": "other",
       "guarded": "abstain"
     },
     {
@@ -4130,6 +5623,20 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q1070",
+      "truth": "vocal",
+      "named": "vocal",
+      "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1071",
+      "truth": "vocal",
+      "named": "vocal",
+      "blind": "other",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q1073",
       "truth": "vocal",
       "named": "vocal",
@@ -4137,14 +5644,7 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q1075",
-      "truth": "vocal",
-      "named": "vocal",
-      "blind": "percussion",
-      "guarded": "abstain"
-    },
-    {
-      "id": "Q1076",
+      "id": "Q1074",
       "truth": "vocal",
       "named": "vocal",
       "blind": "other",
@@ -4172,10 +5672,24 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q1081",
+      "id": "Q1080",
       "truth": "vocal",
       "named": "vocal",
-      "blind": "percussion",
+      "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1082",
+      "truth": "vocal",
+      "named": "vocal",
+      "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1083",
+      "truth": "vocal",
+      "named": "vocal",
+      "blind": "other",
       "guarded": "abstain"
     },
     {
@@ -4200,6 +5714,13 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q1088",
+      "truth": "vocal",
+      "named": "vocal",
+      "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q1089",
       "truth": "vocal",
       "named": "vocal",
@@ -4214,7 +5735,14 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q1093",
+      "id": "Q1092",
+      "truth": "vocal",
+      "named": "vocal",
+      "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1094",
       "truth": "vocal",
       "named": "vocal",
       "blind": "loop",
@@ -4225,6 +5753,13 @@
       "truth": "vocal",
       "named": "vocal",
       "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1096",
+      "truth": "vocal",
+      "named": "vocal",
+      "blind": "loop",
       "guarded": "abstain"
     },
     {
@@ -4256,10 +5791,38 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q1101",
+      "truth": "vocal",
+      "named": "vocal",
+      "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1102",
+      "truth": "vocal",
+      "named": "vocal",
+      "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q1103",
       "truth": "vocal",
       "named": "vocal",
       "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1104",
+      "truth": "vocal",
+      "named": "vocal",
+      "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1105",
+      "truth": "vocal",
+      "named": "vocal",
+      "blind": "percussion",
       "guarded": "abstain"
     },
     {
@@ -4291,6 +5854,13 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q1112",
+      "truth": "vocal",
+      "named": "vocal",
+      "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q1113",
       "truth": "vocal",
       "named": "vocal",
@@ -4298,7 +5868,28 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q1114",
+      "id": "Q1115",
+      "truth": "vocal",
+      "named": "vocal",
+      "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1116",
+      "truth": "vocal",
+      "named": "vocal",
+      "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1117",
+      "truth": "vocal",
+      "named": "vocal",
+      "blind": "other",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1118",
       "truth": "vocal",
       "named": "vocal",
       "blind": "other",
@@ -4312,24 +5903,24 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q1120",
+      "truth": "vocal",
+      "named": "vocal",
+      "blind": "clap",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1121",
+      "truth": "vocal",
+      "named": "vocal",
+      "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q1122",
       "truth": "vocal",
       "named": "vocal",
       "blind": "cymbal",
-      "guarded": "abstain"
-    },
-    {
-      "id": "Q1123",
-      "truth": "vocal",
-      "named": "vocal",
-      "blind": "percussion",
-      "guarded": "abstain"
-    },
-    {
-      "id": "Q1124",
-      "truth": "vocal",
-      "named": "vocal",
-      "blind": "loop",
       "guarded": "abstain"
     },
     {
@@ -4340,10 +5931,24 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q1128",
+      "id": "Q1126",
       "truth": "vocal",
       "named": "vocal",
-      "blind": "percussion",
+      "blind": "snare",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1127",
+      "truth": "vocal",
+      "named": "vocal",
+      "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1129",
+      "truth": "vocal",
+      "named": "vocal",
+      "blind": "loop",
       "guarded": "abstain"
     },
     {
@@ -4361,13 +5966,6 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q1132",
-      "truth": "vocal",
-      "named": "vocal",
-      "blind": "other",
-      "guarded": "abstain"
-    },
-    {
       "id": "Q1133",
       "truth": "vocal",
       "named": "vocal",
@@ -4382,10 +5980,10 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q1136",
+      "id": "Q1135",
       "truth": "vocal",
       "named": "vocal",
-      "blind": "loop",
+      "blind": "808",
       "guarded": "abstain"
     },
     {
@@ -4396,7 +5994,21 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q1139",
+      "truth": "vocal",
+      "named": "vocal",
+      "blind": "other",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q1141",
+      "truth": "vocal",
+      "named": "vocal",
+      "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1144",
       "truth": "vocal",
       "named": "vocal",
       "blind": "percussion",
@@ -4410,14 +6022,14 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q1146",
+      "id": "Q1148",
       "truth": "vocal",
       "named": "vocal",
-      "blind": "loop",
+      "blind": "other",
       "guarded": "abstain"
     },
     {
-      "id": "Q1148",
+      "id": "Q1150",
       "truth": "vocal",
       "named": "vocal",
       "blind": "other",
@@ -4428,6 +6040,20 @@
       "truth": "vocal",
       "named": "vocal",
       "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1152",
+      "truth": "vocal",
+      "named": "vocal",
+      "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1153",
+      "truth": "vocal",
+      "named": "vocal",
+      "blind": "loop",
       "guarded": "abstain"
     },
     {
@@ -4459,6 +6085,13 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q1158",
+      "truth": "vocal",
+      "named": "vocal",
+      "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q1159",
       "truth": "vocal",
       "named": "vocal",
@@ -4473,17 +6106,17 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q1161",
+      "truth": "vocal",
+      "named": "vocal",
+      "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q1162",
       "truth": "vocal",
       "named": "vocal",
       "blind": "clap",
-      "guarded": "abstain"
-    },
-    {
-      "id": "Q1165",
-      "truth": "vocal",
-      "named": "vocal",
-      "blind": "other",
       "guarded": "abstain"
     },
     {
@@ -4494,17 +6127,17 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q1167",
-      "truth": "vocal",
-      "named": "vocal",
-      "blind": "percussion",
-      "guarded": "abstain"
-    },
-    {
       "id": "Q1169",
       "truth": "vocal",
       "named": "vocal",
       "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1170",
+      "truth": "vocal",
+      "named": "vocal",
+      "blind": "percussion",
       "guarded": "abstain"
     },
     {
@@ -4536,6 +6169,13 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q1176",
+      "truth": "vocal",
+      "named": "vocal",
+      "blind": "other",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q1177",
       "truth": "vocal",
       "named": "vocal",
@@ -4550,7 +6190,28 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q1179",
+      "truth": "vocal",
+      "named": "vocal",
+      "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1181",
+      "truth": "fx",
+      "named": "fx",
+      "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q1182",
+      "truth": "other",
+      "named": "other",
+      "blind": "other",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1183",
       "truth": "other",
       "named": "other",
       "blind": "other",
@@ -4564,7 +6225,35 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q1185",
+      "truth": "other",
+      "named": "other",
+      "blind": "other",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q1187",
+      "truth": "other",
+      "named": "other",
+      "blind": "other",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1188",
+      "truth": "fx",
+      "named": "fx",
+      "blind": "other",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1191",
+      "truth": "other",
+      "named": "other",
+      "blind": "other",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1192",
       "truth": "other",
       "named": "other",
       "blind": "other",
@@ -4592,10 +6281,10 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q1196",
+      "id": "Q1197",
       "truth": "other",
-      "named": "other",
-      "blind": "other",
+      "named": "percussion",
+      "blind": "percussion",
       "guarded": "abstain"
     },
     {
@@ -4603,6 +6292,13 @@
       "truth": "fx",
       "named": "fx",
       "blind": "kick",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1199",
+      "truth": "other",
+      "named": "clap",
+      "blind": "clap",
       "guarded": "abstain"
     },
     {
@@ -4620,6 +6316,27 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q1203",
+      "truth": "other",
+      "named": "other",
+      "blind": "other",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1204",
+      "truth": "fx",
+      "named": "fx",
+      "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1205",
+      "truth": "other",
+      "named": "other",
+      "blind": "other",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q1206",
       "truth": "fx",
       "named": "fx",
@@ -4627,9 +6344,9 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q1207",
+      "id": "Q1208",
       "truth": "other",
-      "named": "other",
+      "named": "kick",
       "blind": "other",
       "guarded": "abstain"
     },
@@ -4643,7 +6360,7 @@
     {
       "id": "Q1210",
       "truth": "other",
-      "named": "other",
+      "named": "bass",
       "blind": "bass",
       "guarded": "abstain"
     },
@@ -4662,10 +6379,24 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q1213",
+      "truth": "fx",
+      "named": "fx",
+      "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q1215",
       "truth": "fx",
       "named": "fx",
       "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1217",
+      "truth": "other",
+      "named": "other",
+      "blind": "other",
       "guarded": "abstain"
     },
     {
@@ -4676,7 +6407,7 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q1219",
+      "id": "Q1220",
       "truth": "fx",
       "named": "fx",
       "blind": "loop",
@@ -4697,17 +6428,17 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q1223",
-      "truth": "fx",
-      "named": "fx",
-      "blind": "loop",
-      "guarded": "abstain"
-    },
-    {
       "id": "Q1224",
       "truth": "fx",
       "named": "fx",
       "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1225",
+      "truth": "other",
+      "named": "other",
+      "blind": "other",
       "guarded": "abstain"
     },
     {
@@ -4739,24 +6470,17 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q1231",
-      "truth": "fx",
-      "named": "fx",
+      "id": "Q1230",
+      "truth": "other",
+      "named": "other",
       "blind": "other",
       "guarded": "abstain"
     },
     {
-      "id": "Q1232",
+      "id": "Q1231",
       "truth": "fx",
       "named": "fx",
-      "blind": "percussion",
-      "guarded": "abstain"
-    },
-    {
-      "id": "Q1233",
-      "truth": "fx",
-      "named": "fx",
-      "blind": "loop",
+      "blind": "other",
       "guarded": "abstain"
     },
     {
@@ -4776,7 +6500,7 @@
     {
       "id": "Q1236",
       "truth": "fx",
-      "named": "fx",
+      "named": "kick",
       "blind": "other",
       "guarded": "abstain"
     },
@@ -4795,14 +6519,7 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q1239",
-      "truth": "other",
-      "named": "other",
-      "blind": "other",
-      "guarded": "abstain"
-    },
-    {
-      "id": "Q1241",
+      "id": "Q1240",
       "truth": "other",
       "named": "other",
       "blind": "other",
@@ -4816,10 +6533,10 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q1244",
+      "id": "Q1243",
       "truth": "fx",
       "named": "fx",
-      "blind": "other",
+      "blind": "loop",
       "guarded": "abstain"
     },
     {
@@ -4830,10 +6547,59 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q1246",
+      "truth": "other",
+      "named": "percussion",
+      "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1247",
+      "truth": "other",
+      "named": "other",
+      "blind": "other",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1248",
+      "truth": "other",
+      "named": "other",
+      "blind": "other",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1249",
+      "truth": "other",
+      "named": "other",
+      "blind": "other",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1250",
+      "truth": "fx",
+      "named": "fx",
+      "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q1251",
       "truth": "other",
       "named": "other",
       "blind": "other",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1252",
+      "truth": "other",
+      "named": "other",
+      "blind": "other",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1253",
+      "truth": "other",
+      "named": "clap",
+      "blind": "clap",
       "guarded": "abstain"
     },
     {
@@ -4844,10 +6610,17 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q1256",
+      "id": "Q1257",
+      "truth": "other",
+      "named": "percussion",
+      "blind": "percussion",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1258",
       "truth": "fx",
       "named": "fx",
-      "blind": "percussion",
+      "blind": "other",
       "guarded": "abstain"
     },
     {
@@ -4855,13 +6628,6 @@
       "truth": "fx",
       "named": "fx",
       "blind": "808",
-      "guarded": "abstain"
-    },
-    {
-      "id": "Q1262",
-      "truth": "fx",
-      "named": "fx",
-      "blind": "percussion",
       "guarded": "abstain"
     },
     {
@@ -4879,17 +6645,17 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q1266",
+      "id": "Q1265",
       "truth": "other",
       "named": "other",
-      "blind": "808",
+      "blind": "other",
       "guarded": "abstain"
     },
     {
-      "id": "Q1267",
+      "id": "Q1268",
       "truth": "fx",
       "named": "fx",
-      "blind": "kick",
+      "blind": "cymbal",
       "guarded": "abstain"
     },
     {
@@ -4901,6 +6667,13 @@
     },
     {
       "id": "Q1270",
+      "truth": "other",
+      "named": "other",
+      "blind": "other",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1271",
       "truth": "other",
       "named": "other",
       "blind": "other",
@@ -4921,6 +6694,41 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q1274",
+      "truth": "other",
+      "named": "other",
+      "blind": "other",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1275",
+      "truth": "fx",
+      "named": "fx",
+      "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1277",
+      "truth": "other",
+      "named": "other",
+      "blind": "other",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1278",
+      "truth": "fx",
+      "named": "fx",
+      "blind": "cymbal",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1279",
+      "truth": "other",
+      "named": "other",
+      "blind": "other",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q1280",
       "truth": "fx",
       "named": "fx",
@@ -4928,14 +6736,7 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q1283",
-      "truth": "other",
-      "named": "other",
-      "blind": "other",
-      "guarded": "abstain"
-    },
-    {
-      "id": "Q1285",
+      "id": "Q1281",
       "truth": "other",
       "named": "other",
       "blind": "other",
@@ -4970,6 +6771,20 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q1290",
+      "truth": "other",
+      "named": "other",
+      "blind": "other",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1291",
+      "truth": "other",
+      "named": "other",
+      "blind": "other",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q1292",
       "truth": "fx",
       "named": "fx",
@@ -4984,10 +6799,31 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q1295",
+      "truth": "other",
+      "named": "other",
+      "blind": "other",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1296",
+      "truth": "other",
+      "named": "other",
+      "blind": "other",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q1298",
       "truth": "fx",
       "named": "fx",
       "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1299",
+      "truth": "other",
+      "named": "other",
+      "blind": "other",
       "guarded": "abstain"
     },
     {
@@ -4998,23 +6834,16 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q1304",
+      "id": "Q1302",
       "truth": "fx",
       "named": "fx",
-      "blind": "808",
+      "blind": "hihat",
       "guarded": "abstain"
     },
     {
-      "id": "Q1305",
+      "id": "Q1303",
       "truth": "other",
       "named": "other",
-      "blind": "other",
-      "guarded": "abstain"
-    },
-    {
-      "id": "Q1306",
-      "truth": "fx",
-      "named": "fx",
       "blind": "other",
       "guarded": "abstain"
     },
@@ -5033,10 +6862,10 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q1311",
-      "truth": "fx",
-      "named": "fx",
-      "blind": "loop",
+      "id": "Q1310",
+      "truth": "other",
+      "named": "other",
+      "blind": "other",
       "guarded": "abstain"
     },
     {
@@ -5061,10 +6890,24 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q1321",
+      "id": "Q1317",
+      "truth": "other",
+      "named": "808",
+      "blind": "808",
+      "guarded": "808"
+    },
+    {
+      "id": "Q1319",
       "truth": "fx",
       "named": "fx",
-      "blind": "clap",
+      "blind": "808",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1320",
+      "truth": "other",
+      "named": "other",
+      "blind": "other",
       "guarded": "abstain"
     },
     {
@@ -5075,10 +6918,24 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q1324",
+      "truth": "fx",
+      "named": "fx",
+      "blind": "kick",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q1325",
       "truth": "fx",
       "named": "fx",
       "blind": "808",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1327",
+      "truth": "fx",
+      "named": "fx",
+      "blind": "loop",
       "guarded": "abstain"
     },
     {
@@ -5089,17 +6946,24 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q1332",
+      "id": "Q1330",
+      "truth": "fx",
+      "named": "fx",
+      "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1331",
       "truth": "other",
       "named": "other",
       "blind": "other",
       "guarded": "abstain"
     },
     {
-      "id": "Q1333",
+      "id": "Q1334",
       "truth": "fx",
       "named": "fx",
-      "blind": "loop",
+      "blind": "other",
       "guarded": "abstain"
     },
     {
@@ -5110,6 +6974,13 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q1337",
+      "truth": "other",
+      "named": "other",
+      "blind": "other",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q1341",
       "truth": "fx",
       "named": "fx",
@@ -5117,17 +6988,24 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q1342",
+      "id": "Q1343",
+      "truth": "fx",
+      "named": "fx",
+      "blind": "808",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1344",
       "truth": "fx",
       "named": "fx",
       "blind": "loop",
       "guarded": "abstain"
     },
     {
-      "id": "Q1345",
-      "truth": "other",
-      "named": "other",
-      "blind": "snare",
+      "id": "Q1346",
+      "truth": "fx",
+      "named": "fx",
+      "blind": "loop",
       "guarded": "abstain"
     },
     {
@@ -5135,13 +7013,6 @@
       "truth": "fx",
       "named": "fx",
       "blind": "808",
-      "guarded": "abstain"
-    },
-    {
-      "id": "Q1348",
-      "truth": "fx",
-      "named": "fx",
-      "blind": "clap",
       "guarded": "abstain"
     },
     {
@@ -5166,10 +7037,10 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q1354",
+      "id": "Q1355",
       "truth": "fx",
       "named": "fx",
-      "blind": "percussion",
+      "blind": "808",
       "guarded": "abstain"
     },
     {
@@ -5180,28 +7051,35 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q1359",
+      "truth": "fx",
+      "named": "fx",
+      "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q1361",
       "truth": "multi-sound",
-      "named": "multi-sound",
+      "named": "loop",
       "blind": "loop",
       "guarded": "abstain"
     },
     {
       "id": "Q1364",
       "truth": "loop",
-      "named": "loop",
+      "named": "kick",
       "blind": "loop",
       "guarded": "abstain"
     },
     {
-      "id": "Q1366",
+      "id": "Q1365",
       "truth": "loop",
-      "named": "loop",
-      "blind": "loop",
+      "named": "pad",
+      "blind": "pad",
       "guarded": "abstain"
     },
     {
-      "id": "Q1367",
+      "id": "Q1369",
       "truth": "loop",
       "named": "loop",
       "blind": "loop",
@@ -5215,6 +7093,13 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q1371",
+      "truth": "loop",
+      "named": "loop",
+      "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q1372",
       "truth": "loop",
       "named": "loop",
@@ -5222,10 +7107,31 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q1373",
+      "truth": "loop",
+      "named": "loop",
+      "blind": "cymbal",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q1374",
       "truth": "loop",
       "named": "loop",
       "blind": "cymbal",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1375",
+      "truth": "loop",
+      "named": "loop",
+      "blind": "cymbal",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1377",
+      "truth": "loop",
+      "named": "kick",
+      "blind": "kick",
       "guarded": "abstain"
     },
     {
@@ -5243,6 +7149,13 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q1381",
+      "truth": "loop",
+      "named": "clap",
+      "blind": "cymbal",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q1382",
       "truth": "loop",
       "named": "loop",
@@ -5250,14 +7163,7 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q1383",
-      "truth": "loop",
-      "named": "multi-sound",
-      "blind": "loop",
-      "guarded": "abstain"
-    },
-    {
-      "id": "Q1385",
+      "id": "Q1384",
       "truth": "loop",
       "named": "loop",
       "blind": "loop",
@@ -5292,18 +7198,46 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q1396",
+      "id": "Q1391",
+      "truth": "loop",
+      "named": "fx",
+      "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1392",
       "truth": "loop",
       "named": "loop",
       "blind": "loop",
       "guarded": "abstain"
     },
     {
-      "id": "Q1398",
+      "id": "Q1393",
+      "truth": "loop",
+      "named": "cymbal",
+      "blind": "cymbal",
+      "guarded": "cymbal"
+    },
+    {
+      "id": "Q1394",
+      "truth": "loop",
+      "named": "kick",
+      "blind": "kick",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1395",
       "truth": "loop",
       "named": "808",
       "blind": "808",
       "guarded": "808"
+    },
+    {
+      "id": "Q1396",
+      "truth": "loop",
+      "named": "loop",
+      "blind": "loop",
+      "guarded": "abstain"
     },
     {
       "id": "Q1400",
@@ -5321,20 +7255,6 @@
     },
     {
       "id": "Q1403",
-      "truth": "loop",
-      "named": "loop",
-      "blind": "loop",
-      "guarded": "abstain"
-    },
-    {
-      "id": "Q1404",
-      "truth": "loop",
-      "named": "loop",
-      "blind": "loop",
-      "guarded": "abstain"
-    },
-    {
-      "id": "Q1405",
       "truth": "loop",
       "named": "loop",
       "blind": "loop",
@@ -5362,18 +7282,11 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q1410",
+      "id": "Q1409",
       "truth": "loop",
-      "named": "loop",
+      "named": "808",
       "blind": "808",
-      "guarded": "abstain"
-    },
-    {
-      "id": "Q1411",
-      "truth": "loop",
-      "named": "loop",
-      "blind": "loop",
-      "guarded": "abstain"
+      "guarded": "808"
     },
     {
       "id": "Q1412",
@@ -5397,6 +7310,20 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q1416",
+      "truth": "loop",
+      "named": "loop",
+      "blind": "pad",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1417",
+      "truth": "loop",
+      "named": "808",
+      "blind": "808",
+      "guarded": "808"
+    },
+    {
       "id": "Q1419",
       "truth": "loop",
       "named": "loop",
@@ -5404,10 +7331,17 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q1422",
+      "id": "Q1421",
       "truth": "loop",
-      "named": "hihat",
-      "blind": "cymbal",
+      "named": "loop",
+      "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1423",
+      "truth": "loop",
+      "named": "kick",
+      "blind": "loop",
       "guarded": "abstain"
     },
     {
@@ -5418,10 +7352,73 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q1425",
+      "truth": "loop",
+      "named": "loop",
+      "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1426",
+      "truth": "loop",
+      "named": "loop",
+      "blind": "808",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q1427",
       "truth": "loop",
       "named": "loop",
       "blind": "cymbal",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1428",
+      "truth": "loop",
+      "named": "loop",
+      "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1429",
+      "truth": "loop",
+      "named": "808",
+      "blind": "808",
+      "guarded": "808"
+    },
+    {
+      "id": "Q1430",
+      "truth": "loop",
+      "named": "loop",
+      "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1431",
+      "truth": "loop",
+      "named": "loop",
+      "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1432",
+      "truth": "loop",
+      "named": "loop",
+      "blind": "cymbal",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1434",
+      "truth": "loop",
+      "named": "loop",
+      "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1435",
+      "truth": "loop",
+      "named": "loop",
+      "blind": "loop",
       "guarded": "abstain"
     },
     {
@@ -5432,10 +7429,17 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q1437",
+      "id": "Q1438",
       "truth": "loop",
       "named": "loop",
-      "blind": "cymbal",
+      "blind": "pad",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1439",
+      "truth": "loop",
+      "named": "loop",
+      "blind": "loop",
       "guarded": "abstain"
     },
     {
@@ -5453,21 +7457,28 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q1444",
+      "id": "Q1442",
       "truth": "loop",
       "named": "loop",
       "blind": "loop",
       "guarded": "abstain"
     },
     {
-      "id": "Q1445",
+      "id": "Q1443",
       "truth": "loop",
       "named": "loop",
-      "blind": "loop",
+      "blind": "cymbal",
       "guarded": "abstain"
     },
     {
       "id": "Q1447",
+      "truth": "loop",
+      "named": "loop",
+      "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1448",
       "truth": "loop",
       "named": "loop",
       "blind": "loop",
@@ -5509,6 +7520,13 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q1454",
+      "truth": "loop",
+      "named": "808",
+      "blind": "808",
+      "guarded": "808"
+    },
+    {
       "id": "Q1455",
       "truth": "loop",
       "named": "loop",
@@ -5516,11 +7534,11 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q1456",
+      "id": "Q1457",
       "truth": "loop",
-      "named": "808",
+      "named": "loop",
       "blind": "808",
-      "guarded": "808"
+      "guarded": "abstain"
     },
     {
       "id": "Q1458",
@@ -5537,6 +7555,34 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q1460",
+      "truth": "loop",
+      "named": "loop",
+      "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1461",
+      "truth": "loop",
+      "named": "loop",
+      "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1462",
+      "truth": "loop",
+      "named": "kick",
+      "blind": "cymbal",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1464",
+      "truth": "loop",
+      "named": "loop",
+      "blind": "808",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q1465",
       "truth": "loop",
       "named": "808",
@@ -5544,10 +7590,24 @@
       "guarded": "808"
     },
     {
+      "id": "Q1466",
+      "truth": "loop",
+      "named": "loop",
+      "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q1467",
       "truth": "loop",
       "named": "loop",
       "blind": "808",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1469",
+      "truth": "loop",
+      "named": "loop",
+      "blind": "loop",
       "guarded": "abstain"
     },
     {
@@ -5572,11 +7632,11 @@
       "guarded": "808"
     },
     {
-      "id": "Q1474",
+      "id": "Q1476",
       "truth": "loop",
-      "named": "808",
+      "named": "loop",
       "blind": "808",
-      "guarded": "808"
+      "guarded": "abstain"
     },
     {
       "id": "Q1477",
@@ -5586,9 +7646,16 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q1479",
+      "id": "Q1478",
       "truth": "loop",
-      "named": "vocal",
+      "named": "loop",
+      "blind": "pad",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1481",
+      "truth": "loop",
+      "named": "loop",
       "blind": "loop",
       "guarded": "abstain"
     },
@@ -5607,7 +7674,21 @@
       "guarded": "reject"
     },
     {
+      "id": "Q1485",
+      "truth": "reject",
+      "named": "lead",
+      "blind": "kick",
+      "guarded": "reject"
+    },
+    {
       "id": "Q1490",
+      "truth": "multi-sound",
+      "named": "lead",
+      "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1491",
       "truth": "multi-sound",
       "named": "lead",
       "blind": "loop",
@@ -5621,7 +7702,28 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q1493",
+      "truth": "multi-sound",
+      "named": "lead",
+      "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q1494",
+      "truth": "multi-sound",
+      "named": "lead",
+      "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1496",
+      "truth": "multi-sound",
+      "named": "lead",
+      "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1497",
       "truth": "multi-sound",
       "named": "lead",
       "blind": "loop",
@@ -5635,7 +7737,14 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q1501",
+      "id": "Q1500",
+      "truth": "multi-sound",
+      "named": "lead",
+      "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1502",
       "truth": "multi-sound",
       "named": "lead",
       "blind": "loop",
@@ -5663,13 +7772,6 @@
       "guarded": "abstain"
     },
     {
-      "id": "Q1506",
-      "truth": "multi-sound",
-      "named": "lead",
-      "blind": "loop",
-      "guarded": "abstain"
-    },
-    {
       "id": "Q1507",
       "truth": "multi-sound",
       "named": "lead",
@@ -5684,6 +7786,13 @@
       "guarded": "abstain"
     },
     {
+      "id": "Q1510",
+      "truth": "multi-sound",
+      "named": "lead",
+      "blind": "cymbal",
+      "guarded": "abstain"
+    },
+    {
       "id": "Q1511",
       "truth": "multi-sound",
       "named": "lead",
@@ -5695,6 +7804,27 @@
       "truth": "multi-sound",
       "named": "lead",
       "blind": "loop",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1514",
+      "truth": "multi-sound",
+      "named": "lead",
+      "blind": "cymbal",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1515",
+      "truth": "multi-sound",
+      "named": "lead",
+      "blind": "cymbal",
+      "guarded": "abstain"
+    },
+    {
+      "id": "Q1516",
+      "truth": "multi-sound",
+      "named": "kick",
+      "blind": "cymbal",
       "guarded": "abstain"
     }
   ]

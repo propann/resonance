@@ -44,7 +44,7 @@ pilot = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(pilot)  # sets HF_HUB_OFFLINE=1 before any HF import
 import clap2_model_spec as model_spec
 
-TAXONOMY_VERSION = "resonance-types-v1"
+TAXONOMY_VERSION = "resonance-types-v2"  # v2: per-family thresholds, structure head used, hardened IO
 STRUCTURE_LABELS = ["one-shot", "loop", "multi-sound"]
 MAX_BYTES = 64 * 1024 * 1024
 LIBRARY_ESTIMATE = 106181  # files in the authorized library at qualification time
@@ -164,15 +164,30 @@ def dsp_contradiction(family: str, f: dict) -> bool:
 
 
 # ---------------------------------------------------------------- cache
+def _is_link_or_reparse(st) -> bool:
+    import stat as _stat
+    return _stat.S_ISLNK(st.st_mode) or bool(getattr(st, "st_file_attributes", 0) & 0x400)
+
+
 class EmbeddingCache:
     """JSON cache: sha256(pcm bytes) -> embedding + features + provenance.
     Key includes model revision/SHA and taxonomy version, so a model or taxonomy
-    change never reuses stale vectors."""
+    change never reuses stale vectors.
+
+    Hardening (N88): a cache file that is a symlink/reparse point is REFUSED on
+    load; save() goes through a UNIQUE exclusive temporary file (mkstemp, never a
+    predictable name) then os.replace, so a pre-existing symlink at a predictable
+    .tmp path is never followed and never overwrites a library original."""
 
     def __init__(self, path: Path):
         self.path = path
         self.data = {"schemaVersion": 1, "taxonomy": TAXONOMY_VERSION, "entries": {}}
-        if path.is_file():
+        if path.exists() or path.is_symlink():
+            st = os.lstat(path)
+            if _is_link_or_reparse(st):
+                raise ValueError("cache path is a link/reparse point: refused")
+            if not path.is_file():
+                raise ValueError("cache path is not a regular file: refused")
             loaded = json.loads(path.read_text())
             if loaded.get("schemaVersion") == 1 and loaded.get("taxonomy") == TAXONOMY_VERSION:
                 self.data = loaded
@@ -190,10 +205,76 @@ class EmbeddingCache:
         self.data["entries"][sha] = record
 
     def save(self):
+        import tempfile
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = self.path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(self.data))
-        os.replace(tmp, self.path)
+        if self.path.exists() or self.path.is_symlink():
+            st = os.lstat(self.path)
+            if _is_link_or_reparse(st):
+                raise ValueError("cache file is a link/reparse point: refused")
+        # unique, exclusive, unpredictable temporary name; never follows links
+        fd, tmp = tempfile.mkstemp(dir=str(self.path.parent), prefix=".embcache-", suffix=".tmp")
+        try:
+            with os.fdopen(fd, "w") as f:
+                f.write(json.dumps(self.data))
+                f.flush()
+                os.fsync(f.fileno())
+            os.chmod(tmp, 0o600)
+            os.replace(tmp, self.path)  # replaces the directory entry itself, never writes through a link
+        except BaseException:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+            raise
+
+
+def confined_read(root: Path, rel: str, max_bytes: int = MAX_BYTES) -> bytes:
+    """Bounded, confinement-checked read (N89): refuses path escape, symlinks and
+    reparse points, and never reads more than max_bytes+1 octets."""
+    return pilot.bounded_read(root, rel, max_bytes)
+
+
+def iter_corpus_files(root: Path):
+    """Regular .wav files under root, links/reparse points skipped, relative paths."""
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [d for d in dirnames if not _is_link_or_reparse(os.lstat(os.path.join(dirpath, d)))]
+        for name in filenames:
+            p = os.path.join(dirpath, name)
+            st = os.lstat(p)
+            import stat as _stat
+            if _stat.S_ISREG(st.st_mode) and not _is_link_or_reparse(st) and name.lower().endswith(".wav"):
+                yield os.path.relpath(p, root).replace(os.sep, "/")
+
+
+def safe_report_path(out_arg: str, forbidden_roots) -> Path:
+    """N88: the report path must not exist yet, must not be a link, and must
+    live OUTSIDE every forbidden root (analyzed dir, cache dir). The file is
+    then created exclusively (O_EXCL) at write time."""
+    p = Path(out_arg).absolute()
+    if p.exists() or p.is_symlink():
+        raise ValueError("output file already exists: refusing to overwrite (N88)")
+    real_parent = p.parent.resolve(strict=False)
+    for base in forbidden_roots:
+        rb = Path(base).resolve(strict=False)
+        if str(real_parent) == str(rb) or str(real_parent).startswith(str(rb) + os.sep):
+            raise ValueError("output file inside a protected root: refused (N88)")
+    # no symlinked parent component
+    cur = p.parent
+    while cur != cur.parent:
+        if cur.exists() and _is_link_or_reparse(os.lstat(cur)):
+            raise ValueError("output path has a linked parent: refused (N88)")
+        cur = cur.parent
+    return p
+
+
+def write_report_exclusive(path: Path, payload: str):
+    """Create the report with O_CREAT|O_EXCL: never overwrites, never follows
+    a pre-existing link at that path."""
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(fd, "w") as f:
+        f.write(payload)
+        f.flush()
+        os.fsync(f.fileno())
 
 
 def emb_to_b64(arr: np.ndarray) -> str:
@@ -228,6 +309,40 @@ def train_softmax(embs: np.ndarray, ys: list[int], n_classes: int, device: str, 
     with torch.inference_mode():
         probs = torch.softmax(X @ W.T + b, dim=1).cpu().numpy()
     return W.detach().cpu().numpy(), b.detach().cpu().numpy(), probs
+
+
+def calibrate_per_class(probs: np.ndarray, ys: list[int], classes: list[str], target: float = 0.98):
+    """N92: PER-FAMILY thresholds, calibrated on the calibration partition only.
+    For each class c, choose the lowest threshold t such that accepted
+    predictions for c (argmax==c and prob_c>=t) have precision >= target; if
+    unreachable, the threshold maximizing F1 for that class. Returns thresholds
+    dict + per-class stats."""
+    ys = np.array(ys)
+    pred = probs.argmax(axis=1)
+    conf = probs.max(axis=1)
+    thresholds, stats = {}, {}
+    for ci, c in enumerate(classes):
+        best_target, best_f1 = None, None
+        for i in range(100):
+            t = round(0.50 + 0.005 * i, 3)
+            acc = (pred == ci) & (conf >= t)
+            if acc.sum() == 0:
+                continue
+            tp = int(((pred == ci) & (ys == ci) & (conf >= t)).sum())
+            prec = tp / int(acc.sum())
+            cov = int(acc.sum()) / max(int((ys == ci).sum()), 1)
+            f1 = 2 * prec * cov / (prec + cov) if prec + cov > 0 else 0.0
+            if prec >= target and (best_target is None or cov > best_target[1]):
+                best_target = (t, cov, prec)
+            if best_f1 is None or f1 > best_f1[2]:
+                best_f1 = (t, cov, prec, f1)
+        if best_target is not None:
+            thresholds[c] = best_target[0]
+            stats[c] = {"threshold": best_target[0], "precision": best_target[2], "coverage": best_target[1], "mode": "target>=%.2f" % target}
+        else:
+            thresholds[c] = best_f1[0]
+            stats[c] = {"threshold": best_f1[0], "precision": best_f1[2], "coverage": best_f1[1], "mode": "max-f1 (target unreachable on calibration)", "f1": best_f1[3]}
+    return thresholds, stats
 
 
 def calibrate_threshold(probs: np.ndarray, ys: list[int], target: float = 0.98):
@@ -297,13 +412,16 @@ class HybridEngine:
                    "input_policy": policy}
             self.cache.put(sha, rec)
         emb = emb_from_b64(rec["emb"])
-        # zero-shot scores
-        import torch
-        with torch.inference_mode():
-            v = torch.tensor(emb, device=self.clap.device)
-            zs = {}
-            for name, (labels, centers) in self.clap.centers.items():
-                zs[name] = dict(zip(labels, (centers @ v).cpu().tolist()))
+        # zero-shot scores, computed in numpy float64 on CPU so decisions are
+        # bit-identical between GPU and CPU engines sharing the same cache (N92)
+        if not hasattr(self, "_centers_np"):
+            self._centers_np = {name: (labels, c.cpu().numpy().astype(np.float64))
+                                for name, (labels, c) in self.clap.centers.items()}
+        v64 = emb.astype(np.float64)
+        v64 = v64 / (np.linalg.norm(v64) + 1e-12)
+        zs = {}
+        for name, (labels, centers) in self._centers_np.items():
+            zs[name] = dict(zip(labels, (centers @ v64).tolist()))
         fam_scores = zs["family"]
         ranked = sorted(fam_scores.items(), key=lambda p: p[1], reverse=True)
         zs_family = {"top": ranked[0][0], "cosine": ranked[0][1], "margin": ranked[0][1] - ranked[1][1],
@@ -312,8 +430,11 @@ class HybridEngine:
         sranked = sorted(struct_scores.items(), key=lambda p: p[1], reverse=True)
         zs_struct = {"top": sranked[0][0], "cosine": sranked[0][1], "margin": sranked[0][1] - sranked[1][1],
                      "prediction": sranked[0][0] if sranked[0][1] - sranked[1][1] >= margin else "abstain"}
-        # supervised family head (embedding + normalized DSP features when available)
+        # supervised heads (embedding + normalized DSP features when available).
+        # N92: per-FAMILY thresholds, calibrated off the test split; the same
+        # head file is loaded identically on CPU and GPU (inference is numpy).
         sup = None
+        sh = None
         zs_margin = margin
         if self.head:
             if self.head.get("zs_margin") is not None:
@@ -328,14 +449,31 @@ class HybridEngine:
                 e = np.exp(logits - logits.max())
                 probs = e / e.sum()
                 k = int(np.argmax(probs))
-                sup = {"prediction": fh["classes"][k] if probs[k] >= fh["threshold"] else "abstain",
-                       "prob": float(probs[k]), "top2": float(np.sort(probs)[-2]), "threshold": fh["threshold"]}
-        # structure combine: DSP decides; zero-shot may veto only on explicit
-        # disagreement at the calibrated margin (its own abstention is not a veto)
+                th = fh["thresholds"].get(fh["classes"][k], fh.get("threshold", 0.5)) if isinstance(fh.get("thresholds"), dict) else fh.get("threshold", 0.5)
+                sup = {"prediction": fh["classes"][k] if probs[k] >= th else "abstain",
+                       "prob": float(probs[k]), "top2": float(np.sort(probs)[-2]), "threshold": float(th)}
+            if self.head.get("structure"):
+                sh_ = self.head["structure"]
+                if sh_.get("dsp_mean") is not None:
+                    xs = np.concatenate([emb, pack_features(f, np.array(sh_["dsp_mean"]), np.array(sh_["dsp_std"]))])
+                else:
+                    xs = emb
+                logits = xs @ sh_["W"].T + sh_["b"]
+                e = np.exp(logits - logits.max())
+                probs = e / e.sum()
+                k = int(np.argmax(probs))
+                th = sh_["thresholds"].get(sh_["classes"][k], sh_.get("threshold", 0.5)) if isinstance(sh_.get("thresholds"), dict) else sh_.get("threshold", 0.5)
+                sh = {"prediction": sh_["classes"][k] if probs[k] >= th else "abstain",
+                      "prob": float(probs[k]), "threshold": float(th)}
+        # structure combine (N92: the trained structure head is now used):
+        # head decides when confident; DSP is the fallback; zero-shot may veto
+        # only on explicit disagreement at the calibrated margin.
         dsp_s = dsp_structure(f)
         zs_s_pred = zs_struct["top"] if (zs_struct.get("margin") or 0.0) >= zs_margin else "abstain"
         if dsp_s == "abstain-long":
             structure = "abstain"
+        elif sh and sh["prediction"] != "abstain":
+            structure = sh["prediction"] if zs_s_pred in ("abstain", sh["prediction"]) else "abstain"
         elif zs_s_pred in ("abstain", dsp_s):
             structure = dsp_s
         else:
@@ -363,11 +501,13 @@ class HybridEngine:
             reasons.append("dsp contradiction with %s -> a verifier" % family)
         return {"sha256": sha, "family": family, "structure": structure, "status": "ok",
                 "features": f, "zero_shot_family": zs_family, "zero_shot_structure": zs_struct,
-                "supervised": sup, "reasons": reasons, "input_policy": policy}
+                "supervised": sup, "structure_head": sh, "reasons": reasons, "input_policy": policy}
 
-    def embed_all(self, root: Path, labels_rel: str, split: str | None, margin: float, progress=None):
+    def embed_all(self, root: Path, labels_rel: str, split: str | None, margin: float, progress=None, rows_filter=None):
         rows = pilot.validate(json.loads(pilot.bounded_read(root, labels_rel, 5 * 1024 * 1024)))
-        if split:
+        if rows_filter is not None:
+            rows = rows_filter
+        elif split:
             rows = [r for r in rows if r["split"] == split]
         out = []
         t0 = time.perf_counter()
@@ -412,11 +552,21 @@ def evaluate_corpus(engine: HybridEngine, root: Path, labels_rel: str, split: st
                           "zs": zs_pred,
                           "sup": (d.get("supervised") or {}).get("prediction")})
     m = bench_metrics(pairs, spairs)
+    # N92: "propositions" = accepted family decisions EXCLUDING correct rejects
+    # (a reject is a gate verdict, not a family proposal)
+    proposed = [(t, p) for t, p in pairs if t != "reject" and p not in ("reject", "abstain")]
+    prop_correct = sum(t == p for t, p in proposed)
+    eligible = [t for t, _ in pairs if t != "reject"]
+    m["proposed_family"] = {"n_accepted": len(proposed),
+                            "precision": (prop_correct / len(proposed)) if proposed else None,
+                            "coverage_of_valid": (len(proposed) / len(eligible)) if eligible else None,
+                            "abstention_rate_valid": (sum(1 for t, p in pairs if t != "reject" and p == "abstain") / len(eligible)) if eligible else None}
     # zero-shot-only view of the same decisions (no supervised head, no dsp contradiction)
     zs_pairs = [(d["truth"], d["zs"]) for d in decisions
                 if d["truth"] not in ("loop", "multi-sound") and d.get("zs")]
     m["zero_shot_only_family"] = pilot.metrics(zs_pairs) if zs_pairs else None
-    m.update({"schemaVersion": 1, "split": split, "rows": len(chosen),
+    m.update({"schemaVersion": 2, "split": split, "rows": len(chosen),
+              "head_sha256": (engine.head or {}).get("head_sha256"),
               "model": {"name": engine.model_name, "revision": engine.rev, "sha256": engine.model_sha},
               "device": str(engine.clap.device), "margin": margin,
               "inference_seconds": round(elapsed, 2),
@@ -481,7 +631,70 @@ def cmd_selftest():
     assert cal["precision"] >= 0.98 and cal["coverage"] > 0.9, cal
     assert dsp_contradiction("kick", {"low_ratio": 0.01, "centroid_hz": 5000})
     assert not dsp_contradiction("kick", {"low_ratio": 0.8, "centroid_hz": 300})
-    return {"selftest": "PASS", "checks": "dsp features (centroid/low ratio/onsets/loop bpm), gate rejects, cache keying, softmax calibration, dsp contradiction"}
+    # N88/N89 hardening checks
+    import tempfile
+    def try_link(src, dst) -> bool:
+        try:
+            dst.symlink_to(src)
+            return True
+        except OSError:
+            return False  # Windows without SeCreateSymbolicLinkPrivilege: link test skipped
+    with tempfile.TemporaryDirectory(prefix="resonance-hybrid-safe-") as tmp:
+        t = Path(tmp)
+        lib = t / "lib"; lib.mkdir()
+        orig = t / "original.wav"
+        orig.write_bytes(wav(np.zeros(rate, dtype=np.float32)))
+        original_bytes = orig.read_bytes()
+        # cache tmp attack: predictable .tmp path pre-exists (link if possible,
+        # otherwise a regular sentinel file); save() must never write through it
+        cache_dir = t / "cache"; cache_dir.mkdir()
+        tmpname = cache_dir / "embeddings-small.json.tmp"
+        if not try_link(orig, tmpname):
+            tmpname.write_bytes(b"SENTINEL")
+        sentinel_before = tmpname.read_bytes()
+        c = EmbeddingCache(cache_dir / "embeddings-small.json")
+        c.put("ab" * 32, {"model": "small", "revision": "r", "model_sha256": "s",
+                           "emb": emb_to_b64(np.ones(4, np.float32)), "features": {"duration_s": 1}})
+        c.save()
+        assert orig.read_bytes() == original_bytes, "N88: cache save wrote through a pre-existing tmp"
+        assert tmpname.read_bytes() == sentinel_before, "N88: predictable tmp path was overwritten"
+        assert (cache_dir / "embeddings-small.json").is_file()
+        # cache file itself a link -> refused
+        if try_link(orig, cache_dir / "evil.json"):
+            try:
+                EmbeddingCache(cache_dir / "evil.json"); raise AssertionError("symlink cache accepted")
+            except ValueError:
+                pass
+        # N89: confined read refuses symlink target and path escape
+        if try_link(orig, lib / "alias.wav"):
+            try:
+                confined_read(lib, "alias.wav"); raise AssertionError("symlink read accepted")
+            except ValueError:
+                pass
+        try:
+            confined_read(lib, "../original.wav"); raise AssertionError("escape accepted")
+        except ValueError:
+            pass
+        (lib / "ok.wav").write_bytes(original_bytes)
+        assert confined_read(lib, "ok.wav") == original_bytes
+        # safe report path: refuses existing file and paths inside protected roots
+        rep = t / "out" / "report.json"
+        rep.parent.mkdir()
+        safe_report_path(str(rep), [lib, cache_dir])
+        write_report_exclusive(rep, "{}")
+        try:
+            safe_report_path(str(rep), [lib, cache_dir]); raise AssertionError("existing out accepted")
+        except ValueError:
+            pass
+        try:
+            write_report_exclusive(rep, "{}"); raise AssertionError("overwrite accepted")
+        except FileExistsError:
+            pass
+        try:
+            safe_report_path(str(lib / "r.json"), [lib, cache_dir]); raise AssertionError("out inside root accepted")
+        except ValueError:
+            pass
+    return {"selftest": "PASS", "checks": "dsp features (centroid/low ratio/onsets/loop bpm), gate rejects, cache keying, softmax calibration, dsp contradiction, N88 (exclusive out, unique tmp cache never overwrites a pre-existing tmp, link cache refused), N89 (confined bounded read refuses link/escape)"}
 
 
 def main():
@@ -504,7 +717,10 @@ def main():
     engine = HybridEngine(args.model_dir, args.model, args.device, cache)
     if args.head:
         raw = json.loads(Path(args.head).read_text())
-        assert raw.get("family", {}).get("calibration"), "head without calibration record refused"
+        assert raw.get("schemaVersion") == 2 and raw.get("head_sha256") and raw.get("provenance"), \
+            "head v2 with provenance+sha refused otherwise (N92)"
+        blob = json.dumps({k: v for k, v in raw.items() if k != "head_sha256"}, sort_keys=True)
+        assert hashlib.sha256(blob.encode()).hexdigest() == raw["head_sha256"], "head SHA mismatch: refused"
         def to_head(h):
             h = dict(h)
             h["W"] = np.array(h["W"], dtype=np.float32)
@@ -513,7 +729,7 @@ def main():
                 if h.get(k) is not None:
                     h[k] = np.array(h[k], dtype=np.float64)
             return h
-        engine.set_head({"zs_margin": raw.get("zs_margin", 0.05),
+        engine.set_head({"zs_margin": raw.get("zs_margin", 0.05), "head_sha256": raw["head_sha256"],
                          "family": to_head(raw["family"]), "structure": to_head(raw["structure"])})
 
     if args.corpus:
@@ -527,7 +743,16 @@ def main():
 
     if args.dir:
         out_dir = Path(args.dir).resolve(strict=True)
-        files = sorted(p for p in out_dir.rglob("*.wav") if p.is_file())
+        cache_root = Path(args.cache_dir).resolve(strict=False)
+        # N88: the report path is validated BEFORE any analysis; it must not exist
+        # and must live outside the analyzed root and the cache dir.
+        try:
+            out_path = safe_report_path(args.out, [out_dir, cache_root]) if args.out else None
+        except ValueError as e:
+            print(json.dumps({"error_type": "Refused", "detail": str(e)}))
+            raise SystemExit(2)
+        # N89: confined walk, links/reparse points skipped, bounded reads only
+        files = sorted(iter_corpus_files(out_dir))
         if args.limit:
             files = files[: args.limit]
         cancelled = {"flag": False}
@@ -536,71 +761,93 @@ def main():
         signal.signal(signal.SIGINT, on_sigint)
         items = []
         t0 = time.perf_counter()
-        for i, p in enumerate(files):
+        for i, rel in enumerate(files):
             if cancelled["flag"]:
                 break
             try:
-                data = p.read_bytes()[: MAX_BYTES + 1]
+                data = confined_read(out_dir, rel, MAX_BYTES)  # refuses escape/links/oversize
                 d = engine.analyze_bytes(data, args.margin)
-                items.append({"file": str(p.relative_to(out_dir)), "sha256": d["sha256"],
+                items.append({"file": rel, "sha256": d["sha256"],
                               "family": d["family"], "structure": d["structure"], "status": d["status"],
                               "reasons": d.get("reasons")})
             except Exception as e:
-                items.append({"file": str(p.relative_to(out_dir)), "status": "error", "error": type(e).__name__})
+                items.append({"file": rel, "status": "error", "error": type(e).__name__})
             if (i + 1) % 25 == 0:
                 print(json.dumps({"progress": i + 1, "total": len(files)}), file=sys.stderr, flush=True)
         cache.save()
-        result = {"schemaVersion": 1, "mode": "proposal-read-only", "no_file_was_modified": True,
+        result = {"schemaVersion": 2, "mode": "proposal-read-only",
+                  "no_file_was_modified": True,  # guaranteed: output/cache roots are physically separate and exclusive-create
                   "model": {"name": args.model, "revision": engine.rev, "sha256": engine.model_sha},
+                  "head_sha256": (getattr(engine, "head", None) or {}).get("head_sha256"),
                   "device": str(engine.clap.device), "taxonomy": TAXONOMY_VERSION,
                   "cancelled": cancelled["flag"], "processed": len(items), "total": len(files),
                   "seconds": round(time.perf_counter() - t0, 2), "items": items}
-        if args.out:
-            Path(args.out).write_text(json.dumps(result, ensure_ascii=False, indent=1))
+        if out_path:
+            write_report_exclusive(out_path, json.dumps(result, ensure_ascii=False, indent=1))
         print(json.dumps({k: v for k, v in result.items() if k != "items"}, indent=1))
         return
     ap.error("choose --corpus or --dir")
 
 
 def train_heads(engine: HybridEngine, root: Path, labels_rel: str, margin: float):
-    """Fit softmax heads on the CALIBRATION split only, calibrate thresholds there."""
+    """N92: three independent partitions.
+    - partition 'train'        -> fit the softmax weights (W, b) and DSP stats
+    - partition 'calibration'  -> calibrate PER-FAMILY thresholds (never test)
+    - split 'test'              -> frozen, evaluation only
+    Legacy labels without 'partition' fall back to fitting AND calibrating on the
+    calibration split (documented, weaker). The head file records full
+    provenance (model sha/revision, taxonomy, train/val sizes, head SHA-256) so
+    the SAME file is loaded on CPU and GPU."""
     rows = pilot.validate(json.loads(pilot.bounded_read(root, labels_rel, 5 * 1024 * 1024)))
-    results, _ = engine.embed_all(root, labels_rel, "calibration", margin)
+    has_partition = any(r.get("partition") for r in rows)
+    train_rows = [r for r in rows if r["split"] == "calibration" and r.get("partition") == "train"]
+    calib_rows = [r for r in rows if r["split"] == "calibration" and r.get("partition", "calibration") == "calibration"]
+    if not has_partition:
+        train_rows = calib_rows = [r for r in rows if r["split"] == "calibration"]
+    fit_results, _ = engine.embed_all(root, labels_rel, None, margin, rows_filter=train_rows)
+    cal_results, _ = engine.embed_all(root, labels_rel, None, margin, rows_filter=calib_rows)
     fam_classes = sorted(pilot.FAMILY)
     cat_classes = STRUCTURE_LABELS
-    feats, zs_rows = [], []
-    for r, d in results:
-        if d["status"] != "ok":
-            continue  # rejects/long files carry no embedding; the DSP gate handles them
-        rec = engine.cache.get(d["sha256"])
-        feats.append(pack_features(rec["features"]))
-        if r["type"] in fam_classes:
-            zf = d.get("zero_shot_family") or {}
-            zs_rows.append((r["type"], zf.get("top"), zf.get("margin")))
-    F = np.array(feats)
-    dsp_mean = F.mean(axis=0)
-    dsp_std = F.std(axis=0)
-    # aligned matrices: embedding + standardized DSP features
-    Xfam, Xstr = [], []
-    ysf, ystr = [], []
-    idx_fam = 0
-    for r, d in results:
-        if d["status"] != "ok":
-            continue
-        rec = engine.cache.get(d["sha256"])
-        e = emb_from_b64(rec["emb"])
-        fv = (pack_features(rec["features"]) - dsp_mean) / np.where(dsp_std > 1e-6, dsp_std, 1.0)
-        if r["type"] in fam_classes:
-            Xfam.append(np.concatenate([e, fv])); ysf.append(fam_classes.index(r["type"]))
-        cat = r.get("category") or (r["type"] if r["type"] in ("loop", "multi-sound") else None)
-        if cat:
-            Xstr.append(np.concatenate([e, fv])); ystr.append(cat_classes.index(cat))
+
+    # DSP stats from TRAIN only (no calibration/test leakage into features)
+    fit_feats = []
+    for r, d in fit_results:
+        if d["status"] == "ok":
+            fit_feats.append(pack_features(engine.cache.get(d["sha256"])["features"]))
+    F = np.array(fit_feats)
+    dsp_mean, dsp_std = F.mean(axis=0), F.std(axis=0)
+
+    def build(results):
+        Xfam, Xstr, ysf, ystr, zs_rows = [], [], [], [], []
+        for r, d in results:
+            if d["status"] != "ok":
+                continue
+            rec = engine.cache.get(d["sha256"])
+            e = emb_from_b64(rec["emb"])
+            fv = (pack_features(rec["features"]) - dsp_mean) / np.where(dsp_std > 1e-6, dsp_std, 1.0)
+            x = np.concatenate([e, fv])
+            if r["type"] in fam_classes:
+                Xfam.append(x); ysf.append(fam_classes.index(r["type"]))
+                zf = d.get("zero_shot_family") or {}
+                zs_rows.append((r["type"], zf.get("top"), zf.get("margin")))
+            cat = r.get("category") or (r["type"] if r["type"] in ("loop", "multi-sound") else None)
+            if cat:
+                Xstr.append(x); ystr.append(cat_classes.index(cat))
+        return np.array(Xfam), np.array(Xstr), ysf, ystr, zs_rows
+
+    Xtr_f, Xtr_s, ytr_f, ytr_s, _ = build(fit_results)
+    Xca_f, Xca_s, yca_f, yca_s, zs_rows = build(cal_results)
     dev = "cuda:0" if engine.clap.device.type == "cuda" else "cpu"
-    W, b, probs = train_softmax(np.array(Xfam), ysf, len(fam_classes), dev)
-    cal = calibrate_threshold(probs, ysf, 0.98)
-    Ws, bs, probss = train_softmax(np.array(Xstr), ystr, len(cat_classes), dev)
-    cals = calibrate_threshold(probss, ystr, 0.98)
-    # calibrate the zero-shot fallback margin on calibration scores only
+    W, b, _ = train_softmax(Xtr_f, ytr_f, len(fam_classes), dev)
+    Ws, bs, _ = train_softmax(Xtr_s, ytr_s, len(cat_classes), dev)
+    # per-family thresholds on the CALIBRATION partition (probs computed there)
+    def probs_of(X, W, b):
+        logits = X @ W.T + b
+        e = np.exp(logits - logits.max(axis=1, keepdims=True))
+        return e / e.sum(axis=1, keepdims=True)
+    fam_th, fam_stats = calibrate_per_class(probs_of(Xca_f, W, b), yca_f, fam_classes, 0.98)
+    st_th, st_stats = calibrate_per_class(probs_of(Xca_s, Ws, bs), yca_s, cat_classes, 0.98)
+    # zero-shot fallback margin, calibrated on calibration scores only
     zs_margin = 0.05
     best = None
     for i in range(41):
@@ -615,17 +862,22 @@ def train_heads(engine: HybridEngine, root: Path, labels_rel: str, margin: float
             best = (mg, cov, prec)
     if best is not None:
         zs_margin = best[0]
-    head = {"zs_margin": zs_margin,
+    head = {"schemaVersion": 2, "zs_margin": zs_margin,
+            "provenance": {"model": engine.model_name, "revision": engine.rev, "model_sha256": engine.model_sha,
+                           "taxonomy": TAXONOMY_VERSION, "train_rows": len(train_rows), "calibration_rows": len(calib_rows),
+                           "dsp_feature_keys": FEATURE_KEYS},
             "family": {"classes": fam_classes, "W": W, "b": b, "dsp_mean": dsp_mean, "dsp_std": dsp_std,
-                       "threshold": cal["threshold"], "calibration": cal},
+                       "thresholds": fam_th, "calibration": fam_stats},
             "structure": {"classes": cat_classes, "W": Ws, "b": bs, "dsp_mean": dsp_mean, "dsp_std": dsp_std,
-                          "threshold": cals["threshold"], "calibration": cals}}
-    # persist head next to the cache (weights stay out of Git)
-    hp = Path(engine.cache.path).parent / f"head-{engine.model_name}-{TAXONOMY_VERSION}.json"
-    serial = {"zs_margin": zs_margin,
+                          "thresholds": st_th, "calibration": st_stats}}
+    serial = {"schemaVersion": 2, "zs_margin": zs_margin, "provenance": head["provenance"],
               "family": {k: (v.tolist() if isinstance(v, np.ndarray) else v) for k, v in head["family"].items()},
               "structure": {k: (v.tolist() if isinstance(v, np.ndarray) else v) for k, v in head["structure"].items()}}
-    hp.write_text(json.dumps(serial))
+    blob = json.dumps(serial, sort_keys=True)
+    head["head_sha256"] = hashlib.sha256(blob.encode()).hexdigest()
+    serial["head_sha256"] = head["head_sha256"]
+    hp = Path(engine.cache.path).parent / f"head-{engine.model_name}-{TAXONOMY_VERSION}.json"
+    write_report_exclusive(hp, json.dumps(serial)) if not hp.exists() else hp.write_text(json.dumps(serial))
     engine.set_head(head)
     return head
 
