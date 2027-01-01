@@ -6,18 +6,18 @@ Référence des audits 02–05 : `1a5751e84f2123d6d8f7f2ebe51e75aee1422f79` (PR 
 
 ## 1. Tableau de bord
 
-**170 entrées de suivi**, avec liens et critères de clôture. Ce sont des tickets/constats, et non 147 bugs indépendants : plusieurs symptômes ont la même cause ; les références croisées évitent de compter deux fois une réparation. Les entrées historiques et roadmap sont exclues des anomalies ouvertes.
+**175 entrées de suivi**, avec liens et critères de clôture. Ce sont des tickets/constats, et non des bugs tous indépendants : plusieurs symptômes ont la même cause ; les références croisées évitent de compter deux fois une réparation. Les entrées historiques et roadmap sont exclues des anomalies ouvertes.
 
 | Statut | Nombre | Sens |
 |---|---:|---|
-| OUVERT | 123 | Correction à faire ou dette identifiée ; lire le niveau de preuve. |
+| OUVERT | 128 | Correction à faire ou dette identifiée ; lire le niveau de preuve. |
 | CORRIGE_CANDIDAT | 20 | Correctifs PR #4/#5 intégrés et N87 sur candidat #12 ; clôtures non déduites de la fusion, qualification physique distincte. |
 | PARTIEL | 7 | Une partie réparée, reste des critères de recette. |
 | A_QUALIFIER | 8 | Test/condition de sortie manquant, pas nécessairement un bug. |
 | HISTORIQUE | 9 | Correction/documentation antérieure conservée, ne pas refaire sans régression. |
 | ROADMAP | 3 | Fonction future, pas un défaut de version actuelle. |
 
-**41 entrées P0 ouvertes** (36 reproduites/mesurées, 5 constats statiques de sûreté). Ne pas les confondre avec des incidents réellement survenus sur la bibliothèque de l'opérateur. P0 : blocage de la chaîne concernée; P1 : fonctionnement/qualité/fiabilité; P2 : dette/ergonomie. Une P0 à qualifier, Q03, impose aussi le contrôle matériel avant transfert réel.
+**45 entrées P0 ouvertes** (40 reproduites/mesurées, 5 constats statiques de sûreté). Ne pas les confondre avec des incidents réellement survenus sur la bibliothèque de l'opérateur. P0 : blocage de la chaîne concernée; P1 : fonctionnement/qualité/fiabilité; P2 : dette/ergonomie. Une P0 à qualifier, Q03, impose aussi le contrôle matériel avant transfert réel.
 
 ### Ordre de traitement impératif
 
@@ -51,6 +51,8 @@ Vibe 2 `cdbeb4a` : [contre-recette AIF PCM](CONTRE-RECETTE-VIBE2-AIF-PCM-2027-01
 Vibe 2 `ad12bed` : [contre-recette PCM et décodage pochettes](CONTRE-RECETTE-VIBE2-POCKET-DECODE-2027-01-01.md), 42/42 tests et 8/8 défauts antérieurs refusés, garde OG identique à PR #16. N77 reste ouvert : WebP sans flux, JPEG non décodable et PNG CRC invalides donnent encore qualite. Statuts inchangés.
 
 [PR #16 : inventaire USB des sons](https://github.com/propann/resonance/blob/38a6ca96c2894ac3426eb5d774191266331f5c10/docs/MEMOIRE-OP1-ORIGINAL-RESERVE.md) à `38a6ca9` : 428/428 Node24/26. N82 : familles et sous-dossiers comptés, métadonnées déclarées et inconnus distincts, cache et invalidation vérifiés. Slots internes et version réelle restent non qualifiés ; N82 ouvert. Aucun changement de compteurs.
+
+Vibe 1 / IA GPU PR #17 : [contre-recette](CONTRE-RECETTE-IA-AUDIO-GPU-2027-01-01.md), 4 nouveaux P0 reproduits (N88–N91), un P1 statique (N92). Small : 38/40 familles proposées correctes, couverture valide 6,56 %. Aucune intégration avant correction.
 
 ## 2. Registre détaillé
 
@@ -268,6 +270,16 @@ Les ID historiques ne changent pas. N01–N05 reproduits, N06 statique; N07–N2
 |---|---|---|---|---|---|
 | N86 | P0 | OUVERT | Audit PR #14 : --json sur un pack existant remplace son contenu, exit 0. — reproduction CLI sur fixture | Sorties rapport confinées et distinctes, aucun écrasement, écriture exclusive; tester --json/--md. | [contre-recette](CONTRE-RECETTE-VIBE2-REPRISE-2027-01-01.md) |
 | N87 | P1 | CORRIGE_CANDIDAT | Notification de sortie audio tardive écrase le dernier statut. — 2 tests rouge/vert | Qualification candidate #12, intégration et contrôle matériel distinct. | [rapport](CONTRE-RECETTE-PR12-PR15-2027-01-01.md) |
+
+### Audit 08 — IA audio locale, corpus et sorties
+
+| ID | Priorité | Statut | Problème et preuve | Critère de clôture | Référence |
+|---|---|---|---|---|---|
+| N88 | P0 | OUVERT | Le CLI proposition --out écrase le WAV source, annonce no_file_was_modified; le .tmp du cache suit un lien vers un original. — reproduction | Refus sortie/cache dans stock et chemins existants non attestés, écriture exclusive, temporaire unique et verrou, tests SHA intacts. | [source](https://github.com/propann/resonance/blob/a1f590922d85af1a15895dc7935b4c349d648e7a/tools/hybrid_tri.py) · [recette](CONTRE-RECETTE-IA-AUDIO-GPU-2027-01-01.md) |
+| N89 | P0 | OUVERT | Mode --dir lit un WAV symbolique externe; read_bytes puis découpe n’est pas une lecture bornée. — reproduction | Réutiliser lecture confinée et bornée; refuser lien/reparse et surtaille avant lecture. | [source](https://github.com/propann/resonance/blob/a1f590922d85af1a15895dc7935b4c349d648e7a/tools/hybrid_tri.py) · [recette](CONTRE-RECETTE-IA-AUDIO-GPU-2027-01-01.md) |
+| N90 | P0 | OUVERT | Constructeur corpus deux sources même nom : destination écrasée, manifeste SHA divergent, exit 0. — reproduction | Noms uniques; aucun overwrite; valider fichiers, chemin unique et SHA avant publication. | [source](https://github.com/propann/resonance/blob/a1f590922d85af1a15895dc7935b4c349d648e7a/tools/build-qualification-corpus.py) · [recette](CONTRE-RECETTE-IA-AUDIO-GPU-2027-01-01.md) |
+| N91 | P0 | OUVERT | WAV conteneurs distincts mais PCM identique présents dans les deux splits; SHA fichier ne prouve pas l’indépendance. — reproduction | Dédup PCM canonique et groupement variantes, séparation train/calibration/test, validation avant benchmark. | [source](https://github.com/propann/resonance/blob/a1f590922d85af1a15895dc7935b4c349d648e7a/tools/build-qualification-corpus.py) · [recette](CONTRE-RECETTE-IA-AUDIO-GPU-2027-01-01.md) |
+| N92 | P1 | OUVERT | Secours CPU évalué sans tête supervisée entraînée, et tête chargée sans provenance stricte; seuil ajusté sur train. — constat statique | Même tête épinglée et validée CPU/GPU, trois splits indépendants, cache froid/chaud et scores par famille. | [source](https://github.com/propann/resonance/blob/a1f590922d85af1a15895dc7935b4c349d648e7a/tools/run-ia-bench.py) · [recette](CONTRE-RECETTE-IA-AUDIO-GPU-2027-01-01.md) |
 
 ## 3. Protocole de suivi pour chaque agent
 

@@ -6,7 +6,7 @@
   "auditSha": "eb2ed9a4400988bd1f1ca4d0a39eae545a681858",
   "mainObserved": "5f1e39c20283d1be1efba538e9c950d24809c2ef",
   "counts": {
-    "OUVERT": 123,
+    "OUVERT": 128,
     "CORRIGE_CANDIDAT": 20,
     "PARTIEL": 7,
     "A_QUALIFIER": 8,
@@ -54,7 +54,11 @@
     "N79",
     "N81",
     "N82",
-    "N86"
+    "N86",
+    "N88",
+    "N89",
+    "N90",
+    "N91"
   ],
   "lots": {
     "0": "Historique et roadmap",
@@ -2385,6 +2389,82 @@
       "related": [
         "N79"
       ]
+    },
+    {
+      "id": "N88",
+      "priority": "P0",
+      "lot": 6,
+      "status": "OUVERT",
+      "evidence": "contre-recette synthétique exécutée",
+      "problem": "Le CLI proposition --out écrase le WAV source, annonce no_file_was_modified; le .tmp du cache suit un lien vers un original.",
+      "closure": "Refus sortie/cache dans stock et chemins existants non attestés, écriture exclusive, temporaire unique et verrou, tests SHA intacts.",
+      "source": "https://github.com/propann/resonance/blob/a1f590922d85af1a15895dc7935b4c349d648e7a/tools/hybrid_tri.py",
+      "proof": "CONTRE-RECETTE-IA-AUDIO-GPU-2027-01-01.md",
+      "related": [
+        "N86",
+        "N06",
+        "E09"
+      ]
+    },
+    {
+      "id": "N89",
+      "priority": "P0",
+      "lot": 6,
+      "status": "OUVERT",
+      "evidence": "contre-recette synthétique exécutée",
+      "problem": "Mode --dir lit un WAV symbolique externe; read_bytes puis découpe n’est pas une lecture bornée.",
+      "closure": "Réutiliser lecture confinée et bornée; refuser lien/reparse et surtaille avant lecture.",
+      "source": "https://github.com/propann/resonance/blob/a1f590922d85af1a15895dc7935b4c349d648e7a/tools/hybrid_tri.py",
+      "proof": "CONTRE-RECETTE-IA-AUDIO-GPU-2027-01-01.md",
+      "related": [
+        "N37",
+        "N38"
+      ]
+    },
+    {
+      "id": "N90",
+      "priority": "P0",
+      "lot": 6,
+      "status": "OUVERT",
+      "evidence": "contre-recette synthétique exécutée",
+      "problem": "Constructeur corpus deux sources même nom : destination écrasée, manifeste SHA divergent, exit 0.",
+      "closure": "Noms uniques; aucun overwrite; valider fichiers, chemin unique et SHA avant publication.",
+      "source": "https://github.com/propann/resonance/blob/a1f590922d85af1a15895dc7935b4c349d648e7a/tools/build-qualification-corpus.py",
+      "proof": "CONTRE-RECETTE-IA-AUDIO-GPU-2027-01-01.md",
+      "related": [
+        "N31",
+        "E06"
+      ]
+    },
+    {
+      "id": "N91",
+      "priority": "P0",
+      "lot": 6,
+      "status": "OUVERT",
+      "evidence": "contre-recette synthétique exécutée",
+      "problem": "WAV conteneurs distincts mais PCM identique présents dans les deux splits; SHA fichier ne prouve pas l’indépendance.",
+      "closure": "Dédup PCM canonique et groupement variantes, séparation train/calibration/test, validation avant benchmark.",
+      "source": "https://github.com/propann/resonance/blob/a1f590922d85af1a15895dc7935b4c349d648e7a/tools/build-qualification-corpus.py",
+      "proof": "CONTRE-RECETTE-IA-AUDIO-GPU-2027-01-01.md",
+      "related": [
+        "S01",
+        "N43"
+      ]
+    },
+    {
+      "id": "N92",
+      "priority": "P1",
+      "lot": 6,
+      "status": "OUVERT",
+      "evidence": "constat statique",
+      "problem": "Secours CPU évalué sans tête supervisée entraînée, et tête chargée sans provenance stricte; seuil ajusté sur train.",
+      "closure": "Même tête épinglée et validée CPU/GPU, trois splits indépendants, cache froid/chaud et scores par famille.",
+      "source": "https://github.com/propann/resonance/blob/a1f590922d85af1a15895dc7935b4c349d648e7a/tools/run-ia-bench.py",
+      "proof": "CONTRE-RECETTE-IA-AUDIO-GPU-2027-01-01.md",
+      "related": [
+        "N91",
+        "N43"
+      ]
     }
   ],
   "latestAudit": "AUDIT-OP1-ORIGINAL-COMPAT-2027-01-01.md",
@@ -2511,5 +2591,23 @@
       "N82"
     ],
     "status": "inventaire USB visible seulement, quotas internes et firmware effectif non qualifiés; N82 ouvert"
+  },
+  "latestGpuCounterRecipe": {
+    "sha": "a1f590922d85af1a15895dc7935b4c349d648e7a",
+    "report": "CONTRE-RECETTE-IA-AUDIO-GPU-2027-01-01.md",
+    "confirmedOpen": [
+      "N88",
+      "N89",
+      "N90",
+      "N91",
+      "N92"
+    ],
+    "familyProposals": {
+      "correct": 38,
+      "total": 40,
+      "precision": 0.95,
+      "coverageValidFamily": 0.06557377049180328
+    },
+    "realGpuRepeated": false
   }
 }
