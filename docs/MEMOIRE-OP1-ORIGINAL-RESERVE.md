@@ -44,10 +44,23 @@ Sur Hundekraft 3.3.3 : Shift + COM, onglet OP-1 T1, Shift + COM de nouveau ouvre
 ## 4. Politique Resonance (choix projet, NON limites constructeur)
 
 - **Flash interne** : viser idéalement ≥96 Mio libres en début de session, plus si projet long ; objectif ≥160 Mio si l'utilisateur prépare une nouvelle tape presque complète de 4 pistes (121 Mio PCM plus marge d'usage). Ajouter le budget album/undo si nécessaire. Si le firmware affiche moins de 64 MB libres, prévoir sauvegarde / enregistrement sur PC plutôt que de remplir davantage. Ce sont des recommandations prudentes; elles ne garantissent pas une durée d'enregistrement.
-- **Volume USB** : réserve minimale protégée 64 Mio, alerte sous 96 Mio. Ces seuils sont indépendants de la flash FILE. L'estimation ne convertit jamais les octets USB en minutes de tape.
+- **Volume USB** : réserve minimale protégée 64 Mio. Curseur commun 3–6 min équivalent PCM quatre pistes, pas 30 s, sauvegardé au niveau de l’application; défaut 3 min. Alerte sous max(96 Mio, réserve choisie + 32 Mio). Ces seuils sont indépendants de la flash FILE. L'estimation ne convertit jamais les octets USB en minutes de tape.
 - Calcul avant publication : arrondir chaque fichier aux blocs, compter 2× (fichiers temporaires + finaux), ajouter 4 Mio de marge. Libre mesuré moins pic estimé doit rester ≥64 Mio. Un volume insuffisant ou illisible bloque l'envoi; aucune purge de secours. L'utilisateur garde le même principe sur les opérations CLI; leur raccordement au garde doit être qualifié séparément.
 - Affichage USB dans le chip d'en-tête et le studio batterie, polled toutes les 5 s; rafraîchissement après envoi d'un drumkit. État inconnu si absence de mesure; l'ancienne valeur d'un autre volume ne doit jamais être réutilisée. Côté synthé l'alerte et le garde sont communs; le polling actualise la mesure.
 - Sur Hundekraft, contrôler en plus la valeur libre FILE avant d'ajouter un ensemble de sons, puis après éjection. Aucun connecteur firmware n'a été validé pour lire la flash interne automatiquement.
+
+### Réglage en durée dans les studios
+
+Une tirette unique, au bas des deux panneaux de transfert, avec bouton Appliquer et indication lorsqu'un réglage n'est pas encore appliqué. Elle règle un **objectif de réserve**, pas la durée réelle du morceau. Le PCM de quatre pistes représente 352 800 octets/s. À partir de trois minutes on conserve au minimum 64 Mio; le garde utilise le réglage persisté et recalcule le coût avant copie.
+
+| Curseur | Réserve USB effectivement protégée |
+|---|---:|
+| 3:00 | 64 Mio (plancher) |
+| 4:00 | 81 Mio |
+| 5:00 | 101 Mio |
+| 6:00 | 122 Mio |
+
+Chaque demi-minute intermédiaire est calculée de la même façon : max(64 Mio, arrondi supérieur au Mio du PCM théorique). Le réglage est disponible même quand l’instrument est déconnecté (mesure inconnue). Le backend refuse une valeur hors plage, un changement pendant un transfert et tout envoi qui ne respecte pas le nouveau budget. La configuration ne touche aucune tape.
 
 ## 5. Sauvegarde et recette physique
 
@@ -57,6 +70,6 @@ Recette sur un instrument autorisé : noter firmware exact, noter FILE libre, vo
 
 ## 6. Implémentation candidate
 
-Suite de PR #16 : `desktop/op1StorageBudget.cjs` (politique USB et calcul pic), garde des handlers drum/synth; `Op1StorageReserve` réutilisé dans l'en-tête et studio; réconciliation de requêtes concurrentes du store OP-1, verrou commun des transferts drum/synth du renderer. Tests synthétiques : réserve exacte et manque d'un bloc, mesure invalide, simulation IPC à faible place qui refuse avant confirmation/copie, mesure tardive d'un volume différent ignorée, affichage inconnu sans inventer un espace plein. 422/422 tests Vitest sur Node 24.24.0 et Node 26.14.0, typecheck/lint/build OK (66 warnings historiques). Pas de modification du matériel, pas d'intégration automatique du CLI destructif, pas de fusion main.
+Suite de PR #16 : `desktop/op1StorageBudget.cjs` (politique USB et calcul pic), garde des handlers drum/synth; `Op1StorageReserve` réutilisé dans l'en-tête et studio; réconciliation de requêtes concurrentes du store OP-1, verrou commun des transferts drum/synth du renderer. Tests synthétiques : réserve exacte et manque d'un bloc, mesure invalide, simulation IPC à faible place qui refuse avant confirmation/copie, mesure tardive d'un volume différent ignorée, affichage inconnu sans inventer un espace plein. Curseur et persistence testés via composants et IPC simulé; budget 100 Mio accepte 3 min mais refuse 6 min. 424/424 tests Vitest sur Node 24.24.0 et Node 26.14.0, typecheck/lint/build OK (66 warnings historiques). Pas de modification du matériel, pas d'intégration automatique du CLI destructif, pas de fusion main.
 
 L'état N79/N82 ne peut être considéré définitivement clos avant convergence et identification/capacités firmware sur matériel. Le tableau n'annonce jamais de nombres de slots disponibles si le profil et l'inventaire ne sont pas prouvés.

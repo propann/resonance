@@ -510,20 +510,40 @@ async function op1PackSizes() {
 }
 
 /** Simple storage view: disk usage of the detected machine + pack sizes. */
-const { storageBudget, assertRecordingReserve } = require('./op1StorageBudget.cjs');
+const { storageBudget, assertRecordingReserve, reservePolicy, validReserveSeconds } = require('./op1StorageBudget.cjs');
+const reserveKey = 'op1ReserveSeconds';
+async function currentReserveSeconds() {
+  return reservePolicy((await readConfig())[reserveKey]).reserveSeconds;
+}
+let reserveSettingBusy = false;
+ipcMain.handle('op1:setReserve', async (_e, seconds) => {
+  if (!validReserveSeconds(seconds)) return {ok:false,error:'Réserve : choisir entre 3 et 6 min, par pas de 30 s.'};
+  if (op1TransferBusy || reserveSettingBusy) return {ok:false,error:'Attendre la fin du transfert ou du réglage.'};
+  reserveSettingBusy = true;
+  try {
+    await writeConfig({[reserveKey]:seconds});
+    if (await currentReserveSeconds() !== seconds) throw new Error('Enregistrement de la réserve non confirmé.');
+    return {ok:true,policy:reservePolicy(seconds)};
+  } catch (err) { return {ok:false,error:err?.message || String(err)}; }
+  finally { reserveSettingBusy=false; }
+});
+async function checkReserve(root, sizes) {
+  return assertRecordingReserve(await fs.statfs(root),sizes,await currentReserveSeconds());
+}
 async function op1Storage() {
   const root = op1Root;
+  const minutes = await currentReserveSeconds();
   if (!root || !looksLikeOp1(root)) {
-    return { root: null, ...storageBudget(null), measuredAt: null, packs: [] };
+    return { root: null, ...storageBudget(null,minutes), measuredAt: null, packs: [] };
   }
   try {
     const stats = await fs.statfs(root);
     const packs = await op1PackSizes();
-    if (op1Root !== root) return { root: null, ...storageBudget(null), measuredAt: null, packs: [] };
-    const budget = storageBudget(stats);
+    if (op1Root !== root) return { root: null, ...storageBudget(null,minutes), measuredAt: null, packs: [] };
+    const budget = storageBudget(stats,minutes);
     return { root, ...budget, measuredAt: budget.freeBytes === null ? null : Date.now(), packs };
   } catch {
-    return { root: op1Root === root ? root : null, ...storageBudget(null), measuredAt: null, packs: [] };
+    return { root: op1Root === root ? root : null, ...storageBudget(null,minutes), measuredAt: null, packs: [] };
   }
 }
 
@@ -545,7 +565,7 @@ const { validateOriginalSampler, publishNewSampler, validateOriginalDrum, valida
 let op1TransferBusy = false;
 ipcMain.handle('op1:sendPack', async (_e, payload) => {
   const root = op1Root;
-  if (op1TransferBusy) return { ok:false, error:'Un transfert OP-1 est déjà en cours.' };
+  if (op1TransferBusy || reserveSettingBusy) return { ok:false, error:'Un transfert OP-1 est déjà en cours.' };
   op1TransferBusy = true;
   try {
     if (!root || !looksLikeOp1(root)) throw new Error('Aucune OP-1 détectée (mode disque : SHIFT+COM puis DISK).');
@@ -592,7 +612,7 @@ ipcMain.handle('op1:sendPack', async (_e, payload) => {
       }
     };
     await recheck();
-    assertRecordingReserve(await fs.statfs(root),[aifBuf.length,jsonBuf.length]);
+    await checkReserve(root,[aifBuf.length,jsonBuf.length]);
     const message = {
       type:'question', buttons:['Annuler','Envoyer sur cet OP-1 original'], defaultId:0, cancelId:0,
       title:'Confirmer le transfert OP-1 original',
@@ -602,10 +622,10 @@ ipcMain.handle('op1:sendPack', async (_e, payload) => {
     const decision = mainWindow ? await dialog.showMessageBox(mainWindow,message) : await dialog.showMessageBox(message);
     if (decision.response !== 1) throw new Error('Transfert annulé.');
     await recheck();
-    assertRecordingReserve(await fs.statfs(root),[aifBuf.length,jsonBuf.length]);
+    await checkReserve(root,[aifBuf.length,jsonBuf.length]);
     await fs.mkdir(path.dirname(jsonAbs),{recursive:true});
     await recheck();
-    assertRecordingReserve(await fs.statfs(root),[aifBuf.length,jsonBuf.length]);
+    await checkReserve(root,[aifBuf.length,jsonBuf.length]);
     await publishNewDrumPair(aifAbs,aifBuf,jsonAbs,jsonBuf,recheck);
     return {ok:true,aif:aifRel,convention:jsonRel,bytes:aifBuf.length,packs:await op1PacksOnDevice()};
   } catch (err) {
@@ -624,7 +644,7 @@ ipcMain.handle('op1:sendSynthPatch', async (_e, payload) => {
   }
   const aifName = safeDeviceFileName(payload && payload.fileName);
   if (!aifName || !/\.aif$/i.test(aifName)) return { ok: false, error: 'nom de fichier .aif invalide' };
-  if (op1TransferBusy) return {ok:false,error:'Un transfert OP-1 est déjà en cours.'};
+  if (op1TransferBusy || reserveSettingBusy) return {ok:false,error:'Un transfert OP-1 est déjà en cours.'};
   op1TransferBusy = true;
   try {
     const aifBuf = validateOriginalSampler(payload);
@@ -640,7 +660,7 @@ ipcMain.handle('op1:sendSynthPatch', async (_e, payload) => {
       if (!(await fs.stat(path.dirname(aifAbs))).isDirectory()) throw new Error('Dossier synth absent.');
     };
     await recheck();
-    assertRecordingReserve(await fs.statfs(root),[aifBuf.length]);
+    await checkReserve(root,[aifBuf.length]);
     await publishNewSampler(aifAbs, aifBuf, recheck);
     return { ok: true, aif: aifRel, bytes: aifBuf.length };
   } catch (err) {

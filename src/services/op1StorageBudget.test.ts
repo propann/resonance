@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createRequire } from 'node:module';
 const require=createRequire(import.meta.url);
-const {storageBudget,assertRecordingReserve,RESERVE_BYTES,WARNING_BYTES}=require('../../desktop/op1StorageBudget.cjs');
+const {storageBudget,assertRecordingReserve,RESERVE_BYTES,WARNING_BYTES,reservePolicy,validReserveSeconds}=require('../../desktop/op1StorageBudget.cjs');
 const MIB=1024*1024;
 const stats=(free:number)=>({bsize:4096,blocks:512*MIB/4096,bavail:free/4096});
 describe('réserve USB OP-1 — jamais la flash interne',()=>{
@@ -19,5 +19,15 @@ describe('réserve USB OP-1 — jamais la flash interne',()=>{
     expect(()=>assertRecordingReserve(stats(RESERVE_BYTES+peak-4096),[size])).toThrow(/Réserve/);
     expect(()=>assertRecordingReserve(stats(WARNING_BYTES),[0])).toThrow(/Taille/);
     expect(()=>assertRecordingReserve(null,[size])).toThrow(/non mesurable/);
+  });
+  it('reserves the chosen four-track PCM-equivalent, never goes below 64 Mio',()=>{
+    expect(reservePolicy(180)).toMatchObject({reserveSeconds:180,reserveBytes:64*MIB});
+    expect(reservePolicy(240).reserveBytes).toBe(81*MIB);
+    expect(reservePolicy(300).reserveBytes).toBe(101*MIB);
+    expect(reservePolicy(360)).toMatchObject({reserveSeconds:360,reserveBytes:122*MIB});
+    expect(validReserveSeconds(0)).toBe(false);expect(validReserveSeconds(181)).toBe(false);
+    expect(reservePolicy(0).reserveBytes).toBe(122*MIB);
+    expect(()=>assertRecordingReserve(stats(100*MIB),[4096],360)).toThrow(/122 Mio/);
+    expect(()=>assertRecordingReserve(stats(100*MIB),[4096],180)).not.toThrow();
   });
 });

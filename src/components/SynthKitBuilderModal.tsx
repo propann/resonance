@@ -30,6 +30,7 @@ import type { SampleItem } from '../types/sample';
 import { audioEngine } from '../services/audioEngine';
 import { detectPitchAndKey, frequencyToNote } from '../services/audioAnalyzer';
 import { toast } from '../stores/toastStore';
+import { Op1StorageReserve } from './Op1StorageReserve';
 import { useOp1Store } from '../stores/op1Store';
 import { desktopFS, isDesktop } from '../services/desktopBridge';
 import { useMidiInput } from '../hooks/useMidiInput';
@@ -502,6 +503,7 @@ export const SynthKitBuilderModal: React.FC<SynthKitBuilderModalProps> = ({
           sendHint="Envoyer ce patch sur la machine OP-1 (synth/)"
         />
       </div>
+      <Op1StorageReserve />
     </Modal>
   );
 };

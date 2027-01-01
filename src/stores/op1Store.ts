@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import { detectOp1, getOp1Storage, type Op1Detection, type Op1Storage } from '../services/op1Machine';
+import { detectOp1, getOp1Storage, op1Bridge, type Op1Detection, type Op1Storage } from '../services/op1Machine';
 
 /**
  * Connection state of the OP-1 hardware: the app polls `op1:detect` while it
@@ -21,6 +21,7 @@ interface Op1Store {
   storage: Op1Storage | null;
   lastScanAt: number | null;
   refresh: () => Promise<Op1Detection>;
+  setReserveSeconds: (seconds:number) => Promise<{ok:boolean;error?:string}>;
   /** Poll loop: call once at startup; returns the stop function. */
   startPolling: (intervalMs?: number) => () => void;
 }
@@ -36,7 +37,7 @@ export const useOp1Store = create<Op1Store>((set, get) => ({
   refresh: async () => {
     const ticket = ++refreshRevision;
     const result = await detectOp1();
-    const measured = result.root ? await getOp1Storage() : null;
+    const measured = await getOp1Storage();
     if (ticket !== refreshRevision) return {root:null,packs:[]};
     const storage = measured?.root === result.root ? measured : null;
     set({
@@ -47,6 +48,24 @@ export const useOp1Store = create<Op1Store>((set, get) => ({
       lastScanAt: Date.now(),
     });
     return result;
+  },
+  setReserveSeconds: async (seconds) => {
+    const bridge=op1Bridge();
+    if (!bridge?.setReserve) return {ok:false,error:'Réglage réservé à la version desktop actualisée.'};
+    try {
+      const result=await bridge.setReserve(seconds);
+      if (!result.ok || !result.policy) return {ok:false,error:result.error || 'Réglage refusé.'};
+      ++refreshRevision;
+      const previous=get().storage;
+      const free=previous?.freeBytes ?? null;
+      const policy=result.policy;
+      set({storage:{root:get().root,totalBytes:previous?.totalBytes??null,freeBytes:free,packs:previous?.packs??[],
+        measuredAt:previous?.measuredAt??null,...policy,source:'usb-volume',
+        usableForTransferBytes:free===null?null:Math.max(0,free-policy.reserveBytes),
+        storageState:free===null?'unknown':free<policy.reserveBytes?'protected':free<policy.warningBytes?'low':'ok'}});
+      void get().refresh();
+      return {ok:true};
+    } catch { return {ok:false,error:'Impossible d’enregistrer la réserve.'}; }
   },
   startPolling: (intervalMs = 5000) => {
     void get().refresh();

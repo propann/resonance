@@ -17,15 +17,23 @@ export interface Op1PackSize {
   bytes: number | null;
 }
 
-export interface Op1Storage {
+export interface Op1ReservePolicy {
+  reserveSeconds: number;
+  reserveBytes: number;
+  warningBytes: number;
+  reserveFloorBytes: number;
+  fourTrackBytesPerSecond: number;
+  minimumReserveSeconds: number;
+  maximumReserveSeconds: number;
+  reserveStepSeconds: number;
+}
+export interface Op1Storage extends Partial<Op1ReservePolicy> {
   root: string | null;
   totalBytes: number | null;
   freeBytes: number | null;
   packs: Op1PackSize[];
   /** USB-visible capacity; not internal firmware flash. */
   source?: 'usb-volume';
-  reserveBytes?: number;
-  warningBytes?: number;
   usableForTransferBytes?: number | null;
   storageState?: 'unknown' | 'protected' | 'low' | 'ok';
   measuredAt?: number | null;
@@ -50,6 +58,7 @@ export interface Op1SynthSendResult {
 export interface Op1Bridge {
   detect(): Promise<Op1Detection>;
   storage(): Promise<Op1Storage>;
+  setReserve?(seconds: number): Promise<{ok:boolean; policy?:Op1ReservePolicy;error?:string}>;
   rescan(): Promise<Op1Detection>;
   listPacks(): Promise<Op1Detection>;
   sendPack(payload: {

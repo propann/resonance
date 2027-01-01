@@ -48,10 +48,10 @@ describe('OG drum IPC validation independent of renderer',()=>{
       }
       type Handler = (event: unknown, payload: unknown) => Promise<{ok:boolean;error?:string}>;
       const handlers=new Map<string,Handler>();
-      let response=1, confirmations=0, changeDuringDialog=false, lowSpace=false;
+      let response=1, confirmations=0, changeDuringDialog=false, lowSpace=false, midSpace=false;
       const electron={app:{setName(){},getPath(){return root;},whenReady(){return new Promise(()=>{});},on(){}},BrowserWindow:{},Menu:{setApplicationMenu(){}},dialog:{showMessageBox:async()=>{confirmations++;if(changeDuringDialog) env.module.exports.setFixture(other,[other]);return {response};}},ipcMain:{handle:(k:string,v:Handler)=>handlers.set(k,v)}};
       const file=path.resolve('desktop/main.cjs'),rq=createRequire(file);
-      const env={require:(n:string)=>n==='electron'?electron:n==='node:fs/promises'?{...rq(n),statfs:async ()=>({bsize:4096,blocks:131072,bavail:lowSpace?1024:65536})}:rq(n),__dirname:path.dirname(file),process,Buffer,console,setTimeout,clearTimeout,module:{exports:{setFixture:(_device:string,_items:string[])=>{}}}};
+      const env={require:(n:string)=>n==='electron'?electron:n==='node:fs/promises'?{...rq(n),statfs:async ()=>({bsize:4096,blocks:131072,bavail:lowSpace?1024:midSpace?25600:65536})}:rq(n),__dirname:path.dirname(file),process,Buffer,console,setTimeout,clearTimeout,module:{exports:{setFixture:(_device:string,_items:string[])=>{}}}};
       vm.runInNewContext(await readFile(file,'utf8')+'\nmodule.exports.setFixture=(device,items)=>{op1Root=device;op1CandidateRoots=()=>items;};',env,{filename:file});
       const p=await fixture();
       const send=()=>handlers.get('op1:sendPack')!(null,{...p,expectedRoot:fake});
@@ -59,6 +59,12 @@ describe('OG drum IPC validation independent of renderer',()=>{
       expect((await send()).ok).toBe(false);expect(confirmations).toBe(0);
       env.module.exports.setFixture(fake,[fake]);
       lowSpace=true;const denied=await send();expect(denied.error).toContain('Réserve');expect(confirmations).toBe(0);expect(await readdir(path.join(fake,'drum','user'))).toEqual([]);lowSpace=false;
+      const configure=(seconds:number)=>handlers.get('op1:setReserve')!(null,seconds);
+      expect((await configure(360)).ok).toBe(true);
+      midSpace=true;expect((await send()).error).toContain('122 Mio');expect(confirmations).toBe(0);
+      expect((await configure(0)).ok).toBe(false);
+      expect((await send()).error).toContain('122 Mio');
+      expect((await configure(180)).ok).toBe(true);midSpace=false;
       response=0;expect((await send()).ok).toBe(false);expect(await readdir(path.join(fake,'drum','user'))).toEqual([]);
       response=1;changeDuringDialog=true;expect((await send()).ok).toBe(false);expect(await readdir(path.join(other,'drum','user'))).toEqual([]);
       changeDuringDialog=false;env.module.exports.setFixture(fake,[fake]);

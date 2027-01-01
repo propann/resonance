@@ -1566,7 +1566,6 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                   <RefreshCw className="w-3 h-3 inline mr-1" />Recharger
                 </button>
               </div>
-              <Op1StorageReserve />
             </div>
 
             {previewWave && (
@@ -1676,6 +1675,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
           </div>
         )}
 
+        <Op1StorageReserve />
         {/* Footer actions */}
         <div className="flex items-center justify-between px-5 py-3 border-t border-(--line) bg-(--panel)">
           <div className="flex items-center gap-3 text-xs font-mono text-(--text-2)">
