@@ -244,3 +244,20 @@ describe('lecteur (N07 à N11)', () => {
     expect(buffer.length).toBe(960);
   });
 });
+
+it('lit les vieux WAV sains : 8 bits, octet de bourrage absent ; refuse un son tronqué', () => {
+  const old = (bits: number, data: number[]) => {
+    const out = new Uint8Array(44 + data.length), view = new DataView(out.buffer);
+    [[0, 'RIFF'], [8, 'WAVE'], [12, 'fmt '], [36, 'data']].forEach(([at, tag]) => [...String(tag)].forEach((ch, i) => { out[Number(at) + i] = ch.charCodeAt(0); }));
+    view.setUint32(4, out.length - 8, true); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+    view.setUint32(24, 22050, true); view.setUint32(28, 22050 * bits / 8, true); view.setUint16(32, bits / 8, true); view.setUint16(34, bits, true);
+    view.setUint32(40, data.length, true); out.set(data, 44);
+    return out;
+  };
+  const eight = old(8, [128, 255, 0]);
+  expect([...decodeNativeWav(eight)!.channels[0]]).toEqual([0, 127 / 128, -1]);
+  new DataView(eight.buffer).setUint32(4, eight.length - 7, true); // bourrage annoncé, absent
+  expect(decodeNativeWav(eight)?.channels[0]).toHaveLength(3);
+  expect(decodeNativeWav(eight, true)).toBeNull();
+  expect(decodeNativeWav(old(16, [1, 2, 3, 4]).subarray(0, 47))).toBeNull();
+});

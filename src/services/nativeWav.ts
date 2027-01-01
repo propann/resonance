@@ -6,11 +6,13 @@ export interface DecodedWav {
   codec: number;
 }
 
-/** Read a PCM WAV (16/24-bit integer, 32-bit float). Anything else is refused. */
+/** Read a PCM WAV (8/16/24-bit integer, 32-bit float). Anything else is refused.
+ * Un octet de bourrage annoncé mais absent à la fin (vieux éditeurs) n'enlève
+ * rien au son : toléré hors mode strict. Un son tronqué reste refusé. */
 export function decodeNativeWav(buf: Uint8Array, strict = false): DecodedWav | null {
   const view=new DataView(buf.buffer,buf.byteOffset,buf.byteLength);
   const tagAt=(p:number,n:number)=>String.fromCharCode(...buf.subarray(p,p+n));
-  if (buf.length < 44 || view.getUint32(0,false) !== 0x52494646 || tagAt(8,4) !== 'WAVE' || view.getUint32(4,true) + 8 > buf.length) return null; // "RIFF"
+  if (buf.length < 44 || view.getUint32(0,false) !== 0x52494646 || tagAt(8,4) !== 'WAVE' || view.getUint32(4,true) + 8 > buf.length + (strict ? 0 : 1)) return null; // "RIFF"
   if(strict && view.getUint32(4,true)+8!==buf.length)return null;
   let pos = 12;
   let seenFmt=false,seenData=false;
@@ -56,7 +58,7 @@ export function decodeNativeWav(buf: Uint8Array, strict = false): DecodedWav | n
   if(strict && (pos!==buf.length || !seenFmt || !seenData))return null;
   if (dataStart < 0 || channels < 1 || channels > 32 || rate < 1 || rate > 768000) return null;
   if (codec !== 1 && codec !== 3) return null; // PCM or float only
-  if (codec === 1 ? bits !== 16 && bits !== 24 : bits !== 32) return null;
+  if (codec === 1 ? bits !== 16 && bits !== 24 && (strict || bits !== 8) : bits !== 32) return null;
 
   const bytesPerSample = bits / 8;
   const bytes = dataEnd - dataStart;
@@ -70,6 +72,8 @@ export function decodeNativeWav(buf: Uint8Array, strict = false): DecodedWav | n
       let v = 0;
       if (codec === 3) {
         v = view.getFloat32(o,true);
+      } else if (bits === 8) {
+        v = (buf[o] - 128) / 128;
       } else if (bits === 16) {
         v = view.getInt16(o,true) / 32768;
       } else {

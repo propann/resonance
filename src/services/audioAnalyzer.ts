@@ -343,6 +343,31 @@ function spectralCentroidHz(mono: Float32Array, sampleRate: number): number {
  */
 const LOOP_NAME = rule(word('loop', 'melody', 'groove'), token('break', 'breakbeat', 'drumbreak', 'stem'));
 
+/**
+ * Combien de fois le son repart : une frappe ou une cymbale n'attaque qu'une
+ * fois, une boucle plusieurs. Compte les montées nettes de l'énergie (≥ 6 dB,
+ * à moins de 24 dB du maximum), espacées d'au moins 80 ms.
+ */
+export function countAttacks(buffer: AudioBuffer): number {
+  const data = buffer.getChannelData(0), step = Math.max(1, Math.round(buffer.sampleRate * 0.02));
+  const level: number[] = [];
+  for (let at = 0; at + step <= data.length; at += step) {
+    let sum = 0;
+    for (let i = at; i < at + step; i++) sum += data[i] * data[i];
+    level.push(10 * Math.log10(sum / step + 1e-10));
+  }
+  const floor = level.reduce((m, v) => Math.max(m, v), -100) - 24;
+  let attacks = 0, last = -10;
+  for (let i = 0; i < level.length; i++) {
+    const before = Math.min(level[i - 1] ?? -100, level[i - 2] ?? -100, level[i - 3] ?? -100);
+    if (level[i] >= floor && level[i] - before >= 6 && i - last >= 4) { attacks++; last = i; }
+  }
+  return attacks;
+}
+
+/** En dessous, une durée qui tombe juste sur une mesure n'est qu'un hasard. */
+export const MIN_LOOP_ATTACKS = 3;
+
 export function detectLoopVsOneShot(
   buffer: AudioBuffer,
   fileName: string = '',
@@ -373,7 +398,7 @@ export function detectLoopVsOneShot(
   }
 
   // If duration matches exact bars at the detected BPM (within 5% tolerance)
-  if (bpm && bpm >= 60 && bpm <= 180) {
+  if (bpm && bpm >= 60 && bpm <= 180 && countAttacks(buffer) >= MIN_LOOP_ATTACKS) {
     const beatSec = 60 / bpm;
     const barSec = beatSec * 4;
 
@@ -745,7 +770,7 @@ const KEYWORD_RULES: Array<[RegExp, KeywordVerdict]> = [
     { type: 'percussion', tags: ['perc', 'one-shot'], acousticConfidence: 0 /* N43: un nom n'est pas une mesure */, acousticDetails: 'Keyword: Percussion' },
   ],
   [
-    rule(word('bass.?line'), token('bass', 'sub', 'reese')),
+    rule(word('bass.?line'), token('bass(?!.?drum)', 'sub', 'reese')),
     { type: 'bass', tags: ['bass', 'low-end'], acousticConfidence: 0 /* N43: un nom n'est pas une mesure */, acousticDetails: 'Keyword: Bass' },
   ],
   [

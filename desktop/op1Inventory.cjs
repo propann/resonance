@@ -23,7 +23,9 @@ async function declaredFamily(file, before, folder) {
     const at = await handle.stat();
     if (!at.isFile() || at.dev!==before.dev || at.ino!==before.ino || at.size!==before.size) return 'unknown';
     const header = await readExact(handle,12,0);
-    if (header.toString('ascii',0,4)!=='FORM' || header.toString('ascii',8,12)!=='AIFF' ||
+    // Un OP-1 original réécrit ses sons en AIFC « sowt » ; nos envois sont en AIFF.
+    const form=header.toString('ascii',8,12);
+    if (header.toString('ascii',0,4)!=='FORM' || !['AIFF','AIFC'].includes(form) ||
         header.readUInt32BE(4)!==at.size-8) return 'unknown';
     let meta=null, comm=false, ssnd=false, offset=12, hops=0;
     while (offset<at.size && hops++<64) {
@@ -31,10 +33,12 @@ async function declaredFamily(file, before, folder) {
       const n=chunk.readUInt32BE(4),id=chunk.toString('ascii',0,4),start=offset+8,next=start+n+(n%2);
       if (next>at.size) return 'unknown';
       if (id==='COMM') {
-        if (comm || n!==18) return 'unknown';
-        const bytes=await readExact(handle,18,start);
+        if (comm || (form==='AIFF' ? n!==18 : n<22 || n>512)) return 'unknown';
+        const bytes=await readExact(handle,form==='AIFF' ? 18 : 22,start);
+        // 44 100 Hz, ou 22 050 Hz pour l'aperçu joint aux réglages de synthé.
         if (bytes.readUInt16BE(0)!==1 || bytes.readUInt16BE(6)!==16 ||
-            bytes.subarray(8).toString('hex')!=='400eac44000000000000') return 'unknown';
+            !['400eac44000000000000','400dac44000000000000'].includes(bytes.toString('hex',8,18)) ||
+            (form==='AIFC' && !['sowt','NONE'].includes(bytes.toString('latin1',18,22)))) return 'unknown';
         comm=true;
       }
       if (id==='SSND') { if (ssnd || n<8) return 'unknown'; ssnd=true; }
@@ -49,13 +53,13 @@ async function declaredFamily(file, before, folder) {
     }
     const after=await handle.stat();
     if (offset!==at.size || !comm || !ssnd || !meta || at.size!==after.size || at.mtimeMs!==after.mtimeMs ||
-        meta.stereo===true || typeof meta.name!=='string' || !meta.name.trim()) return 'unknown';
+        meta.stereo===true || typeof meta.name!=='string') return 'unknown';
     if (folder==='drum' && meta.type==='drum' && meta.drum_version===2) return 'drum';
-    if (folder==='synth' && meta.synth_version===1 && meta.type==='sampler' &&
-        Number.isFinite(meta.base_freq) && meta.base_freq>0) return 'sampler';
+    if (folder==='synth' && [1,2].includes(meta.synth_version) && meta.type==='sampler' &&
+        (meta.base_freq===undefined ? meta.synth_version===2 : Number.isFinite(meta.base_freq) && meta.base_freq>0)) return 'sampler';
     // Engine type is only declared by the OP-1 payload, not a proof of
     // supported plugins or a count of the actual firmware slots.
-    if (folder==='synth' && meta.synth_version===1 && typeof meta.type==='string' &&
+    if (folder==='synth' && [1,2].includes(meta.synth_version) && typeof meta.type==='string' &&
         /^[A-Za-z0-9_-]{1,32}$/.test(meta.type) && !['sampler','drum'].includes(meta.type)) return 'preset';
     return 'unknown';
   } catch { return 'unknown'; }

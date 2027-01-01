@@ -15,6 +15,7 @@
  *   npx tsx tools/machine-tri.mts "C:\MaMusique"                 # dry-run (report only)
  *   npx tsx tools/machine-tri.mts "C:\MaMusique" --limit 200     # pilot batch
  *   npx tsx tools/machine-tri.mts "C:\MaMusique" --apply         # write for real
+ *   … --avis avis.json      # croise le nom avec l'écoute de l'IA (avis-tri.py)
  *
  * Safety, same rule as the app's reception: a source is deleted only after
  * its target is written, re-read and journalled (`_MANIFEST/…journal.ndjson`,
@@ -30,6 +31,7 @@ import {
   classifyDrumByCurve,
   classifySample,
   nameContradiction,
+  sourceTypeFromName,
   detectBpm,
   detectLoopVsOneShot,
   detectPitchAndKey,
@@ -42,6 +44,7 @@ import {
 } from '../src/services/sampleNamingConvention';
 import { classifySampleForLibrary } from '../src/services/proFolderOrganizer';
 import { asAudioBuffer, decodeWav, encodeWav24, type DecodedWav } from './wav-node.mts';
+import { decide, readHearing, receivedPath } from './avis-ia.mts';
 import { appendDurable, moveExclusive, publishManifest, readManifest, withLibraryLock } from './library-safety.mts';
 import { nativeChunks, withNativeChunks } from './wav-node.mts';
 import type { SampleItem, SampleType, SampleCategory } from '../src/types/sample';
@@ -179,6 +182,9 @@ async function main(): Promise<void> {
   const FROM = fromArg >= 0 ? args[fromArg + 1] : undefined;
   if (fromArg >= 0 && (!FROM || FROM.startsWith('-') || path.isAbsolute(FROM))) throw new Error('--from exige un dossier relatif.');
   if (FROM) { const start = path.resolve(root, FROM); await safePath(root, start); if (path.relative(root,start).split(path.sep).some((part) => SKIP_DIRS.has(part))) throw new Error('Dossier protégé.'); if (!(await fsp.stat(start)).isDirectory()) throw new Error('Source non répertoire.'); }
+  const avisArg = args.indexOf('--avis');
+  if (avisArg >= 0 && !args[avisArg + 1]) throw new Error("--avis exige le rapport d'avis-tri.py.");
+  const hearing = avisArg >= 0 ? await readHearing(args[avisArg + 1]) : null;
   if (root === path.parse(root).root) throw new Error("Racine système refusée comme bibliothèque.");
   const journalPath = path.join(root, '_MANIFEST', 'resonance-library.journal.ndjson');
   const snapshotPath = path.join(root, '_MANIFEST', 'resonance-library.json');
@@ -347,6 +353,11 @@ async function main(): Promise<void> {
         classification = second;
       }
     }
+    // La courbe d'une boucle ne désigne pas un instrument : sans mot du
+    // fabricant, une boucle mesurée reste « loop », jamais « 808 » ou « kick ».
+    if (loopInfo.isLoop && classification.acousticConfidence > 0 && !sourceTypeFromName(fileName)) {
+      classification = { ...classification, type: 'loop', acousticDetails: 'boucle mesurée, instrument non nommé' };
+    }
     // ——— N43 : un nom de fichier n'est PAS une preuve acoustique. ———
     // Un verdict nominal (mot-clé, type déclaré) porte une confiance
     // acoustique de 0 : sans corroboration mesurée, le son n'est PAS
@@ -357,6 +368,12 @@ async function main(): Promise<void> {
     // du fabricant dit autre chose, c'est à l'opérateur de trancher.
     const contradiction = nameContradiction(fileName);
     if (contradiction) reviewReason = `rangé en « ${contradiction.declared} » mais le nom d'origine dit « ${contradiction.source} »`;
+    // L'IA a écouté : son avis est une mesure, indépendante du nom.
+    const opinion = hearing && !reviewReason && !loopInfo.isLoop ? decide(receivedPath(root, file), hearing, sourceSha) : undefined;
+    if (opinion && 'review' in opinion) reviewReason = opinion.review;
+    else if (opinion && 'type' in opinion) {
+      classification = { ...classification, type: opinion.type, isMultiSound: false, acousticConfidence: opinion.confidence, acousticDetails: opinion.details };
+    }
     if (!reviewReason && classification.acousticConfidence <= 0) {
       const loopCorroborated =
         loopInfo.isLoop && (classification.type === 'loop' || classification.type === 'multi-sound');
@@ -588,6 +605,13 @@ async function main(): Promise<void> {
   for (const line of broken.slice(0, 20)) console.log(`  ✘ ${line}`);
   if (broken.length > 20) console.log(`  … et ${broken.length - 20} autre(s)`);
   if (skipped.length) {
+    const reasons = new Map<string, number>();
+    for (const r of skipped) {
+      const why = r.skipped!.replace(/«[^»]*»/g, '…').replace(/\([^)]*\)|[A-Z]:\\.*?\.wav/g, '').trim();
+      reasons.set(why, (reasons.get(why) ?? 0) + 1);
+    }
+    console.log('\npourquoi :');
+    for (const [why, n] of [...reasons].sort((a, b) => b[1] - a[1]).slice(0, 12)) console.log(`  ${String(n).padStart(6)}  ${why}`);
     console.log('\nrefusés :');
     for (const r of skipped.slice(0, 10)) console.log(`  ${r.from} — ${r.skipped}`);
   }

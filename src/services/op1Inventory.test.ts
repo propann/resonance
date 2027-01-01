@@ -39,6 +39,28 @@ describe('OP-1 visible sounds: family from APPL, not folder or name',()=>{
       for(const [rel,bytes] of Object.entries(files))expect(await readFile(path.join(device,rel))).toEqual(bytes);
     }finally{await rm(root,{recursive:true,force:true});}
   });
+  it('reconnaît les fichiers que l’OP-1 original écrit lui-même (AIFC sowt, réglages v2)',async()=>{
+    const root=await mkdtemp(path.join(tmpdir(),'resonance-op1-natif-'));
+    const chunk=(id:string,body:Buffer)=>{const head=Buffer.alloc(8);head.write(id,'latin1');head.writeUInt32BE(body.length,4);return Buffer.concat([head,body]);};
+    const native=(meta:object,rate='400dac44000000000000',codec='sowt')=>{
+      const comm=Buffer.alloc(64);comm.writeUInt16BE(1,0);comm.writeUInt32BE(4,2);comm.writeUInt16BE(16,6);
+      Buffer.from(rate,'hex').copy(comm,8);comm.write(codec,18,'latin1');
+      const json=JSON.stringify(meta),appl=Buffer.from('op-1'+json+(json.length%2?'\n':''));
+      const body=Buffer.concat([Buffer.from('AIFC'),chunk('FVER',Buffer.from('a2805140','hex')),chunk('COMM',comm),chunk('APPL',appl),chunk('SSND',Buffer.alloc(16))]);
+      return chunk('FORM',body);
+    };
+    try {
+      for(const folder of ['drum/user','synth/user','synth/phase']) await mkdir(path.join(root,folder),{recursive:true});
+      const put=(rel:string,bytes:Buffer)=>writeFile(path.join(root,rel),bytes);
+      await put('drum/user/1.aif',native({type:'drum',drum_version:2,name:'kit'},'400eac44000000000000'));
+      await put('synth/phase/a.aif',native({type:'phase',synth_version:2,name:'a'}));
+      await put('synth/user/b.aif',native({type:'sampler',synth_version:2,name:'b'}));
+      await put('synth/user/field.aif',native({type:'sampler',synth_version:3,name:'c',stereo:true}));
+      await put('synth/user/serre.aif',native({type:'phase',synth_version:2,name:'d'},undefined,'ulaw'));
+      const {families}=await inspectOp1Inventory(root);
+      expect([families.drum.count,families.preset.count,families.sampler.count,families.unknown.count]).toEqual([1,1,1,2]);
+    }finally{await rm(root,{recursive:true,force:true});}
+  });
   it('reports absent folders or nested traversal beyond bounds as partial, never a confident zero',async()=>{
     const root=await mkdtemp(path.join(tmpdir(),'resonance-op1-inventory-bound-'));
     try {
