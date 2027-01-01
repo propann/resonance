@@ -1,0 +1,62 @@
+{
+  "baseline": {
+    "exit": 0,
+    "verdict": "qualite",
+    "profile": "pro",
+    "audible": 24,
+    "coverValid": true,
+    "aif": {
+      "exists": true,
+      "rel": "03_HARDWARE/OP-1_DRUM_PATCHES/AZ_COUNTER_KIT.aif",
+      "problems": [],
+      "matchesRecipe": true
+    },
+    "problems": [],
+    "referenceDecoderExit": 0
+  },
+  "fakeWebp": {
+    "exit": 0,
+    "verdict": "qualite",
+    "profile": "pro",
+    "audible": 24,
+    "coverValid": true,
+    "aif": {
+      "exists": true,
+      "rel": "03_HARDWARE/OP-1_DRUM_PATCHES/AZ_COUNTER_KIT.aif",
+      "problems": [],
+      "matchesRecipe": true
+    },
+    "problems": [],
+    "referenceDecoderExit": 1
+  },
+  "fakeJpeg": {
+    "exit": 0,
+    "verdict": "qualite",
+    "profile": "pro",
+    "audible": 24,
+    "coverValid": true,
+    "aif": {
+      "exists": true,
+      "rel": "03_HARDWARE/OP-1_DRUM_PATCHES/AZ_COUNTER_KIT.aif",
+      "problems": [],
+      "matchesRecipe": true
+    },
+    "problems": [],
+    "referenceDecoderExit": 1
+  },
+  "invalidCrc": {
+    "exit": 0,
+    "verdict": "qualite",
+    "profile": "pro",
+    "audible": 24,
+    "coverValid": true,
+    "aif": {
+      "exists": true,
+      "rel": "03_HARDWARE/OP-1_DRUM_PATCHES/AZ_COUNTER_KIT.aif",
+      "problems": [],
+      "matchesRecipe": true
+    },
+    "problems": [],
+    "referenceDecoderExit": 1
+  }
+}

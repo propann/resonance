@@ -1,0 +1,51 @@
+{
+  "fakeCoverAndAbsentAif": {
+    "exit": 0,
+    "verdict": "qualite",
+    "profile": "pro",
+    "coverValid": true,
+    "distinct": 24,
+    "problems": [],
+    "conventionLie": [],
+    "error": "",
+    "coverBytes": 20,
+    "hasEoi": false,
+    "savedAif": false
+  },
+  "symlink": {
+    "exit": 0,
+    "verdict": "qualite",
+    "profile": "pro",
+    "coverValid": true,
+    "distinct": 24,
+    "problems": [],
+    "conventionLie": [],
+    "error": ""
+  },
+  "wrongIdentity": {
+    "exit": 0,
+    "verdict": "qualite",
+    "profile": "pro",
+    "coverValid": true,
+    "distinct": 24,
+    "problems": [],
+    "conventionLie": [],
+    "error": ""
+  },
+  "nullPad": {
+    "exit": 1,
+    "verdict": null,
+    "profile": null,
+    "coverValid": null,
+    "distinct": null,
+    "problems": [],
+    "conventionLie": [],
+    "error": "file://<repo>/tools/audit-kits-zones.mts:143\n    const rel = pad.source ?? '';\n                    ^\n\nTypeError: Cannot read properties of null (reading 'source')"
+  },
+  "overwriteReport": {
+    "exit": 0,
+    "before": "f3a994e987d4faed1306ab245b99ab604225a1490f8fc04755874a68e735dcf6",
+    "after": "2335a96fc0dcca458188995728479e5a029656f0cf97153a006c4afb3fcfaeb7",
+    "packStillValid": false
+  }
+}

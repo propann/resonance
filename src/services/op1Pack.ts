@@ -49,6 +49,8 @@ export interface Op1PackPad {
   volume?: number;
   sourceStartSec?: number;
   sourceEndSec?: number;
+  /** SHA-256 du fichier source à la création (E06) : repli d'identité si le chemin a bougé. */
+  sourceSha256?: string;
 }
 
 export interface Op1PackFile {
@@ -129,6 +131,7 @@ export function packFromSlices(
       ...(slice.volume !== OP1_VOLUME_UNITY ? { volume: slice.volume } : {}),
       ...(slice.sourceStartSec !== undefined ? { sourceStartSec: slice.sourceStartSec } : {}),
       ...(slice.sourceEndSec !== undefined ? { sourceEndSec: slice.sourceEndSec } : {}),
+      ...(slice.sampleItem?.sourceSha256 ? { sourceSha256: slice.sampleItem.sourceSha256 } : {}),
     });
   }
   return {
@@ -162,6 +165,11 @@ export function validatePack(pack: unknown): string[] {
     else if (seen.has(pad.pad)) problems.push(`pad ${pad.pad} en double`);
     else seen.add(pad.pad);
     if (!isValidPackSource(pad.source)) problems.push(`source invalide au pad ${pad.pad} : ${String(pad.source).slice(0, 60)}`);
+    // E06 : une empreinte déclarée doit être un vrai SHA-256 — « not-sha »
+    // ne doit jamais passer la validation (contre-recette).
+    if (pad.sourceSha256 !== undefined && !/^[0-9a-f]{64}$/.test(pad.sourceSha256)) {
+      problems.push(`sourceSha256 malformé au pad ${pad.pad} : ${String(pad.sourceSha256).slice(0, 20)}`);
+    }
     const range = (n: unknown, min: number, max: number) => typeof n === 'number' && Number.isFinite(n) && n >= min && n <= max;
     if (pad.gainDb !== undefined && !range(pad.gainDb, -60, 60)) problems.push(`gain invalide au pad ${pad.pad}`);
     if (pad.pitch !== undefined && !range(pad.pitch, -24, 24)) problems.push(`pitch invalide au pad ${pad.pad}`);
@@ -218,7 +226,24 @@ export interface MaterializedPack {
 export async function materializePack(
   pack: Op1PackFile,
   load: (source: string) => Promise<AudioBuffer>,
-  createBuffer: CreateBuffer
+  createBuffer: CreateBuffer,
+  /**
+   * E06 (contrat partagé avec la PR #15) : retrouve un son déplacé par son
+   * empreinte SHA-256 (manifeste). Le chemin retrouvé est vérifié lui aussi.
+   */
+  resolveByHash?: (sha256: string) => Promise<string | null>,
+  /**
+   * E06 : SHA-256 des octets RÉELLEMENT présents au chemin donné, avant
+   * tout décodage. Fourni par l'appelant (renderer, CLI, transfert) : le
+   * module reste pur. Quand un pad déclare `sourceSha256` :
+   *   - le chemin direct est vérifié à CHAQUE ouverture — un fichier
+   *     remplacé à l'ancien chemin est REFUSÉ, jamais décodé ;
+   *   - le repli par empreinte est vérifié lui aussi — un chemin de
+   *     repli non conforme est refusé ;
+   *   - sans vérificateur disponible, l'identité n'est pas prouvée : le
+   *     pad part en `missing` avec la raison, il n'est pas substitué.
+   */
+  sha256Of?: (source: string) => Promise<string | null>
 ): Promise<MaterializedPack> {
   const problems = validatePack(pack);
   if (problems.length) throw new Error('pack invalide : ' + problems.join('; '));
@@ -226,14 +251,52 @@ export async function materializePack(
   const slices: Op1DrumSlice[] = new Array(24).fill(undefined);
   const missing: string[] = [];
   const decoded = new Map<string, AudioBuffer | undefined>();
+  /** Vérifie les octets d'un chemin contre l'empreinte attendue (E06). */
+  const identityOk = async (source: string, expected: string): Promise<boolean> => {
+    if (!sha256Of) return false; // pas de preuve possible : pas de décodage
+    try {
+      const actual = await sha256Of(source);
+      return actual === expected;
+    } catch {
+      return false;
+    }
+  };
+
   for (const pad of pack.pads) {
     let buffer: AudioBuffer | undefined;
+    let source = pad.source;
     try {
-      if (!decoded.has(pad.source)) decoded.set(pad.source, await load(pad.source));
-      buffer = decoded.get(pad.source);
+      if (!decoded.has(source)) decoded.set(source, await load(source));
+      buffer = decoded.get(source);
     } catch {
-      decoded.set(pad.source, undefined);
+      decoded.set(source, undefined);
       buffer = undefined;
+    }
+    // E06 : le chemin existe encore ≠ c'est le même son. Les octets sont
+    // vérifiés à CHAQUE ouverture, AVANT tout décodage.
+    if (buffer && pad.sourceSha256) {
+      if (await identityOk(source, pad.sourceSha256)) {
+        // identité prouvée : on décode CES octets
+      } else {
+        buffer = undefined; // remplacé à l'ancien chemin : refusé
+      }
+    }
+    if (!buffer && pad.sourceSha256 && resolveByHash) {
+      // E06 : identité immuable — le son a pu bouger (tri, renommage) : on
+      // le RETROUVE par son empreinte, et le chemin retrouvé est vérifié
+      // lui aussi avant de décoder.
+      try {
+        const resolved = await resolveByHash(pad.sourceSha256);
+        if (resolved) {
+          if (await identityOk(resolved, pad.sourceSha256)) {
+            source = resolved;
+            if (!decoded.has(source)) decoded.set(source, await load(source));
+            buffer = decoded.get(source);
+          } else {
+            buffer = undefined; // repli non conforme : refusé, pas substitué
+          }
+        }
+      } catch { /* repli échoué : on signale missing */ }
     }
     if (!buffer) {
       missing.push(pad.source);
