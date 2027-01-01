@@ -23,6 +23,7 @@ import {
 } from '../src/services/oneShotPlan';
 import { audioBufferToWavBlob } from '../src/services/audioConverter';
 import { withLibraryLock } from './library-safety.mts';
+import { cutSourceName } from './ranger-decoupes.mts';
 const hash = (bytes: Buffer | ArrayBuffer) =>
   createHash('sha256')
     .update(Buffer.from(bytes as ArrayBuffer))
@@ -121,6 +122,8 @@ async function main() {
         .basename(file, path.extname(file))
         .replace(/[^A-Za-z0-9_-]/g, '_')
         .slice(0, 70) || 'source';
+    // Chaque coup garde le nom de sa boucle : sans lui, plus moyen de savoir d'où il vient.
+    const cutName = cutSourceName(path.basename(file));
     const dest = path.join(out, `loop_${name}_${sourceSha.slice(0, 12)}`);
     await safe(root, dest);
     const outputs = [];
@@ -133,7 +136,7 @@ async function main() {
       });
       const bytes = Buffer.from(await blob.arrayBuffer());
       outputs.push({
-        fileName: `slice_${String(i + 1).padStart(2, '0')}.wav`,
+        fileName: `${cutName}_Coupe${String(i + 1).padStart(2, '0')}.wav`,
         startFrame: start,
         endFrameExclusive: end,
         frames: end - start,

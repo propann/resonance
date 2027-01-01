@@ -143,7 +143,8 @@ with tempfile.TemporaryDirectory(prefix="resonance-ia-") as tmp:
     check("N93 index à jour accepté", ok is not None and first["index"]["reindexed"] == 0)
     check("N94 copie exacte trouvée", first["dedup"]["exact_pcm_groups"] == 1)
     files = [p["file"] for p in first["kit"]["pads"] if p["status"] == "proposed"]
-    check("N96 aucun doublon dans le kit", files.count("a.wav") + files.count("copie.wav") == 1 and files[-1] == "boucle.wav" and len(files) == 3)
+    check("N96 aucun doublon dans le kit", files.count("a.wav") + files.count("copie.wav") == 1 and len(set(files)) == len(files))
+    check("N102 aucune boucle dans un kit de batterie", len(files) > 0 and "boucle.wav" not in files)
     cut = first["slices"][0]
     starts = [r["startFrame"] for r in cut.get("regions", [])]
     check("N97 bornes exactes de la boucle (%s)" % (cut.get("reason") or starts), len(starts) == 4 and all(abs(s - i * 22050) < 441 for i, s in enumerate(starts)))

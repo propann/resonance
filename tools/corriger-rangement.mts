@@ -6,7 +6,7 @@
  *   npx tsx tools/corriger-rangement.mts "C:\MaMusique"                        # essai à blanc
  *   npx tsx tools/corriger-rangement.mts "C:\MaMusique" --apply                # pour de vrai
  *   npx tsx tools/corriger-rangement.mts "C:\MaMusique" --annuler <journal>    # tout remettre
- *   … --decisions <liste.json>    # au lieu du seul mot du nom : [{ fichier, type, raison, nom? }]
+ *   … --decisions <liste.json>    # au lieu du seul mot du nom : [{ fichier, type, raison, nom?, pack? }]
  *
  * Laissés en place et comptés : les sons utilisés par un kit (son chemin y est
  * écrit), les fichiers absents, les noms qui dépasseraient 64 caractères.
@@ -21,8 +21,9 @@ import { entryKey, freeRelName, moveJournaled, publishManifest, readManifest, wi
 
 const UNPITCHED = new Set<SampleType>(['kick', 'snare', 'hihat', 'clap', 'cymbal', 'percussion']);
 
-interface Decision { fichier: string; type: SampleType; raison: string; nom?: string }
-const TYPES = new Set<SampleType>([...UNPITCHED, '808', 'bass', 'lead', 'pad', 'vocal', 'fx']);
+/** `pack` : le nom du pack d'origine, gardé en étiquette. Il redonne le style aux kits. Sans `type`, le son ne bouge pas. */
+interface Decision { fichier: string; type?: SampleType; raison: string; nom?: string; pack?: string }
+const TYPES = new Set<SampleType>([...UNPITCHED, '808', 'bass', 'lead', 'pad', 'vocal', 'fx', 'other']);
 
 /** Une liste mal formée arrête tout avant le premier déplacement. */
 async function readDecisions(file: string, known: Map<string, ManifestEntry>): Promise<Decision[]> {
@@ -30,8 +31,9 @@ async function readDecisions(file: string, known: Map<string, ManifestEntry>): P
   if (!Array.isArray(list)) throw new Error('Liste de décisions attendue.');
   const seen = new Set<string>();
   for (const d of list) {
-    const bad = !known.has(d?.fichier) ? 'son inconnu du catalogue' : !/^0[12]_/.test(d.fichier) ? 'dossier protégé' : !TYPES.has(d.type) ? 'type inconnu'
-      : !d.raison ? 'raison absente' : seen.has(d.fichier) ? 'décidé deux fois' : d.nom !== undefined && !/^[\w#-]{1,50}$/.test(d.nom) ? 'nom refusé' : '';
+    const bad = !known.has(d?.fichier) ? 'son inconnu du catalogue' : !/^0[12]_/.test(d.fichier) ? 'dossier protégé' : (d.type ? !TYPES.has(d.type) : !d.pack) ? 'type inconnu'
+      : !d.raison ? 'raison absente' : seen.has(d.fichier) ? 'décidé deux fois' : d.nom !== undefined && !/^[\w#-]{1,50}$/.test(d.nom) ? 'nom refusé'
+      : d.pack !== undefined && !/^[\w .&'-]{2,60}$/.test(d.pack) ? 'pack refusé' : '';
     if (bad) throw new Error(`Décision refusée (${bad}) : ${d?.fichier}`);
     seen.add(d.fichier);
   }
@@ -73,7 +75,11 @@ async function correct(root: string, apply: boolean, decisionsFile?: string): Pr
   let done = 0, failure: unknown;
   const todo: Decision[] = decisionsFile ? await readDecisions(decisionsFile, entries)
     : auditFiling(entries.keys()).suspects.map(({ fichier, dit }) => ({ fichier, type: dit, raison: 'mot du fabricant' }));
-  for (const { fichier, type: dit, raison, nom } of todo) {
+  let labelled = 0;
+  for (const { fichier, type: dit, raison, nom, pack } of todo) {
+    const entry = entries.get(fichier), tags = Array.isArray(entry?.tags) ? entry.tags as string[] : [];
+    if (entry && pack && !tags.includes(pack)) { if (apply) entry.tags = [...tags, pack]; labelled++; }
+    if (!dit) continue;
     const conseille = folderOf(dit), bpm = entries.get(fichier)?.bpm;
     // Une fausse boucle perd le tempo inventé, dans la fiche et dans le nom.
     const given = path.posix.basename(fichier), plain = fichier.startsWith('02_') && bpm ? given.replace(new RegExp(`_${bpm}(?=(?:_\\d+)?\\.[^.]+$)`), '') : given;
@@ -98,8 +104,9 @@ async function correct(root: string, apply: boolean, decisionsFile?: string): Pr
     const key = `${path.posix.basename(path.posix.dirname(fichier))} → ${path.posix.basename(conseille)}`;
     perMove.set(key, (perMove.get(key) ?? 0) + 1);
   }
-  if (apply && done) await publishManifest(root, [...entries.values()], journalBytes);
+  if (apply && (done || labelled)) await publishManifest(root, [...entries.values()], journalBytes);
   for (const [move, count] of [...perMove].sort((a, b) => b[1] - a[1])) console.log(`${String(count).padStart(6)}  ${move}`);
+  if (labelled) console.log(`${labelled} sons ${apply ? 'ont reçu' : 'recevront'} le nom de leur pack.`);
   console.log(`\n${done} sons ${apply ? 'déplacés' : 'à déplacer'}. Laissés en place : ${Object.entries(left).map(([k, n]) => `${n} ${k}`).join(', ')}.`);
   console.log(apply ? (done ? `Pour tout remettre : --annuler ${journal}` : '') : 'Essai à blanc : rien n’a été écrit.');
   if (failure) throw failure;

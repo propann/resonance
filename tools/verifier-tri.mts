@@ -37,6 +37,7 @@ const FAMILY_EXPECTED: Record<string, { dir: string; expected: SampleType[] }> =
   '04_VOCALS': { dir: '04_VOCALS', expected: ['vocal'] },
   '05_FX_TEXTURES': { dir: '05_FX_TEXTURES', expected: ['fx', 'other'] },
   '06_KITS_MULTI': { dir: '06_KITS_MULTI', expected: ['multi-sound'] },
+  '07_A_VERIFIER': { dir: '07_A_VERIFIER', expected: ['other'] },
   '01_DRUM_LOOPS': { dir: '../02_LOOPS/01_DRUM_LOOPS', expected: ['loop','kick','snare','hihat','clap','cymbal','percussion'] },
   '02_MELODIC_LOOPS': { dir: '../02_LOOPS/02_MELODIC_LOOPS', expected: ['loop','lead','bass','808','fx','other'] },
   '03_VOCAL_LOOPS': { dir: '../02_LOOPS/03_VOCAL_LOOPS', expected: ['loop','vocal'] },

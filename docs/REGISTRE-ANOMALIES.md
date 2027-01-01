@@ -6,13 +6,13 @@ Référence des audits 02–05 : `1a5751e84f2123d6d8f7f2ebe51e75aee1422f79` (PR 
 
 ## 1. Tableau de bord
 
-**189 entrées de suivi**, avec liens et critères de clôture. Ce sont des tickets/constats, et non des bugs tous indépendants : plusieurs symptômes ont la même cause ; les références croisées évitent de compter deux fois une réparation. Les entrées historiques et roadmap sont exclues des anomalies ouvertes.
+**194 entrées de suivi**, avec liens et critères de clôture. Ce sont des tickets/constats, et non des bugs tous indépendants : plusieurs symptômes ont la même cause ; les références croisées évitent de compter deux fois une réparation. Les entrées historiques et roadmap sont exclues des anomalies ouvertes.
 
 | Statut | Nombre | Sens |
 |---|---:|---|
 | OUVERT | 1 | Correction à faire ou dette identifiée ; lire le niveau de preuve. |
-| CORRIGE_CANDIDAT | 157 | Corrigé dans le code et testé sur ordinateur ; pas encore essayé sur le vrai OP-1. |
-| PARTIEL | 11 | Une partie réparée, reste des critères de recette. |
+| CORRIGE_CANDIDAT | 161 | Corrigé dans le code et testé sur ordinateur ; pas encore essayé sur le vrai OP-1. |
+| PARTIEL | 12 | Une partie réparée, reste des critères de recette. |
 | A_QUALIFIER | 8 | Test/condition de sortie manquant, pas nécessairement un bug. |
 | HISTORIQUE | 9 | Correction/documentation antérieure conservée, ne pas refaire sans régression. |
 | ROADMAP | 3 | Fonction future, pas un défaut de version actuelle. |
@@ -310,6 +310,11 @@ Les ID historiques ne changent pas. N01–N05 reproduits, N06 statique; N07–N2
 | N103 | P1 | CORRIGE_CANDIDAT | Ouvrir un kit pour le modifier : fonction cachée, un groupe replié par kit, et un seul son absent bloquait tout. | Bouton « Modifier », rayons ouverts selon le contenu, touche vide signalée si un son manque. | |
 | N104 | P1 | CORRIGE_CANDIDAT | Kits .aif, dont ceux copiés depuis l'OP-1, absents de la liste. | Listés et ouverts tranche par tranche, fichier d'origine jamais modifié. | |
 | N105 | P1 | CORRIGE_CANDIDAT | Studio batterie : cliquer un son le plaçait aussitôt et remplaçait la touche sélectionnée ; la deuxième rangée de touches était cachée. | Un clic écoute, glisser place, bouton + au clavier, 24 touches visibles. Glisser-déposer essayé dans l'application. | |
+| N106 | P1 | CORRIGE_CANDIDAT | Environ 31 000 frappes découpées (`AZ_Clap_Slice_09`) avaient perdu le nom de leur boucle et étaient classées sans preuve : sur les 3 000 vérifiables, le dossier n'était juste que dans 7 % des cas. | Origine retrouvée par la forme d'onde pour 23 314 sons. Règle des deux témoins (IA et mesure) : 90 % de justes à l'examen pour kick, charleston et percussion ; caisse claire et clap non chiffrés. Le reste va dans `07_A_VERIFIER`. `decoupe-loops` garde maintenant le nom de la boucle. | |
+| N107 | P1 | CORRIGE_CANDIDAT | La machine de tri rangeait en « percussion » tout son inconnu trouvé dans un dossier de batterie, et en « effet » les autres inconnus. | Un son inconnu va dans `01_ONE_SHOTS/07_A_VERIFIER`. Une découpe sans écoute de l'IA n'est jamais classée. | |
+| N108 | P2 | CORRIGE_CANDIDAT | `Rack_Tom_Snares_Off` rangé en caisse claire : « snares on/off » est un réglage du timbre. | `readableName` ignore ce réglage ; 47 sons des packs Jazz Funk et Yamaha 9000 remis à leur place. | |
+| N109 | P1 | CORRIGE_CANDIDAT | Le nom du pack d'origine, donc le style, était perdu au tri : les kits Rock, Reggae, Funk ou Latin manquaient de sons alors que la bibliothèque en a. | 3 740 sons reliés à leur pack par la forme d'onde, étiquette `tags` lue par la fabrique. | |
+| N110 | P2 | PARTIEL | Des rythmes entiers (`BD_Rock_Beat`, `Housebeats`, `Fills`) sont rangés en sons seuls ; six kits refaits en contiennent. | La fabrique les refuse. Restent à faire : ranger ces 161 sons et refaire les six kits. | |
 
 ## 3. Protocole de suivi pour chaque agent
 

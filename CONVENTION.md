@@ -35,7 +35,7 @@ Deux grandes familles seulement : les sons seuls et les boucles. Ce qui arrive p
 | `vocal` | `01_ONE_SHOTS/04_VOCALS` |
 | `fx` | `01_ONE_SHOTS/05_FX_TEXTURES` |
 | `multi-sound` | `01_ONE_SHOTS/06_KITS_MULTI` |
-| `other` | `01_ONE_SHOTS/05_FX_TEXTURES` |
+| `other` | `01_ONE_SHOTS/07_A_VERIFIER` |
 | `drumLoop` | `02_LOOPS/01_DRUM_LOOPS` |
 | `melodicLoop` | `02_LOOPS/02_MELODIC_LOOPS` |
 | `vocalLoop` | `02_LOOPS/03_VOCAL_LOOPS` |
@@ -75,6 +75,23 @@ Le type n'est dit qu'une fois : « Kick Deep » rangé en kick devient `AZ_Kick_
 | dit une famille | entend autre chose | « À vérifier » |
 | muet | sûre à 90 %, hors charleston, percussion, effet | rangé |
 | muet | moins sûre | « À vérifier » |
+
+### Les frappes découpées dans une boucle
+
+Une découpe s'appelle `AZ_Type_<nom de la boucle>_Coupe04.wav`. Le nom de la boucle donne l'origine et le style, **jamais la famille** : un coup pris dans « Rock Beat » peut être un kick ou une caisse claire.
+
+| L'IA | La mesure du son | Résultat |
+|---|---|---|
+| kick, caisse claire, clap ou charleston à 70 %, percussion à 60 % | d'accord, 2,5 s au plus | rangé |
+| tout autre cas, ou boucle qui n'est pas de la batterie | | `07_A_VERIFIER` |
+
+Un son que personne ne sait nommer va dans `01_ONE_SHOTS/07_A_VERIFIER`, jamais dans la batterie ni dans les effets. Un kit de batterie n'y prend rien.
+
+### Le pack d'origine
+
+Le nom du pack (« Jazz Funk Kit », « Hip Hop Kits ») est gardé en étiquette dans le catalogue (`tags`). Il donne le **style** à la fabrique de kits quand le nom du son ne le dit pas ; il ne donne jamais la famille. `corriger-rangement.mts --decisions` le pose avec `pack`.
+
+### Autres règles d'écoute
 
 Un dossier fourre-tout (« Drums & Percussion ») ne prouve rien. Une boucle sans mot de boucle doit attaquer au moins trois fois ; sinon c'est un son seul. `SFX` désigne un bruitage, jamais une boucle.
 

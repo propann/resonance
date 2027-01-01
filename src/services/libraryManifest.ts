@@ -131,6 +131,7 @@ const TYPE_BY_FOLDER: Array<[RegExp, SampleItem['type']]> = [
   [/\/04_VOCALS(\/|$)/, 'vocal'],
   [/\/05_FX_TEXTURES(\/|$)/, 'fx'],
   [/\/06_KITS_MULTI(\/|$)/, 'multi-sound'],
+  [/\/07_A_VERIFIER(\/|$)/, 'other'],
   [/^\/02_LOOPS(\/|$)/, 'loop'],
 ];
 

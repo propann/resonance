@@ -59,7 +59,7 @@ import { classifySound, CONVENTION_ROLES, PAD_KIND, ROLE_FAMILIES, type DrumKind
 import { compressPunch, PUNCH_PRESET } from '../src/services/punchCompressor';
 import type { SampleItem } from '../src/types/sample';
 import { asAudioBuffer, decodeWav, downmixMono, type DecodedWav } from './wav-node.mts';
-import { withLibraryLock } from './library-safety.mts';
+import { readManifest, SNAPSHOT_REL, withLibraryLock } from './library-safety.mts';
 
 // ---- les packs ---------------------------------------------------------------
 
@@ -219,7 +219,7 @@ const KIT_DEFS: KitDef[] = [
   { name: 'AZ_VOX_KIT', style: 'Vocal chops', pack: /(vocal|vox|chant|chop)/i, families: VOX_FAMILIES },
   { name: 'AZ_FX_KIT', style: 'FX / design sonore', pack: /(riser|sweep|impact|downlifter|texture|atmo)/i, families: FX_FAMILIES },
   { name: 'AZ_JAZZ_KIT', style: 'Jazz acoustique', pack: /(jazz|acoustic|brush|ride|live.?drum)/i, families: FAMILIES },
-  { name: 'AZ_ACOUSTIC_KIT', style: 'Acoustic / live', pack: /(acoustic|live)/i, families: FAMILIES },
+  { name: 'AZ_ACOUSTIC_KIT', style: 'Acoustic / live', pack: /(acoustic|live|yamaha.?9000)/i, families: FAMILIES },
   // --- Horizons supplémentaires ---
   { name: 'AZ_TRANCE_KIT', style: 'Trance / psytrance', pack: /(trance|psytrance|uplifting)/i, families: FAMILIES },
   { name: 'AZ_METAL_KIT', style: 'Metal', pack: /(metal|double.?pedal|blast|heavy)/i, families: FAMILIES },
@@ -234,7 +234,7 @@ const KIT_DEFS: KitDef[] = [
   { name: 'AZ_DUB_KIT', style: 'Dub / steppers', pack: /(dubby|dubwise|dubber|dub.?chords|dub.?drums|dub.?station|king.?tubby|(^|_)dub(?!step))/i, families: FAMILIES },
   { name: 'AZ_SYNTHWAVE_KIT', style: 'Synthwave / retrowave 80s', pack: /(80s|70s|retro|synthwave|retrowave|neon)/i, families: FAMILIES },
   { name: 'AZ_FUNK_KIT', style: 'Funk / soul', pack: /(funk|soul)/i, families: FAMILIES },
-  { name: 'AZ_ROCK_KIT', style: 'Rock / punk live', pack: /(rock|punk)/i, families: FAMILIES },
+  { name: 'AZ_ROCK_KIT', style: 'Rock / punk live', pack: /(rock|punk|yamaha.?9000)/i, families: FAMILIES },
   { name: 'AZ_WORLD_KIT', style: 'World (oriental / indien / tribal)', pack: /(world|tabla|darbouka|doumbek|djembe|tribal|oriental|arabic|indian|balkan)/i, families: FAMILIES },
   { name: 'AZ_GUITAR_KIT', style: 'Guitare / riffs', pack: /(guitar|riff)/i, families: GUITAR_FAMILIES },
   { name: 'AZ_PIANO_KIT', style: 'Piano / claviers', pack: /(piano|rhodes|wurlitzer|organ|keys|clav)/i, families: PIANO_FAMILIES },
@@ -447,9 +447,19 @@ const MEASURED_OK: Record<DrumKind, Op1SoundFamily[]> = {
   cymbal: ['aigu long', 'aigu court', 'médium bruité'],
   percussion: ['perc', 'grave', 'grave-médium', 'médium bruité', 'aigu court', 'aigu long'],
 };
+/** `AZ_Kick_Rock_Beat_04_Coupe03.wav` → la boucle `Rock_Beat_04`. */
+const loopOfCut = (fileName: string) => fileName.match(/^(?:AZ_[^_]+_)?(.+)_Coupe\d{2}/i)?.[1];
+/** « BD Rock Beat 30 » est un rythme entier, pas un kick ; une frappe découpée dedans convient. */
+const WHOLE_BEAT = /beat(?!box)|break|groove|pattern|(?<![a-z])fills?(?![a-z])/i;
 /** Un mot d'instrument, de voix, d'effet ou de boucle dans le nom écarte le son. */
 const NOT_A_DRUM = /bass(?!.?drum)|synth|chord|piano|guitar|organ|string|choir|voc|vox|voice|lead|pad(?![a-z])|melod|loop|riff|stab|pluck|slice|multi.?sound|reverse|(^|[^a-z])(fx|sfx|sweep|riser|noise|key|keys)([^a-z]|$)/i;
 const MAX_DRUM_SEC = 2.5;
+
+/** Son → étiquettes de la bibliothèque (le nom du pack d'origine), lues une seule fois. */
+let labels: Promise<Map<string, string>> | undefined;
+const packLabels = (root: string) => (labels ??= fs.existsSync(path.join(root, SNAPSHOT_REL))
+  ? readManifest(root).then(({ entries }) => new Map([...entries].flatMap(([key, e]) => (Array.isArray(e.tags) && e.tags.length ? [[key, e.tags.join(' ')] as [string, string]] : []))))
+  : Promise.resolve(new Map<string, string>()));
 
 /** Décode, compresse et mesure un son ; null s'il ne convient pas à un pad. */
 async function loadItem(root: string, file: string, folder: string): Promise<SampleItem | null> {
@@ -502,8 +512,11 @@ async function loadItem(root: string, file: string, folder: string): Promise<Sam
  */
 async function pickDrums(root: string, def: KitDef): Promise<{ items: SampleItem[]; outside: number }> {
   const items: SampleItem[] = [];
-  const contents = new Set<string>();
+  const contents = new Set<string>(), loops = new Set<string>();
   let outside = 0;
+  // Le style se lit dans le nom du son ou dans l'étiquette de son pack d'origine.
+  const packs = await packLabels(root);
+  const inStyle = (file: string) => !def.pack || def.pack.test(path.basename(file)) || def.pack.test(packs.get(path.relative(root, file).split(path.sep).join('/')) ?? '');
   const rank = (file: string) => createHash('sha1').update(`${def.name}|${path.basename(file)}`).digest('hex');
   for (const [folder] of def.families) {
     const type = typeFromFolder(folder);
@@ -513,17 +526,20 @@ async function pickDrums(root: string, def: KitDef): Promise<{ items: SampleItem
         const name = path.basename(file, path.extname(file));
         const said = sourceTypeFromName(name);
         // Hors du style, le nom doit dire la famille : on ne complète pas avec un son inconnu.
-        return !NOT_A_DRUM.test(name) && (said === type || (!said && !!def.pack?.test(path.basename(file))));
+        return !NOT_A_DRUM.test(name) && (!!loopOfCut(name) || !WHOLE_BEAT.test(name)) && (said === type || (!said && !!def.pack && inStyle(file)));
       })
-      .map((file) => ({ file, style: !def.pack || def.pack.test(path.basename(file)), rank: rank(file) }))
-      .sort((a, b) => Number(b.style) - Number(a.style) || (a.rank < b.rank ? -1 : 1));
+      .map((file) => ({ file, style: inStyle(file), loop: loopOfCut(path.basename(file)), rank: rank(file) }))
+      // Un vrai son seul passe avant une frappe découpée dans une boucle.
+      .sort((a, b) => Number(b.style) - Number(a.style) || Number(!!a.loop) - Number(!!b.loop) || (a.rank < b.rank ? -1 : 1));
     const named = new Set(files.filter(({ file }) => drumKind({ type, category: 'one-shot', isLoop: false, name: path.basename(file) }) === 'open-hat').map(({ file }) => file));
     for (const kind of new Set(wanted)) {
       let need = wanted.filter((k) => k === kind).length;
       let low = type === 'percussion' ? 3 : 0; // de quoi faire un tom bas
       const pool = type === 'hihat' ? files.filter(({ file }) => named.has(file) === (kind === 'open-hat')) : files;
-      for (const { file, style } of pool) {
+      for (const { file, style, loop } of pool) {
         if (!need) break;
+        // La même frappe revient souvent dans une boucle : une seule par boucle et par famille.
+        if (loop && loops.has(`${type} ${loop}`)) continue;
         const item = await loadItem(root, file, folder);
         if (!item || item.audioBuffer.duration > MAX_DRUM_SEC || contents.has(item.sourceSha256!)) continue;
         const family = classifySound(measureAudioBuffer(item.audioBuffer));
@@ -533,6 +549,7 @@ async function pickDrums(root: string, def: KitDef): Promise<{ items: SampleItem
         if (isLow && low) low--;
         contents.add(item.sourceSha256!);
         items.push(item);
+        if (loop) loops.add(`${type} ${loop}`);
         if (!style) outside++;
         need--;
       }

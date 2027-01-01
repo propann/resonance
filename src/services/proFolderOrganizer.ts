@@ -176,7 +176,8 @@ export function classifySampleForLibrary(sample: SampleItem): { folderPath: stri
   if (sample.type === 'fx') {
     return { folderPath: '/01_ONE_SHOTS/05_FX_TEXTURES', folderId: 'f-os-fx', category: 'one-shot' };
   }
-  return { folderPath: '/01_ONE_SHOTS/05_FX_TEXTURES', folderId: 'f-os-fx', category: 'one-shot' };
+  // Personne ne sait ce que c'est : surtout pas un effet ni une percussion.
+  return { folderPath: '/01_ONE_SHOTS/07_A_VERIFIER', folderId: 'f-os-review', category: 'one-shot' };
 }
 
 /** Backwards-compatible API: all tools now use the single canonical layout. */

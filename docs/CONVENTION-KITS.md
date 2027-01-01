@@ -91,7 +91,7 @@ Voir [AZ DRUM LAB — Convention professionnelle V2](CONVENTION-KITS-PRO-2027-01
 
 ## État de la gamme au 02/01/2027
 
-**22 kits refaits** avec 24 sons de batterie différents, nom et mesure vérifiés, sans écoute humaine. Les anciens sont dans `anciens/`.
+**25 kits refaits** avec 24 sons de batterie différents, nom et mesure vérifiés, sans écoute humaine. Les anciens sont dans `anciens/`.
 
 | Kit | Sons du style |
 |---|---|
@@ -117,15 +117,16 @@ Voir [AZ DRUM LAB — Convention professionnelle V2](CONVENTION-KITS-PRO-2027-01
 | AZ_PERC_KIT | 22/24 |
 | AZ_BRUSHES_KIT | 15/24 |
 | AZ_MIX_KIT | 24/24 |
+| AZ_DNB_KIT | 19/24 |
+| AZ_FUTURE_HOUSE_KIT | 19/24 |
+| AZ_ROCK_KIT | 19/24 |
 
-**18 kits non refaits** : moins de 12 sons de batterie vérifiés dans leur style. Ils gardent leur ancien contenu et l'application les range d'après celui-ci.
+**15 kits non refaits.** Le tableau date de la première recherche. Ils gardent leur ancien contenu et l'application les range d'après celui-ci.
 
 | Kit | Style | Sons trouvés |
 |---|---|---|
 | AZ_DISCO_KIT | Disco / funk | 9/24 |
-| AZ_FUTURE_HOUSE_KIT | Future house | 4/24 |
 | AZ_INDUSTRIAL_KIT | Industriel / EBM | 10/24 |
-| AZ_DNB_KIT | Drum’n’bass / breaks | 3/24 |
 | AZ_LATIN_KIT | Latin | 1/24 |
 | AZ_REGGAE_KIT | Reggae / dancehall (one drop) | 0/24 |
 | AZ_GARAGE_KIT | Garage / 2-step | 7/24 |
@@ -138,7 +139,13 @@ Voir [AZ DRUM LAB — Convention professionnelle V2](CONVENTION-KITS-PRO-2027-01
 | AZ_DUB_KIT | Dub / steppers | 6/24 |
 | AZ_SYNTHWAVE_KIT | Synthwave / retrowave 80s | 7/24 |
 | AZ_FUNK_KIT | Funk / soul | 7/24 |
-| AZ_ROCK_KIT | Rock / punk live | 7/24 |
 | AZ_WORLD_KIT | World (oriental / indien / tribal) | 11/24 |
 
 Pour les compléter : ajouter des sons de ce style, ou découper des boucles de batterie du style en coups seuls.
+
+### Après les découpes et les packs retrouvés
+
+- **Possibles maintenant** : Disco (19/24), Funk (19), Reggae (17), Latin (16), World (16), Acoustic (14). Hip-hop monterait à 24/24 et Jazz à 16/24.
+- **Toujours impossibles** (moins de 12) : Industriel, Garage, Trance, Toms, Salsa, Vinyle, Glitch, Dub, Synthwave.
+- **À refaire** : Brushes, House, House 2, Tech house, Hard techno et VUB contiennent un ou deux rythmes entiers (`Housebeats`, `Fills`). La fabrique les refuse depuis.
+- Un « fill » ou un « beat » de la bibliothèque n'est pas une frappe : 161 traînent encore dans `01_DRUMS`.

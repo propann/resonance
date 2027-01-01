@@ -788,6 +788,9 @@ const KEYWORD_RULES: Array<[RegExp, KeywordVerdict]> = [
   ],
 ];
 
+/** Une frappe découpée dans une boucle : `…_Coupe04`, ou l'ancien `Slice_04`. */
+export const CUT_NAME = /(?:^|[_-])(?:coupe\d{2}(?=_\d+(?:\.|$)|\.|$)|slice_\d+)/i;
+
 /**
  * Le type que dit le fabricant, derrière le `AZ_Type_` posé par l'application :
  * `AZ_Clap_VEH3_Percussion_120` → percussion. Rien si le nom se tait ou s'il
@@ -795,6 +798,8 @@ const KEYWORD_RULES: Array<[RegExp, KeywordVerdict]> = [
  * déplace rien à lui seul.
  */
 export function sourceTypeFromName(name: string): SampleType | undefined {
+  // Le nom d'une découpe est celui de sa boucle : il ne dit pas quelle frappe c'est.
+  if (CUT_NAME.test(name)) return undefined;
   const source = readableName(declaredTypeFromName(name) ? name.replace(/^[^_-]+[_-](?:multi[-_]sound|[^_-]+)[_-]/i, '') : name);
   const found = new Set(KEYWORD_RULES.filter(([pattern]) => pattern.test(source)).map(([, verdict]) => verdict.type));
   return found.size === 1 ? [...found][0] : undefined;

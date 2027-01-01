@@ -32,6 +32,7 @@ import {
   classifySample,
   nameContradiction,
   sourceTypeFromName,
+  CUT_NAME,
   detectBpm,
   detectLoopVsOneShot,
   detectPitchAndKey,
@@ -44,7 +45,9 @@ import {
 } from '../src/services/sampleNamingConvention';
 import { classifySampleForLibrary } from '../src/services/proFolderOrganizer';
 import { asAudioBuffer, decodeWav, encodeWav24, type DecodedWav } from './wav-node.mts';
-import { decide, readHearing, receivedPath } from './avis-ia.mts';
+import { decide, decideCut, readHearing, receivedPath } from './avis-ia.mts';
+import { classifySound } from '../src/services/op1KitPlacement';
+import { measureAudioBuffer } from '../src/services/op1Composite';
 import { appendDurable, moveExclusive, publishManifest, readManifest, withLibraryLock } from './library-safety.mts';
 import { nativeChunks, withNativeChunks } from './wav-node.mts';
 import type { SampleItem, SampleType, SampleCategory } from '../src/types/sample';
@@ -369,7 +372,11 @@ async function main(): Promise<void> {
     const contradiction = nameContradiction(fileName);
     if (contradiction) reviewReason = `rangé en « ${contradiction.declared} » mais le nom d'origine dit « ${contradiction.source} »`;
     // L'IA a écouté : son avis est une mesure, indépendante du nom.
-    const opinion = hearing && !reviewReason && !loopInfo.isLoop ? decide(receivedPath(root, file), hearing, sourceSha) : undefined;
+    const cut = CUT_NAME.test(fileName), heard = hearing?.sounds[sourceSha];
+    if (cut && !heard) reviewReason ??= "découpe d'une boucle : il faut l'écoute de l'IA (--avis)";
+    const opinion = !hearing || reviewReason ? undefined
+      : cut && heard ? decideCut(heard, hearing.classes, classifySound(measureAudioBuffer(analysis)), buffer.duration)
+        : loopInfo.isLoop ? undefined : decide(receivedPath(root, file), hearing, sourceSha);
     if (opinion && 'review' in opinion) reviewReason = opinion.review;
     else if (opinion && 'type' in opinion) {
       classification = { ...classification, type: opinion.type, isMultiSound: false, acousticConfidence: opinion.confidence, acousticDetails: opinion.details };
@@ -414,12 +421,8 @@ async function main(): Promise<void> {
       continue;
     }
 
-    // A sound the classifier cannot name, found inside the drum tree, is more
-    // likely a nameless drum than a texture: keep the app's 'other' verdict
-    // for the record but file it with the percussion, not in FX.
-    const fromDrumTree = file.includes(`${path.sep}01_DRUMS${path.sep}`);
-    const filedType: SampleType =
-      classification.type === 'other' && fromDrumTree ? 'percussion' : classification.type;
+    // Un son que personne ne sait nommer reste « à vérifier », même trouvé dans la batterie.
+    const filedType: SampleType = classification.type;
 
     // Key detection only for pitched sounds: the convention omits the key
     // segment for unpitched percussive sounds, and a "key" read out of a

@@ -109,3 +109,17 @@ npx tsx tools/eval-tri-reference.mts <corpus> labels.json test        # baseline
 Preuves JSON : `docs/audits/2027-01-01/{hybrid-small,hybrid-medium,hybrid-large}-bench.json`, `ia-bench-2027-01-01.json`, `eval-tri-reference-baseline-{test,calibration}.json`.
 
 Intégration UI proposée (contrat, sans remplacer la production) : `docs/CONTRAT-INTEGRATION-TRI-IA-2027-01-01.md`.
+
+### Découpes de boucles (tête v6, 02/01/2027)
+
+3 000 frappes dont la boucle d'origine nomme une seule famille, jugées par un modèle qui n'a pas entendu leur boucle.
+
+| | Tête v5 | Tête v6 |
+|---|---|---|
+| Découpes, justes | 61,9 % | 73,1 % |
+| Sons ordinaires, justes | 75,0 % | 74,4 % |
+
+- **Découpes : tête `head-small-resonance-types-v6-decoupes.json`. Sons ordinaires : tête v5.**
+- IA et mesure d'accord : 90 % de justes pour kick (927) et charleston (474), 92 % pour percussion (52).
+- Caisse claire et clap : 16 réponses, 15 dans des boucles « BD Rock Beat » qui contiennent sans doute de vraies caisses claires. Aucun chiffre fiable.
+- Une boucle nommée « Kick » peut contenir autre chose : ces chiffres sont des repères, pas une écoute humaine.

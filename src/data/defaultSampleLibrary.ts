@@ -16,6 +16,7 @@ export const DEFAULT_FOLDERS: FolderItem[] = [
   { id: 'f-os-vocals', name: '04_VOCALS', path: '/01_ONE_SHOTS/04_VOCALS', color: 'var(--error)', icon: 'Mic', count: 0, parentId: 'f-root-oneshots' },
   { id: 'f-os-fx', name: '05_FX_TEXTURES', path: '/01_ONE_SHOTS/05_FX_TEXTURES', color: 'var(--warning)', icon: 'Sparkles', count: 0, parentId: 'f-root-oneshots' },
   { id: 'f-root-multisound', name: '06_KITS_MULTI', path: '/01_ONE_SHOTS/06_KITS_MULTI', color: 'var(--hw)', icon: 'Layers', count: 0, parentId: 'f-root-oneshots' },
+  { id: 'f-os-review', name: '07_A_VERIFIER', path: '/01_ONE_SHOTS/07_A_VERIFIER', color: 'var(--warning)', icon: 'Sparkles', count: 0, parentId: 'f-root-oneshots' },
   { id: 'f-root-loops', name: '02_LOOPS', path: '/02_LOOPS', color: 'var(--focus)', icon: 'Repeat', count: 0 },
   { id: 'f-lp-drums', name: '01_DRUM_LOOPS', path: '/02_LOOPS/01_DRUM_LOOPS', color: 'var(--focus)', icon: 'Drum', count: 0, parentId: 'f-root-loops' },
   { id: 'f-lp-melodic', name: '02_MELODIC_LOOPS', path: '/02_LOOPS/02_MELODIC_LOOPS', color: 'var(--focus)', icon: 'Music', count: 0, parentId: 'f-root-loops' },

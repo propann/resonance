@@ -36,6 +36,7 @@ const FOLDER_LABELS: Record<string, string> = {
   '04_VOCALS': 'Voix',
   '05_FX_TEXTURES': 'Effets et textures',
   '06_KITS_MULTI': 'Kits multi-sons',
+  '07_A_VERIFIER': 'À vérifier',
   '02_LOOPS': 'Boucles',
   '01_DRUM_LOOPS': 'Batterie',
   '02_MELODIC_LOOPS': 'Mélodiques',
