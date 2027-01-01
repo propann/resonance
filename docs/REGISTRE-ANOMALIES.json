@@ -2627,6 +2627,17 @@
       "pr": 18,
       "sha": "dcef5d838a3de9b62973864ff5e9eb9cab3b40c2",
       "tested": "434 tests, navigateur simulé, vecteurs synthétiques importés"
+    },
+    "slicePilot": {
+      "pr": 20,
+      "sha": "8a93f5bde2f9770371faf6337034c5e90e619429",
+      "tested": "434 tests studio/CLI, sources préservées"
+    },
+    "convergence": {
+      "pr": 21,
+      "sha": "099b1b28b19e043f7d6e0583cea59a9f4e2e3197",
+      "tested": "448/448, 64 fichiers; découpe vers proposition et refus mono antiphase; tsc/lint/build OK",
+      "report": "https://github.com/propann/resonance/blob/099b1b28b19e043f7d6e0583cea59a9f4e2e3197/docs/CONVERGENCE-ASSISTANT-AUDIO-2027-01-01.md"
     }
   }
 }

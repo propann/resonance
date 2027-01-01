@@ -58,6 +58,8 @@ Vibe 2 `0de893f` : [contre-recette format](CONTRE-RECETTE-VIBE2-FORMAT-POCHEETTE
 
 Assistant audio : [feuille de route A0–A7, PR #19](https://github.com/propann/resonance/blob/8650d153337646cda828b365754da73d59d42f29/docs/ASSISTANT-AUDIO-RESONANCE-2027-01-01.md), plan OG 435 tests ; [pilote voisins PR #18](https://github.com/propann/resonance/pull/18) 434 tests, recette sur vecteurs synthétiques. Pas de raccordement réel tant que PR17 n'est pas sûre. Statuts inchangés.
 
+[PR #21 convergence assistant](https://github.com/propann/resonance/blob/099b1b28b19e043f7d6e0583cea59a9f4e2e3197/docs/CONVERGENCE-ASSISTANT-AUDIO-2027-01-01.md) : #18/#19/#20 réunies sans conflit sur PR16 ; 448/448 tests, passerelle testée découpe→proposition et refus d'une tranche stéréo antiphase en mono OG. #17, #14 et #15 non intégrées ; l'index réel, la recherche texte et le contrat de matérialisation restent à qualifier. Aucun statut du registre modifié.
+
 ## 2. Registre détaillé
 
 Les ID historiques ne changent pas. N01–N05 reproduits, N06 statique; N07–N23 reproduits, N24–N26 statiques (audit 03); N27–N46 reproduits (audit 04); N47–N61 et S04 reproduits, N62–N67 constats complémentaires (audit 05). Liens vers preuves et code. Les critères de clôture ne sont pas déclarés exécutés sauf indication explicite.
