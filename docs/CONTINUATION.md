@@ -1456,3 +1456,18 @@ op1KitPlacement, op1QuickKit, fabrique-*, desktop/main.cjs (menu Outils).
 - Portes : tsc OK · eslint 0 erreur · vitest 347/347 · build OK · selftest 15/15 · fabrique --check 50/50.
 
 - Correction lint (no-explicit-any) dans audit-kits-zones.mts — 0 erreur.
+
+## Session 2027-01-01 (après-midi) — correctifs Git intégrés + filtre têtes silencieuses
+
+- Fetch + intégration de `origin/main` (9206a34, doc packs officiels aeoner) puis
+  merge de `fix/resonance-tri-2027-01-01` (9db86d5), `fix/resonance-quality-2027-01-01`
+  (695fee1, conflit doc CONVENTION-KITS résolu en gardant les deux sections) et
+  `docs/convention-drumkits-pro-2027-01-01` (bba363e). Aucun push.
+- Le nouveau contrôle qualité `inspectOp1Kit` (branche quality) flaguait 2 kits
+  (DISCO, VOX) : des sources « reverse » de 10 s tronquées à ~0,5 s dans le budget
+  12 s → tête silencieuse. Correction : la fabrique écarte d'emblée les sources
+  dont la tête (0,6 s) est sous le seuil → rebuild : **50/50 conformes**.
+- Portes : tsc OK · eslint 0 erreur · vitest 389/389 (43 fichiers) · build OK ·
+  selftest 15/15 · fabrique --check 50/50 · audit kits 50/50 conformes.
+- Note : l'autre session de ce clone a des fichiers non commités en cours
+  (op1SynthPatch*, SynthKitBuilderModal…) — laissés tels quels.

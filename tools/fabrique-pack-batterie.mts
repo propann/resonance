@@ -532,6 +532,13 @@ async function buildPack(root: string, def: KitDef): Promise<{ pack: Op1PackFile
       // Punch AVANT la mesure : le gain de loudness est calculé sur le son déjà
       // compressé, comme à la matérialisation (même traitement app + CLI).
       const mono = compressPunch(downmixMono(wav), wav.sampleRate, PUNCH_PRESET);
+      // Un pad du composite OP-1 tient ~0,5 s : un son dont la tête est
+      // silencieuse (reverse cymbal, swell…) serait tronqué à zéro dans le
+      // budget 12 s → on l'écarte d'emblée.
+      const headFrames = Math.min(mono.length, Math.floor(0.6 * wav.sampleRate));
+      let headPeak = 0;
+      for (let n = 0; n < headFrames; n++) headPeak = Math.max(headPeak, Math.abs(mono[n]));
+      if (headPeak < 0.001) continue;
       const buffer = asAudioBuffer({ channels: [mono], sampleRate: wav.sampleRate, bitDepth: wav.bitDepth, codec: wav.codec });
       const metrics = calculateAudioMetrics(buffer);
       const loudnessGainDb = Math.max(-MAX_GAIN_DB, Math.min(MAX_GAIN_DB, TARGET_LUFS_ONE_SHOT - metrics.lufs));
