@@ -1,0 +1,1091 @@
+{
+  "schemaVersion": 1,
+  "asOf": "2027-01-01",
+  "repository": "propann/resonance",
+  "auditedSha": "1a5751e84f2123d6d8f7f2ebe51e75aee1422f79",
+  "auditSha": "eb2ed9a4400988bd1f1ca4d0a39eae545a681858",
+  "mainObserved": "8cf0b6adbbf824281a2df94cc21a2e706ab15cef",
+  "counts": {
+    "OUVERT": 40,
+    "CORRIGE_CANDIDAT": 19,
+    "PARTIEL": 7,
+    "A_QUALIFIER": 8,
+    "HISTORIQUE": 9,
+    "ROADMAP": 3
+  },
+  "openP0": [
+    "E01",
+    "E06",
+    "E07",
+    "E08",
+    "E09",
+    "E10",
+    "E14",
+    "E16",
+    "S01",
+    "S02",
+    "S05",
+    "N06"
+  ],
+  "lots": {
+    "0": "Historique et roadmap",
+    "1": "Conservation et sûreté des mutations",
+    "2": "Identité, manifestes, sauvegardes",
+    "3": "Audio, DSP et édition",
+    "4": "Kits, export et matériel",
+    "5": "Interface, performance et recette réelle"
+  },
+  "entries": [
+    {
+      "id": "E01",
+      "priority": "P0",
+      "lot": 3,
+      "status": "OUVERT",
+      "evidence": "reproduction sur fixture",
+      "problem": "`audioConverter.ts`: impulsion présente seulement à droite, 400 frames, pic .5 ; trim mono produit 1 frame nulle.",
+      "closure": "Calculer le seuil sur la décision de mixage effective ou sur le maximum des canaux; tester droite seule, gauche seule, stéréo, opposition de phase et silence. Aucun export silencieux inattendu.",
+      "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
+      "related": []
+    },
+    {
+      "id": "E02",
+      "priority": "P1",
+      "lot": 3,
+      "status": "OUVERT",
+      "evidence": "reproduction sur fixture",
+      "problem": "même encodeur: 1 frame mono 24 bits → fichier 47 octets, data 3, sans pad RIFF.",
+      "closure": "Pad octet nul, taille RIFF incluse, data inchangée ; tests 1/3/441 frames, PCM16/24/float et relecture codec indépendant.",
+      "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
+      "related": []
+    },
+    {
+      "id": "E03",
+      "priority": "P1",
+      "lot": 4,
+      "status": "OUVERT",
+      "evidence": "reproduction sur fixture",
+      "problem": "`exportEp133ProjectPack`: startingSlot=500 ignoré; snare `001` sous 100–199, hat `002` sous 200–299.",
+      "closure": "Allocation unique contrôlée par mode (par catégories OU séquentiel explicite), respect plage/capacité, conflit = refus avant ZIP, UI et README cohérents.",
+      "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
+      "related": []
+    },
+    {
+      "id": "E04",
+      "priority": "P1",
+      "lot": 2,
+      "status": "OUVERT",
+      "evidence": "reproduction sur fixture",
+      "problem": "`rackPatches.ts`: `Promise.all(save A, save B)` garde seulement B.",
+      "closure": "Sérialiser la transaction lecture-modification-écriture, tester création/rename/delete concurrents et réouverture.",
+      "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
+      "related": []
+    },
+    {
+      "id": "E05",
+      "priority": "P1",
+      "lot": 2,
+      "status": "OUVERT",
+      "evidence": "reproduction sur fixture",
+      "problem": "`validatePack` accepte un objet sans `convention` sans erreur.",
+      "closure": "Schéma exhaustif (convention, punch, valeurs, version, bornes); validation distincte draft vs prêt; erreur lisible.",
+      "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
+      "related": []
+    },
+    {
+      "id": "E06",
+      "priority": "P0",
+      "lot": 2,
+      "status": "OUVERT",
+      "evidence": "reproduction sur fixture",
+      "problem": "`materializePack` retrouve 0 manquant avant déplacement, 1 après déplacement du même son; seul le chemin est stocké.",
+      "closure": "Résolution d'identité immuable (hash source de sortie + ID), registre de références incluant packs, remappage transactionnel et récupération en cas de panne; test après renommage, tri et dédoublonnage.",
+      "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
+      "related": []
+    },
+    {
+      "id": "E07",
+      "priority": "P0",
+      "lot": 1,
+      "status": "OUVERT",
+      "evidence": "reproduction sur fixture",
+      "problem": "CLI fabrique, fausse machine avec sentinelle `user-original.aif`, stock vide: purge efface sentinelle AVANT génération, puis exit 1 faute de sources.",
+      "closure": "Refuser toute purge par défaut; préflight exhaustif avant mutation, sauvegarde relue + plan explicite, publier et vérifier les nouveaux avant tout retrait validé. Ne jamais purger les kits personnels sur leur seul nom. Test zéro retrait si 1 kit échoue.",
+      "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
+      "related": []
+    },
+    {
+      "id": "E08",
+      "priority": "P0",
+      "lot": 1,
+      "status": "OUVERT",
+      "evidence": "reproduction sur fixture",
+      "problem": "`reception-downloads --clean-only` supprime un FLAC non converti, exit 0.",
+      "closure": "Nettoyage conditionné à un reçu vérifié à l'empreinte; conserver les originaux/erreurs en quarantaine; bannir le critère « non WAV = supprimable ».",
+      "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
+      "related": []
+    },
+    {
+      "id": "E09",
+      "priority": "P0",
+      "lot": 1,
+      "status": "OUVERT",
+      "evidence": "reproduction sur fixture",
+      "problem": "`removeDuplicateGroups`: copie différente depuis le scan; le handler de suppression est appelé et elle est retirée. Test pont mémoire, pas d'Electron physique.",
+      "closure": "Verrou commun dès le début, preuve SHA du survivant ET de chaque doublon à l'action, manifeste lu avant écriture, fichiers réellement supprimés seulement; conserver les chemins référencés tant que remappage non vérifié.",
+      "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
+      "related": []
+    },
+    {
+      "id": "E10",
+      "priority": "P0",
+      "lot": 1,
+      "status": "OUVERT",
+      "evidence": "reproduction sur fixture",
+      "problem": "Simulation extracteur contrôlé échouant après un fichier partiel: première exécution exit 0, non marqué; seconde exit 0 avec « déjà reçu », nom marqué `done` malgré extraction jamais terminée.",
+      "closure": "Extraction dans staging neuf, code retour et inventaire vérifiés, publication atomique, journal par hash archive plutôt que nom, aucun marqueur de succès sur partiel, état et code retour non ambigus.",
+      "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
+      "related": []
+    },
+    {
+      "id": "E11",
+      "priority": "P1",
+      "lot": 3,
+      "status": "OUVERT",
+      "evidence": "reproduction sur fixture",
+      "problem": "`calculateAudioMetrics`: pic droit .5 (≈ -6,02 dBFS), pic annoncé -96, LUFS -70.",
+      "closure": "Mesures niveau et énergie multicanaux et champ de provenance; classifier séparément, ne pas qualifier cette mesure comme EBU conforme.",
+      "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
+      "related": []
+    },
+    {
+      "id": "E12",
+      "priority": "P1",
+      "lot": 3,
+      "status": "OUVERT",
+      "evidence": "reproduction sur fixture",
+      "problem": "rééchantillonnage linéaire sans anti-repliement, signal 30 kHz/96 kHz → 44,1 kHz, RMS de sortie **0,25949** (la fréquence dépasse Nyquist de sortie).",
+      "closure": "Rééchantillonneur filtré et commun aux exporteurs; rejeter les configurations invalides; mesurer atténuation hors bande, durée, gain, impulsions, continuité et fréquence.",
+      "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
+      "related": []
+    },
+    {
+      "id": "E13",
+      "priority": "P1",
+      "lot": 2,
+      "status": "OUVERT",
+      "evidence": "handler IPC simulé",
+      "problem": "`cfg:set` vrai handler, configDir inexistant: renvoie `true`, aucun fichier, log erreur.",
+      "closure": "Propager erreurs d'écriture jusqu'à UI, dernière sauvegarde valide préservée; tests refus/retour de permission, espace plein, lecture après redémarrage.",
+      "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
+      "related": []
+    },
+    {
+      "id": "E14",
+      "priority": "P0",
+      "lot": 1,
+      "status": "OUVERT",
+      "evidence": "handler IPC simulé",
+      "problem": "`op1:sendPack` vrai handler dans VM, disque fictif : kit existant `ORIGINAL` remplacé par `JUNK`, JSON invalide, `ok:true`.",
+      "closure": "Valider AIFF/APPL + manifeste + capacité côté processus principal; destination et identité attendues, refus sans consentement au remplacement; écrire/flush/relire empreintes, version précédente intacte jusqu'à validation des deux fichiers.",
+      "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
+      "related": []
+    },
+    {
+      "id": "E15",
+      "priority": "P1",
+      "lot": 4,
+      "status": "OUVERT",
+      "evidence": "configuration vérifiée",
+      "problem": "`package.json` build.files inclut dist et 3 cjs, aucun `tools/`; `tsx` seulement devDependency, alors que le menu outils exécute `tools/*.mts` via `--import tsx`.",
+      "closure": "Produire outils Node compilés avec dépendances runtime embarquées; packager et exécuter chaque action non destructive dans une application installée, indépendante du checkout et de PATH développeur. Constat configuration, pas test installateur.",
+      "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
+      "related": []
+    },
+    {
+      "id": "E16",
+      "priority": "P0",
+      "lot": 3,
+      "status": "OUVERT",
+      "evidence": "Chromium réel",
+      "problem": "Chromium réel : WAV 96 kHz → `audioEngine.decodeAudioData` 44,1 kHz (horloge context) → export 44,1 kHz sans rate explicite. Le curateur construit par ailleurs des noms/cibles 48 kHz mais n'envoie pas ce taux à l'encodeur. 0 pageerror.",
+      "closure": "Conserver master et caractéristiques réelles avant traitement, convertir uniquement copie dérivée selon cible explicite, vérifier en-tête, durée et empreinte AVANT publication. Aucune suppression de la source de meilleure qualité; distinguer format source/playback/export.",
+      "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
+      "related": []
+    },
+    {
+      "id": "S01",
+      "priority": "P0",
+      "lot": 1,
+      "status": "OUVERT",
+      "evidence": "lecture de code, test à écrire",
+      "problem": "`tools/sort-library.mts`, `audit-boucles.mts`, `decoupe-loops.mts`, `reception-downloads.mts`, `sync-pochettes.cjs` : Ces anciennes voies n'utilisent pas systématiquement le verrou commun de machine-tri. Le tri historique accepte une ligne journal invalide et ne journalise qu'après les déplacements ; audit-boucles copie/compare taille/supprime puis journalise; découpe-loop écrit un nom existant. Unifier moteurs, supprimer les voies de mutation divergentes, tester crash aux limites de chaque opération.",
+      "closure": "Reproduire sur copie isolée puis satisfaire la correction décrite. Voir audit intégral §3.",
+      "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
+      "related": []
+    },
+    {
+      "id": "S02",
+      "priority": "P0",
+      "lot": 1,
+      "status": "OUVERT",
+      "evidence": "lecture de code, test à écrire",
+      "problem": "`reception-downloads`: `repairWavs`, `convertAudio`, `clean` : `rm(src)` avant `rename(tmp,src)` ; `ffmpeg -y` et sortie >44 seule ; archive « done » par nom puis écriture sur destination potentiellement déjà existante. Exiger sortie exclusive, contrôle de décodage et hash, aucun `rm` avant publication. Conserver source dans le stock des masters. Valider aussi archives volumineuses et chemins d'extraction.",
+      "closure": "Reproduire sur copie isolée puis satisfaire la correction décrite. Voir audit intégral §3.",
+      "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
+      "related": []
+    },
+    {
+      "id": "S03",
+      "priority": "P1",
+      "lot": 2,
+      "status": "OUVERT",
+      "evidence": "lecture de code, test à écrire",
+      "problem": "`manifestRebuilder.ts` : Fusion ajoute les fichiers mais garde les anciennes entrées absentes; journal corrompu refusé par `readLibraryManifest`, donc bouton « reconstruire » n'est pas une procédure complète de récupération. Prévisualiser manquants/orphelins; ne jamais inventer l'analyse; réindexer et sauvegarder le journal avant réparation.",
+      "closure": "Reproduire sur copie isolée puis satisfaire la correction décrite. Voir audit intégral §3.",
+      "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
+      "related": []
+    },
+    {
+      "id": "S04",
+      "priority": "P1",
+      "lot": 5,
+      "status": "OUVERT",
+      "evidence": "lecture de code, test à écrire",
+      "problem": "`desktop/preload.cjs` : `readDir(rel, options)` est déclaré côté TS/main, mais preload ne forwarde que rel. Le mode noms seuls est perdu : impact potentiel sur stocks à centaines de milliers d'entrées. Benchmark 1k/10k/250k synthétiques, temps, mémoire et taille IPC.",
+      "closure": "Reproduire sur copie isolée puis satisfaire la correction décrite. Voir audit intégral §3.",
+      "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
+      "related": []
+    },
+    {
+      "id": "S05",
+      "priority": "P0",
+      "lot": 1,
+      "status": "OUVERT",
+      "evidence": "lecture de code, test à écrire",
+      "problem": "`op1PackTransfer.ts`, `Op1KitBuilderModal`, covers : Lecture/écriture des packs et import pochette sans garde de racine capturée, sans transaction de paire pack + convention, écrasement homonyme possible. `packCoverUrl` cherche le JPG conventionnel indépendamment du champ cover ; PNG/WebP personnalisés peuvent ne pas être affichés. Tester changements de racine, panne entre deux écritures, miniatures, conservation master.",
+      "closure": "Reproduire sur copie isolée puis satisfaire la correction décrite. Voir audit intégral §3.",
+      "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
+      "related": []
+    },
+    {
+      "id": "S06",
+      "priority": "P1",
+      "lot": 1,
+      "status": "OUVERT",
+      "evidence": "lecture de code, test à écrire",
+      "problem": "`main.cjs` configuration et outils : En cas de config principale illisible, la copie `.bak` saine peut être remplacée par la principale corrompue; écriture sur place de secours ; `tools:stop` vide le registre avant que le processus soit effectivement arrêté. Pas de verrou général entre tous les outils et le curateur. Tester défauts I/O et redémarrage, attendre fermeture de l'enfant.",
+      "closure": "Reproduire sur copie isolée puis satisfaire la correction décrite. Voir audit intégral §3.",
+      "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
+      "related": []
+    },
+    {
+      "id": "S07",
+      "priority": "P1",
+      "lot": 2,
+      "status": "OUVERT",
+      "evidence": "lecture de code, test à écrire",
+      "problem": "`App.tsx`, `useWorkFolder`, bibliothèque : Favori est une mutation en mémoire, non écrite dans manifeste par handler; vérifier note, tags, découpe, rating et favoris sur fermeture/reprise, pas seulement durant refresh. Les états d'erreur doivent garder sélection et données tant que suppression non confirmée.",
+      "closure": "Reproduire sur copie isolée puis satisfaire la correction décrite. Voir audit intégral §3.",
+      "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
+      "related": []
+    },
+    {
+      "id": "S08",
+      "priority": "P1",
+      "lot": 3,
+      "status": "OUVERT",
+      "evidence": "lecture de code, test à écrire",
+      "problem": "`audioLoudnessStandard.ts`, `audioAnalyzer.ts`, `audioConverter.ts` : LUFS approché par filtre de différence, RMS cible, true peak par interpolation Catmull-Rom. Ce ne sont pas des preuves d'une mesure certifiée BS.1770/EBU R128. Séparer mesure indicative de conformité; étalon indépendant avec vecteurs publics ou mesures synthétiques autorisées, pas de label « Pro » automatique.",
+      "closure": "Reproduire sur copie isolée puis satisfaire la correction décrite. Voir audit intégral §3.",
+      "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
+      "related": []
+    },
+    {
+      "id": "S09",
+      "priority": "P1",
+      "lot": 3,
+      "status": "OUVERT",
+      "evidence": "lecture de code, test à écrire",
+      "problem": "Moteurs/rack/onde : Tests existants de courbes, enveloppes, DSP et rack live, mais pas de qualification audio physique, de stress MIDI ou de recette complète WaveformCanvas (zoom, trim, undo, export égal à aperçu, annulation). Une sortie master protégée en temps réel ne protège pas automatiquement un rendu hors ligne. Tester stabilités, blocages, clips, non-finis et ressources libérées.",
+      "closure": "Reproduire sur copie isolée puis satisfaire la correction décrite. Voir audit intégral §3.",
+      "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
+      "related": []
+    },
+    {
+      "id": "S10",
+      "priority": "P2",
+      "lot": 4,
+      "status": "OUVERT",
+      "evidence": "lecture de code, test à écrire",
+      "problem": "`tools/sync-pochettes.cjs` : JPG resize 1500 carré imposé même sur une source plus petite, q70 peut encore dépasser 300 ko; PNG >5 Mo signalé mais écrit. Le stock réel de pochettes et le respect de leur source ne sont pas contrôlés ici. Refuser déformation/écrasement, respecter résolution et ratio et expliquer rejet plutôt que faux succès.",
+      "closure": "Reproduire sur copie isolée puis satisfaire la correction décrite. Voir audit intégral §3.",
+      "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
+      "related": []
+    },
+    {
+      "id": "UI-A01",
+      "priority": "P0",
+      "lot": 4,
+      "status": "CORRIGE_CANDIDAT",
+      "evidence": "rapport UI + candidat PR #4 selon statut",
+      "problem": "24 noms, aucun PCM, export silencieux autorisé",
+      "closure": "Recette 0/24 → export bloqué; positif 24/24 en passant par disque réel, réouverture et export égal à aperçu.",
+      "source": "https://github.com/propann/resonance/blob/485b98a51a62e8f7ab638590fce7a1160488891f/docs/AUDIT-INTERFACE-SIGNAL-LAB-2027-01-01.md",
+      "related": [
+        "DK-04",
+        "E06",
+        "E14"
+      ]
+    },
+    {
+      "id": "UI-A02",
+      "priority": "P0",
+      "lot": 4,
+      "status": "CORRIGE_CANDIDAT",
+      "evidence": "rapport UI + candidat PR #4 selon statut",
+      "problem": "ZIP vide 22 octets malgré progression 3/3",
+      "closure": "Tests source absente, 3 WAV lisibles, refus doublon de nom; revalider OP-1/EP-133.",
+      "source": "https://github.com/propann/resonance/blob/485b98a51a62e8f7ab638590fce7a1160488891f/docs/AUDIT-INTERFACE-SIGNAL-LAB-2027-01-01.md",
+      "related": [
+        "E01",
+        "E03"
+      ]
+    },
+    {
+      "id": "UI-A03",
+      "priority": "P1",
+      "lot": 5,
+      "status": "CORRIGE_CANDIDAT",
+      "evidence": "rapport UI + candidat PR #4 selon statut",
+      "problem": "En-tête/corps scroll 0/182; insertion bord décale colonnes",
+      "closure": "Recette candidat 178/178; retester sélection, tri, zoom 125 % et toutes tailles.",
+      "source": "https://github.com/propann/resonance/blob/485b98a51a62e8f7ab638590fce7a1160488891f/docs/AUDIT-INTERFACE-SIGNAL-LAB-2027-01-01.md",
+      "related": []
+    },
+    {
+      "id": "UI-A04",
+      "priority": "P1",
+      "lot": 5,
+      "status": "CORRIGE_CANDIDAT",
+      "evidence": "rapport UI + candidat PR #4 selon statut",
+      "problem": "Moteurs choisit nom sans charger son disque",
+      "closure": "Résolveur commun et tests synthétiques; requalifier vrai Electron et rendu sur entrée disque.",
+      "source": "https://github.com/propann/resonance/blob/485b98a51a62e8f7ab638590fce7a1160488891f/docs/AUDIT-INTERFACE-SIGNAL-LAB-2027-01-01.md",
+      "related": [
+        "N05"
+      ]
+    },
+    {
+      "id": "UI-A05",
+      "priority": "P1",
+      "lot": 5,
+      "status": "CORRIGE_CANDIDAT",
+      "evidence": "rapport UI + candidat PR #4 selon statut",
+      "problem": "Flèche bas curseur change sample plutôt que valeur",
+      "closure": "Recette 0,50→0,49 sans changement de son; vérifier notes J/K/L, perte focus, bouton, MIDI.",
+      "source": "https://github.com/propann/resonance/blob/485b98a51a62e8f7ab638590fce7a1160488891f/docs/AUDIT-INTERFACE-SIGNAL-LAB-2027-01-01.md",
+      "related": []
+    },
+    {
+      "id": "UI-A06",
+      "priority": "P1",
+      "lot": 5,
+      "status": "PARTIEL",
+      "evidence": "rapport UI + candidat PR #4 selon statut",
+      "problem": "Focus derrière modale, aucun nom accessible",
+      "closure": "Recette candidat focus et nom OK; ordre empilé de fermeture, lecteur d'écran, retour déclencheur et vues non modales à qualifier.",
+      "source": "https://github.com/propann/resonance/blob/485b98a51a62e8f7ab638590fce7a1160488891f/docs/AUDIT-INTERFACE-SIGNAL-LAB-2027-01-01.md",
+      "related": []
+    },
+    {
+      "id": "UI-A07",
+      "priority": "P1",
+      "lot": 5,
+      "status": "PARTIEL",
+      "evidence": "rapport UI + candidat PR #4 selon statut",
+      "problem": "Carte fake 2000 Hz/10 dB sur 36 non mesurés",
+      "closure": "Points fictifs supprimés. Analyser à la demande, zoom/perf sur 50/10k/100k, accès clavier et lecture valide.",
+      "source": "https://github.com/propann/resonance/blob/485b98a51a62e8f7ab638590fce7a1160488891f/docs/AUDIT-INTERFACE-SIGNAL-LAB-2027-01-01.md",
+      "related": [
+        "E11",
+        "S08"
+      ]
+    },
+    {
+      "id": "UI-A08",
+      "priority": "P1",
+      "lot": 3,
+      "status": "PARTIEL",
+      "evidence": "rapport UI + candidat PR #4 selon statut",
+      "problem": "RMS absent rendu -14, taux fixe 48k",
+      "closure": "Tiret et taux fixe corrigés; distinguer mesure réellement multicanal, source/lecture/export, silence réel.",
+      "source": "https://github.com/propann/resonance/blob/485b98a51a62e8f7ab638590fce7a1160488891f/docs/AUDIT-INTERFACE-SIGNAL-LAB-2027-01-01.md",
+      "related": [
+        "E11",
+        "E16",
+        "S08"
+      ]
+    },
+    {
+      "id": "UI-A09",
+      "priority": "P1",
+      "lot": 5,
+      "status": "PARTIEL",
+      "evidence": "rapport UI + candidat PR #4 selon statut",
+      "problem": "Centre 328 px, contrôles hors écran à 1080",
+      "closure": "Recette centre 584 px, table 622, contrôles visibles; zoom et tailles extrêmes/invalides, profils et hauteur à tester.",
+      "source": "https://github.com/propann/resonance/blob/485b98a51a62e8f7ab638590fce7a1160488891f/docs/AUDIT-INTERFACE-SIGNAL-LAB-2027-01-01.md",
+      "related": []
+    },
+    {
+      "id": "UI-A10",
+      "priority": "P2",
+      "lot": 5,
+      "status": "PARTIEL",
+      "evidence": "rapport UI + candidat PR #4 selon statut",
+      "problem": "Confusion couleurs danger/matériel/données et contraste insuffisant",
+      "closure": "Contrastes et tokens corrigés dans candidat; audit de tous états focus/hover, canevas, contours, cibles et texte.",
+      "source": "https://github.com/propann/resonance/blob/485b98a51a62e8f7ab638590fce7a1160488891f/docs/AUDIT-INTERFACE-SIGNAL-LAB-2027-01-01.md",
+      "related": [
+        "Q06"
+      ]
+    },
+    {
+      "id": "UI-A11",
+      "priority": "P2",
+      "lot": 5,
+      "status": "PARTIEL",
+      "evidence": "rapport UI + candidat PR #4 selon statut",
+      "problem": "Fonts distantes, fond legacy, accent invalide et métriques WCAG fausses",
+      "closure": "Fonts et couleurs corrigées, calculs alpha améliorés (5 tests); premier boot offline, états et WCAG complet non certifié.",
+      "source": "https://github.com/propann/resonance/blob/485b98a51a62e8f7ab638590fce7a1160488891f/docs/AUDIT-INTERFACE-SIGNAL-LAB-2027-01-01.md",
+      "related": [
+        "Q06"
+      ]
+    },
+    {
+      "id": "UI-A12",
+      "priority": "P2",
+      "lot": 5,
+      "status": "OUVERT",
+      "evidence": "rapport UI + candidat PR #4 selon statut",
+      "problem": "Attente, source indisponible, erreur, vide, lecture pas partout distingués",
+      "closure": "États explicites et action de reprise pour chaque outil; aucune annonce de succès sur échec.",
+      "source": "https://github.com/propann/resonance/blob/485b98a51a62e8f7ab638590fce7a1160488891f/docs/AUDIT-INTERFACE-SIGNAL-LAB-2027-01-01.md",
+      "related": [
+        "E13",
+        "E10"
+      ]
+    },
+    {
+      "id": "DK-01",
+      "priority": "P0",
+      "lot": 4,
+      "status": "CORRIGE_CANDIDAT",
+      "evidence": "reproduction Node, correctifs PR #4 selon statut",
+      "problem": "Montage OP-1 0,1s et 1s à 440Hz → 90Hz/876,7Hz",
+      "closure": "Planner 12s conserve durée/pitch, test synthétique vert; queue écourtée signalée, écoute pilotée.",
+      "source": "https://github.com/propann/resonance/blob/5423e7cb5dcace2d5a22664c8f827ff1763582cc/docs/CONVENTION-KITS-PRO-2027-01-01.md",
+      "related": [
+        "E12"
+      ]
+    },
+    {
+      "id": "DK-02",
+      "priority": "P0",
+      "lot": 4,
+      "status": "CORRIGE_CANDIDAT",
+      "evidence": "reproduction Node, correctifs PR #4 selon statut",
+      "problem": "Volume 0 non respecté et +6dB écrêtait 296544/529200",
+      "closure": "Atténuation après gains, mute zéro; qualité et true peak réel à qualifier.",
+      "source": "https://github.com/propann/resonance/blob/5423e7cb5dcace2d5a22664c8f827ff1763582cc/docs/CONVENTION-KITS-PRO-2027-01-01.md",
+      "related": [
+        "S08"
+      ]
+    },
+    {
+      "id": "DK-03",
+      "priority": "P1",
+      "lot": 4,
+      "status": "CORRIGE_CANDIDAT",
+      "evidence": "reproduction Node, correctifs PR #4 selon statut",
+      "problem": "Pack v1 oublie pitch/reverse/playmode/volume",
+      "closure": "Pack v2 et lecture v1 testés; réglages et même PCM après réouverture de la vraie bibliothèque.",
+      "source": "https://github.com/propann/resonance/blob/5423e7cb5dcace2d5a22664c8f827ff1763582cc/docs/CONVENTION-KITS-PRO-2027-01-01.md",
+      "related": [
+        "E05",
+        "E06"
+      ]
+    },
+    {
+      "id": "DK-04",
+      "priority": "P0",
+      "lot": 4,
+      "status": "CORRIGE_CANDIDAT",
+      "evidence": "reproduction Node, correctifs PR #4 selon statut",
+      "problem": "AIF structurel conforme de 12s mais silence, 24 sources manquantes",
+      "closure": "Garde sources, signal, six rôles CLI; le processus principal reste à protéger avant transfert.",
+      "source": "https://github.com/propann/resonance/blob/5423e7cb5dcace2d5a22664c8f827ff1763582cc/docs/CONVENTION-KITS-PRO-2027-01-01.md",
+      "related": [
+        "UI-A01",
+        "E14"
+      ]
+    },
+    {
+      "id": "DK-05",
+      "priority": "P1",
+      "lot": 4,
+      "status": "PARTIEL",
+      "evidence": "reproduction Node, correctifs PR #4 selon statut",
+      "problem": "Une source copiée sur 24 pads, six rôles non couverts",
+      "closure": "Seuil technique 6 références distinctes; Pro exige 24 sources/variantes réellement différentes et rôles validés.",
+      "source": "https://github.com/propann/resonance/blob/5423e7cb5dcace2d5a22664c8f827ff1763582cc/docs/CONVENTION-KITS-PRO-2027-01-01.md",
+      "related": [
+        "Q01",
+        "Q02"
+      ]
+    },
+    {
+      "id": "TRI-01",
+      "priority": "P0",
+      "lot": 1,
+      "status": "CORRIGE_CANDIDAT",
+      "evidence": "tests synthétiques CLI/PR #5 repris PR #4",
+      "problem": "Silence pris pour kick et WAV tronqué/vide accepté",
+      "closure": "Refus signal/codec non valides, sources conservées; comparer CLI/app sur corpus de référence.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/docs/AUDIT-MACHINE-TRI-2027-01-01.md",
+      "related": [
+        "S01"
+      ]
+    },
+    {
+      "id": "TRI-02",
+      "priority": "P1",
+      "lot": 1,
+      "status": "CORRIGE_CANDIDAT",
+      "evidence": "tests synthétiques CLI/PR #5 repris PR #4",
+      "problem": "Nom AZ en réception ignoré, malgré dossier non canonique",
+      "closure": "Test préfixe et destination; second passage inchangé.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/docs/AUDIT-MACHINE-TRI-2027-01-01.md",
+      "related": [
+        "S01"
+      ]
+    },
+    {
+      "id": "TRI-03",
+      "priority": "P1",
+      "lot": 1,
+      "status": "CORRIGE_CANDIDAT",
+      "evidence": "tests synthétiques CLI/PR #5 repris PR #4",
+      "problem": "Sinus 440 Hz annonçait D# mineur et 67 BPM",
+      "closure": "Note A et tempo absent sur source stable; échantillon réel et autres tempos à vérifier.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/docs/AUDIT-MACHINE-TRI-2027-01-01.md",
+      "related": [
+        "S01"
+      ]
+    },
+    {
+      "id": "TRI-04",
+      "priority": "P1",
+      "lot": 1,
+      "status": "CORRIGE_CANDIDAT",
+      "evidence": "tests synthétiques CLI/PR #5 repris PR #4",
+      "problem": "Nom long perdait identifiant, collision possible",
+      "closure": "Limite 64 incluant suffixe/extension et nom exclusif testé.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/docs/AUDIT-MACHINE-TRI-2027-01-01.md",
+      "related": [
+        "S01"
+      ]
+    },
+    {
+      "id": "TRI-05",
+      "priority": "P0",
+      "lot": 1,
+      "status": "CORRIGE_CANDIDAT",
+      "evidence": "tests synthétiques CLI/PR #5 repris PR #4",
+      "problem": "Énumération ignorait erreurs, destination contrôlée seulement par taille/taux",
+      "closure": "Erreurs visibles, SHA et contrôle exact des bytes; corpus de vraies pannes à qualifier.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/docs/AUDIT-MACHINE-TRI-2027-01-01.md",
+      "related": [
+        "S01"
+      ]
+    },
+    {
+      "id": "TRI-06",
+      "priority": "P0",
+      "lot": 1,
+      "status": "CORRIGE_CANDIDAT",
+      "evidence": "tests synthétiques CLI/PR #5 repris PR #4",
+      "problem": "Journal absent sur bibliothèque neuve et collision existsSync→écrasement",
+      "closure": "Journal créé et synchronisé, verrou/exclusivité; crash et reprise à qualifier sur Windows.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/docs/AUDIT-MACHINE-TRI-2027-01-01.md",
+      "related": [
+        "S01"
+      ]
+    },
+    {
+      "id": "TRI-07",
+      "priority": "P0",
+      "lot": 1,
+      "status": "CORRIGE_CANDIDAT",
+      "evidence": "tests synthétiques CLI/PR #5 repris PR #4",
+      "problem": "--from non confiné",
+      "closure": "Chemins relatifs et liens refusés sur fixtures; exécution native à revalider.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/docs/AUDIT-MACHINE-TRI-2027-01-01.md",
+      "related": [
+        "S01"
+      ]
+    },
+    {
+      "id": "TRI-08",
+      "priority": "P1",
+      "lot": 1,
+      "status": "CORRIGE_CANDIDAT",
+      "evidence": "tests synthétiques CLI/PR #5 repris PR #4",
+      "problem": "Vérificateur limité à 7 familles, mauvais nom/crête ou vide sans erreur",
+      "closure": "Vérification étendue, catalogue vide et refus code non nul; comparaison de classification à l'oreille.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/docs/AUDIT-MACHINE-TRI-2027-01-01.md",
+      "related": [
+        "S01"
+      ]
+    },
+    {
+      "id": "TRI-09",
+      "priority": "P0",
+      "lot": 1,
+      "status": "CORRIGE_CANDIDAT",
+      "evidence": "tests synthétiques CLI/PR #5 repris PR #4",
+      "problem": "Doublon et source retirés à tort si identité supposée",
+      "closure": "Le CLI/candidat prouve source/sortie et conserve les doublons; le bouton de dédoublonnage indépendant demeure à corriger (E09).",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/docs/AUDIT-MACHINE-TRI-2027-01-01.md",
+      "related": [
+        "E09"
+      ]
+    },
+    {
+      "id": "TRI-10",
+      "priority": "P1",
+      "lot": 1,
+      "status": "CORRIGE_CANDIDAT",
+      "evidence": "tests synthétiques CLI/PR #5 repris PR #4",
+      "problem": "Cache manifeste global et réconciliation obsolète",
+      "closure": "Cache par racine, journal invalide refusé et réconciliation fichiers visible; identité même chemin modifié encore à corriger (N05).",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/docs/CONVERGENCE-QUALITE-2027-01-01.md",
+      "related": [
+        "N05",
+        "S03"
+      ]
+    },
+    {
+      "id": "N01",
+      "priority": "P1",
+      "lot": 1,
+      "status": "OUVERT",
+      "evidence": "nouvelle inspection statique",
+      "problem": "AnalysisPool : si new Worker() lève, spawn positionne broken=true, alors que analyse maintient while(workers.length<size); la boucle ne progresse plus.",
+      "closure": "Worker factice dont le constructeur lève : fallback analyse locale en temps borné; zéro boucle active, rejet clair. Tester démarrage partiel.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/services/analysisPool.ts#L39-L95",
+      "related": []
+    },
+    {
+      "id": "N02",
+      "priority": "P1",
+      "lot": 1,
+      "status": "OUVERT",
+      "evidence": "nouvelle inspection statique",
+      "problem": "AnalysisPool : pas d'échéance par tâche; dispose vide workers/idle/queue sans résoudre pending (hors handler onerror). Un worker muet ou une annulation peut bloquer le lot.",
+      "closure": "Worker muet et dispose pendant plusieurs jobs : toutes les promesses se terminent, mémoire libérée, erreur dossier/reprise sans doublons.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/services/analysisPool.ts#L79-L124",
+      "related": [
+        "N01"
+      ]
+    },
+    {
+      "id": "N03",
+      "priority": "P1",
+      "lot": 5,
+      "status": "OUVERT",
+      "evidence": "nouvelle inspection statique",
+      "problem": "Cache audio : éviction du buffer limitée à 600 secondes, blobUrls reste une Map séparée non bornée ; tout son lu garde une URL jusqu'au changement de racine. Le budget secondes ignore fréquence/canaux.",
+      "closure": "Budget bytes pour PCM et blobs, révoquer URL au bon moment, test 10k entrées et réouverture; pas de croissance monotone ni lecture cassée.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/services/audioBufferCache.ts#L50-L100",
+      "related": []
+    },
+    {
+      "id": "N04",
+      "priority": "P1",
+      "lot": 5,
+      "status": "OUVERT",
+      "evidence": "nouvelle inspection statique",
+      "problem": "ToolsMenu sous StrictMode monte onOutput/onDone sans cleanup ; preload ne donne pas une désinscription. Remontage/rendu dev peut accumuler listeners et annonces en double.",
+      "closure": "Monter/démonter/remonter, nombre d'abonnements constant, une fin = un toast, disposer écouteurs.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/components/ToolsMenu.tsx#L17-L38",
+      "related": [
+        "S06"
+      ]
+    },
+    {
+      "id": "N05",
+      "priority": "P1",
+      "lot": 2,
+      "status": "OUVERT",
+      "evidence": "nouvelle inspection statique",
+      "problem": "Résolveur cache sur racine + chemin sans empreinte/mtime; remplacement externe du même chemin peut servir l'ancien PCM sans relire.",
+      "closure": "Même chemin A→B modifié sous racine inchangée, invalider seulement l'entrée concernée atomiquement, revalider pack et props.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/services/sampleAudioResolver.ts#L19-L48",
+      "related": [
+        "E06",
+        "TRI-10"
+      ]
+    },
+    {
+      "id": "N06",
+      "priority": "P0",
+      "lot": 1,
+      "status": "OUVERT",
+      "evidence": "nouvelle inspection statique",
+      "problem": "ToolsMenu Lancer appelle bridge.run directement; le main branche tri --apply, nettoyage --clean-only, remplacement --purge-machine sans prévisualisation séparée dans ce menu.",
+      "closure": "Mode simulation par défaut, séparateur actions destructives, reçu/plan et confirmation opérateur après contrôle; désactiver purge avant fix E07.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/components/ToolsMenu.tsx#L44-L60",
+      "related": [
+        "E07",
+        "E08",
+        "S01"
+      ]
+    },
+    {
+      "id": "Q01",
+      "priority": "P1",
+      "lot": 4,
+      "status": "A_QUALIFIER",
+      "evidence": "recette ou exigence produit manquante",
+      "problem": "Couverture sonore par kit: quotas/ordre alphabétique, pas de preuve de rôles ni variations réelles.",
+      "closure": "Appliquer convention 24 pads et six ancrages, pools style/rôle et score déterministe, 24 sources/variantes justifiées. Pilotes Hip-hop, Techno, Jazz.",
+      "source": "https://github.com/propann/resonance/blob/5423e7cb5dcace2d5a22664c8f827ff1763582cc/docs/CONVENTION-KITS-PRO-2027-01-01.md",
+      "related": [
+        "DK-05"
+      ]
+    },
+    {
+      "id": "Q02",
+      "priority": "P1",
+      "lot": 4,
+      "status": "A_QUALIFIER",
+      "evidence": "recette ou exigence produit manquante",
+      "problem": "Niveau Pro non qualifié : aucune écoute des 50 kits, qualité perçue et mix inconnus.",
+      "closure": "Audition à niveau comparable, CLEAN/COLOR, transitoires, équilibre kick/sub et hats, zéro écrêtage involontaire, rapport par kit.",
+      "source": "https://github.com/propann/resonance/blob/5423e7cb5dcace2d5a22664c8f827ff1763582cc/docs/CONVENTION-KITS-PRO-2027-01-01.md",
+      "related": [
+        "DK-02",
+        "S08",
+        "Q01"
+      ]
+    },
+    {
+      "id": "Q03",
+      "priority": "P0",
+      "lot": 4,
+      "status": "A_QUALIFIER",
+      "evidence": "recette ou exigence produit manquante",
+      "problem": "Compatibilité appareil OP-1/EP-133 inconnue sur candidat; APPL et transfert réels non vérifiés.",
+      "closure": "Recette installée + machine fictive, sauvegarde vérifiée, GO opérateur puis vrai kit et lecture physique, retour arrière. Pas de purge.",
+      "source": "https://github.com/propann/resonance/blob/5423e7cb5dcace2d5a22664c8f827ff1763582cc/docs/CONVENTION-KITS-PRO-2027-01-01.md",
+      "related": [
+        "E14",
+        "E15"
+      ]
+    },
+    {
+      "id": "Q04",
+      "priority": "P1",
+      "lot": 5,
+      "status": "A_QUALIFIER",
+      "evidence": "recette ou exigence produit manquante",
+      "problem": "Stock réel non audité : pas de taux de classement indépendant ni stress test reproductible actuel.",
+      "closure": "Copie autorisée, échantillon stratifié par famille, dry-run, taux de refus/doute, erreurs d'étiquettes, performance et RAM 1k/10k/250k metadata.",
+      "source": "https://github.com/propann/resonance/blob/5423e7cb5dcace2d5a22664c8f827ff1763582cc/docs/CONVENTION-KITS-PRO-2027-01-01.md",
+      "related": [
+        "TRI-08",
+        "N03"
+      ]
+    },
+    {
+      "id": "Q05",
+      "priority": "P1",
+      "lot": 3,
+      "status": "A_QUALIFIER",
+      "evidence": "recette ou exigence produit manquante",
+      "problem": "Waveform, slicer, rack, effets et MIDI: manque de recette complète utilisateur (aperçu=export, undo, arrêt, annulation).",
+      "closure": "Tests de gestes, sauvegarde projet, signal de mesure, bypass et blocage MIDI ; parcours appareil plus tard.",
+      "source": "https://github.com/propann/resonance/blob/485b98a51a62e8f7ab638590fce7a1160488891f/docs/AUDIT-INTERFACE-SIGNAL-LAB-2027-01-01.md",
+      "related": [
+        "S09"
+      ]
+    },
+    {
+      "id": "Q06",
+      "priority": "P2",
+      "lot": 5,
+      "status": "A_QUALIFIER",
+      "evidence": "recette ou exigence produit manquante",
+      "problem": "Audit de contraste non exhaustif : gradients/canvas/contrôles et focus restent à mesurer.",
+      "closure": "Recette zoom 125 %, trois tailles, reduced motion, labels clavier et contrastes sémantiques ; pas de certification WCAG sans preuves.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/docs/AUDIT-OUTIL-CONTRASTE-2027-01-01.md",
+      "related": [
+        "UI-A10",
+        "UI-A11"
+      ]
+    },
+    {
+      "id": "Q07",
+      "priority": "P1",
+      "lot": 4,
+      "status": "A_QUALIFIER",
+      "evidence": "recette ou exigence produit manquante",
+      "problem": "Pochettes: bilan précédent 48/50 attribuées; GUITAR/PIANO manquantes à l'inventaire passé; état réel non revérifié.",
+      "closure": "Inventaire des 50 noms, contrôler résolution et origine, remplir uniquement les manques confirmés, préserver originaux.",
+      "source": "https://github.com/propann/resonance/blob/485b98a51a62e8f7ab638590fce7a1160488891f/docs/AUDIT-INTERFACE-SIGNAL-LAB-2027-01-01.md",
+      "related": [
+        "S10"
+      ]
+    },
+    {
+      "id": "Q08",
+      "priority": "P1",
+      "lot": 5,
+      "status": "A_QUALIFIER",
+      "evidence": "recette ou exigence produit manquante",
+      "problem": "AudioRecorder: entrée micro, erreur de permission, arrêt/libération piste non qualifiés sur candidat.",
+      "closure": "Micro factice autorisé, refus d'accès, fermeture, annulation, sauvegarde/réouverture et enregistrement de signal de test.",
+      "source": "https://github.com/propann/resonance/blob/485b98a51a62e8f7ab638590fce7a1160488891f/docs/AUDIT-INTERFACE-SIGNAL-LAB-2027-01-01.md",
+      "related": [
+        "S07"
+      ]
+    },
+    {
+      "id": "D01",
+      "priority": "P2",
+      "lot": 3,
+      "status": "OUVERT",
+      "evidence": "dette documentée (roadmap, pas nouvelle reproduction)",
+      "problem": "WaveformCanvas monolithique; spectrogramme complet redessiné pendant lecture",
+      "closure": "Extraire calques/gestes/services sous tests, mesurer frame time, ne pas refaire l'UI.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/docs/ROADMAP.md",
+      "related": [
+        "Q05"
+      ]
+    },
+    {
+      "id": "D02",
+      "priority": "P1",
+      "lot": 1,
+      "status": "OUVERT",
+      "evidence": "dette documentée (roadmap, pas nouvelle reproduction)",
+      "problem": "curatorPipeline encore dans composant et chaîne de mutation dupliquée",
+      "closure": "Service pur commun UI/CLI avec préflight, journal, état, annulation.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/docs/ROADMAP.md",
+      "related": [
+        "S01"
+      ]
+    },
+    {
+      "id": "D03",
+      "priority": "P2",
+      "lot": 4,
+      "status": "OUVERT",
+      "evidence": "dette documentée (roadmap, pas nouvelle reproduction)",
+      "problem": "Op1KitBuilder volumineux ; kit rapide et studio restent deux parcours séparés",
+      "closure": "Sous-composants, une recette modifiable partagée, tests chargement et export sans perte.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/docs/ROADMAP.md",
+      "related": [
+        "E05",
+        "DK-03"
+      ]
+    },
+    {
+      "id": "D04",
+      "priority": "P2",
+      "lot": 5,
+      "status": "OUVERT",
+      "evidence": "dette documentée (roadmap, pas nouvelle reproduction)",
+      "problem": "Redimensionnement colonnes dupliqué, architecture UI à simplifier",
+      "closure": "Hook commun validé sur fenêtres courantes et stockage des largeurs.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/docs/ROADMAP.md",
+      "related": [
+        "UI-A09"
+      ]
+    },
+    {
+      "id": "D05",
+      "priority": "P2",
+      "lot": 4,
+      "status": "OUVERT",
+      "evidence": "dette documentée (roadmap, pas nouvelle reproduction)",
+      "problem": "Conventions JSON/chemins hardware et arborescence test dupliqués; rescan/listPacks typés malgré IPC absent",
+      "closure": "Constantes et contrat bridge uniques, test compatibilité et génération de table commune.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/docs/ROADMAP.md",
+      "related": [
+        "S04",
+        "E15"
+      ]
+    },
+    {
+      "id": "D06",
+      "priority": "P1",
+      "lot": 3,
+      "status": "OUVERT",
+      "evidence": "dette documentée (roadmap, pas nouvelle reproduction)",
+      "problem": "Clouds étirement temporel silencieux, mode retiré de la liste d'après roadmap",
+      "closure": "Test DSP modèle isolé, remettre uniquement après signal valide. Elements + archet muet sur modèle non compatible = comportement prévu (pas bug).",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/docs/ROADMAP.md",
+      "related": [
+        "S09"
+      ]
+    },
+    {
+      "id": "D07",
+      "priority": "P2",
+      "lot": 5,
+      "status": "OUVERT",
+      "evidence": "dette documentée (roadmap, pas nouvelle reproduction)",
+      "problem": "Chunk principal 510 ko minifié et 57 warnings lint sur candidat",
+      "closure": "Réduire dette progressivement, mesurer démarrage/fonctions ; aucun refactor massif avant P0.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/docs/ROADMAP.md",
+      "related": [
+        "Q04"
+      ]
+    },
+    {
+      "id": "H01",
+      "priority": "H",
+      "lot": 0,
+      "status": "HISTORIQUE",
+      "evidence": "audit Vibe et roadmap, non rejoué intégralement",
+      "problem": "Fenêtres orphelines DSP Lab, Étalon LUFS, Creator; anciens flags/handlers",
+      "closure": "Retrait documenté au 31/12, ne pas réintroduire de faux outils.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/docs/AUDIT-2026-12-31.md",
+      "related": []
+    },
+    {
+      "id": "H02",
+      "priority": "H",
+      "lot": 0,
+      "status": "HISTORIQUE",
+      "evidence": "audit Vibe et roadmap, non rejoué intégralement",
+      "problem": "Code mort ancien import/rack, canaux IPC et sync Git",
+      "closure": "Retrait documenté; maintenir local-first et 0 référence morte.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/docs/AUDIT-2026-12-31.md",
+      "related": []
+    },
+    {
+      "id": "H03",
+      "priority": "H",
+      "lot": 0,
+      "status": "HISTORIQUE",
+      "evidence": "audit Vibe et roadmap, non rejoué intégralement",
+      "problem": "Arpégiateur/séquenceur entraînaient synth caché et VU R inventé",
+      "closure": "Routage rack réel + VU mono OUT documentés; test live à maintenir.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/docs/AUDIT-2026-12-31.md",
+      "related": []
+    },
+    {
+      "id": "H04",
+      "priority": "H",
+      "lot": 0,
+      "status": "HISTORIQUE",
+      "evidence": "audit Vibe et roadmap, non rejoué intégralement",
+      "problem": "Suppression mémoire uniquement et enregistreur non persistant",
+      "closure": "Historique corrigé; nouveaux risques E09/S07 distincts, pas de réouverture automatique.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/docs/AUDIT-2026-12-31.md",
+      "related": []
+    },
+    {
+      "id": "H05",
+      "priority": "H",
+      "lot": 0,
+      "status": "HISTORIQUE",
+      "evidence": "audit Vibe et roadmap, non rejoué intégralement",
+      "problem": "Filtre tonalité, raccourcis erronés, bouton dossier fantôme, cache mini-onde sans borne",
+      "closure": "Corrections historiques documentées; recette non-régression.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/docs/AUDIT-2026-12-31.md",
+      "related": []
+    },
+    {
+      "id": "H06",
+      "priority": "H",
+      "lot": 0,
+      "status": "HISTORIQUE",
+      "evidence": "audit Vibe et roadmap, non rejoué intégralement",
+      "problem": "Absence CSP, moteurs WASM uniquement dev",
+      "closure": "CSP + chemin relatif et recette installée 31/12 rapportés; requalifier nouveau candidat.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/docs/AUDIT-2026-12-31.md",
+      "related": []
+    },
+    {
+      "id": "H07",
+      "priority": "H",
+      "lot": 0,
+      "status": "HISTORIQUE",
+      "evidence": "audit Vibe et roadmap, non rejoué intégralement",
+      "problem": "Sélecteur MP3 sans encodeur, imports divergents",
+      "closure": "Curateur commun et option MP3 désactivée; anciens scripts restent à harmoniser (S01).",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/docs/AUDIT-2026-12-31.md",
+      "related": []
+    },
+    {
+      "id": "H08",
+      "priority": "H",
+      "lot": 0,
+      "status": "HISTORIQUE",
+      "evidence": "audit Vibe et roadmap, non rejoué intégralement",
+      "problem": "Documentation obsolète/version v2.5/Hub sync faux",
+      "closure": "Docs historiques réécrites; garder ROADMAP à jour avec registre.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/docs/AUDIT-2026-12-31.md",
+      "related": []
+    },
+    {
+      "id": "H09",
+      "priority": "H",
+      "lot": 0,
+      "status": "HISTORIQUE",
+      "evidence": "audit Vibe et roadmap, non rejoué intégralement",
+      "problem": "Parallélisation d'ingestion initialement mono-thread",
+      "closure": "Workers présents dans code courant; traiter leur panne N01/N02 et ne pas recopier gains historiques sans mesure.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/docs/AUDIT-2026-12-31.md",
+      "related": []
+    },
+    {
+      "id": "R01",
+      "priority": "R",
+      "lot": 0,
+      "status": "ROADMAP",
+      "evidence": "décision produit, pas un bug",
+      "problem": "Dexed : compilation JUCE/WASM absente",
+      "closure": "Lot ultérieur après qualification de la chaîne; ne pas afficher disponible avant recette.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/docs/ROADMAP.md",
+      "related": []
+    },
+    {
+      "id": "R02",
+      "priority": "R",
+      "lot": 0,
+      "status": "ROADMAP",
+      "evidence": "décision produit, pas un bug",
+      "problem": "Support VST",
+      "closure": "Lot ultérieur après qualification de la chaîne; ne pas afficher disponible avant recette.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/docs/ROADMAP.md",
+      "related": []
+    },
+    {
+      "id": "R03",
+      "priority": "R",
+      "lot": 0,
+      "status": "ROADMAP",
+      "evidence": "décision produit, pas un bug",
+      "problem": "Agents IA pilotant les services",
+      "closure": "Lot ultérieur après qualification de la chaîne; ne pas afficher disponible avant recette.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/docs/ROADMAP.md",
+      "related": []
+    }
+  ]
+}

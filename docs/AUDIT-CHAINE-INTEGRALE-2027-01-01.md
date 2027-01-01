@@ -1,5 +1,7 @@
 # AUDIT 02 — chaîne intégrale Resonance (01/01/2027)
 
+> Suivi transversal des anomalies et nouvelles découvertes : [registre maître](REGISTRE-ANOMALIES.md) / [JSON](REGISTRE-ANOMALIES.json).
+
 **Verdict : candidat non qualifié pour la bibliothèque maître, la purge, ni le transfert physique.** Les corrections de la PR #4 améliorent réellement le produit, mais la réussite de la suite nominale ne prouve pas la sûreté des autres chemins. Il faut une seule chaîne de conservation, et non des scripts indépendants plus ou moins fiables.
 
 ## 1. Périmètre et état vérifié
