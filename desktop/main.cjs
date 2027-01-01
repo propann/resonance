@@ -1,6 +1,8 @@
-const { app, BrowserWindow, Menu, dialog, ipcMain } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, shell } = require('electron');
 const path = require('node:path');
-const { makeResolveInRoot, makeResolveInDevice, assertExpectedRoot, verifyAndRemoveFile } = require('./fsJail.cjs');
+const { makeResolveInRoot, makeResolveInDevice, assertExpectedRoot, verifyAndRemoveFile, removeOrdinaryFile, usableLibraryRoot } = require('./fsJail.cjs');
+const { makeConfigStore } = require('./configStore.cjs');
+const { acquireLibraryLock, releaseLibraryLock, removeOrphanLock, assertNotLockedByOther, readOwner, lockPathFor } = require('./libraryLock.cjs');
 const fs = require('node:fs/promises');
 const fsSync = require('node:fs');
 const { randomUUID } = require('node:crypto');
@@ -18,64 +20,27 @@ let mutationLock = null;
 
 const CONFIG_PATH = () => path.join(app.getPath('userData'), 'resonance-config.json');
 
-/**
- * Read the config. A missing file is a normal first run ({}). A parse/read
- * failure falls back to the last-known-good backup so a transient error never
- * makes a caller think the config is empty (which a later merge-write would
- * then persist, wiping libraryRoot).
- */
-async function readConfig() {
-  for (const candidate of [CONFIG_PATH(), CONFIG_PATH() + '.bak']) {
-    try {
-      return JSON.parse(await fs.readFile(candidate, 'utf8'));
-    } catch (err) {
-      if (err && err.code === 'ENOENT') continue;
-      // parse error / transient read failure — try the next candidate
+const config = makeConfigStore(CONFIG_PATH);
+const readConfig = config.read;
+const writeConfig = config.write;
+
+/** Seule la page principale de NOTRE fenêtre peut demander quelque chose (N65). */
+function handle(channel, fn) {
+  ipcMain.handle(channel, (event, ...args) => {
+    if (mainWindow && (event?.sender !== mainWindow.webContents || event?.senderFrame !== mainWindow.webContents.mainFrame)) {
+      throw new Error('Demande refusée : origine inconnue.');
     }
-  }
-  return {};
+    return fn(event, ...args);
+  });
 }
 
-// All writes go through one queue so concurrent cfg:set / fs:setRoot calls
-// can't read-modify-write over each other.
-let configWriteQueue = Promise.resolve();
-function writeConfig(patch) {
-  configWriteQueue = configWriteQueue
-    .catch(() => {})
-    .then(async () => {
-      const p = CONFIG_PATH();
-      const current = await readConfig();
-      const next = JSON.stringify({ ...current, ...patch }, null, 2);
-      // back up the previous good file, then write via a temp + rename swap
-      try {
-        await fs.copyFile(p, p + '.bak');
-      } catch {
-        /* no prior file yet */
-      }
-      const tmp = p + '.tmp';
-      await fs.writeFile(tmp, next, 'utf8');
-      // Windows rename can hit EPERM/EBUSY if the target is momentarily open
-      // (a concurrent read). Retry a few times, then fall back to a plain
-      // in-place write so the value is never silently dropped.
-      let renamed = false;
-      for (let attempt = 0; attempt < 5 && !renamed; attempt++) {
-        try {
-          await fs.rename(tmp, p);
-          renamed = true;
-        } catch (err) {
-          if (attempt === 4) {
-            console.error('[config] rename failed, writing in place', err);
-            await fs.writeFile(p, next, 'utf8');
-            await fs.rm(tmp, { force: true }).catch(() => {});
-            renamed = true;
-          } else {
-            await new Promise((r) => setTimeout(r, 40));
-          }
-        }
-      }
-    })
-    .catch((err) => console.error('[config] write failed', err));
-  return configWriteQueue;
+/** Le serveur de développement n'est accepté qu'en local et hors version installée. */
+function devUrl() {
+  if (app.isPackaged || !process.env.RESONANCE_DEV_URL) return null;
+  try {
+    const url = new URL(process.env.RESONANCE_DEV_URL);
+    return url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) ? url.href : null;
+  } catch { return null; }
 }
 
 /** Resolve a path relative to the chosen root and refuse anything outside it. */
@@ -104,7 +69,17 @@ function createWindow() {
       nodeIntegration: false,
     },
   });
-  if (process.env.RESONANCE_DEV_URL) mainWindow.loadURL(process.env.RESONANCE_DEV_URL);
+  // L'appli ne quitte jamais sa propre page ; un lien web s'ouvre dans le navigateur.
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https:\/\//i.test(url)) void shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  mainWindow.webContents.on('will-navigate', (event, url) => {
+    if (url !== mainWindow.webContents.getURL()) event.preventDefault();
+  });
+  mainWindow.webContents.on('will-attach-webview', (event) => event.preventDefault());
+  const dev = devUrl();
+  if (dev) mainWindow.loadURL(dev);
   else mainWindow.loadFile(path.join(__dirname, '..', 'dist', 'index.html'));
   // Show only once painted, to avoid a white flash on launch.
   mainWindow.once('ready-to-show', () => mainWindow.show());
@@ -116,55 +91,86 @@ function createWindow() {
 
 // ---- filesystem IPC (all paths jailed to currentRoot) -----------------------
 
-ipcMain.handle('fs:pickRoot', async () => {
-  if (mutationLock) throw new Error('Rangement en cours : attendez la fin avant de changer de bibliothèque.');
+async function adoptRoot(absPath) {
+  const checked = usableLibraryRoot(absPath);
+  if (!checked.ok) throw new Error(checked.error);
+  currentRoot = checked.root;
+  // Le dossier s'ouvre même si le réglage ne peut pas être retenu.
+  await writeConfig({ libraryRoot: currentRoot }).catch((err) => console.error('[config] dossier non mémorisé', err));
+  return currentRoot;
+}
+function assertRootCanChange() {
+  if (mutationLock || runningTools.size > 0) throw new Error('Rangement en cours : attendez la fin avant de changer de bibliothèque.');
+}
+
+handle('fs:pickRoot', async () => {
+  assertRootCanChange();
   const result = await dialog.showOpenDialog(mainWindow, { properties: ['openDirectory', 'createDirectory'] });
   if (result.canceled || result.filePaths.length === 0) return null;
-  if (mutationLock) throw new Error('Rangement en cours : attendez la fin avant de changer de bibliothèque.');
-  currentRoot = result.filePaths[0];
-  await writeConfig({ libraryRoot: currentRoot });
-  return currentRoot;
+  assertRootCanChange();
+  return adoptRoot(result.filePaths[0]);
 });
 
-ipcMain.handle('fs:setRoot', async (_e, absPath) => {
-  if (mutationLock) assertExpectedRoot(currentRoot, absPath);
+handle('fs:setRoot', async (_e, absPath) => {
+  if (mutationLock || runningTools.size > 0) assertExpectedRoot(currentRoot, absPath);
   if (typeof absPath !== 'string' || !fsSync.existsSync(absPath)) return null;
-  currentRoot = path.resolve(absPath);
-  await writeConfig({ libraryRoot: currentRoot });
-  return currentRoot;
+  return adoptRoot(absPath);
 });
 
-/** Same exclusive lock as machine-tri.mts. It protects a renderer batch
- * against a second process. A stale lock after a crash is deliberately not
- * removed automatically: the operator must first establish that nobody owns it. */
-ipcMain.handle('fs:lockLibraryMutation', async (_e, expectedRoot) => {
+/** Same exclusive lock as the command-line tools. It protects a renderer batch
+ * against a second process. An orphan lock is removed only when its owner is
+ * proven dead AND the user says yes. */
+handle('fs:lockLibraryMutation', async (_e, expectedRoot) => {
   const root = currentRoot;
   assertExpectedRoot(root, expectedRoot);
+  if (mutationLock?.releasing) await finishUnlock();
   if (mutationLock) throw new Error('Un rangement ou une écriture est déjà en cours.');
-  const lockPath = resolveInRoot('_MANIFEST/.machine-tri.lock');
-  await fs.mkdir(path.dirname(lockPath), { recursive: true });
-  assertExpectedRoot(currentRoot, root);
-  let handle;
-  try { handle = await fs.open(lockPath, 'wx'); }
-  catch (error) { if (error?.code === 'EEXIST') throw new Error('Bibliothèque verrouillée : vérifier machine-tri avant de réessayer.'); throw error; }
+  resolveInRoot('_MANIFEST/.machine-tri.lock');
+  // Réservé tout de suite : deux demandes simultanées ne passent pas ensemble.
+  const pending = { token: null, root };
+  mutationLock = pending;
   try {
-    assertExpectedRoot(currentRoot, root);
-    const token = randomUUID();
-    mutationLock = { token, root, lockPath, handle };
-    return token;
-  } catch (error) { await handle.close(); await fs.unlink(lockPath).catch(() => undefined); throw error; }
+    let lock;
+    try { lock = await acquireLibraryLock(root, 'Resonance'); }
+    catch (err) {
+      if (err?.ownerState !== 'dead' || !mainWindow) throw err;
+      const answer = await dialog.showMessageBox(mainWindow, {
+        type: 'question', buttons: ['Annuler', 'Débloquer'], defaultId: 0, cancelId: 0, title: 'Bibliothèque verrouillée',
+        message: err.message, detail: 'Un rangement précédent a été interrompu. Débloquer ne supprime aucun son.',
+      });
+      if (answer.response !== 1) throw err;
+      await removeOrphanLock(root, err.owner.token);
+      lock = await acquireLibraryLock(root, 'Resonance');
+    }
+    try { assertExpectedRoot(currentRoot, root); }
+    catch (err) { await releaseLibraryLock(lock); throw err; }
+    mutationLock = lock;
+    return lock.token;
+  } catch (err) { if (mutationLock === pending) mutationLock = null; throw err; }
 });
-ipcMain.handle('fs:unlockLibraryMutation', async (_e, token) => {
-  if (!mutationLock || token !== mutationLock.token) throw new Error('Verrou bibliothèque non détenu.');
-  const { handle, lockPath } = mutationLock;
-  // Hold the in-process lock until its file really is removed.
-  await handle.close();
-  await fs.unlink(lockPath);
-  mutationLock = null;
+/** Le verrou en mémoire ne tombe que lorsque le fichier est vraiment retiré. */
+async function finishUnlock() {
+  const lock = mutationLock;
+  lock.releasing = true;
+  await releaseLibraryLock(lock);
+  if (mutationLock === lock) mutationLock = null;
+}
+handle('fs:unlockLibraryMutation', async (_e, token) => {
+  if (!mutationLock || !token || token !== mutationLock.token) throw new Error('Verrou bibliothèque non détenu.');
+  await finishUnlock();
   return true;
 });
 
-ipcMain.handle('fs:stat', async (_e, rel, expectedRoot) => {
+/** À appeler avant toute écriture : bonne bibliothèque, et personne d'autre dessus. */
+async function beginWrite(expectedRoot) {
+  const root = currentRoot;
+  assertExpectedRoot(root, expectedRoot);
+  if (root) await assertNotLockedByOther(root, mutationLock);
+  assertExpectedRoot(currentRoot, root ?? undefined);
+  return root;
+}
+
+handle('fs:stat', async (_e, rel, expectedRoot) => {
   assertExpectedRoot(currentRoot, expectedRoot);
   try {
     const st = await fs.stat(resolveInRoot(rel));
@@ -181,7 +187,9 @@ ipcMain.handle('fs:stat', async (_e, rel, expectedRoot) => {
 // `stats: false` skips the per-file stat. Listing a folder of 40 000 samples
 // costs one stat per entry otherwise, which is what made the reception scan
 // and the empty-folder cleanup crawl.
-ipcMain.handle('fs:readDir', async (_e, rel, options) => {
+handle('fs:readDir', async (_e, rel, options) => {
+  const root = currentRoot;
+  assertExpectedRoot(root, options?.expectedRoot);
   const dir = resolveInRoot(rel);
   const withStats = !options || options.stats !== false;
   const entries = await fs.readdir(dir, { withFileTypes: true });
@@ -203,11 +211,13 @@ ipcMain.handle('fs:readDir', async (_e, rel, options) => {
       return { name: entry.name, isDir: entry.isDirectory(), isFile: entry.isFile(), size, mtimeMs };
     })
   );
+  // Un parcours commencé dans A ne doit jamais rendre le contenu de B (N52).
+  assertExpectedRoot(currentRoot, root);
   return out;
 });
 
 /** Cheap emptiness test: reads one entry instead of the whole directory. */
-ipcMain.handle('fs:isDirEmpty', async (_e, rel) => {
+handle('fs:isDirEmpty', async (_e, rel) => {
   let dir;
   try {
     dir = await fsSync.promises.opendir(resolveInRoot(rel));
@@ -221,7 +231,7 @@ ipcMain.handle('fs:isDirEmpty', async (_e, rel) => {
   }
 });
 
-ipcMain.handle('fs:readFile', async (_e, rel, expectedRoot) => {
+handle('fs:readFile', async (_e, rel, expectedRoot) => {
   assertExpectedRoot(currentRoot, expectedRoot);
   const buf = await fs.readFile(resolveInRoot(rel));
   assertExpectedRoot(currentRoot, expectedRoot);
@@ -230,7 +240,7 @@ ipcMain.handle('fs:readFile', async (_e, rel, expectedRoot) => {
 
 // Assistant review: strictly bounded native WAV, one source read, pinned root.
 const {readBoundedAudio}=require('./readAudioBounded.cjs');
-ipcMain.handle('fs:readAudioBounded', async (_e,rel,expectedRoot) => {
+handle('fs:readAudioBounded', async (_e,rel,expectedRoot) => {
   if(typeof expectedRoot!=='string' || !expectedRoot)throw new Error('Bibliothèque attendue requise.');
   assertExpectedRoot(currentRoot,expectedRoot);
   return readBoundedAudio(currentRoot,rel,()=>assertExpectedRoot(currentRoot,expectedRoot));
@@ -240,11 +250,14 @@ ipcMain.handle('fs:readAudioBounded', async (_e,rel,expectedRoot) => {
  * Read a slice of a file. Used to fingerprint a library of 200 000 samples
  * without reading every byte of every one of them.
  */
-ipcMain.handle('fs:readFilePart', async (_e, rel, offset, length) => {
+handle('fs:readFilePart', async (_e, rel, offset, length, expectedRoot) => {
+  const root = currentRoot;
+  assertExpectedRoot(root, expectedRoot);
   const handle = await fs.open(resolveInRoot(rel), 'r');
   try {
     const buf = Buffer.alloc(Math.max(0, length));
     const { bytesRead } = await handle.read(buf, 0, buf.length, Math.max(0, offset));
+    assertExpectedRoot(currentRoot, root);
     const slice = buf.subarray(0, bytesRead);
     return slice.buffer.slice(slice.byteOffset, slice.byteOffset + slice.byteLength);
   } finally {
@@ -252,21 +265,12 @@ ipcMain.handle('fs:readFilePart', async (_e, rel, offset, length) => {
   }
 });
 
-ipcMain.handle('fs:writeFile', async (_e, rel, data, expectedRoot) => {
-  const root = currentRoot;
-  assertExpectedRoot(root, expectedRoot);
-  const abs = resolveInRoot(rel);
-  await fs.mkdir(path.dirname(abs), { recursive: true });
-  assertExpectedRoot(currentRoot, root);
-  await fs.writeFile(abs, Buffer.from(data));
-  return true;
-});
+handle('fs:writeFile', async (_e, rel, data, expectedRoot) => replaceFileAtomic(rel, data, expectedRoot));
 
 /** Reserve and write a NEW audio file exclusively: a stale name reservation
  * can never overwrite an existing sample. Keep the source if the write fails. */
-ipcMain.handle('fs:writeFileExclusive', async (_e, rel, data, expectedRoot) => {
-  const root = currentRoot;
-  assertExpectedRoot(root, expectedRoot);
+handle('fs:writeFileExclusive', async (_e, rel, data, expectedRoot) => {
+  const root = await beginWrite(expectedRoot);
   const abs = resolveInRoot(rel);
   await fs.mkdir(path.dirname(abs), { recursive: true });
   assertExpectedRoot(currentRoot, root);
@@ -279,9 +283,9 @@ ipcMain.handle('fs:writeFileExclusive', async (_e, rel, data, expectedRoot) => {
 
 /** Publish a new manifest snapshot in one rename, never truncate the old file
  * if the new snapshot cannot be fully written. */
-ipcMain.handle('fs:writeFileAtomic', async (_e, rel, data, expectedRoot) => {
-  const root = currentRoot;
-  assertExpectedRoot(root, expectedRoot);
+handle('fs:writeFileAtomic', async (_e, rel, data, expectedRoot) => replaceFileAtomic(rel, data, expectedRoot));
+async function replaceFileAtomic(rel, data, expectedRoot) {
+  const root = await beginWrite(expectedRoot);
   const abs = resolveInRoot(rel);
   const dir = path.dirname(abs);
   await fs.mkdir(dir, { recursive: true });
@@ -300,12 +304,11 @@ ipcMain.handle('fs:writeFileAtomic', async (_e, rel, data, expectedRoot) => {
     }
     return true;
   } finally { if (created) await fs.unlink(temp).catch(() => undefined); }
-});
+}
 
 /** Append and flush bytes before callers may remove original reception files. */
-ipcMain.handle('fs:appendFile', async (_e, rel, data, expectedRoot) => {
-  const root = currentRoot;
-  assertExpectedRoot(root, expectedRoot);
+handle('fs:appendFile', async (_e, rel, data, expectedRoot) => {
+  const root = await beginWrite(expectedRoot);
   const abs = resolveInRoot(rel);
   await fs.mkdir(path.dirname(abs), { recursive: true });
   assertExpectedRoot(currentRoot, root);
@@ -314,7 +317,7 @@ ipcMain.handle('fs:appendFile', async (_e, rel, data, expectedRoot) => {
   return true;
 });
 
-ipcMain.handle('fs:mkdirp', async (_e, rel, expectedRoot) => {
+handle('fs:mkdirp', async (_e, rel, expectedRoot) => {
   assertExpectedRoot(currentRoot, expectedRoot);
   await fs.mkdir(resolveInRoot(rel), { recursive: true });
   return true;
@@ -324,53 +327,72 @@ ipcMain.handle('fs:mkdirp', async (_e, rel, expectedRoot) => {
  * Import an asset (cover image) from anywhere on the PC into the jailed work
  * folder. The destination is sanitized and stays inside the jail.
  */
-ipcMain.handle('fs:importAsset', async (_e, relDir, baseName) => {
+const COVER_MAX_BYTES = 20 * 1024 * 1024;
+function imageExtension(buf) {
+  if (buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return '.jpg';
+  if (buf.length > 8 && buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return '.png';
+  if (buf.length > 12 && buf.toString('ascii', 0, 4) === 'RIFF' && buf.toString('ascii', 8, 12) === 'WEBP') return '.webp';
+  return null;
+}
+handle('fs:importAsset', async (_e, relDir, baseName, expectedRoot) => {
   if (!mainWindow) return { ok: false, error: 'pas de fenêtre' };
-  const result = await dialog.showOpenDialog(mainWindow, {
-    title: 'Choisir une image de pochette',
-    filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp'] }],
-    properties: ['openFile'],
-  });
-  if (result.canceled || result.filePaths.length === 0) return { ok: false, error: 'annulé' };
-  const src = result.filePaths[0];
-  const ext = (path.extname(src).match(/^\.(png|jpe?g|webp)$/i) || ['.jpg'])[0].toLowerCase().replace('jpeg', 'jpg');
-  const safeBase = path.basename(String(baseName || 'pochette')).replace(/[^A-Za-z0-9._-]/g, '_').replace(/^\.+/, '') || 'pochette';
-  const destName = `${safeBase}${ext}`;
+  const root = currentRoot;
   try {
-    const destAbs = resolveInRoot(path.join(relDir, destName).split(path.sep).join('/'));
-    await fs.mkdir(path.dirname(destAbs), { recursive: true });
-    await fs.copyFile(src, destAbs);
-    const st = await fs.stat(destAbs);
-    return { ok: true, rel: `${relDir}/${destName}`.split(path.sep).join('/'), bytes: st.size };
+    assertExpectedRoot(root, expectedRoot);
+    const result = await dialog.showOpenDialog(mainWindow, {
+      title: 'Choisir une image de pochette',
+      filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp'] }],
+      properties: ['openFile'],
+    });
+    if (result.canceled || result.filePaths.length === 0) return { ok: false, error: 'annulé' };
+    // La bibliothèque a pu changer pendant que la fenêtre était ouverte (N58).
+    assertExpectedRoot(currentRoot, root ?? '');
+    await beginWrite(root);
+    const src = result.filePaths[0];
+    if ((await fs.stat(src)).size > COVER_MAX_BYTES) throw new Error('Image trop lourde (20 Mo maximum).');
+    const bytes = await fs.readFile(src);
+    const ext = imageExtension(bytes);
+    if (!ext) throw new Error('Ce fichier n’est pas une image JPEG, PNG ou WebP.');
+    const safeBase = path.basename(String(baseName || 'pochette')).replace(/[^A-Za-z0-9._-]/g, '_').replace(/^\.+/, '') || 'pochette';
+    // Une pochette existante n'est jamais écrasée : la nouvelle prend un numéro.
+    for (let n = 1; n < 1000; n++) {
+      const rel = `${relDir}/${safeBase}${n === 1 ? '' : `_${n}`}${ext}`.split(path.sep).join('/');
+      const abs = resolveInRoot(rel);
+      await fs.mkdir(path.dirname(abs), { recursive: true });
+      assertExpectedRoot(currentRoot, root);
+      try { await fs.writeFile(abs, bytes, { flag: 'wx' }); }
+      catch (err) { if (err?.code === 'EEXIST') continue; throw err; }
+      return { ok: true, rel, bytes: bytes.length };
+    }
+    throw new Error('Trop de pochettes portent ce nom.');
   } catch (err) {
     return { ok: false, error: err && err.message ? err.message : String(err) };
   }
 });
 
-ipcMain.handle('fs:remove', async (_e, rel, expectedRoot) => {
-  assertExpectedRoot(currentRoot, expectedRoot);
-  await fs.rm(resolveInRoot(rel), { recursive: true, force: true });
-  return true;
+handle('fs:remove', async (_e, rel, expectedRoot) => {
+  const root = await beginWrite(expectedRoot);
+  return removeOrdinaryFile(resolveInRoot(rel), () => assertExpectedRoot(currentRoot, root));
 });
 
 /** Empty cleanup must never use recursive rm after a stale emptiness check. */
-ipcMain.handle('fs:removeFileIfSha256', async (_e, rel, sha, expectedRoot) => {
-  const root = currentRoot;
-  assertExpectedRoot(root, expectedRoot);
+handle('fs:removeFileIfSha256', async (_e, rel, sha, expectedRoot) => {
+  const root = await beginWrite(expectedRoot);
   return verifyAndRemoveFile(resolveInRoot(rel), sha, () => assertExpectedRoot(currentRoot, root));
 });
 
-ipcMain.handle('fs:removeEmptyDir', async (_e, rel, expectedRoot) => {
-  assertExpectedRoot(currentRoot, expectedRoot);
-  try { await fs.rmdir(resolveInRoot(rel)); return true; }
+handle('fs:removeEmptyDir', async (_e, rel, expectedRoot) => {
+  const root = await beginWrite(expectedRoot);
+  const abs = resolveInRoot(rel);
+  if (abs === path.resolve(root)) throw new Error('La bibliothèque elle-même ne se supprime pas.');
+  try { await fs.rmdir(abs); return true; }
   catch (error) { if (['ENOTEMPTY','EEXIST','ENOENT'].includes(error?.code)) return false; throw error; }
 });
 
 /** No-clobber move for normal files. Hardlink publication is atomic; if the
  * filesystem does not support it, leave the original instead of risking it. */
-ipcMain.handle('fs:moveFileExclusive', async (_e, relFrom, relTo, expectedRoot) => {
-  const root = currentRoot;
-  assertExpectedRoot(root, expectedRoot);
+handle('fs:moveFileExclusive', async (_e, relFrom, relTo, expectedRoot) => {
+  const root = await beginWrite(expectedRoot);
   const from = resolveInRoot(relFrom), to = resolveInRoot(relTo);
   await fs.mkdir(path.dirname(to), { recursive: true });
   assertExpectedRoot(currentRoot, root);
@@ -381,18 +403,19 @@ ipcMain.handle('fs:moveFileExclusive', async (_e, relFrom, relTo, expectedRoot) 
   return true;
 });
 
-ipcMain.handle('fs:rename', async (_e, relFrom, relTo, expectedRoot) => {
-  const root = currentRoot;
-  assertExpectedRoot(root, expectedRoot);
+handle('fs:rename', async (_e, relFrom, relTo, expectedRoot) => {
+  const root = await beginWrite(expectedRoot);
   const from = resolveInRoot(relFrom);
   const to = resolveInRoot(relTo);
   await fs.mkdir(path.dirname(to), { recursive: true });
   assertExpectedRoot(currentRoot, root);
+  // `rename` écrase sans prévenir : la place doit être libre.
+  if (fsSync.existsSync(to)) throw new Error('Un fichier porte déjà ce nom : aucun écrasement.');
   await fs.rename(from, to);
   return true;
 });
 
-ipcMain.handle('fs:watchStart', async () => {
+handle('fs:watchStart', async () => {
   stopWatch();
   if (!currentRoot) return false;
   let chokidar;
@@ -425,7 +448,7 @@ ipcMain.handle('fs:watchStart', async () => {
   return true;
 });
 
-ipcMain.handle('fs:watchStop', async () => {
+handle('fs:watchStop', async () => {
   stopWatch();
   return true;
 });
@@ -508,7 +531,7 @@ async function detectOp1() {
   return { root, packs, ambiguous: false };
 }
 
-ipcMain.handle('op1:detect', async () => detectOp1());
+handle('op1:detect', async () => detectOp1());
 
 /** Sizes of the packs sitting in drum/user — what actually takes space. */
 async function op1PackSizes() {
@@ -539,7 +562,7 @@ async function currentReserveSeconds() {
   return reservePolicy((await readConfig())[reserveKey]).reserveSeconds;
 }
 let reserveSettingBusy = false;
-ipcMain.handle('op1:setReserve', async (_e, seconds) => {
+handle('op1:setReserve', async (_e, seconds) => {
   if (!validReserveSeconds(seconds)) return {ok:false,error:'Réserve : choisir entre 3 et 6 min, par pas de 30 s.'};
   if (op1TransferBusy || reserveSettingBusy) return {ok:false,error:'Attendre la fin du transfert ou du réglage.'};
   reserveSettingBusy = true;
@@ -590,7 +613,7 @@ async function op1Storage() {
   }
 }
 
-ipcMain.handle('op1:storage', async () => op1Storage());
+handle('op1:storage', async () => op1Storage());
 
 /** Sanitize a file name coming from the renderer: basename only, small charset. */
 function safeDeviceFileName(name) {
@@ -648,7 +671,7 @@ async function confirmOp1Transfer(root,name,detail) {
 }
 
 let op1TransferBusy = false;
-ipcMain.handle('op1:sendPack', async (_e, payload) => {
+handle('op1:sendPack', async (_e, payload) => {
   const root = op1Root;
   if (op1TransferBusy || reserveSettingBusy) return { ok:false, error:'Un transfert OP-1 est déjà en cours.' };
   op1TransferBusy = true;
@@ -684,7 +707,7 @@ ipcMain.handle('op1:sendPack', async (_e, payload) => {
  * Copy one synth patch onto the machine: the .aif goes into synth/ —
  * the sampler slots. Same device jail and re-read check as sendPack.
  */
-ipcMain.handle('op1:sendSynthPatch', async (_e, payload) => {
+handle('op1:sendSynthPatch', async (_e, payload) => {
   const root = op1Root;
   if (op1TransferBusy || reserveSettingBusy) return {ok:false,error:'Un transfert OP-1 est déjà en cours.'};
   op1TransferBusy = true;
@@ -714,12 +737,25 @@ ipcMain.handle('op1:sendSynthPatch', async (_e, payload) => {
 // what runs from the terminal. One tool at a time (single-pass rule).
 
 const { spawn } = require('child_process');
+const { StringDecoder } = require('node:string_decoder');
+
+/** Version installée : outils déjà compilés, rangés hors de l'archive (E15).
+ * Depuis le dépôt : les sources, lancées par tsx. */
+function toolCommand(tool, args) {
+  const env = tool.electron ? process.env : { ...process.env, ELECTRON_RUN_AS_NODE: '1' };
+  if (app.isPackaged) {
+    const dir = path.join(process.resourcesPath, 'outils');
+    return { command: [path.join(dir, path.basename(tool.script).replace(/\.mts$/, '.mjs')), ...args], cwd: dir, env };
+  }
+  const cwd = path.join(__dirname, '..');
+  const script = path.join(cwd, tool.script);
+  return { command: tool.electron ? [script, ...args] : ['--import', 'tsx', script, ...args], cwd, env };
+}
 
 // Dossier Drive où arrivent les pochettes renommées (AZ_<KIT>.jpg).
 function coversDriveDir() {
   if (process.env.RESONANCE_COVERS_DRIVE) return process.env.RESONANCE_COVERS_DRIVE;
   const os = require('node:os');
-  const fsSync = require('node:fs');
   const candidates = [];
   for (const d of ['G:', 'H:', 'I:']) candidates.push(path.join(d, 'Mon Drive', 'OP-1_DRUM_PATCHES_COVERS'));
   candidates.push(path.join(os.homedir(), 'Google Drive', 'Mon Drive', 'OP-1_DRUM_PATCHES_COVERS'));
@@ -790,9 +826,9 @@ const TOOLS = {
 };
 const runningTools = new Map(); // id -> child
 
-ipcMain.handle('tools:list', () => Object.entries(TOOLS).map(([id, t]) => ({ id, label: t.label, disabledReason: t.disabledReason, destructive: !!t.destructive })));
+handle('tools:list', () => Object.entries(TOOLS).map(([id, t]) => ({ id, label: t.label, disabledReason: t.disabledReason, destructive: !!t.destructive })));
 
-ipcMain.handle('tools:run', (_e, id, opts) => {
+handle('tools:run', (_e, id, opts) => {
   const t = TOOLS[id];
   if (!t) return { ok: false, error: 'outil inconnu' };
   if (t.disabledReason) return {ok:false,error:t.disabledReason};
@@ -806,41 +842,58 @@ ipcMain.handle('tools:run', (_e, id, opts) => {
   const root = currentRoot;
   if (!root) return { ok: false, error: 'pas de dossier de travail choisi' };
   if (id === 'analyse' && !hasUniqueOp1Root(op1Root)) return {ok:false,error:'Volume OP-1 ambigu ou absent.'};
-  const repoRoot = path.join(__dirname, '..');
-  // process.execPath is electron here: ELECTRON_RUN_AS_NODE=1 makes it a plain node.
-  // Les outils marqués `electron` (ex. sync-pochettes.cjs) ont besoin de
-  // nativeImage : on les lance comme vrai process main electron, sans le flag.
-  const child = t.electron
-    ? spawn(process.execPath, [path.join(repoRoot, t.script), ...t.args(root, opts || {})], { cwd: repoRoot, env: process.env })
-    : spawn(
-        process.execPath,
-        ['--import', 'tsx', path.join(repoRoot, t.script), ...t.args(root, opts || {})],
-        { cwd: repoRoot, env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } }
-      );
-  runningTools.set(id, child);
+  if (mutationLock) return { ok: false, error: 'Un rangement est en cours dans l’appli : attendez la fin.' };
+  const { command, cwd, env } = toolCommand(t, t.args(root, opts || {}));
+  let child;
+  try { child = spawn(process.execPath, command, { cwd, env }); }
+  catch (err) { return { ok: false, error: `L’outil n’a pas démarré : ${err.message}` }; }
   const send = (line) => { if (mainWindow) mainWindow.webContents.send('tools:output', { id, line }); };
-  child.stdout.on('data', (d) => String(d).split(/\r?\n/).filter(Boolean).forEach(send));
-  child.stderr.on('data', (d) => String(d).split(/\r?\n/).filter(Boolean).forEach(send));
-  child.on('error', (err) => send(`erreur: ${err.message}`));
-  child.on('close', (code) => {
-    runningTools.delete(id);
-    if (mainWindow) mainWindow.webContents.send('tools:done', { id, code });
+  const run = { child, closed: null };
+  // L'outil reste « en cours » jusqu'à sa vraie fin, même après « Arrêter » (N54).
+  run.closed = new Promise((resolve) => {
+    let ended = false;
+    const finish = async (code) => {
+      if (ended) return;
+      ended = true;
+      // Un outil coupé net laisse son verrou. C'est NOTRE enfant, il est fini :
+      // on peut le retirer sans risque.
+      const owner = await readOwner(lockPathFor(root));
+      if (owner && owner.pid === child.pid) await removeOrphanLock(root, owner.token).catch(() => undefined);
+      if (runningTools.get(id) === run) runningTools.delete(id);
+      if (mainWindow) mainWindow.webContents.send('tools:done', { id, code });
+      resolve();
+    };
+    child.on('close', finish);
+    child.on('error', (err) => { send(`erreur: ${err.message}`); if (child.pid === undefined) finish(-1); });
   });
+  runningTools.set(id, run);
+  for (const stream of [child.stdout, child.stderr]) {
+    // Une ligne peut arriver en plusieurs morceaux : on garde le reste.
+    const decoder = new StringDecoder('utf8');
+    let rest = '';
+    stream.on('data', (data) => {
+      const lines = (rest + decoder.write(data)).split(/\r?\n/);
+      rest = lines.pop();
+      for (const line of lines) if (line) send(line);
+    });
+    stream.on('end', () => { rest += decoder.end(); if (rest) send(rest); rest = ''; });
+  }
   return { ok: true };
 });
 
-ipcMain.handle('tools:stop', () => {
-  for (const [, child] of runningTools) child.kill();
-  runningTools.clear();
-  return true;
+handle('tools:stop', async () => {
+  const runs = [...runningTools.values()];
+  for (const run of runs) run.child.kill();
+  await Promise.race([Promise.all(runs.map((run) => run.closed)), new Promise((resolve) => setTimeout(resolve, 10_000))]);
+  return runningTools.size === 0;
 });
 
-ipcMain.handle('tools:status', () => [...runningTools.keys()]);
+handle('tools:status', () => [...runningTools.keys()]);
 
 // ---- config ----------------------------------------------------------------
 
-ipcMain.handle('cfg:get', async (_e, key) => (await readConfig())[key] ?? null);
-ipcMain.handle('cfg:set', async (_e, key, value) => {
+handle('cfg:get', async (_e, key) => (await readConfig())[key] ?? null);
+handle('cfg:set', async (_e, key, value) => {
   await writeConfig({ [key]: value });
   return true;
 });
@@ -850,7 +903,8 @@ ipcMain.handle('cfg:set', async (_e, key, value) => {
 app.whenReady().then(async () => {
   const cfg = await readConfig();
   void detectOp1();
-  if (cfg.libraryRoot && fsSync.existsSync(cfg.libraryRoot)) currentRoot = cfg.libraryRoot;
+  const saved = usableLibraryRoot(cfg.libraryRoot);
+  if (saved.ok) currentRoot = saved.root;
   createWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

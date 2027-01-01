@@ -57,6 +57,7 @@ import { CONVENTION_ROLES } from '../src/services/op1KitPlacement';
 import { compressPunch, PUNCH_PRESET } from '../src/services/punchCompressor';
 import type { SampleItem } from '../src/types/sample';
 import { asAudioBuffer, decodeWav, downmixMono, type DecodedWav } from './wav-node.mts';
+import { withLibraryLock } from './library-safety.mts';
 
 // ---- les packs ---------------------------------------------------------------
 
@@ -916,7 +917,8 @@ async function main(): Promise<void> {
   process.exit(failures === 0 ? 0 : 1);
 }
 
-main().catch((err) => {
+const writesLibrary = process.argv.includes('--apply') && process.argv[2] && !process.argv[2].startsWith('-');
+(writesLibrary ? withLibraryLock(path.resolve(process.argv[2]), 'Fabriquer les kits', main) : main()).catch((err) => {
   console.error(err);
   process.exit(1);
 });

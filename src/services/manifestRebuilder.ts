@@ -7,10 +7,11 @@
  * can be read straight back from the file name and its folder.
  */
 import {
-  listManagedLibraryFiles,
-  readLibraryManifest,
-  replaceLibraryManifest,
+  readRecoverableManifest,
+  repairLibraryManifest,
+  scanManagedLibrary,
   type LibraryRoot,
+  type LibraryScanResult,
 } from './localLibrary';
 import type { SampleType } from '../types/sample';
 
@@ -66,7 +67,13 @@ export function entryFromPath(relPath: string): Record<string, unknown> {
     'other';
 
   const key = parts.find((part) => KEY_PATTERN.test(part) && part.length <= 4);
-  const bpmPart = parts.find((part) => /^\d{2,3}$/.test(part) && Number(part) >= 40 && Number(part) <= 300);
+  const isLoop = folder.startsWith('02_LOOPS') || type === 'loop';
+  // Un nombre seul peut être un numéro de prise : il ne vaut tempo que s'il est
+  // écrit « 120bpm », ou s'il termine le nom d'une boucle (convention du studio).
+  const spelled = stem.match(/(?:^|[^a-z0-9])(\d{2,3}) ?bpm(?![a-z])/i)?.[1];
+  const last = parts.at(-1) ?? '';
+  const bpm = Number(spelled ?? (isLoop && /^\d{2,3}$/.test(last) ? last : NaN));
+  const extension = fileName.split('.').pop()!.toLowerCase();
 
   return {
     name: stem,
@@ -76,37 +83,78 @@ export function entryFromPath(relPath: string): Record<string, unknown> {
     type,
     category: folder.startsWith('02_LOOPS') ? 'loop' : 'one-shot',
     key,
-    bpm: bpmPart ? Number(bpmPart) : undefined,
-    format: /\.aif{1,2}$/i.test(fileName) ? 'op-1-aiff' : 'wav',
+    bpm: bpm >= 40 && bpm <= 300 ? bpm : undefined,
+    format: /^aiff?$/.test(extension) ? 'op-1-aiff' : extension,
+    // Lu dans le nom, jamais mesuré sur le son.
+    metadataSource: 'nom de fichier',
     rebuiltFromDisk: true,
   };
 }
 
 export interface ManifestRebuild {
-  /** Files found in the library folders. */
+  /** Fichiers trouvés dans les dossiers de sons. */
   onDisk: number;
-  /** Entries the manifest had before. */
+  /** Lignes du catalogue avant. */
   before: number;
-  /** Entries after the rebuild. */
+  /** Lignes du catalogue après. */
   after: number;
+  /** Sons présents sur le disque mais absents du catalogue. */
+  added: number;
+  /** Lignes dont le fichier n'existe plus. */
+  missing: number;
+  /** Lignes illisibles, mises de côté dans la sauvegarde. */
+  damaged: number;
+  /** Dossier de la sauvegarde, une fois la réparation faite. */
+  backup?: string | null;
 }
 
+const LIBRARY_AREA = /^(01_ONE_SHOTS|02_LOOPS)\//;
+const relOf = (entry: Record<string, unknown>) =>
+  `${String(entry.path ?? '').replace(/^\/|\/$/g, '')}/${String(entry.fileName ?? entry.name ?? '')}`;
+
 /**
- * Add an entry for every file the manifest is missing. Existing entries win —
- * they carry the analysis (LUFS, tags, content hash) that a file name cannot.
+ * Accorde le catalogue avec le disque. Une ligne existante garde son analyse
+ * (volume, étiquettes, empreinte) ; une ligne sans fichier s'en va — sauf si
+ * son dossier n'a pas pu être lu, car on ne sait alors pas s'il manque.
  */
+export function planManifestRebuild(
+  existing: Array<Record<string, unknown>>,
+  disk: Pick<LibraryScanResult, 'files' | 'unreadable'>
+): { entries: Array<Record<string, unknown>>; added: number; missing: number; onDisk: number } {
+  const files = new Map(disk.files.filter((rel) => LIBRARY_AREA.test(rel)).map((rel) => [rel.toLowerCase(), rel]));
+  const unreadable = disk.unreadable.map((dir) => `${dir.toLowerCase()}/`);
+  const known = new Set<string>();
+  const entries = existing.filter((entry) => {
+    const rel = relOf(entry).toLowerCase();
+    if (files.has(rel)) { known.add(rel); return true; }
+    return unreadable.some((dir) => rel.startsWith(dir));
+  });
+  const missing = existing.length - entries.length;
+  let added = 0;
+  for (const [key, rel] of files) {
+    if (known.has(key)) continue;
+    entries.push(entryFromPath(rel));
+    added++;
+  }
+  return { entries, added, missing, onDisk: files.size };
+}
+
+/** Ce que la reconstruction ferait, sans rien écrire. */
+export async function previewManifestRebuild(root: LibraryRoot): Promise<ManifestRebuild> {
+  const disk = await scanManagedLibrary(root);
+  const { entries, damaged } = await readRecoverableManifest(root);
+  const plan = planManifestRebuild(entries, disk);
+  return { onDisk: plan.onDisk, before: entries.length, after: plan.entries.length, added: plan.added, missing: plan.missing, damaged };
+}
+
+/** Répare le catalogue ; l'ancien est sauvegardé d'abord, même abîmé. */
 export async function rebuildManifestFromDisk(root: LibraryRoot): Promise<ManifestRebuild> {
-  const files = await listManagedLibraryFiles(root);
-  const existing = await readLibraryManifest(root);
-
-  const byKey = new Map<string, Record<string, unknown>>();
-  for (const entry of existing) {
-    byKey.set(`${String(entry.path ?? '').replace(/^\//, '')}/${String(entry.fileName ?? '')}`, entry);
-  }
-  for (const file of files) {
-    if (!byKey.has(file.relPath)) byKey.set(file.relPath, entryFromPath(file.relPath));
-  }
-
-  await replaceLibraryManifest(root, [...byKey.values()]);
-  return { onDisk: files.length, before: existing.length, after: byKey.size };
+  const disk = await scanManagedLibrary(root);
+  let result: ManifestRebuild | undefined;
+  const backup = await repairLibraryManifest(root, ({ entries, damaged }) => {
+    const plan = planManifestRebuild(entries, disk);
+    result = { onDisk: plan.onDisk, before: entries.length, after: plan.entries.length, added: plan.added, missing: plan.missing, damaged };
+    return plan.entries;
+  });
+  return { ...result!, backup };
 }

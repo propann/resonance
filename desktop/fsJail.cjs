@@ -23,19 +23,42 @@ const EST_WINDOWS = process.platform === 'win32';
 function realPathOf(cible) {
   let courant = cible;
   const reste = [];
-  for (let garde = 0; garde < 64; garde++) {
+  for (let garde = 0; garde < 256; garde++) {
     try {
-      const reel = fsSync.realpathSync.native(courant);
+      const reel = resoudreExistant(courant);
       return reste.length ? path.resolve(reel, ...reste.reverse()) : reel;
     } catch (err) {
-      if (!err || (err.code !== 'ENOENT' && err.code !== 'ENOTDIR')) return cible;
+      if (!err || (err.code !== 'ENOENT' && err.code !== 'ENOTDIR')) {
+        throw new Error('Chemin impossible à vérifier : accès refusé par sécurité.');
+      }
+      // « Introuvable » peut cacher un lien dont la cible n'existe pas encore :
+      // écrire au travers créerait un fichier ailleurs (N55).
+      if (estUnLien(courant)) throw new Error('Lien suspendu : accès refusé par sécurité.');
       reste.push(path.basename(courant));
       const parent = path.dirname(courant);
-      if (parent === courant) return cible;
+      if (parent === courant) throw new Error('Volume introuvable.');
       courant = parent;
     }
   }
-  return cible;
+  throw new Error('Chemin trop profond.');
+}
+
+function resoudreExistant(p) {
+  try {
+    return fsSync.realpathSync.native(p);
+  } catch (err) {
+    if (err && (err.code === 'ENOENT' || err.code === 'ENOTDIR')) throw err;
+    // Certains volumes (clés, disques virtuels) refusent l'appel natif.
+    return fsSync.realpathSync(p);
+  }
+}
+
+function estUnLien(p) {
+  try {
+    return fsSync.lstatSync(p).isSymbolicLink();
+  } catch {
+    return false;
+  }
 }
 
 const normalise = (p) => (EST_WINDOWS ? p.toLowerCase() : p);
@@ -105,8 +128,39 @@ async function verifyAndRemoveFile(abs, expectedSha, assertCurrent = () => {}) {
   return true;
 }
 
+/** Retire UN fichier ordinaire. Un dossier ou un lien est refusé : le contenu
+ * d'une cible remplacée entre-temps ne part jamais avec elle (N48, N56).
+ * Renvoie true si, à la fin, le fichier n'est plus là. */
+async function removeOrdinaryFile(abs, assertCurrent = () => {}) {
+  let st;
+  try { st = await fs.lstat(abs); }
+  catch (err) { if (err?.code === 'ENOENT') return true; throw err; }
+  if (!st.isFile() || st.isSymbolicLink()) throw new Error('Suppression refusée : seul un fichier ordinaire peut être retiré.');
+  assertCurrent();
+  await fs.unlink(abs);
+  return true;
+}
+
+/** Une bibliothèque est un vrai dossier, jamais un fichier ni un dossier système (N47). */
+function usableLibraryRoot(absPath) {
+  if (typeof absPath !== 'string' || !absPath || !path.isAbsolute(absPath)) return { ok: false, error: 'Dossier invalide.' };
+  const abs = path.resolve(absPath);
+  let st;
+  try { st = fsSync.statSync(abs); } catch { return { ok: false, error: 'Dossier introuvable.' }; }
+  if (!st.isDirectory()) return { ok: false, error: 'Ce n’est pas un dossier.' };
+  const real = normalise(resoudreExistant(abs));
+  const system = (EST_WINDOWS
+    ? [process.env.SystemRoot, process.env.ProgramFiles, process.env['ProgramFiles(x86)'], process.env.ProgramData]
+    : ['/bin', '/boot', '/dev', '/etc', '/lib', '/proc', '/sbin', '/sys', '/usr']).filter(Boolean).map((p) => normalise(path.resolve(p)));
+  const systemDrive = EST_WINDOWS ? normalise(path.parse(process.env.SystemRoot || 'C:\\').root) : '/';
+  if (real === systemDrive || system.some((p) => real === p || real.startsWith(p + path.sep))) {
+    return { ok: false, error: 'Dossier système : choisissez un dossier réservé à vos sons.' };
+  }
+  return { ok: true, root: abs };
+}
+
 const makeResolveInRoot = (lireRacine) => makeJail(lireRacine, 'dossier de travail');
 /** Geôle pour la racine d'un périphérique détecté (ex. le disque de l'OP-1). */
 const makeResolveInDevice = (lireRacine) => makeJail(lireRacine, 'périphérique');
 
-module.exports = { makeResolveInRoot, makeResolveInDevice, makeJail, realPathOf, assertExpectedRoot, verifyAndRemoveFile };
+module.exports = { makeResolveInRoot, makeResolveInDevice, makeJail, realPathOf, assertExpectedRoot, verifyAndRemoveFile, removeOrdinaryFile, usableLibraryRoot };

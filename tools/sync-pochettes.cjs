@@ -9,9 +9,10 @@
 // « Synchroniser les pochettes » lance exactement cette commande.
 //
 // Chaque image nommée AZ_<KIT>.jpg/.png est convertie :
-//   - web    : JPG 1500x1500, q90 (abaissé jusqu'à q70), <= 300 Ko
-//   - master : PNG carré, résolution NATIVE de la source (jamais d'upscale),
-//              ramené à 3000 px max, <= 5 Mo
+//   - web    : JPG, 1500 px maximum, <= 300 Ko
+//   - master : PNG, 3000 px maximum, <= 5 Mo
+// Jamais agrandie, jamais déformée : les proportions de la source sont gardées.
+// Une pochette remplacée n'est pas perdue : l'ancienne va dans covers/anciennes/.
 // Les pochettes dont le nom ne correspond à aucun pack existant sont
 // installées quand même mais signalées « SANS KIT » (à créer dans la fabrique).
 
@@ -19,6 +20,8 @@ const { app, nativeImage } = require('electron');
 const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const path = require('node:path');
+const { createHash } = require('node:crypto');
+const { acquireLibraryLock, releaseLibraryLock } = require('../desktop/libraryLock.cjs');
 const os = require('node:os');
 
 const COVERS_REL = path.join('03_HARDWARE', 'OP-1_DRUM_PATCHES', 'covers');
@@ -49,6 +52,45 @@ async function knownKits(libRoot) {
   return names;
 }
 
+/** Réduit à `max` pixels sur le grand côté, sans déformer ni agrandir. */
+function fitInside(img, max) {
+  const { width, height } = img.getSize();
+  const scale = Math.min(1, max / Math.max(width, height));
+  if (scale === 1) return img;
+  return img.resize({ width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)), quality: 'best' });
+}
+
+/** Essaie les tailles et qualités de la plus belle à la plus légère. */
+function encodeUnder(img, maxPixels, maxBytes, encoders) {
+  for (let pixels = maxPixels; pixels >= 300; pixels = Math.round(pixels * 0.85)) {
+    const sized = fitInside(img, pixels);
+    for (const encode of encoders) {
+      const bytes = encode(sized);
+      if (bytes.length <= maxBytes) return { bytes, size: sized.getSize() };
+    }
+  }
+  return null;
+}
+
+/** Écrit la nouvelle version ; l'ancienne, si elle diffère, est rangée à côté. */
+async function publishCover(coversDir, name, bytes) {
+  const target = path.join(coversDir, name);
+  const previous = await fsp.readFile(target).catch((err) => { if (err.code === 'ENOENT') return null; throw err; });
+  if (previous && previous.equals(bytes)) return false;
+  const temp = `${target}.${process.pid}.part`;
+  await fsp.writeFile(temp, bytes, { flag: 'wx' });
+  try {
+    if (previous) {
+      const sha = createHash('sha256').update(previous).digest('hex').slice(0, 8);
+      const kept = path.join(coversDir, 'anciennes', `${path.parse(name).name}_${sha}${path.extname(name)}`);
+      await fsp.mkdir(path.dirname(kept), { recursive: true });
+      await fsp.copyFile(target, kept, fs.constants.COPYFILE_EXCL).catch((err) => { if (err.code !== 'EEXIST') throw err; });
+    }
+    await fsp.rename(temp, target);
+  } finally { await fsp.rm(temp, { force: true }); }
+  return true;
+}
+
 async function syncOne(srcFile, coversDir, known) {
   // Drive ajoute parfois « (1) » aux doublons de téléchargement : on le retire.
   const base = path.basename(srcFile).replace(/\.(jpe?g|png)$/i, '').replace(/ \(\d+\)$/, '');
@@ -58,28 +100,17 @@ async function syncOne(srcFile, coversDir, known) {
   const size = img.getSize();
   const name = base.toUpperCase();
 
-  // Web : JPG 1500x1500, q90 abaissé si > 300 Ko.
-  const web = img.resize({ width: WEB_SIZE, height: WEB_SIZE, quality: 'best' });
-  let q = 90;
-  let jpgBuf = web.toJPEG(q);
-  while (jpgBuf.length > WEB_MAX && q > 70) {
-    q -= 5;
-    jpgBuf = web.toJPEG(q);
-  }
-
-  // Master : PNG à la résolution native (pas d'upscale), 3000 px max.
-  const master = size.width > MASTER_MAX || size.height > MASTER_MAX
-    ? img.resize({ width: MASTER_MAX, height: MASTER_MAX, quality: 'best' })
-    : img;
-  const pngBuf = master.toPNG();
+  const web = encodeUnder(img, WEB_SIZE, WEB_MAX, [90, 85, 80, 75, 70].map((q) => (i) => i.toJPEG(q)));
+  const master = encodeUnder(img, MASTER_MAX, PNG_MAX, [(i) => i.toPNG()]);
+  if (!web || !master) return { status: `ignoré (impossible à alléger sans l'abîmer) : ${path.basename(srcFile)}`, done: false };
 
   await fsp.mkdir(coversDir, { recursive: true });
-  await fsp.writeFile(path.join(coversDir, `${name}.jpg`), jpgBuf);
-  await fsp.writeFile(path.join(coversDir, `${name}.png`), pngBuf);
+  const changed = [await publishCover(coversDir, `${name}.jpg`, web.bytes), await publishCover(coversDir, `${name}.png`, master.bytes)].some(Boolean);
   const kit = known.has(name) ? 'kit connu' : '⚠ SANS KIT correspondant';
-  const pngNote = pngBuf.length > PNG_MAX ? ' ⚠ PNG > 5 Mo' : '';
+  const square = size.width === size.height ? '' : ' ⚠ image non carrée (proportions gardées)';
+  const show = (o) => `${o.size.width}x${o.size.height} ${(o.bytes.length / 1024).toFixed(0)} Ko`;
   return {
-    status: `${name} ← ${path.basename(srcFile)} (${size.width}x${size.height}) : jpg 1500 q${q} ${(jpgBuf.length / 1024).toFixed(0)} Ko, png ${(pngBuf.length / 1048576).toFixed(2)} Mo — ${kit}${pngNote}`,
+    status: `${name} ← ${path.basename(srcFile)} : ${changed ? `jpg ${show(web)}, png ${show(master)}` : 'déjà à jour'} — ${kit}${square}`,
     done: true,
     orphan: !known.has(name),
   };
@@ -107,6 +138,8 @@ async function main() {
   let done = 0;
   let skipped = 0;
   let orphans = 0;
+  const lock = await acquireLibraryLock(libRoot, 'Récupérer les pochettes');
+  try {
   for (const f of files) {
     const r = await syncOne(path.join(srcDir, f), coversDir, known);
     console.log(`  ${r.status}`);
@@ -115,6 +148,7 @@ async function main() {
       if (r.orphan) orphans++;
     } else skipped++;
   }
+  } finally { await releaseLibraryLock(lock); }
   console.log(`terminé : ${done} synchronisées (${orphans} sans kit), ${skipped} ignorées.`);
   console.log(`ensuite : OUTILS → « Fabriquer + vérifier les packs batterie » pour mettre à jour les champs cover.`);
 }
@@ -126,5 +160,5 @@ app.whenReady().then(async () => {
     console.error((e && e.stack) || e);
     process.exitCode = 1;
   }
-  app.quit();
+  app.exit(process.exitCode || 0);
 });

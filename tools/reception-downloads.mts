@@ -27,6 +27,7 @@ import os from 'node:os';
 import { spawn, spawnSync } from 'node:child_process';
 
 import { decodeWav } from './wav-node.mts';
+import { moveExclusive, withLibraryLock } from './library-safety.mts';
 import { extractToStaging, replaceVerified, sha256File } from './safe-fs.mts';
 
 const AUDIO_RE = /\.(wav|aif|aiff|flac|mp3)$/i;
@@ -88,8 +89,8 @@ async function extractNested(dir: string, sevenZip: string, depth: number): Prom
     if (!ARCHIVE_RE.test(a)) continue;
     const dest = path.join(path.dirname(a), path.basename(a).replace(ARCHIVE_RE, '') + '__x');
     if (fs.existsSync(dest) && fs.readdirSync(dest).length > 0) continue;
-    const r = spawnSync(sevenZip, ['x', '-y', `-o${dest}`, a], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-    if (r.status === 0) {
+    const r = await extractToStaging(sevenZip, a, dest, (cmd, args) => spawnSync(cmd, args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }));
+    if (r.ok) {
       n++;
       n += await extractNested(dest, sevenZip, depth - 1);
     }
@@ -223,12 +224,8 @@ async function clean(libRoot: string, downloads: string, reception: string, done
       await fsp.mkdir(archivesDir, { recursive: true });
       let dest = path.join(archivesDir, name);
       if (fs.existsSync(dest)) dest = path.join(archivesDir, `${path.basename(name, path.extname(name))}_${st.size}${path.extname(name)}`);
-      try {
-        await fsp.rename(src, dest); // même disque
-      } catch {
-        await fsp.copyFile(src, dest); // cross-device (C: -> D:) : copie + suppression
-        await fsp.rm(src);
-      }
+      // Autre disque : copie relue et comparée avant de retirer l'archive.
+      await moveExclusive(src, dest);
       freed += st.size;
       moved++;
     } catch { /* archive déjà déplacée ou verrouillée : on laisse */ }
@@ -242,17 +239,19 @@ async function clean(libRoot: string, downloads: string, reception: string, done
   const files = await walkFiles(reception);
   for (const f of files) {
     const base = path.basename(f);
-    if (base.startsWith('.reception-') || base.startsWith('.quarantaine')) continue;
+    if (base.startsWith('.reception-') || f.startsWith(quarantine + path.sep)) continue;
     if (/\.wav$/i.test(base)) continue; // un wav en réception sera trié au prochain run
     try {
       freedR += (await fsp.stat(f)).size;
-      if (AUDIO_RE.test(base)) {
+      // Un son non converti, ou une archive qu'on n'a pas su ouvrir, est gardé.
+      const extracted = fs.existsSync(f.replace(ARCHIVE_RE, '') + '__x');
+      if (AUDIO_RE.test(base) || CONVERTIBLE_RE.test(base) || (ARCHIVE_RE.test(base) && !extracted)) {
         // E08 : jamais de « non WAV = supprimable ». Un son non converti part
         // en quarantaine (avec son empreinte), pas à la poubelle.
         await fsp.mkdir(quarantine, { recursive: true });
         const sha = await sha256File(f).catch(() => 'inconnu');
         const destQ = path.join(quarantine, `${sha.slice(0, 16)}_${base}`);
-        await fsp.rename(f, destQ).catch(async () => { await fsp.copyFile(f, destQ); await fsp.rm(f); });
+        await moveExclusive(f, destQ);
         quarantined++;
       } else {
         await fsp.rm(f);
@@ -260,7 +259,7 @@ async function clean(libRoot: string, downloads: string, reception: string, done
       }
     } catch { /* tant pis */ }
   }
-  console.log(`  quarantaine : ${quarantined} fichier(s) audio non converti(s) conservés dans .quarantaine/`);
+  console.log(`  quarantaine : ${quarantined} fichier(s) non convertis ou non ouverts, conservés dans .quarantaine/`);
   // dossiers vides (sauf la racine)
   async function rmEmpty(dir: string): Promise<void> {
     for (const e of await fsp.readdir(dir, { withFileTypes: true })) {
@@ -292,6 +291,7 @@ async function main(): Promise<void> {
     process.exit(2);
     return;
   }
+  await withLibraryLock(libRoot, 'Recevoir les sons', async () => {
   const reception = path.join(libRoot, '00_RECEPTION');
   await fsp.mkdir(reception, { recursive: true });
   const markerPath = path.join(reception, MARKER);
@@ -396,6 +396,7 @@ async function main(): Promise<void> {
   if (args.includes('--clean')) await clean(libRoot, downloads, reception, done);
   console.log(`terminé : ${extracted} élément(s) reçu(s), ${skipped} ignoré(s), ${conv.ok} converti(s).`);
   console.log(`ensuite : OUTILS → « Trier la bibliothèque » (ou machine-tri.mts <lib> --from 00_RECEPTION --apply).`);
+  });
 }
 
 await main();

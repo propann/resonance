@@ -11,6 +11,8 @@ import { useOp1Store } from './stores/op1Store';
 import { activeAudition } from './stores/transportStore';
 import { useDebouncedValue } from './hooks/useDebouncedValue';
 import { sortLibrary } from './services/librarySorter';
+import { entryFromPath } from './services/manifestRebuilder';
+import { updateLibraryEntry } from './services/localLibrary';
 import { hydrateManifestEntries, reconcileManifestSamples } from './services/libraryManifest';
 import { filterAndSortSamples } from './services/sampleFilter';
 import {
@@ -408,9 +410,22 @@ export default function App() {
   };
 
   const handleToggleFavorite = (sampleId: string) => {
-    setSamples((prev) =>
-      prev.map((s) => (s.id === sampleId ? { ...s, favorite: !s.favorite } : s))
-    );
+    const target = samples.find((s) => s.id === sampleId);
+    if (!target) return;
+    const favorite = !target.favorite;
+    const show = (value: boolean) => setSamples((prev) => prev.map((s) => (s.id === sampleId ? { ...s, favorite: value } : s)));
+    show(favorite);
+    void rememberChoice(target, { favorite }).catch((error) => {
+      console.error('Favori non enregistré', error);
+      show(!favorite);
+      toast.error(`Favori non enregistré : ${error instanceof Error ? error.message : 'écriture impossible'}`);
+    });
+  };
+
+  /** Écrit un choix dans le catalogue, pour le retrouver au prochain lancement. */
+  const rememberChoice = async (sample: SampleItem, patch: Record<string, unknown>) => {
+    if (!libraryRoot || !sample.diskPath || !/^0[12]_/.test(sample.diskPath)) return;
+    await updateLibraryEntry(libraryRoot, sample.diskPath, patch, entryFromPath(sample.diskPath));
   };
 
   /**
@@ -556,7 +571,19 @@ export default function App() {
           : s
       )
     );
+    const target = samples.find((s) => s.id === sampleId);
+    if (!target) return;
+    // Un glissé de repère produit des dizaines de changements : on écrit quand il s'arrête.
+    clearTimeout(sliceSaveTimers.current.get(sampleId));
+    sliceSaveTimers.current.set(sampleId, setTimeout(() => {
+      sliceSaveTimers.current.delete(sampleId);
+      void rememberChoice(target, { slices: newSlices }).catch((error) => {
+        console.error('Découpe non enregistrée', error);
+        toast.error(`Découpe non enregistrée : ${error instanceof Error ? error.message : 'écriture impossible'}`);
+      });
+    }, 800));
   };
+  const sliceSaveTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
 
   const handleAddExtractedSamples = (
     extracted: Array<{ fileName: string; blob: Blob; audioBuffer: AudioBuffer; duration: number }>
@@ -587,7 +614,7 @@ export default function App() {
         folderId: 'f-drums',
         folderPath: '/Extracted_Slices',
         favorite: false,
-        rating: 4,
+        rating: 0,
         spectralCentroid: metrics.spectralCentroid,
         dynamicRangeDb: metrics.dynamicRangeDb,
         peakDb: metrics.peakDb,

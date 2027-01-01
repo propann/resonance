@@ -350,6 +350,8 @@ function spectralCentroidHz(mono: Float32Array, sampleRate: number): number {
 /**
  * Detects whether an audio item is a Loop or a One-Shot and estimates musical bar length
  */
+const LOOP_NAME = rule(word('loop', 'melody', 'groove'), token('break', 'breakbeat', 'drumbreak', 'stem'));
+
 export function detectLoopVsOneShot(
   buffer: AudioBuffer,
   fileName: string = '',
@@ -362,8 +364,10 @@ export function detectLoopVsOneShot(
   // Explicit one-shot declarations override vendor/pack suffixes that say loop.
   if (/(?:^|[^a-z])(?:one[ _-]?shot|single[ _-]?hit)(?:$|[^a-z])/i.test(lower)) return { isLoop: false, category: 'one-shot' };
   // Explicit name indicators
-  if (lower.includes('loop') || lower.includes('break') || lower.includes('toploop') || lower.includes('melody') || lower.includes('groove') || lower.includes('stem')) {
-    const bars = estimateBarCount(duration, bpm);
+  // N34 : des mots entiers, pas des morceaux — « system » contient « stem ».
+  if (LOOP_NAME.test(lower)) {
+    // Sans tempo, le nombre de mesures est inconnu : on ne l'invente pas.
+    const bars = bpm ? estimateBarCount(duration, bpm) : undefined;
     return { isLoop: true, loopBars: bars, estimatedBars: bars, bpm, category: 'loop' };
   }
   if (lower.includes('oneshot') || lower.includes('one-shot') || lower.includes('hit') || lower.includes('kick') || lower.includes('snare') || lower.includes('clap') || lower.includes('hat') || lower.includes('stab')) {

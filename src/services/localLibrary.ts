@@ -8,6 +8,7 @@
  * but the authoritative root lives in the main process — the argument is only
  * used for display.
  */
+import { checkpointOf, journalAfterCheckpoint } from './manifestJournal';
 import { desktopFS, isDesktop } from './desktopBridge';
 
 /** @deprecated the root is now a plain path string. */
@@ -207,7 +208,7 @@ async function takenNames(dirRel: string, root?: LibraryRoot): Promise<Set<strin
   if (cached) return cached;
   // Names only: the destination folders hold hundreds of samples, and their
   // sizes are of no use here.
-  const entries = await desktopFS().readDir(dirRel, { stats: false }).catch(() => []);
+  const entries = await desktopFS().readDir(dirRel, { stats: false, expectedRoot: root }).catch(() => []);
   const names = new Set(entries.map((entry) => entry.name.toLowerCase()));
   takenNamesByDir.set(cacheKey, names);
   return names;
@@ -317,7 +318,7 @@ export interface WorkFolderScan {
  * needs the head of the list.
  */
 export async function scanWorkFolderAudioEntries(
-  _root?: LibraryRoot,
+  root?: LibraryRoot,
   limit: number = Number.POSITIVE_INFINITY
 ): Promise<WorkFolderScan> {
   const fs = desktopFS();
@@ -333,7 +334,7 @@ export async function scanWorkFolderAudioEntries(
     const rel = queue.shift()!;
     // Names only: a drop folder can hold tens of thousands of files, and one
     // stat per entry there costs more than the whole rest of the scan.
-    const entries = await fs.readDir(rel || '.', { stats: false }).catch(() => []);
+    const entries = await fs.readDir(rel || '.', { stats: false, expectedRoot: root }).catch(() => []);
     for (const entry of entries) {
       const childRel = j(rel, entry.name);
       if (entry.isFile && AUDIO_FILE.test(entry.name)) {
@@ -427,7 +428,7 @@ export interface LibraryScanResult {
   unreadable: string[];
 }
 
-export async function scanManagedLibrary(_root: LibraryRoot): Promise<LibraryScanResult> {
+export async function scanManagedLibrary(root: LibraryRoot): Promise<LibraryScanResult> {
   const fs = desktopFS();
   const folderCounts: Record<string, number> = {};
   const files: string[] = [];
@@ -440,8 +441,10 @@ export async function scanManagedLibrary(_root: LibraryRoot): Promise<LibrarySca
   const scan = async (rel: string): Promise<number> => {
     let entries;
     try {
-      entries = await fs.readDir(rel, { stats: false });
-    } catch {
+      entries = await fs.readDir(rel, { stats: false, expectedRoot: root });
+    } catch (error) {
+      // Une autre bibliothèque a été ouverte entre-temps : ce parcours ne vaut plus rien.
+      if (/biblioth.que chang/.test(String(error))) throw error;
       unreadable.push(rel);
       return 0;
     }
@@ -475,15 +478,16 @@ export interface ManagedLibraryFile {
 }
 
 /** Every audio file the library actually holds, listings only (no bytes). */
-export async function listManagedLibraryFiles(_root?: LibraryRoot): Promise<ManagedLibraryFile[]> {
+export async function listManagedLibraryFiles(root?: LibraryRoot): Promise<ManagedLibraryFile[]> {
   const fs = desktopFS();
   const out: ManagedLibraryFile[] = [];
 
   const walk = async (rel: string): Promise<void> => {
     let entries;
     try {
-      entries = await fs.readDir(rel);
-    } catch {
+      entries = await fs.readDir(rel, { expectedRoot: root });
+    } catch (error) {
+      if (/biblioth.que chang/.test(String(error))) throw error;
       return;
     }
     for (const entry of entries) {
@@ -701,21 +705,24 @@ async function manifestStamp(root: LibraryRoot) {
   return { stamp, snapshot, journal };
 }
 
-async function readSnapshotSamples(root: LibraryRoot, exists: boolean): Promise<Array<Record<string, unknown>>> {
-  if (!exists) return [];
+type Snapshot = { samples: Array<Record<string, unknown>>; checkpoint?: unknown };
+async function readSnapshot(root: LibraryRoot, exists: boolean): Promise<Snapshot> {
+  if (!exists) return { samples: [] };
   try {
     const parsed: unknown = JSON.parse(new TextDecoder().decode(await desktopFS().readFile(MANIFEST_FILE, root)));
     if (!parsed || typeof parsed !== 'object' || !('samples' in parsed) || !Array.isArray(parsed.samples)) throw new Error('schema');
     if (parsed.samples.some((item) => !item || typeof item !== 'object' || Array.isArray(item))) throw new Error('entrée');
-    return parsed.samples as Array<Record<string, unknown>>;
+    return { samples: parsed.samples as Snapshot['samples'], checkpoint: 'journalCheckpoint' in parsed ? parsed.journalCheckpoint : undefined };
   } catch {
     throw new Error('Manifeste illisible ou dossier changé : aucune réécriture autorisée.');
   }
 }
 
-async function readJournalSamples(root: LibraryRoot, exists: boolean): Promise<Array<Record<string, unknown>>> {
+async function readJournalSamples(root: LibraryRoot, exists: boolean, checkpoint?: unknown): Promise<Array<Record<string, unknown>>> {
   if (!exists) return [];
-  const text = new TextDecoder().decode(await desktopFS().readFile(MANIFEST_JOURNAL, root));
+  const text = new TextDecoder().decode(
+    await journalAfterCheckpoint(new Uint8Array(await desktopFS().readFile(MANIFEST_JOURNAL, root)), checkpoint)
+  );
   const entries: Array<Record<string, unknown>> = [];
   for (const [index, line] of text.split('\n').entries()) {
     if (!line.trim()) continue;
@@ -731,21 +738,23 @@ async function readJournalSamples(root: LibraryRoot, exists: boolean): Promise<A
 async function loadManifestState(root: LibraryRoot): Promise<ManifestState> {
   const before = await manifestStamp(root);
   if (manifestState?.root === root && manifestState.stamp === before.stamp) return manifestState;
-  const snapshot = await readSnapshotSamples(root, before.snapshot.exists);
-  const journal = await readJournalSamples(root, before.journal.exists);
+  const snapshot = await readSnapshot(root, before.snapshot.exists);
+  const journal = await readJournalSamples(root, before.journal.exists, snapshot.checkpoint);
   const after = await manifestStamp(root);
   if (before.stamp !== after.stamp) throw new Error('Manifeste modifié pendant sa lecture : relancez le contrôle.');
   const index = new Map<string, Record<string, unknown>>();
-  for (const entry of snapshot) index.set(manifestKey(entry), entry);
+  for (const entry of snapshot.samples) index.set(manifestKey(entry), entry);
   for (const entry of journal) index.set(manifestKey(entry), entry);
   return (manifestState = { root, index, journalEntryCount: journal.length, stamp: after.stamp });
 }
 
-/** Snapshot is published before dropping the journal; replaying the journal
- * after an interruption is idempotent by manifest key. */
+/** The snapshot is published before the journal is dropped, and remembers the
+ * journal it absorbed: an interruption in between never revives old rows. */
 async function compactManifest(root: LibraryRoot, index: Map<string, Record<string, unknown>>): Promise<ManifestState> {
   const fs = desktopFS();
-  const value = new TextEncoder().encode(JSON.stringify({ generatedAt: new Date().toISOString(), schemaVersion: 1, samples: [...index.values()] }, null, 2));
+  const journalCheckpoint = (await fs.stat(MANIFEST_JOURNAL, root)).exists
+    ? await checkpointOf(new Uint8Array(await fs.readFile(MANIFEST_JOURNAL, root))) : undefined;
+  const value = new TextEncoder().encode(JSON.stringify({ generatedAt: new Date().toISOString(), schemaVersion: 1, journalCheckpoint, samples: [...index.values()] }, null, 2));
   if (!(await fs.mkdirp(dirName(MANIFEST_FILE), root))) throw new Error('Dossier du manifeste non créé.');
   // The new desktop bridge publishes the snapshot atomically. Legacy test
   // bridges keep the old write method for backward compatibility only.
@@ -793,6 +802,62 @@ export async function replaceLibraryManifest(root: LibraryRoot, samples: Array<R
       await compactManifest(root, index);
     } catch (error) { manifestState = null; throw error; }
   }));
+}
+
+/** Ce qu'on peut encore lire d'un catalogue abîmé, sans rien modifier. */
+export interface RecoveredManifest { entries: Array<Record<string, unknown>>; damaged: number }
+async function readRecoverable(root: LibraryRoot): Promise<RecoveredManifest> {
+  const stat = await manifestStamp(root);
+  let damaged = 0;
+  let snapshot: Snapshot = { samples: [] };
+  try { snapshot = await readSnapshot(root, stat.snapshot.exists); } catch { damaged++; }
+  const index = new Map(snapshot.samples.map((entry) => [manifestKey(entry), entry]));
+  if (stat.journal.exists) {
+    const bytes = new Uint8Array(await desktopFS().readFile(MANIFEST_JOURNAL, root));
+    for (const line of new TextDecoder().decode(await journalAfterCheckpoint(bytes, snapshot.checkpoint)).split('\n')) {
+      if (!line.trim()) continue;
+      try {
+        const entry: unknown = JSON.parse(line);
+        if (!entry || typeof entry !== 'object' || Array.isArray(entry)) throw new Error('entrée');
+        index.set(manifestKey(entry as Record<string, unknown>), entry as Record<string, unknown>);
+      } catch { damaged++; }
+    }
+  }
+  return { entries: [...index.values()], damaged };
+}
+export const readRecoverableManifest = (root: LibraryRoot): Promise<RecoveredManifest> => withManifest(() => readRecoverable(root));
+
+/** Réparation : les anciens fichiers, même abîmés, sont copiés avant d'être
+ * remplacés. `build` reçoit ce qui a pu être relu. */
+export async function repairLibraryManifest(
+  root: LibraryRoot,
+  build: (recovered: RecoveredManifest) => Array<Record<string, unknown>>
+): Promise<string | null> {
+  return withManifest(() => usingMutationLease(root, undefined, async () => {
+    manifestState = null;
+    const fs = desktopFS();
+    const samples = build(await readRecoverable(root));
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    let backup: string | null = null;
+    for (const file of [MANIFEST_FILE, MANIFEST_JOURNAL]) {
+      if (!(await fs.stat(file, root)).exists) continue;
+      const copy = `_MANIFEST/sauvegardes/${stamp}/${baseName(file)}`;
+      const bytes = new Uint8Array(await fs.readFile(file, root));
+      const written = fs.writeFileExclusive ? await fs.writeFileExclusive(copy, bytes, root) : await fs.writeFile(copy, bytes, root);
+      if (!written) throw new Error('Sauvegarde refusée : catalogue inchangé.');
+      backup = `_MANIFEST/sauvegardes/${stamp}`;
+    }
+    await compactManifest(root, new Map(samples.map((sample) => [manifestKey(sample), sample])));
+    return backup;
+  }));
+}
+
+/** Enregistre un choix de l'utilisateur (favori, découpe…) pour un son. */
+export async function updateLibraryEntry(root: LibraryRoot, relPath: string, patch: Record<string, unknown>, fallback: Record<string, unknown>): Promise<void> {
+  const entries = await readLibraryManifest(root);
+  const wanted = relPath.toLowerCase();
+  const current = entries.find((entry) => manifestKey(entry).replace(/^\//, '').toLowerCase() === wanted);
+  await writeLibraryManifest(root, [{ ...(current ?? fallback), ...patch }]);
 }
 
 /** A renamed or re-downloaded source with identical bytes is still a duplicate. */

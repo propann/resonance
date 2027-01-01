@@ -63,7 +63,7 @@ import { op1Bridge } from '../services/op1Machine';
 import { Op1StorageReserve } from './Op1StorageReserve';
 import { useOp1Store } from '../stores/op1Store';
 import { packFileName, packFromSlices, toMonoPunched, type Op1PackFile } from '../services/op1Pack';
-import { listPackFiles, readPackFile, packCoverUrl, previewPackFile, sendPackFileToMachine, setPackCover } from '../services/op1PackTransfer';
+import { listPackFiles, readPackFile, packCoverUrl, previewPackFile, savePackPair, sendPackFileToMachine, setPackCover } from '../services/op1PackTransfer';
 import { Modal } from './Modal';
 import {
   calculateAudioMetrics,
@@ -344,7 +344,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
   // Pochettes des packs (covers/AZ_<KIT>.jpg) chargées avec la liste.
   const refreshCovers = async (rels: string[]) => {
     const entries = await Promise.all(
-      rels.map(async (rel) => [rel, await packCoverUrl(rel.split('/').pop()!.replace(/\.pack\.json$/, ''))] as const)
+      rels.map(async (rel) => [rel, await packCoverUrl(rel, libraryRoot ?? undefined)] as const)
     );
     setCoverUrls(Object.fromEntries(entries.filter(([, u]) => !!u)));
   };
@@ -854,15 +854,11 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
         }finally{setLoadingPack(false);}
         return;
       }
-      const dir = '03_HARDWARE/OP-1_DRUM_PATCHES';
-      await desktopFS().mkdirp(dir);
-      const existing=await desktopFS().stat(`${dir}/${packFileName(kitName)}`);
-      if(existing.exists&&!window.confirm('Remplacer explicitement le pack existant ?'))return;
-      if(!(await desktopFS().writeFile(`${dir}/${packFileName(kitName)}`, new TextEncoder().encode(JSON.stringify(pack, null, 2)))))throw new Error("Écriture refusée");
-      if(!(await desktopFS().writeFile(
-        `${dir}/${safeKitName()}.convention-pads.json`,
-        new TextEncoder().encode(conventionTableJson())
-      )))throw new Error("Convention non écrite : pack enregistré, contrôle manuel nécessaire");
+      if (!libraryRoot) throw new Error('Connectez d’abord votre bibliothèque.');
+      const root = libraryRoot;
+      const existing = await desktopFS().stat(`03_HARDWARE/OP-1_DRUM_PATCHES/${packFileName(kitName)}`, root);
+      if (existing.exists && !window.confirm('Un kit porte déjà ce nom. Le remplacer ? L’ancienne version sera gardée dans « anciens ».')) return;
+      await savePackPair(root, pack, conventionTableJson());
       toast.success(`Pack de données enregistré : ${packFileName(kitName)} (${pack.pads.length} pads référencés)`);
       setSavedSignature(signature(kitName,slices,loudnessMatch,useMono));
       setPackFiles(await listPackFiles());
@@ -891,7 +887,8 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
   // Attribue une pochette à un pack (image copiée dans covers/, champ cover réécrit).
   const handlePackCover = async (rel: string) => {
     const name = rel.split('/').pop()!.replace(/\.pack\.json$/, '');
-    const res = await setPackCover(rel, name);
+    if (!libraryRoot) { toast.error('Connectez d’abord votre bibliothèque.'); return; }
+    const res = await setPackCover(rel, name, libraryRoot);
     if (!res.ok) {
       toast.error(res.error ?? "La pochette n'a pas pu être ajoutée.");
       return;

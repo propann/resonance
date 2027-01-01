@@ -29,6 +29,7 @@ import {
 } from '../src/services/sampleNamingConvention';
 import { classifySampleForLibrary } from '../src/services/proFolderOrganizer';
 import { asAudioBuffer, decodeWav } from './wav-node.mts';
+import { freeRelName, moveJournaled, withLibraryLock } from './library-safety.mts';
 import type { SampleItem, SampleType } from '../src/types/sample';
 
 const MIN_LOOP_SEC = 1.3;
@@ -53,16 +54,6 @@ async function walkWavs(dir: string): Promise<string[]> {
 
 function cappedName(name: string): string {
   return name.length > 64 ? name.slice(0, 64).replace(/_[^_]*$/, '') : name;
-}
-
-async function uniqueDest(root: string, folder: string, baseName: string): Promise<string> {
-  let to = path.join(root, folder, `${baseName}.wav`);
-  let i = 2;
-  while (fs.existsSync(to)) {
-    to = path.join(root, folder, `${baseName}_${i}.wav`);
-    i++;
-  }
-  return to;
 }
 
 async function main(): Promise<void> {
@@ -129,7 +120,9 @@ async function main(): Promise<void> {
     return;
   }
 
+  const promised = new Set<string>();
   let moved = 0;
+  await withLibraryLock(root, 'Ranger les boucles', async () => {
   for (const m of [...misLoops, ...misShots]) {
     const wav = decodeWav(await fsp.readFile(m.file));
     if (!wav) continue;
@@ -158,17 +151,15 @@ async function main(): Promise<void> {
     const std = cappedName(generateStandardSampleName(sample, namingConfig, 0));
     sample.name = std;
     const folder = classifySampleForLibrary(sample).folderPath;
-    const to = await uniqueDest(root, folder, std);
-    await fsp.mkdir(path.dirname(to), { recursive: true });
-    await fsp.copyFile(m.file, to); // le contenu est déjà 24-bit AZ : on déplace, pas on réencode
-    if (fs.existsSync(to) && fs.statSync(to).size === fs.statSync(m.file).size) {
-      await fsp.rm(m.file);
-      moved++;
-      await fsp.mkdir(path.dirname(journalPath), { recursive: true });
-      await fsp.appendFile(journalPath, JSON.stringify({ at: new Date().toISOString(), from: path.relative(root, m.file), to: path.relative(root, to), bpm }) + '\n', 'utf8');
-      if (moved % 100 === 0) console.log(`  … ${moved} déplacés`);
-    }
+    const toRel = freeRelName(root, folder, `${std}.wav`, promised);
+    const fromRel = path.relative(root, m.file).split(path.sep).join('/');
+    // Déjà à sa place : rien à faire.
+    if (path.posix.dirname(toRel) === path.posix.dirname(fromRel)) continue;
+    await moveJournaled(root, journalPath, fromRel, toRel, { bpm });
+    moved++;
+    if (moved % 100 === 0) console.log(`  … ${moved} déplacés`);
   }
+  });
   console.log(`déplacés : ${moved} (journal: _MANIFEST/audit-boucles.journal.ndjson)`);
   console.log(`ensuite : machine-tri.mts <lib> --rebuild-manifest pour resynchroniser le manifeste.`);
 }

@@ -265,7 +265,7 @@ export const AudioRecorderModal: React.FC<AudioRecorderModalProps> = ({
       folderId: 'f-drums',
       folderPath: '/Recorded Samples',
       favorite: false,
-      rating: 4,
+      rating: 0,
       spectralCentroid: metrics.spectralCentroid,
       dynamicRangeDb: metrics.dynamicRangeDb,
       peakDb: -0.2,

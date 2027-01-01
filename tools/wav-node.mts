@@ -68,3 +68,31 @@ export function downmixMono(wav: DecodedWav): Float32Array {
   for (let i = 0; i < len; i++) out[i] *= inv;
   return out;
 }
+
+/** Blocs d'information qui accompagnent le son sans le décrire techniquement. */
+const KEPT_CHUNKS = new Set(['LIST', 'bext', 'iXML', 'cue ', 'smpl', 'inst', 'acid', 'plst', 'id3 ', 'ID3 ', 'axml', 'umid']);
+
+/** Blocs d'information d'un WAV, avant ou après le son, tels quels. */
+export function nativeChunks(buf: Buffer): Buffer[] {
+  const out: Buffer[] = [];
+  const end = Math.min(buf.length, buf.readUInt32LE(4) + 8);
+  for (let at = 12; at + 8 <= end;) {
+    const size = buf.readUInt32LE(at + 4);
+    const stop = at + 8 + size;
+    if (stop > end) break;
+    if (KEPT_CHUNKS.has(buf.toString('latin1', at, at + 4))) {
+      out.push(buf.subarray(at, stop));
+      if (size & 1) out.push(Buffer.alloc(1));
+    }
+    at = stop + (size & 1);
+  }
+  return out;
+}
+
+/** Ajoute ces blocs après le son et met la taille totale à jour. */
+export function withNativeChunks(wav: Buffer, chunks: Buffer[]): Buffer {
+  if (!chunks.length) return wav;
+  const out = Buffer.concat([wav, ...chunks]);
+  out.writeUInt32LE(out.length - 8, 4);
+  return out;
+}

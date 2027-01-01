@@ -18,7 +18,10 @@ import {
   materializePack,
   requireReadyPack,
   PACK_COVERS_DIR,
+  isValidPackSource,
   packConventionTable,
+  packFileName,
+  packSafeName,
   validatePack,
   type Op1PackFile,
 } from './op1Pack';
@@ -48,38 +51,86 @@ export async function readPackFile(rel: string, expectedRoot?: string): Promise<
   return pack;
 }
 
+/** Écrit un fichier d'un coup et le relit. */
+async function writeChecked(rel: string, text: string, root: string): Promise<void> {
+  const fs = desktopFS(), bytes = new TextEncoder().encode(text);
+  const ok = fs.writeFileAtomic ? await fs.writeFileAtomic(rel, bytes, root) : await fs.writeFile(rel, bytes, root);
+  if (!ok || new TextDecoder().decode(await fs.readFile(rel, root)) !== text) throw new Error(`Écriture non confirmée : ${rel}`);
+}
+
+/**
+ * Enregistre un kit et sa table de pads ENSEMBLE. Les versions remplacées sont
+ * gardées dans `anciens/`, et si la seconde écriture échoue la première est
+ * remise comme avant : on ne reste jamais avec une paire dépareillée.
+ */
+export async function savePackPair(root: string, pack: Op1PackFile, conventionJson: string): Promise<string> {
+  const fs = desktopFS();
+  const problems = validatePack(pack);
+  if (problems.length) throw new Error('pack invalide : ' + problems.join('; '));
+  const packRel = `${PACKS_DIR}/${packFileName(pack.name)}`;
+  const conventionRel = `${PACKS_DIR}/${packSafeName(pack.name)}.convention-pads.json`;
+  await fs.mkdirp(PACKS_DIR, root);
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  const before = new Map<string, string | null>();
+  for (const rel of [conventionRel, packRel]) {
+    if (!(await fs.stat(rel, root)).exists) { before.set(rel, null); continue; }
+    const text = new TextDecoder().decode(await fs.readFile(rel, root));
+    before.set(rel, text);
+    await writeChecked(`${PACKS_DIR}/anciens/${stamp}/${rel.split('/').pop()}`, text, root);
+  }
+  try {
+    await writeChecked(conventionRel, conventionJson, root);
+    await writeChecked(packRel, JSON.stringify(pack, null, 2), root);
+  } catch (error) {
+    for (const [rel, text] of before) {
+      if (text === null) await fs.remove(rel, root).catch(() => undefined);
+      else await writeChecked(rel, text, root).catch(() => undefined);
+    }
+    throw new Error(`Kit non enregistré, version précédente conservée : ${error instanceof Error ? error.message : String(error)}`);
+  }
+  return packRel;
+}
+
 /**
  * Attribue une pochette à un pack de données : copie l'image choisie dans
  * `covers/` (via le pont desktop) puis réécrit le champ `cover` du pack.
  */
-export async function setPackCover(packRel: string, kitName: string): Promise<{ ok: boolean; cover?: string; error?: string }> {
+export async function setPackCover(packRel: string, kitName: string, root: string): Promise<{ ok: boolean; cover?: string; error?: string }> {
   if (!isDesktop()) return { ok: false, error: 'build navigateur : pas de bibliothèque disque' };
   const fs = desktopFS();
-  const prior=await readPackFile(packRel);
-  if(prior.reviewOnly)return {ok:false,error:'Pack en revue : modification de pochette suspendue.'};
-  const imported = await fs.importAsset(PACK_COVERS_DIR, coverFileName(kitName, '').replace(/\.$/, ''));
-  if (!imported.ok || !imported.rel) return { ok: false, error: imported.error ?? 'import annulé' };
-  const pack = await readPackFile(packRel);
-  pack.cover = imported.rel;
-  const problems = validatePack(pack);
-  if (problems.length) return { ok: false, error: 'pack invalide : ' + problems.join('; ') };
-  await fs.writeFile(packRel, new TextEncoder().encode(JSON.stringify(pack, null, 2)));
-  return { ok: true, cover: imported.rel };
+  try {
+    const prior = await readPackFile(packRel, root);
+    if (prior.reviewOnly) return { ok: false, error: 'Pack en revue : modification de pochette suspendue.' };
+    const imported = await fs.importAsset(PACK_COVERS_DIR, coverFileName(kitName, '').replace(/\.$/, ''), root);
+    if (!imported.ok || !imported.rel) return { ok: false, error: imported.error ?? 'import annulé' };
+    const pack = { ...(await readPackFile(packRel, root)), cover: imported.rel };
+    const problems = validatePack(pack);
+    if (problems.length) return { ok: false, error: 'pack invalide : ' + problems.join('; ') };
+    await writeChecked(packRel, JSON.stringify(pack, null, 2), root);
+    return { ok: true, cover: imported.rel };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : String(error) };
+  }
 }
 
-/** URL blob de la pochette d'un kit, si le fichier existe (sinon null). */
-export async function packCoverUrl(kitName: string): Promise<string | null> {
+const COVER_MIME: Record<string, string> = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
+
+/** URL blob de la pochette d'un kit : celle que le kit désigne, sinon celle
+ * qui porte son nom. Null si aucune n'existe. */
+export async function packCoverUrl(packRel: string, root?: string): Promise<string | null> {
   if (!isDesktop()) return null;
-  try {
-    const fs = desktopFS();
-    const rel = `${PACK_COVERS_DIR}/${coverFileName(kitName)}`;
-    const st = await fs.stat(rel);
-    if (!st.exists || !st.isFile) return null;
-    const buf = await fs.readFile(rel);
-    return URL.createObjectURL(new Blob([buf], { type: 'image/jpeg' }));
-  } catch {
-    return null;
+  const fs = desktopFS();
+  const kitName = packRel.split('/').pop()!.replace(/\.pack\.json$/, '');
+  const chosen = await readPackFile(packRel, root).then((pack) => pack.cover, () => undefined);
+  for (const rel of [chosen, ...['jpg', 'png', 'webp'].map((ext) => `${PACK_COVERS_DIR}/${coverFileName(kitName, ext)}`)]) {
+    if (!rel || !isValidPackSource(rel)) continue;
+    try {
+      if (!(await fs.stat(rel, root)).isFile) continue;
+      const type = COVER_MIME[rel.split('.').pop()!.toLowerCase()];
+      if (type) return URL.createObjectURL(new Blob([await fs.readFile(rel, root)], { type }));
+    } catch { /* image illisible : on essaie la suivante */ }
   }
+  return null;
 }
 
 /**

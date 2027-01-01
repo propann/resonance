@@ -86,15 +86,17 @@ export async function playSynthPatch(rel: string): Promise<AudioBuffer | null> {
 /** Enregistre une fabrication dans la bibliothèque (racine du dossier). */
 export async function saveSynthPatchToLibrary(
   fileName: string,
-  aif: ArrayBuffer
+  aif: ArrayBuffer,
+  root?: string
 ): Promise<{ ok: boolean; rel?: string; error?: string }> {
   if (!isDesktop()) return { ok: false, error: 'build navigateur : pas de bibliothèque disque' };
   try {
     requireOriginalSampler(aif);
-    await desktopFS().mkdirp(SYNTH_PATCHES_DIR);
+    await desktopFS().mkdirp(SYNTH_PATCHES_DIR, root);
     const rel = `${SYNTH_PATCHES_DIR}/${fileName}`;
-    if((await desktopFS().stat(rel)).exists)return {ok:false,error:"Nom déjà utilisé : renommez le patch pour conserver l’original."};
-    const ok = await desktopFS().writeFile(rel, aif);
+    if((await desktopFS().stat(rel, root)).exists)return {ok:false,error:"Nom déjà utilisé : renommez le patch pour conserver l’original."};
+    const fs = desktopFS();
+    const ok = fs.writeFileExclusive ? await fs.writeFileExclusive(rel, aif, root) : await fs.writeFile(rel, aif, root);
     return ok ? { ok: true, rel } : { ok: false, error: 'écriture refusée' };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : String(err) };

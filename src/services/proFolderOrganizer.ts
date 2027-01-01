@@ -139,14 +139,18 @@ export function classifySampleForLibrary(sample: SampleItem): { folderPath: stri
   const name = `${sample.name} ${sample.originalFileName || ''}`.toLowerCase();
   const isLoop = sample.isLoop || sample.category === 'loop' || sample.type === 'loop';
   if (isLoop) {
-    if (sample.type === 'vocal' || /vox|vocal|chant|choir/.test(name)) {
-      return { folderPath: '/02_LOOPS/03_VOCAL_LOOPS', folderId: 'f-lp-vocals', category: 'loop' };
-    }
-    if (sample.type === 'pad' || /ambient|texture|drone|atmo/.test(name)) {
-      return { folderPath: '/02_LOOPS/04_TEXTURES', folderId: 'f-lp-atmo', category: 'loop' };
-    }
-    if (sample.type === 'kick' || sample.type === 'snare' || sample.type === 'hihat' || sample.type === 'clap' || sample.type === 'cymbal' || sample.type === 'percussion' || /drum|beat|break|groove|perc/.test(name)) {
-      return { folderPath: '/02_LOOPS/01_DRUM_LOOPS', folderId: 'f-lp-drums', category: 'loop' };
+    // N45 : le type mesuré décide ; le nom (souvent celui d'un vendeur, comme
+    // « VocalPack ») ne sert que lorsque le type ne dit rien.
+    const drum = { folderPath: '/02_LOOPS/01_DRUM_LOOPS', folderId: 'f-lp-drums', category: 'loop' as const };
+    const vocal = { folderPath: '/02_LOOPS/03_VOCAL_LOOPS', folderId: 'f-lp-vocals', category: 'loop' as const };
+    const texture = { folderPath: '/02_LOOPS/04_TEXTURES', folderId: 'f-lp-atmo', category: 'loop' as const };
+    if (sample.type in DRUM_TYPE_FAMILY) return drum;
+    if (sample.type === 'vocal') return vocal;
+    if (sample.type === 'pad') return texture;
+    if (!['bass', '808', 'lead'].includes(sample.type)) {
+      if (/vox|vocal|chant|choir/.test(name)) return vocal;
+      if (/ambient|texture|drone|atmo/.test(name)) return texture;
+      if (/drum|beat|break|groove|perc/.test(name)) return drum;
     }
     return { folderPath: '/02_LOOPS/02_MELODIC_LOOPS', folderId: 'f-lp-melodic', category: 'loop' };
   }

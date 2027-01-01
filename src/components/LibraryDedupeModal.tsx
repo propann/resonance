@@ -7,7 +7,7 @@ import {
   scanLibraryDuplicates,
   type DedupeScan,
 } from '../services/libraryDedupe';
-import { rebuildManifestFromDisk } from '../services/manifestRebuilder';
+import { previewManifestRebuild, rebuildManifestFromDisk } from '../services/manifestRebuilder';
 import type { DirectoryHandle } from '../services/localLibrary';
 
 interface LibraryDedupeModalProps {
@@ -65,9 +65,20 @@ export const LibraryDedupeModal: React.FC<LibraryDedupeModalProps> = ({
     if (!libraryRoot) return;
     setIsRebuilding(true);
     try {
-      const { onDisk, before, after } = await rebuildManifestFromDisk(libraryRoot);
+      const plan = await previewManifestRebuild(libraryRoot);
+      if (!plan.added && !plan.missing && !plan.damaged) {
+        toast.info(`Le catalogue correspond déjà aux ${plan.onDisk} sons du disque.`);
+        return;
+      }
+      const lines = [
+        `${plan.added} son(s) à ajouter au catalogue`,
+        `${plan.missing} ligne(s) sans fichier à retirer`,
+        ...(plan.damaged ? [`${plan.damaged} ligne(s) illisible(s) à mettre de côté`] : []),
+      ];
+      if (!window.confirm(`Remettre le catalogue à jour ?\n\n${lines.join('\n')}\n\nAucun son n’est touché. L’ancien catalogue est sauvegardé.`)) return;
+      const done = await rebuildManifestFromDisk(libraryRoot);
       toast.success(
-        `Manifeste reconstruit : ${after} entrée(s) pour ${onDisk} fichier(s) (${after - before} ajoutée(s)).`
+        `Catalogue à jour : ${done.after} sons (${done.added} ajoutés, ${done.missing} retirés).${done.backup ? ` Sauvegarde : ${done.backup}` : ''}`
       );
       onLibraryChanged();
     } catch (error) {

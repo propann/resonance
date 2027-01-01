@@ -40,6 +40,8 @@ import {
 } from '../src/services/sampleNamingConvention';
 import { classifySampleForLibrary } from '../src/services/proFolderOrganizer';
 import { asAudioBuffer, decodeWav, encodeWav24, type DecodedWav } from './wav-node.mts';
+import { appendDurable, moveExclusive, publishManifest, readManifest, withLibraryLock } from './library-safety.mts';
+import { nativeChunks, withNativeChunks } from './wav-node.mts';
 import type { SampleItem, SampleType, SampleCategory } from '../src/types/sample';
 
 /** approximate LUFS targets of the project convention (CONVENTION.md §8). */
@@ -114,6 +116,31 @@ function compactName(stem: string, suffix = ''): string {
   const tail = stem.match(/(?:_[A-G](?:#|b)?(?:m|maj|min)?)?(?:_\d{2,3})?$/)?.[0] ?? '';
   return stem.slice(0, max - shortHash.length - tail.length).replace(/_+$/, '') + shortHash + tail + suffix;
 }
+/** L'original trié n'est jamais détruit : il part ici, intact (N32). */
+const MASTERS_REL = '_MANIFEST/masters';
+/** Déjà rangé ≠ vérifié : l'en-tête de ces sons est contrôlé à part (N29). */
+const filedInPlace: string[] = [];
+async function headerProblem(file: string): Promise<string | null> {
+  const handle = await fsp.open(file, 'r');
+  try {
+    const { size } = await handle.stat();
+    const head = Buffer.alloc(Math.min(size, 65536));
+    await handle.read(head, 0, head.length, 0);
+    if (head.length < 44 || head.toString('latin1', 0, 4) !== 'RIFF' || head.toString('latin1', 8, 12) !== 'WAVE') return 'pas un WAV';
+    if (head.readUInt32LE(4) + 8 > size) return 'fichier tronqué';
+    let seenFmt = false;
+    for (let at = 12; at + 8 <= size;) {
+      const chunk = Buffer.alloc(8);
+      await handle.read(chunk, 0, 8, at);
+      const id = chunk.toString('latin1', 0, 4), length = chunk.readUInt32LE(4);
+      if (at + 8 + length > size) return 'données tronquées';
+      if (id === 'fmt ') seenFmt = true;
+      if (id === 'data') return !seenFmt ? 'format absent' : length ? null : 'aucun son dedans';
+      at += 8 + length + (length & 1);
+    }
+    return 'aucun son dedans';
+  } finally { await handle.close(); }
+}
 async function walk(root: string, limit: number, from?: string): Promise<string[]> {
   const files: string[] = [];
   const start = from ? path.resolve(root, from) : root;
@@ -135,7 +162,7 @@ async function walk(root: string, limit: number, from?: string): Promise<string[
         if (!SKIP_DIRS.has(entry.name) && !entry.name.startsWith('AZ_')) stack.push(full);
       } else if (entry.isFile() && /\.(wav)$/i.test(entry.name)) {
         // Already convention-named: the machine did this one, leave it be.
-        if (conventionNamedInPlace(root, full)) continue;
+        if (conventionNamedInPlace(root, full)) { filedInPlace.push(full); continue; }
         files.push(full);
         if (files.length >= limit) return files;
       }
@@ -162,13 +189,7 @@ async function main(): Promise<void> {
   await safePath(root, journalPath);
   await safePath(root, snapshotPath);
   const writes = APPLY || args.includes('--rebuild-manifest');
-  const lockPath = path.join(root, '_MANIFEST', '.machine-tri.lock');
-  let lock: Awaited<ReturnType<typeof fsp.open>> | undefined;
-  if (writes) {
-    await fsp.mkdir(path.dirname(lockPath), { recursive: true });
-    lock = await fsp.open(lockPath, 'wx');
-  }
-  try {
+  const pass = async (): Promise<void> => {
 
   // — Rebuild mode: rewrite the manifest from what is actually on disk.
   // Needed after a pass that moved files: the snapshot still points at the
@@ -194,25 +215,10 @@ async function main(): Promise<void> {
         }
       }
     }
-    const existing = new Map<string, Record<string, unknown>>();
-    const key = (entry: Record<string, unknown>) => `${String(entry.path ?? '').replace(/^\//, '')}/${String(entry.fileName ?? '')}`.replace(/^\//, '');
-    try {
-      const parsed = JSON.parse(await fsp.readFile(snapshotPath, 'utf8'));
-      if (!Array.isArray(parsed.samples)) throw new Error('Manifeste invalide, reconstruction refusée.');
-      for (const entry of parsed.samples) existing.set(key(entry), entry);
-    } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
-    try {
-      for (const line of (await fsp.readFile(journalPath, 'utf8')).split('\n').filter((s) => s.trim())) {
-        const entry = JSON.parse(line); existing.set(key(entry), entry);
-      }
-    } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
+    const { entries: existing, journalBytes } = await readManifest(root);
     const before = existing.size;
     const samples = relFiles.sort().map((rel) => existing.get(rel) ?? entryFromPath(rel));
-    await fsp.mkdir(path.dirname(snapshotPath), { recursive: true });
-    const temporary = `${snapshotPath}.${process.pid}.part`;
-    await fsp.writeFile(temporary, JSON.stringify({ samples }, null, 1), { flag: 'wx' });
-    await fsp.rename(temporary, snapshotPath);
-    await fsp.rm(journalPath, { force: true });
+    await publishManifest(root, samples, journalBytes);
     console.log(
       `manifeste reconstruit : ${before} entrées avant → ${samples.length} après, sur ${relFiles.length} fichiers du disque (journal replié).`
     );
@@ -257,6 +263,9 @@ async function main(): Promise<void> {
 
   const namingConfig = { ...DEFAULT_NAMING_CONFIG, preset: 'splice_pro' as const };
   const results: TriResult[] = [];
+  // Noms promis dans ce passage : l'essai à blanc annonce EXACTEMENT ceux du
+  // passage réel, suffixes compris (N39).
+  const promised = new Map<string, string>();
   const files = await walk(root, LIMIT, FROM);
   if (APPLY && files.length) await fsp.mkdir(path.dirname(journalPath), { recursive: true });
   const t0 = Date.now();
@@ -457,10 +466,27 @@ async function main(): Promise<void> {
     // was about to ship.
     let truePeakAfter = calculateTruePeakDb(asAudioBuffer({ ...wav, channels: gained }));
 
+    // Les informations rangées dans le fichier d'origine (nom, auteur, repères)
+    // sont recopiées : le nombre d'images ne change pas, les repères restent justes.
+    const written = withNativeChunks(encodeWav24(gained, wav.sampleRate), nativeChunks(original));
+    const writtenSha = hash(written);
+    let finalTo = to;
+    for (let n = 1; ; n++) {
+      finalTo = path.join(root, folder, `${compactName(standardName, n === 1 ? '' : `_${n}`)}.wav`);
+      await safePath(root, finalTo);
+      const key = finalTo.toLowerCase();
+      const onDisk = fs.existsSync(finalTo);
+      const sameBytes = promised.get(key) === writtenSha || (onDisk && hash(await fsp.readFile(finalTo)) === writtenSha);
+      if (sameBytes) throw new Error(`Doublon numérique : même cible ${finalTo}, source conservée pour vérification`);
+      if (onDisk || promised.has(key)) continue;
+      promised.set(key, writtenSha);
+      break;
+    }
+
     if (!APPLY) {
-      duplicates.set(sourceSha, { file: to });
+      duplicates.set(sourceSha, { file: finalTo });
       results.push({
-        from: file, to, type: filedType, category: loopInfo.category, key: pitch.keyString,
+        from: file, to: finalTo, type: filedType, category: loopInfo.category, key: pitch.keyString,
         bpm: loopInfo.isLoop ? bpm : undefined, lufsBefore: metrics.lufs, lufsTarget: targetLufs,
         gainDb, truePeakAfterDb: truePeakAfter, confidence: classification.acousticConfidence,
         details: classification.acousticDetails,
@@ -469,23 +495,10 @@ async function main(): Promise<void> {
     }
 
     // Exclusive create: a concurrent process can never overwrite a target.
-    let finalTo = to;
-    const written = encodeWav24(gained, wav.sampleRate);
-    await fsp.mkdir(path.dirname(to), { recursive: true });
-    let created = false;
-    for (let n = 1; !created; n++) {
-      finalTo = path.join(root, folder, `${compactName(standardName, n === 1 ? '' : `_${n}`)}.wav`);
-      await safePath(root, finalTo);
-      let handle: Awaited<ReturnType<typeof fsp.open>>;
-      try { handle = await fsp.open(finalTo, 'wx'); }
-      catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
-        if ((await fsp.readFile(finalTo)).equals(written)) throw new Error(`Doublon numérique : même cible ${finalTo}, source conservée pour vérification`);
-        continue;
-      }
-      try { await handle.writeFile(written); await handle.sync(); await handle.close(); created = true; }
-      catch (error) { await handle.close().catch(() => undefined); await fsp.rm(finalTo, { force: true }); throw error; }
-    }
+    await fsp.mkdir(path.dirname(finalTo), { recursive: true });
+    const handle = await fsp.open(finalTo, 'wx');
+    try { await handle.writeFile(written); await handle.sync(); await handle.close(); }
+    catch (error) { await handle.close().catch(() => undefined); await fsp.rm(finalTo, { force: true }); throw error; }
     // Verify exact bytes as well as native rate, frames and channel count.
     const rereadBytes = await fsp.readFile(finalTo);
     const reread = decodeWav(rereadBytes);
@@ -497,6 +510,8 @@ async function main(): Promise<void> {
     truePeakAfter = calculateTruePeakDb(asAudioBuffer(reread));
     if (!Number.isFinite(truePeakAfter) || truePeakAfter > CEILING_TRUE_PEAK_DB) { await fsp.rm(finalTo, { force: true }); throw new Error('Plafond non vérifié : source conservée.'); }
     // Journal first, delete the source after — the app's own rule.
+    const masterRel = `${MASTERS_REL}/${sourceSha.slice(0, 12)}_${fileName}`;
+    await safePath(root, path.join(root, masterRel));
     const entry = {
       path: path.dirname(finalTo).slice(root.length).replace(/\\/g, '/'),
       fileName: path.basename(finalTo),
@@ -507,19 +522,19 @@ async function main(): Promise<void> {
       format: 'wav',
       duration: buffer.duration, sampleRate: wav.sampleRate, channels: wav.channels.length, bitDepth: 24,
       key: pitch.keyString, bpm, lufs: calculateAudioMetrics(asAudioBuffer({ ...reread, channels: [reread.channels[strongest]] })).lufs,
-      machine: { from: path.relative(root, file).replace(/\\/g, "/"), sourceSha256: sourceSha, outputSha256: hash(written), lufsBefore: metrics.lufs, gainDb: Number(gainDb.toFixed(2)), truePeakDb: truePeakAfter, confidence: classification.acousticConfidence, details: classification.acousticDetails },
+      machine: { from: path.relative(root, file).replace(/\\/g, "/"), master: masterRel, sourceSha256: sourceSha, outputSha256: writtenSha, lufsBefore: metrics.lufs, gainDb: Number(gainDb.toFixed(2)), truePeakDb: truePeakAfter, confidence: classification.acousticConfidence, details: classification.acousticDetails },
     };
-    try {
-      const journal = await fsp.open(journalPath, 'a');
-      const previousSize = (await journal.stat()).size;
-      try { await journal.writeFile(JSON.stringify(entry) + '\n', 'utf8'); await journal.sync(); }
-      catch (error) { await journal.truncate(previousSize); await journal.sync(); throw error; }
-      finally { await journal.close(); }
-    } catch (error) { await fsp.rm(finalTo, { force: true }); throw error; }
+    try { await appendDurable(journalPath, entry); }
+    catch (error) { await fsp.rm(finalTo, { force: true }); throw error; }
     // A changed source is not the file that was analysed; keep it.
     if (!(await fsp.readFile(file)).equals(original)) throw new Error('Source modifiée pendant le tri : source conservée.');
-    await fsp.unlink(file);
-    duplicates.set(sourceSha, { file: finalTo, sha: hash(written) });
+    try { await moveExclusive(file, path.join(root, masterRel)); }
+    catch (error) {
+      // Le même original est déjà archivé : on ne retire la copie que si elle est identique.
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST' || hash(await fsp.readFile(path.join(root, masterRel))) !== sourceSha) throw error;
+      await fsp.unlink(file);
+    }
+    duplicates.set(sourceSha, { file: finalTo, sha: writtenSha });
 
     results.push({
       from: file, to: finalTo, type: filedType, category: loopInfo.category,
@@ -552,6 +567,12 @@ async function main(): Promise<void> {
     }
     if (r.skipped === undefined) gainApplied++;
   }
+  const broken: string[] = [];
+  for (let at = 0; at < filedInPlace.length; at += 64) {
+    const batch = filedInPlace.slice(at, at + 64);
+    const problems = await Promise.all(batch.map((file) => headerProblem(file).catch((error) => String(error?.message ?? error))));
+    problems.forEach((problem, i) => { if (problem) broken.push(`${path.relative(root, batch[i])} — ${problem}`); });
+  }
   const seconds = (Date.now() - t0) / 1000;
 
   console.log(`machine à trier — ${APPLY ? 'PASSAGE RÉEL' : 'ESSAI À BLANC'} sur ${root}`);
@@ -564,6 +585,9 @@ async function main(): Promise<void> {
   for (const [folder, n] of [...byFolder.entries()].sort((a, b) => b[1] - a[1]).slice(0, 15)) {
     console.log(`  ${folder.padEnd(48)} ${String(n).padStart(6)}`);
   }
+  console.log(`\ndéjà rangés, non retraités : ${filedInPlace.length} (en-tête contrôlé, ${broken.length} abîmé(s))`);
+  for (const line of broken.slice(0, 20)) console.log(`  ✘ ${line}`);
+  if (broken.length > 20) console.log(`  … et ${broken.length - 20} autre(s)`);
   if (skipped.length) {
     console.log('\nrefusés :');
     for (const r of skipped.slice(0, 10)) console.log(`  ${r.from} — ${r.skipped}`);
@@ -583,15 +607,16 @@ async function main(): Promise<void> {
   console.log(`\ntonaltés reconnues : ${keys.length}/${results.length} (les percussions non accordées n'en ont pas) · BPM (boucles) : ${bpms.length}`);
   const meanGain = results.filter((r) => !r.skipped).reduce((a, r) => a + r.gainDb, 0) / Math.max(1, gainApplied);
   console.log(`gain moyen ${APPLY ? 'appliqué' : 'prévu'} : ${meanGain.toFixed(1)} dB (cible ${TARGET_LUFS_ONE_SHOT} LUFS one-shot / ${TARGET_LUFS_LOOP} LUFS boucle)`);
-  console.log('\nexemples :');
-  for (const r of results.filter((x) => !x.skipped).slice(0, 8)) {
+  const shown = results.filter((x) => !x.skipped);
+  const LISTED = args.includes('--tout') ? shown.length : 200;
+  console.log(`\n${APPLY ? 'rangés' : 'plan exact'} : ${shown.length}${shown.length > LISTED ? ` (les ${LISTED} premiers ; --tout pour la liste entière)` : ''}`);
+  for (const r of shown.slice(0, LISTED)) {
     console.log(`  ${path.basename(r.from)}  →  ${r.to ? path.basename(r.to) : '?'}  [${r.type}${r.key ? ' ' + r.key : ''}${r.bpm ? ' ' + r.bpm + ' BPM' : ''}]`);
   }
   if (!APPLY) console.log('\n(essai à blanc : rien n’a été écrit — relancer avec --apply)');
-  if (skipped.length) process.exitCode = 1;
-  } finally {
-    if (lock) { await lock.close(); await fsp.unlink(lockPath); }
-  }
+  if (skipped.length || broken.length) process.exitCode = 1;
+  };
+  await (writes ? withLibraryLock(root, 'Trier la bibliothèque', pass) : pass());
 }
 
 main().catch((err) => {

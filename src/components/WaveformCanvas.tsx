@@ -1348,7 +1348,7 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
               <span>{formatTimeStr(currentTime)} / {formatTimeStr(sample.duration)}</span>
               {sample.key && <span className="text-(--display-marker)">• {sample.key}</span>}
               {sample.bpm && <span className="text-(--display-signal)">• {sample.bpm} BPM</span>}
-              <span className="text-[#C3ACEA]">• {sample.sampleRate} Hz</span>
+              {sample.sampleRate > 0 && <span className="text-[#C3ACEA]">• {sample.sampleRate} Hz</span>}
             </div>
           </div>
 

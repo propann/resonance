@@ -103,7 +103,7 @@ async function main(): Promise<void> {
   console.log(`vérificateur du tri — ${jobs.length} sons échantillonnés dans ${root}${ONLY ? ' (famille ' + ONLY + ')' : ''}\n`);
 
   const rows: Array<{
-    file: string; family: string; lufs: number; tp: number; recognized: string; typeOk: boolean; nameOk: boolean; bucket: string;
+    file: string; rel: string; family: string; lufs: number; tp: number; recognized: string; typeOk: boolean; nameOk: boolean; bucket: string;
   }> = [];
   const perFamily: Record<string, { n: number; lufsOk: number; peakLimited: number; underGained: number; tpOk: number; typeOk: number; nameOk: number }> = {};
 
@@ -142,7 +142,7 @@ async function main(): Promise<void> {
     const typeOk = soundOk && !!declared && expectedDir === actualDir && job.expected.includes(recognized as SampleType);
     const nameOk = /^AZ_[A-Za-z0-9-]+_/.test(base) && !!declared && base.length <= 64;
     const bucket = !soundOk || Number.isNaN(lufs) ? 'non-décodable' : lufsOk ? 'lufs-ok' : peakLimited ? 'plafond-TP' : 'sous-gain';
-    rows.push({ file: base, family: job.family, lufs, tp, recognized, typeOk, nameOk, bucket });
+    rows.push({ file: base, rel: path.relative(root, job.file).split(path.sep).join('/'), family: job.family, lufs, tp, recognized, typeOk, nameOk, bucket });
     const agg = (perFamily[job.family] ??= { n: 0, lufsOk: 0, peakLimited: 0, underGained: 0, tpOk: 0, typeOk: 0, nameOk: 0 });
     agg.n++;
     if (lufsOk) agg.lufsOk++;
@@ -184,6 +184,8 @@ async function main(): Promise<void> {
   // N38 : cohérence stock ↔ manifeste/journal — tout fichier échantillonné dont
   // le manifeste/journal porte une empreinte est re-haché ; un écart = sortie
   // modifiée après journalisation → exit non nul (séparé du sondage acoustique).
+  /** Sons que le tri a déjà montés ou baissés du maximum permis (12 dB). */
+  const gainLimited = new Set<string>();
   let hashMismatch = 0;
   let hashChecked = 0;
   try {
@@ -193,9 +195,10 @@ async function main(): Promise<void> {
       for (const e of entries) {
         if (!e || typeof e !== 'object') continue;
         const entry = e as Record<string, unknown>;
-        const m = entry.machine as { outputSha256?: string } | undefined;
+        const m = entry.machine as { outputSha256?: string; gainDb?: number } | undefined;
         const rel = `${String(entry.path ?? '').replace(/^[/\\]+/, '')}/${String(entry.fileName ?? '')}`;
         const sha = (entry.contentHash as string) || m?.outputSha256;
+        if (typeof m?.gainDb === 'number' && Math.abs(m.gainDb) >= 11.99) gainLimited.add(rel);
         if (typeof sha === 'string' && rel) expectedByRel.set(rel, sha);
       }
     };
@@ -218,7 +221,14 @@ async function main(): Promise<void> {
     }
     console.log(`\ncohérence stock/journal : ${hashChecked} empreintes vérifiées, ${hashMismatch} écart(s)`);
   } catch { /* manifeste illisible : déjà couvert par machine-tri (N31) */ }
-  process.exit(nDec > 0 || nTp < tot || nName < tot || nType < tot || hashMismatch > 0 ? 1 : 0);
+  // N42 : deux verdicts séparés. Un volume trop bas ne peut plus se cacher
+  // derrière une intégrité correcte ; seule exception, le gain déjà au maximum.
+  const unexplained = rows.filter((r) => r.bucket === 'sous-gain' && !gainLimited.has(r.rel));
+  const integrityOk = nDec === 0 && nTp === tot && nName === tot && nType === tot && hashMismatch === 0;
+  console.log(`\nVERDICT intégrité : ${integrityOk ? 'OK' : 'À CORRIGER'}`);
+  console.log(`VERDICT niveau    : ${unexplained.length ? `À VÉRIFIER (${unexplained.length} hors cible)` : 'OK'}${nUnder > unexplained.length ? ` — ${nUnder - unexplained.length} au gain maximum autorisé` : ''}`);
+  for (const r of unexplained.slice(0, 12)) console.log(`  ${r.rel} : ${r.lufs.toFixed(1)} LUFS`);
+  process.exit(!integrityOk ? 1 : unexplained.length ? 3 : 0);
 }
 
 main().catch((err) => {

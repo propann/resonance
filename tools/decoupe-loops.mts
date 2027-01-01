@@ -22,6 +22,7 @@ import {
   ONE_SHOT_PLAN_VERSION,
 } from '../src/services/oneShotPlan';
 import { audioBufferToWavBlob } from '../src/services/audioConverter';
+import { withLibraryLock } from './library-safety.mts';
 const hash = (bytes: Buffer | ArrayBuffer) =>
   createHash('sha256')
     .update(Buffer.from(bytes as ArrayBuffer))
@@ -87,6 +88,7 @@ async function main() {
   const apply = args.includes('--apply'),
     out = path.join(root, '00_RECEPTION', 'LOOP_SLICES');
   await safe(root, out);
+  const pass = async () => {
   const files = (await walk(dir)).slice(skip, skip + limit);
   let accepted = 0,
     count = 0,
@@ -190,6 +192,8 @@ async function main() {
   console.log(
     `${apply ? 'Copies dérivées' : 'DRY-RUN'} : ${accepted} sources, ${count} candidats, ${review} à vérifier. Aucun master modifié.`
   );
+  };
+  await (apply ? withLibraryLock(root, 'Découper les boucles', pass) : pass());
 }
 await main().catch((error) => {
   console.error(error);

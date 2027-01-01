@@ -51,7 +51,15 @@ function parseOriginalPcm(payload, maxFrames) {
 }
 
 function validateOriginalSampler(payload) {
-  const { b, meta } = parseOriginalPcm(payload, OG_MAX_FRAMES);
+  const { b, meta, frames, pcmStart } = parseOriginalPcm(payload, OG_MAX_FRAMES);
+  // Un patch muet ou figé sur une valeur constante n'est pas un son (N78).
+  let min = Infinity, max = -Infinity;
+  for (let j = 0; j < frames; j++) {
+    const n = b.readInt16BE(pcmStart + j * 2);
+    if (n < min) min = n;
+    if (n > max) max = n;
+  }
+  if (max - min < 2) throw new Error('Patch sans signal : rien à envoyer.');
   if (!meta || meta.type !== 'sampler' || meta.synth_version !== 1 || meta.stereo === true ||
       typeof meta.base_freq !== 'number' || !Number.isFinite(meta.base_freq) || meta.base_freq <= 0 ||
       typeof meta.name !== 'string' || !meta.name.trim() || meta.name.length > 24) {

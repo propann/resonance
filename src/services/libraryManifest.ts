@@ -2,6 +2,14 @@ import type { SampleItem } from '../types/sample';
 import { folderIdForPath } from './libraryFolders';
 import { classifySampleForLibrary } from './proFolderOrganizer';
 
+const FILE_FORMATS: Array<SampleItem['format']> = ['wav', 'mp3', 'ogg', 'flac', 'aiff', 'webm', 'm4a'];
+
+/** Une découpe enregistrée n'est reprise que si ses bornes tiennent debout. */
+function isSavedSlice(slice: SampleItem['slices'][number]): boolean {
+  return !!slice && typeof slice.id === 'string' && Number.isFinite(slice.startSec) && Number.isFinite(slice.endSec) &&
+    slice.startSec >= 0 && slice.endSec > slice.startSec;
+}
+
 /**
  * Turns manifest entries into sample items the interface can show.
  *
@@ -43,16 +51,30 @@ export function hydrateManifestEntries(entries: Array<Record<string, unknown>>):
           ? entry.name
           : `sample-${index}`;
     const contentHash = typeof entry.contentHash === 'string' ? entry.contentHash : undefined;
+    // N27 : ce que le catalogue sait est gardé ; ce qu'il ignore vaut 0 et
+    // s'affiche « — », jamais une valeur plausible inventée.
+    const known = (key: string, min: number, max: number): number | undefined => {
+      const value = entry[key];
+      return typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max ? value : undefined;
+    };
+    const peakDb = known('peakDb', -200, 40);
+    const rmsDb = known('rmsDb', -200, 40);
+    const lufs = known('lufs', -200, 40);
+    const spectralCentroid = known('spectralCentroid', 0, 400000);
+    const measured = [peakDb, rmsDb, lufs, spectralCentroid].every((value) => value !== undefined);
+    const extension = fileName.split('.').pop()!.toLowerCase();
+    const slices = Array.isArray(entry.slices) ? (entry.slices as SampleItem['slices']).filter(isSavedSlice) : [];
     return {
       id: `disk-${path}-${fileName}`,
       name: typeof entry.name === 'string' ? entry.name : fileName,
       originalFileName: typeof entry.originalName === 'string' ? entry.originalName : fileName,
-      format: entry.format === 'op-1-aiff' ? 'aiff' : 'wav',
+      format: entry.format === 'op-1-aiff' || /^aiff?$/.test(extension) ? 'aiff'
+        : (FILE_FORMATS.find((format) => format === extension) ?? 'wav'),
       size: 0,
       duration: typeof entry.duration === 'number' ? entry.duration : 0,
-      sampleRate: typeof entry.sampleRate === 'number' ? entry.sampleRate : 48000,
-      bitDepth: typeof entry.bitDepth === 'number' ? entry.bitDepth : 24,
-      channels: 2,
+      sampleRate: known('sampleRate', 1, 768000) ?? 0,
+      bitDepth: known('bitDepth', 1, 64) ?? 0,
+      channels: known('channels', 1, 32) ?? 0,
       bpm: typeof entry.bpm === 'number' ? entry.bpm : undefined,
       key: typeof entry.key === 'string' ? entry.key : undefined,
       type,
@@ -72,17 +94,18 @@ export function hydrateManifestEntries(entries: Array<Record<string, unknown>>):
           originalFileName: fileName,
         } as SampleItem).folderId,
       folderPath: path,
-      favorite: false,
-      rating: 0,
-      measurementsAvailable: false,
-      spectralCentroid: 0,
-      dynamicRangeDb: 0,
-      peakDb: 0,
-      rmsDb: 0,
-      lufs: 0,
-      loudnessGainDb: 0,
-      zeroCrossingRate: 0,
-      slices: [],
+      favorite: entry.favorite === true,
+      rating: known('rating', 0, 5) ?? 0,
+      measurementsAvailable: measured,
+      spectralCentroid: spectralCentroid ?? 0,
+      dynamicRangeDb: known('dynamicRangeDb', 0, 400) ?? 0,
+      peakDb: peakDb ?? 0,
+      rmsDb: rmsDb ?? 0,
+      lufs: lufs ?? 0,
+      loudnessGainDb: known('loudnessGainDb', -200, 200) ?? 0,
+      zeroCrossingRate: known('zeroCrossingRate', 0, 1) ?? 0,
+      slices,
+      isMultiSound: slices.length > 1 || undefined,
       blobUrl: '',
       dateAdded: 0,
       diskPath: `${path.replace(/^\//, '')}/${fileName}`,
@@ -270,8 +293,19 @@ export function reconcileManifestSamples(previous: SampleItem[], hydrated: Sampl
   // deviner à la place de l'usager.
   const hydratedIds = new Set(hydrated.map((s) => s.id));
 
+  // Les mesures faites pendant la séance suivent aussi : le catalogue ne les
+  // connaît pas toujours, et les perdre ferait clignoter l'affichage.
   const carry = (fresh: SampleItem, prior: SampleItem): SampleItem => ({
     ...fresh,
+    ...(!fresh.measurementsAvailable && prior.measurementsAvailable ? {
+      measurementsAvailable: true, peakDb: prior.peakDb, rmsDb: prior.rmsDb, lufs: prior.lufs,
+      spectralCentroid: prior.spectralCentroid, dynamicRangeDb: prior.dynamicRangeDb,
+      zeroCrossingRate: prior.zeroCrossingRate, loudnessGainDb: prior.loudnessGainDb,
+    } : {}),
+    duration: fresh.duration || prior.duration,
+    sampleRate: fresh.sampleRate || prior.sampleRate,
+    channels: fresh.channels || prior.channels,
+    bitDepth: fresh.bitDepth || prior.bitDepth,
     favorite: prior.favorite,
     rating: prior.rating,
     slices: prior.slices,

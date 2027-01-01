@@ -91,7 +91,7 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
       .then(async (rels) => {
         setPackFiles(rels);
         const entries = await Promise.all(
-          rels.map(async (rel) => [rel, await packCoverUrl(kitNameOf(rel))] as const)
+          rels.map(async (rel) => [rel, await packCoverUrl(rel)] as const)
         );
         setKitCovers(Object.fromEntries(entries.filter(([, url]) => !!url)));
       })
