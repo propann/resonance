@@ -13,6 +13,9 @@ Lire ce fichier avant toute mission. Dépôt cible : propann/resonance. Applicat
 - Carte timbrale 3D : explorer par orbite/pan/zoom/recentrage, choisir/écouter, axes réels et unités. Zéro mesure = état vide utile et mesure à la demande ; jamais inventer un point ou une statistique. LOD/échantillonnage affiché, pas de calcul massif implicite.
 - Couleurs/token/typographie du design system Signal Lab. Pas de chrome inutile ni variantes arbitraires de composants. Raccourcis, focus, accessibilité clavier, scroll indépendant, tailles adaptées aux fenêtres réelles. Visuel vivant issu du signal, pas d'animation décorative qui cache un défaut.
 
+- **La logique vit hors des composants.** Dessin de l'onde : `waveform/drawWaveform.ts` (le fond lourd n'est jamais refait pendant la lecture). Rangement : `services/curatorPipeline.ts` (l'original ne part qu'après copie vérifiée et catalogue écrit). Son importé ou enregistré : `services/importedSample.ts`. Fiche d'un kit : `kitContents` dans `services/kitCatalogue.ts`. Les fenêtres lourdes se chargent à la demande (`AppModals.tsx`).
+- **Exporté = écouté.** Une zone, une tranche ou un enregistrement s'écrit sans normalisation ni retrait de DC ajoutés.
+
 ## 2. Cible matérielle, MIDI et audio
 
 - **OP-1 ORIGINAL uniquement.** Drum OG : AIFF PCM mono 16 bits 44,1 kHz ≤12 s, marqueurs 24 pads cohérents ; sampler OG : mono 16 bits 44,1 kHz ≤6 s, métadonnées OG sampler et fréquence de référence réelle. Utiliser encodeurs OG existants ; ne jamais substituer le format Field AIFC stéréo. Les imports Field existants restent en réserve, pas de transfert ou conversion silencieuse. Les formats OP-1/EP-133 sont distincts.

@@ -56,6 +56,8 @@ Les kits et patchs finis vont dans `03_HARDWARE/OP-1_DRUM_PATCHES` et `03_HARDWA
 | Note | seulement si elle est **mesurée** ; jamais pour un kick, une caisse claire, un charleston, un clap, une cymbale ou une percussion | `Cm` |
 | BPM | seulement pour une boucle dont le tempo est mesuré | `128` |
 
+Le type n'est dit qu'une fois : « Kick Deep » rangé en kick devient `AZ_Kick_Deep`, pas `AZ_Kick_Kick_Deep`.
+
 Les codes à trois lettres (`KCK`, `SNR`…) sont une option du renommage en masse, pas la règle de la bibliothèque.
 
 ## 3. Niveaux
@@ -172,7 +174,7 @@ Le temps conseillé pour chaque pad et les 50 styles de la gamme sont dans [CONV
 | Constat | Chez nous |
 |---|---|
 | Teenage Engineering conseille de garder **le même ordre de pads dans tous les kits**, pour changer de kit sans refaire la séquence. | Déjà fait, avec notre ordre. |
-| Certains éditeurs donnent **un thème par kit** (afrobeat, human beatbox, jeux vidéo) et décrivent ses sons : « 3 kicks, 3 snares, 2 cross-sticks ». | Thème : oui. **À faire** : afficher la fiche du contenu. |
+| Certains éditeurs donnent **un thème par kit** (afrobeat, human beatbox, jeux vidéo) et décrivent ses sons : « 3 kicks, 3 snares, 2 cross-sticks ». | Thème : oui. Fiche du contenu : affichée sous chaque kit dans le studio batterie (`kitContents`), d'après le dossier de chaque son. |
 | D'autres kits sont **spécialisés** : 24 grosses caisses, ou 24 caisses claires. | Accepté, mais pas avec la mention « pro », réservée aux kits complets. |
 | Les kits complets proposent **3 kicks et 3 à 4 caisses claires**. | 3 kicks, 2 caisses claires et 2 claps. |
 | Les vendeurs livrent aussi **les sons séparés**, en WAV. | Les sources restent dans la bibliothèque. |

@@ -6,9 +6,9 @@
   "auditSha": "eb2ed9a4400988bd1f1ca4d0a39eae545a681858",
   "mainObserved": "5f1e39c20283d1be1efba538e9c950d24809c2ef",
   "counts": {
-    "OUVERT": 6,
-    "CORRIGE_CANDIDAT": 149,
-    "PARTIEL": 6,
+    "OUVERT": 1,
+    "CORRIGE_CANDIDAT": 150,
+    "PARTIEL": 10,
     "A_QUALIFIER": 8,
     "HISTORIQUE": 9,
     "ROADMAP": 3
@@ -321,13 +321,13 @@
       "id": "S09",
       "priority": "P1",
       "lot": 3,
-      "status": "OUVERT",
+      "status": "PARTIEL",
       "evidence": "lecture de code, test à écrire",
       "problem": "Moteurs/rack/onde : Tests existants de courbes, enveloppes, DSP et rack live, mais pas de qualification audio physique, de stress MIDI ou de recette complète WaveformCanvas (zoom, trim, undo, export égal à aperçu, annulation). Une sortie master protégée en temps réel ne protège pas automatiquement un rendu hors ligne. Tester stabilités, blocages, clips, non-finis et ressources libérées.",
       "closure": "Reproduire sur copie isolée puis satisfaire la correction décrite. Voir audit intégral §3.",
       "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
       "related": [],
-      "note": "Demande une écoute et un vrai clavier MIDI."
+      "note": "Branche fix/interface-intuitive-2027-01-01. Défaut trouvé et corrigé : zone et tranches étaient réécrites en 16 bits avec retrait du décalage continu, donc différentes de l'écoute ; test échantillon par échantillon. Restent l'écoute réelle et un vrai clavier MIDI."
     },
     {
       "id": "S10",
@@ -429,7 +429,8 @@
       "related": [
         "E11",
         "S08"
-      ]
+      ],
+      "note": "Branche fix/interface-intuitive-2027-01-01. Calculs de la carte testés à 50, 10 000 et 100 000 sons (moins de 100 ms par vue). Reste l'accès au clavier."
     },
     {
       "id": "UI-A08",
@@ -905,7 +906,7 @@
       "id": "D01",
       "priority": "P2",
       "lot": 3,
-      "status": "OUVERT",
+      "status": "PARTIEL",
       "evidence": "dette documentée (roadmap, pas nouvelle reproduction)",
       "problem": "WaveformCanvas monolithique; spectrogramme complet redessiné pendant lecture",
       "closure": "Extraire calques/gestes/services sous tests, mesurer frame time, ne pas refaire l'UI.",
@@ -913,13 +914,13 @@
       "related": [
         "Q05"
       ],
-      "note": "Grande réécriture sans effet visible : à faire à part."
+      "note": "Branche fix/interface-intuitive-2027-01-01. Dessin sorti en deux calques testés ; pendant la lecture, seul le dessus est refait. Restent les gestes souris dans le composant."
     },
     {
       "id": "D02",
       "priority": "P1",
       "lot": 1,
-      "status": "OUVERT",
+      "status": "PARTIEL",
       "evidence": "dette documentée (roadmap, pas nouvelle reproduction)",
       "problem": "curatorPipeline encore dans composant et chaîne de mutation dupliquée",
       "closure": "Service pur commun UI/CLI avec préflight, journal, état, annulation.",
@@ -927,13 +928,13 @@
       "related": [
         "S01"
       ],
-      "note": "À faire à part : toucher au rangement demande sa propre recette."
+      "note": "Branche fix/interface-intuitive-2027-01-01. Préparation et rangement sortis dans curatorPipeline.ts, testés sur faux disque (copie abîmée, catalogue refusé, doublon) et essayés dans l'application construite. Restent la commande en ligne et l'annulation."
     },
     {
       "id": "D03",
       "priority": "P2",
       "lot": 4,
-      "status": "OUVERT",
+      "status": "PARTIEL",
       "evidence": "dette documentée (roadmap, pas nouvelle reproduction)",
       "problem": "Op1KitBuilder volumineux ; kit rapide et studio restent deux parcours séparés",
       "closure": "Sous-composants, une recette modifiable partagée, tests chargement et export sans perte.",
@@ -942,7 +943,7 @@
         "E05",
         "DK-03"
       ],
-      "note": "À faire à part, avec des essais de chargement et d'export."
+      "note": "Branche fix/interface-intuitive-2027-01-01. Onglets sortis dans Op1KitTabs.tsx, fiche de contenu ajoutée. Restent la table des pads et la recette commune avec le kit rapide."
     },
     {
       "id": "D04",
@@ -991,7 +992,7 @@
       "id": "D07",
       "priority": "P2",
       "lot": 5,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "dette documentée (roadmap, pas nouvelle reproduction)",
       "problem": "Chunk principal 510 ko minifié et 57 warnings lint sur candidat",
       "closure": "Réduire dette progressivement, mesurer démarrage/fonctions ; aucun refactor massif avant P0.",
@@ -999,7 +1000,7 @@
       "related": [
         "Q04"
       ],
-      "note": "0 erreur de style ; la taille du programme reste à réduire."
+      "note": "Branche fix/interface-intuitive-2027-01-01. Programme principal 564 → 324 ko ; 0 erreur de style, 60 avertissements. Temps de démarrage non chronométré."
     },
     {
       "id": "H01",
@@ -2429,7 +2430,7 @@
         "N17",
         "N18"
       ],
-      "note": "Première note MIDI réglable (d697292). Restent la recette avec l'appareil, la sortie, l'horloge et les CC."
+      "note": "Canal, première note et force de frappe sont pris en compte sur toutes les surfaces de jeu. Restent la recette avec l'appareil ; sortie, horloge et CC sont des fonctions futures."
     },
     {
       "id": "N85",
@@ -2900,8 +2901,8 @@
   },
   "lotInterface": {
     "branch": "fix/interface-intuitive-2027-01-01",
-    "sha": "a9b9503",
-    "tests": "646/646 Vitest, 0 vulnérabilité npm connue",
-    "note": "Lots A à F. Application construite essayée sur une bibliothèque fabriquée, jamais sur la vraie."
+    "sha": "2fe3a18",
+    "tests": "665/665 Vitest",
+    "note": "Lots A à F puis découpage D01, D02, D03, D07. Application construite essayée sur une bibliothèque fabriquée, jamais sur la vraie."
   }
 }

@@ -63,7 +63,8 @@ Portes de vérification à chaque commit :
 - [x] Onde avec zoom, spectre, zones, ligne de volume, fondus, poignées.
 - [x] Découpe par transitoires, calage sur les passages à zéro.
 - [x] Conversion, normalisation EBU R128, presets DSP.
-- [ ] **`WaveformCanvas` (1 871 l) n'a aucun test.** Voir les urgences.
+- [x] Dessin de l'onde sorti du composant, en deux calques testés (`waveform/drawWaveform.ts`).
+- [ ] Gestes souris encore dans `WaveformCanvas` (1 427 l). Voir les urgences.
 
 ### Atelier — refondu le 2026-09-04
 
@@ -138,13 +139,12 @@ Coût : écrire un kit, le copier sur l'OP-1, écouter. Une heure.
 
 ### 2. Mettre `WaveformCanvas` sous test
 
-1 871 lignes, aucun test, et c'est là que va toute la suite : l'onde est
-censée devenir la fenêtre d'édition unique du système. Chaque ajout y est un
-pari. Les maths pures (enveloppes, zones, fondus) sont déjà extraites dans
-`waveform/gainEnvelope.ts` et testées — il faut continuer à sortir la logique
-du composant plutôt que d'essayer de tester le rendu. Découpe recommandée
-dans `docs/AUDIT-2026-12-31.md` §9 : calques de dessin purs, gestes souris en
-hook, `WaveformToolbar`/`WaveformVu`/`SlicePads` en composants.
+Fait le 2027-01-01 : le dessin vit dans `waveform/drawWaveform.ts`, en deux
+calques testés. Le fond (grille, spectrogramme, onde) n'est refait que si le
+son ou l'affichage change ; pendant la lecture, seul le dessus bouge. Une zone
+ou une tranche exportée est exactement ce qu'on a écouté (24 bits, aucun
+traitement ajouté). Reste : sortir les gestes souris dans un hook, puis
+`WaveformToolbar`/`WaveformVu`/`SlicePads` en composants.
 
 ### 3. Finir le ménage de l'atelier
 
@@ -154,10 +154,13 @@ et chiffrage dans `docs/AUDIT-2026-12-31.md` §9). Fait le 2026-12-31
 (chantier atelier) : patches rack ×3, `ColumnHeader`, `makeRackSample`,
 dry/wet ×9 (`rack/modules/_shared.ts`). Reste :
 
-- **`curatorPipeline`** : sortir la pipeline du composant vers un service.
-- **`Op1KitBuilder`** : sous-composants (table des pads, jauge, compression).
-- Perf : le spectrogramme entier est redessiné à ~60 fps pendant la lecture
-  alors que seule la tête bouge.
+- **`services/curatorPipeline.ts`** (fait le 2027-01-01) : préparation et
+  rangement sans interface, testés sur faux disque. Reste : une commande en
+  ligne qui s'en sert, et un bouton d'annulation.
+- **`Op1KitBuilder`** : onglets sortis dans `Op1KitTabs.tsx`. Reste : table des
+  pads, jauge, compression.
+- **`services/importedSample.ts`** : une seule fiche pour un son enregistré au
+  micro ou déposé dans le studio.
 
 ### 4. Relier le kit rapide au studio OP-1
 
@@ -179,17 +182,16 @@ d'abord.
   `CONTINUATION.md`) ; piste restante : la taille du tampon.
 - **Elements, « voix ominous » + archet** : muet, et c'est correct — cette
   synthèse n'utilise pas cet exciteur. Le modèle sonne à la frappe.
-- **Bundle principal 498 ko** : la colonne étant toujours montée, les modules
-  du rack se chargent au démarrage. C'est le prix du temps réel permanent.
+- **Programme principal 324 ko** (564 ko avant le 2027-01-01) : React est à part,
+  la carte, « Ranger » et le guide de l'onde se chargent à la demande.
 - **Dexed** : pas compilé. JUCE est une autre affaire que Plaits. Le contrat
   `EngineBridge` le nomme déjà, la place est prête.
 - **Moteurs natifs dans l'app installée** : chargement réparé, vérifié dans le
   build de production **puis dans l'app packagée** le 2026-12-31 (réinstall
   fraîche, `tools/tester-app-installee.mjs` vert : les 4 moteurs dans
   l'asar, Plaits chargé et joué au clic réel depuis l'exe installé).
-- **55 warnings eslint**, 0 erreur (157 avant le chantier interface).
-  Concentrés dans `synthRackEngine` (19), `op1PatchEncoder` (12),
-  `WaveformCanvas` (5), `AutoCuratorModal` (5), `App` (5).
+- **60 avertissements eslint**, 0 erreur : surtout des types `any` dans
+  `synthRackEngine` et des dépendances de hooks.
 
 ## Roadmap produit
 
