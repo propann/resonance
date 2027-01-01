@@ -6,18 +6,18 @@ Référence des audits 02–05 : `1a5751e84f2123d6d8f7f2ebe51e75aee1422f79` (PR 
 
 ## 1. Tableau de bord
 
-**160 entrées de suivi**, avec liens et critères de clôture. Ce sont des tickets/constats, et non 147 bugs indépendants : plusieurs symptômes ont la même cause ; les références croisées évitent de compter deux fois une réparation. Les entrées historiques et roadmap sont exclues des anomalies ouvertes.
+**168 entrées de suivi**, avec liens et critères de clôture. Ce sont des tickets/constats, et non 147 bugs indépendants : plusieurs symptômes ont la même cause ; les références croisées évitent de compter deux fois une réparation. Les entrées historiques et roadmap sont exclues des anomalies ouvertes.
 
 | Statut | Nombre | Sens |
 |---|---:|---|
-| OUVERT | 114 | Correction à faire ou dette identifiée ; lire le niveau de preuve. |
+| OUVERT | 122 | Correction à faire ou dette identifiée ; lire le niveau de preuve. |
 | CORRIGE_CANDIDAT | 19 | Correctif sur PR #4 (y compris partie #5), intégrés depuis, clôtures non déduites de la fusion ; qualification physique manquante. |
 | PARTIEL | 7 | Une partie réparée, reste des critères de recette. |
 | A_QUALIFIER | 8 | Test/condition de sortie manquant, pas nécessairement un bug. |
 | HISTORIQUE | 9 | Correction/documentation antérieure conservée, ne pas refaire sans régression. |
 | ROADMAP | 3 | Fonction future, pas un défaut de version actuelle. |
 
-**37 entrées P0 ouvertes** (32 reproduites/mesurées, 5 constats statiques de sûreté). Ne pas les confondre avec des incidents réellement survenus sur la bibliothèque de l'opérateur. P0 : blocage de la chaîne concernée; P1 : fonctionnement/qualité/fiabilité; P2 : dette/ergonomie. Une P0 à qualifier, Q03, impose aussi le contrôle matériel avant transfert réel.
+**40 entrées P0 ouvertes** (35 reproduites/mesurées, 5 constats statiques de sûreté). Ne pas les confondre avec des incidents réellement survenus sur la bibliothèque de l'opérateur. P0 : blocage de la chaîne concernée; P1 : fonctionnement/qualité/fiabilité; P2 : dette/ergonomie. Une P0 à qualifier, Q03, impose aussi le contrôle matériel avant transfert réel.
 
 ### Ordre de traitement impératif
 
@@ -234,16 +234,31 @@ Les ID historiques ne changent pas. N01–N05 reproduits, N06 statique; N07–N2
 | N76 | P1 | OUVERT | --check appelle buildPack avant contrôle au lieu de lire fichier pack stocké. — constat statique | Séparer contrôle fichier existant et recette, test pack corrompu. | [source](https://github.com/propann/resonance/blob/5f1e39c20283d1be1efba538e9c950d24809c2ef/tools/fabrique-pack-batterie.mts) |
 | N77 | P0 | OUVERT | audit-kits-zones accepte pack sans schéma, 24 pads sur même WAV texte, fausse pochette, distinct=1, 19 zones de repli; exit 0 et ok=true. — reproduction sur fixture (audit 06) | Qualifier les fichiers enregistrés, schema, PCM décodé distinct et audible, rôle réel, couverture valide; aucun verdict pro sur noms/chemins. | [source](https://github.com/propann/resonance/blob/5f1e39c20283d1be1efba538e9c950d24809c2ef/tools/audit-kits-zones.mts) |
 
+### Audit 07 — compatibilité matérielle OG (candidat #12)
+
+| ID | Priorité | Statut | Problème et preuve | Critère de clôture | Référence |
+|---|---|---|---|---|---|
+| N78 | P1 | OUVERT | Garde IPC OG accepte 4410 frames nulles. — reproduction fixture | Contrôle de signal AC/validité, avertissement et confirmation si silence volontaire. | [source](https://github.com/propann/resonance/blob/bbd1e3933e44a3fcc8f6a0dbd34f7f4d6fc21be6/desktop/op1OriginalGuard.cjs) |
+| N79 | P0 | OUVERT | Refresh tardif A remplace B, stockage B associé aux packs A. — reproduction store simulé | Annuler résultats obsolètes et lier détection/stockage/session. | [source](https://github.com/propann/resonance/blob/bbd1e3933e44a3fcc8f6a0dbd34f7f4d6fc21be6/src/stores/op1Store.ts) |
+| N80 | P1 | OUVERT | Enregistreur génère preview WAV pic 0,977 mais App sauvegarde PCM non normalisé pic 0,05, métadonnées -0,2dBFS. — reproduction numérique + chemin App statique | Même PCM écouté, mesuré, sauvé; source préservée; traitement optionnel. | [source](https://github.com/propann/resonance/blob/bbd1e3933e44a3fcc8f6a0dbd34f7f4d6fc21be6/src/components/AudioRecorderModal.tsx) |
+| N81 | P0 | OUVERT | Deux dossiers ressemblant à OP-1 : choisit automatiquement premier, copie ordinaire, aucune identité/modèle. — reproduction IPC simulé | Choix explicite du volume, profil attesté, refuser ambiguïté et changement. | [source](https://github.com/propann/resonance/blob/bbd1e3933e44a3fcc8f6a0dbd34f7f4d6fc21be6/desktop/main.cjs) |
+| N82 | P0 | OUVERT | Stockage compte 34 drum directs, ignore sous-dossiers/synth; capacité firmware non exposée. — reproduction IPC simulé | Inventaire par famille et profil firmware confirmé, vérifier octets et slots avant transfert. | [source](https://github.com/propann/resonance/blob/bbd1e3933e44a3fcc8f6a0dbd34f7f4d6fc21be6/desktop/main.cjs) |
+| N83 | P1 | OUVERT | Header et aide annoncent synth Field stéréo, marqueurs drum 0..4095 obsolètes. — constat statique | Harmoniser OG original et aide ; format Field archivé hors parcours OG. | [source](https://github.com/propann/resonance/blob/bbd1e3933e44a3fcc8f6a0dbd34f7f4d6fc21be6/src/components/DocumentationModal.tsx) |
+| N84 | P1 | OUVERT | Canal MIDI non sélectionnable, plage 24–47 fixée, vélocité drum/synth ignorée; sortie/clock/CC non implémentés. — constat statique | Canal et plage calibrable, vélocité et diagnostic; distinguer fonctions futures et tests matériels. | [source](https://github.com/propann/resonance/blob/bbd1e3933e44a3fcc8f6a0dbd34f7f4d6fc21be6/src/hooks/useMidiInput.ts) |
+| N85 | P1 | OUVERT | Aperçu drum impose loop:false et note-off ignoré, 2 modes logiciels vs 3 physiques. — constat statique | Prévisualisation et représentation des modes réels OG, tests de lecture et export. | [source](https://github.com/propann/resonance/blob/bbd1e3933e44a3fcc8f6a0dbd34f7f4d6fc21be6/src/components/Op1KitBuilderModal.tsx) |
+
 ## 3. Protocole de suivi pour chaque agent
 
 - Lire le registre JSON et le rapport d'origine avant de coder. Vérifier `git fetch` et SHA de base ; créer une branche dédiée au lot. Ne pas écraser le travail des autres agents.
 - Pour chaque ID : preuve rouge sur source fictive, correction ciblée, test vert, contrôle de régression et preuve reproductible. Publier commit+PR, puis indiquer les IDs traités et les tests exacts.
 - Ne passer à CORRIGE_CANDIDAT qu'après relecture du code et réussite du test rouge→vert. PARTIEL si un critère manque. Clôture finale seulement au SHA intégré avec qualification correspondant au risque. Aucune clôture par simple fusion, ou parce qu'un ancien test passe.
-- Si une anomalie est un doublon de cause, conservez l'ID et le lien vers la correction commune. Si un nouveau problème apparaît, attribuez N78, N79… ; ne renumérotez pas les IDs existants.
+- Si une anomalie est un doublon de cause, conservez l'ID et le lien vers la correction commune. Si un nouveau problème apparaît, attribuez N86, N87… ; ne renumérotez pas les IDs existants.
 - Les 377 tests Vitest + 7 tests Node réussis sur le candidat ne couvrent pas les contre-exemples du rapport intégral. Les constats des audits 02 à 05 restent ouverts tant que les nouvelles assertions de conformité ne passent pas. Rejouer les tests des PR #4/#5 puis créer des tests de conformité (les scripts d'observation de #6 ne doivent pas devenir des tests qui exigent un bug).
 - Les tests audio utilisent signaux de mesure et/ou fichiers autorisés de l'opérateur sur copie. Pas de musique ou samples tiers ajoutés au dépôt. Aucune opération sur la collection réelle ou hardware avant sauvegarde, simulation et GO.
 
 ## 4. Fichier machine et sources
+
+- [Audit OP-1 original, profils firmware et recette matérielle (audit 07)](AUDIT-OP1-ORIGINAL-COMPAT-2027-01-01.md).
 
 - [Audit navigation, synthèse et choix OP-1 original (audit 06)](AUDIT-NAVIGATION-SYNTH-2027-01-01.md).
 

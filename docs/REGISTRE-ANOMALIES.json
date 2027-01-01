@@ -6,7 +6,7 @@
   "auditSha": "eb2ed9a4400988bd1f1ca4d0a39eae545a681858",
   "mainObserved": "5f1e39c20283d1be1efba538e9c950d24809c2ef",
   "counts": {
-    "OUVERT": 114,
+    "OUVERT": 122,
     "CORRIGE_CANDIDAT": 19,
     "PARTIEL": 7,
     "A_QUALIFIER": 8,
@@ -50,7 +50,10 @@
     "N58",
     "N69",
     "N74",
-    "N77"
+    "N77",
+    "N79",
+    "N81",
+    "N82"
   ],
   "lots": {
     "0": "Historique et roadmap",
@@ -2225,9 +2228,129 @@
         "N38",
         "N76"
       ]
+    },
+    {
+      "id": "N78",
+      "priority": "P1",
+      "lot": 4,
+      "status": "OUVERT",
+      "evidence": "reproduction fixture",
+      "problem": "Garde IPC OG accepte 4410 frames nulles.",
+      "closure": "Contrôle de signal AC/validité, avertissement et confirmation si silence volontaire.",
+      "source": "https://github.com/propann/resonance/blob/bbd1e3933e44a3fcc8f6a0dbd34f7f4d6fc21be6/desktop/op1OriginalGuard.cjs",
+      "proof": "AUDIT-OP1-ORIGINAL-COMPAT-2027-01-01.md",
+      "related": [
+        "N15",
+        "N74"
+      ]
+    },
+    {
+      "id": "N79",
+      "priority": "P0",
+      "lot": 4,
+      "status": "OUVERT",
+      "evidence": "reproduction store simulé",
+      "problem": "Refresh tardif A remplace B, stockage B associé aux packs A.",
+      "closure": "Annuler résultats obsolètes et lier détection/stockage/session.",
+      "source": "https://github.com/propann/resonance/blob/bbd1e3933e44a3fcc8f6a0dbd34f7f4d6fc21be6/src/stores/op1Store.ts",
+      "proof": "AUDIT-OP1-ORIGINAL-COMPAT-2027-01-01.md",
+      "related": [
+        "N53",
+        "N81"
+      ]
+    },
+    {
+      "id": "N80",
+      "priority": "P1",
+      "lot": 3,
+      "status": "OUVERT",
+      "evidence": "reproduction numérique + chemin App statique",
+      "problem": "Enregistreur génère preview WAV pic 0,977 mais App sauvegarde PCM non normalisé pic 0,05, métadonnées -0,2dBFS.",
+      "closure": "Même PCM écouté, mesuré, sauvé; source préservée; traitement optionnel.",
+      "source": "https://github.com/propann/resonance/blob/bbd1e3933e44a3fcc8f6a0dbd34f7f4d6fc21be6/src/components/AudioRecorderModal.tsx",
+      "proof": "AUDIT-OP1-ORIGINAL-COMPAT-2027-01-01.md",
+      "related": [
+        "E16",
+        "N27"
+      ]
+    },
+    {
+      "id": "N81",
+      "priority": "P0",
+      "lot": 4,
+      "status": "OUVERT",
+      "evidence": "reproduction IPC simulé",
+      "problem": "Deux dossiers ressemblant à OP-1 : choisit automatiquement premier, copie ordinaire, aucune identité/modèle.",
+      "closure": "Choix explicite du volume, profil attesté, refuser ambiguïté et changement.",
+      "source": "https://github.com/propann/resonance/blob/bbd1e3933e44a3fcc8f6a0dbd34f7f4d6fc21be6/desktop/main.cjs",
+      "proof": "AUDIT-OP1-ORIGINAL-COMPAT-2027-01-01.md",
+      "related": [
+        "N53",
+        "N74",
+        "N79"
+      ]
+    },
+    {
+      "id": "N82",
+      "priority": "P0",
+      "lot": 4,
+      "status": "OUVERT",
+      "evidence": "reproduction IPC simulé",
+      "problem": "Stockage compte 34 drum directs, ignore sous-dossiers/synth; capacité firmware non exposée.",
+      "closure": "Inventaire par famille et profil firmware confirmé, vérifier octets et slots avant transfert.",
+      "source": "https://github.com/propann/resonance/blob/bbd1e3933e44a3fcc8f6a0dbd34f7f4d6fc21be6/desktop/main.cjs",
+      "proof": "AUDIT-OP1-ORIGINAL-COMPAT-2027-01-01.md",
+      "related": [
+        "E07",
+        "N81"
+      ]
+    },
+    {
+      "id": "N83",
+      "priority": "P1",
+      "lot": 5,
+      "status": "OUVERT",
+      "evidence": "constat statique",
+      "problem": "Header et aide annoncent synth Field stéréo, marqueurs drum 0..4095 obsolètes.",
+      "closure": "Harmoniser OG original et aide ; format Field archivé hors parcours OG.",
+      "source": "https://github.com/propann/resonance/blob/bbd1e3933e44a3fcc8f6a0dbd34f7f4d6fc21be6/src/components/DocumentationModal.tsx",
+      "proof": "AUDIT-OP1-ORIGINAL-COMPAT-2027-01-01.md",
+      "related": [
+        "N74"
+      ]
+    },
+    {
+      "id": "N84",
+      "priority": "P1",
+      "lot": 4,
+      "status": "OUVERT",
+      "evidence": "constat statique",
+      "problem": "Canal MIDI non sélectionnable, plage 24–47 fixée, vélocité drum/synth ignorée; sortie/clock/CC non implémentés.",
+      "closure": "Canal et plage calibrable, vélocité et diagnostic; distinguer fonctions futures et tests matériels.",
+      "source": "https://github.com/propann/resonance/blob/bbd1e3933e44a3fcc8f6a0dbd34f7f4d6fc21be6/src/hooks/useMidiInput.ts",
+      "proof": "AUDIT-OP1-ORIGINAL-COMPAT-2027-01-01.md",
+      "related": [
+        "N17",
+        "N18"
+      ]
+    },
+    {
+      "id": "N85",
+      "priority": "P1",
+      "lot": 3,
+      "status": "OUVERT",
+      "evidence": "constat statique",
+      "problem": "Aperçu drum impose loop:false et note-off ignoré, 2 modes logiciels vs 3 physiques.",
+      "closure": "Prévisualisation et représentation des modes réels OG, tests de lecture et export.",
+      "source": "https://github.com/propann/resonance/blob/bbd1e3933e44a3fcc8f6a0dbd34f7f4d6fc21be6/src/components/Op1KitBuilderModal.tsx",
+      "proof": "AUDIT-OP1-ORIGINAL-COMPAT-2027-01-01.md",
+      "related": [
+        "N09",
+        "N74"
+      ]
     }
   ],
-  "latestAudit": "AUDIT-NAVIGATION-SYNTH-2027-01-01.md",
+  "latestAudit": "AUDIT-OP1-ORIGINAL-COMPAT-2027-01-01.md",
   "mission": "MISSION-AGENT-QUALITE-2027-01-01.md",
-  "latestAuditedSha": "5f1e39c20283d1be1efba538e9c950d24809c2ef"
+  "latestAuditedSha": "bbd1e3933e44a3fcc8f6a0dbd34f7f4d6fc21be6"
 }

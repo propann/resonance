@@ -1,0 +1,17 @@
+{
+  "base": "bbd1e39",
+  "N81": {
+    "candidates": 2,
+    "chosenFirstOrdinaryCopy": true,
+    "picker": false,
+    "model": false,
+    "firmware": false
+  },
+  "N82": {
+    "directDrumEntries": 34,
+    "nestedDrumEntriesOmitted": 1,
+    "synthEntriesOmitted": 1,
+    "profileCapacityExposed": false,
+    "totalBytesMeasured": true
+  }
+}
