@@ -6,7 +6,7 @@
   "auditSha": "eb2ed9a4400988bd1f1ca4d0a39eae545a681858",
   "mainObserved": "8cf0b6adbbf824281a2df94cc21a2e706ab15cef",
   "counts": {
-    "OUVERT": 60,
+    "OUVERT": 80,
     "CORRIGE_CANDIDAT": 19,
     "PARTIEL": 7,
     "A_QUALIFIER": 8,
@@ -30,7 +30,16 @@
     "N14",
     "N15",
     "N19",
-    "N20"
+    "N20",
+    "N28",
+    "N30",
+    "N31",
+    "N32",
+    "N37",
+    "N38",
+    "N40",
+    "N41",
+    "N46"
   ],
   "lots": {
     "0": "Historique et roadmap",
@@ -812,12 +821,17 @@
       "status": "A_QUALIFIER",
       "evidence": "recette ou exigence produit manquante",
       "problem": "Stock réel non audité : pas de taux de classement indépendant ni stress test reproductible actuel.",
-      "closure": "Copie autorisée, échantillon stratifié par famille, dry-run, taux de refus/doute, erreurs d'étiquettes, performance et RAM 1k/10k/250k metadata.",
+      "closure": "Copie autorisée, échantillon stratifié par famille, dry-run, taux de refus/doute, erreurs d'étiquettes, performance et RAM 1k/10k/250k metadata. Benchmark livré (lecture seule), corpus à étiqueter indépendamment, split par groupe/source, comparer aveugle/nom et calibrer l'abstention. Aucun score réel disponible.",
       "source": "https://github.com/propann/resonance/blob/5423e7cb5dcace2d5a22664c8f827ff1763582cc/docs/CONVENTION-KITS-PRO-2027-01-01.md",
       "related": [
         "TRI-08",
-        "N03"
-      ]
+        "N03",
+        "N43",
+        "N36",
+        "N45",
+        "N46"
+      ],
+      "proof": "QUALIFICATION-RECONNAISSANCE-SONS.md"
     },
     {
       "id": "Q05",
@@ -1395,7 +1409,310 @@
         "N18",
         "N21"
       ]
+    },
+    {
+      "id": "N27",
+      "priority": "P1",
+      "lot": 2,
+      "status": "OUVERT",
+      "evidence": "Reproduction CLI/codec/lecture sur fixture (audit 04)",
+      "problem": "Hydratation efface canaux/mesures/favori/évaluation pourtant fournis; 48k/24b/stéréo inventés si inconnus.",
+      "closure": "Champs validés et provenance conservés, inconnues null, réouverture des métadonnées et UI.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/services/libraryManifest.ts",
+      "proof": "AUDIT-TRI-INTEGRITE-2027-01-01.md",
+      "related": [
+        "UI-A08",
+        "S07"
+      ]
+    },
+    {
+      "id": "N28",
+      "priority": "P0",
+      "lot": 2,
+      "status": "OUVERT",
+      "evidence": "Reproduction CLI/codec/lecture sur fixture (audit 04)",
+      "problem": "Rebuild enlève le patch hardware du manifeste et inscrit le fichier non traité de réception.",
+      "closure": "Périmètre canonique par espace, préserver hardware et ne jamais promouvoir réception.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/tools/machine-tri.mts",
+      "proof": "AUDIT-TRI-INTEGRITE-2027-01-01.md",
+      "related": [
+        "S03",
+        "E06"
+      ]
+    },
+    {
+      "id": "N29",
+      "priority": "P1",
+      "lot": 1,
+      "status": "OUVERT",
+      "evidence": "Reproduction CLI/codec/lecture sur fixture (audit 04)",
+      "problem": "WAV invalide dans dossier canonique AZ ignoré, apply exit0.",
+      "closure": "Séparer déjà rangé de contenu vérifié, rapport des ignorés et recette d'intégrité.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/tools/machine-tri.mts",
+      "proof": "AUDIT-TRI-INTEGRITE-2027-01-01.md",
+      "related": [
+        "TRI-01",
+        "N38"
+      ]
+    },
+    {
+      "id": "N30",
+      "priority": "P0",
+      "lot": 2,
+      "status": "OUVERT",
+      "evidence": "Reproduction CLI/codec/lecture sur fixture (audit 04)",
+      "problem": "Tri d'un son indexé: ancien chemin fantôme et perte rating/notes dans nouvelle entrée.",
+      "closure": "Identité stable, move/tombstone et métadonnées transactionnels, une seule entrée active.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/tools/machine-tri.mts",
+      "proof": "AUDIT-TRI-INTEGRITE-2027-01-01.md",
+      "related": [
+        "E06",
+        "S03",
+        "N28"
+      ]
+    },
+    {
+      "id": "N31",
+      "priority": "P0",
+      "lot": 1,
+      "status": "OUVERT",
+      "evidence": "Reproduction CLI/codec/lecture sur fixture (audit 04)",
+      "problem": "Snapshot samples objet invalide : apply retire source et journalise, UI ne peut pas charger cet index.",
+      "closure": "Refuser schéma snapshot/journal invalide avant toute mutation.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/tools/machine-tri.mts",
+      "proof": "AUDIT-TRI-INTEGRITE-2027-01-01.md",
+      "related": [
+        "E13",
+        "S03"
+      ]
+    },
+    {
+      "id": "N32",
+      "priority": "P0",
+      "lot": 1,
+      "status": "OUVERT",
+      "evidence": "Reproduction CLI/codec/lecture sur fixture (audit 04)",
+      "problem": "WAV LIST/INFO/INAM perdu à la normalisation, source originale retirée.",
+      "closure": "Master immutable avec chunks natifs, dérivé explicite et SHA, aucune suppression du master.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/tools/machine-tri.mts",
+      "proof": "AUDIT-TRI-INTEGRITE-2027-01-01.md",
+      "related": [
+        "E16",
+        "S02"
+      ]
+    },
+    {
+      "id": "N33",
+      "priority": "P1",
+      "lot": 3,
+      "status": "OUVERT",
+      "evidence": "Reproduction CLI/codec/lecture sur fixture (audit 04)",
+      "problem": "Decode WAV accepte blockAlign=1 et byteRate=1 au lieu de 3/72000.",
+      "closure": "Vérifier entête complet, codecs/chunks/longueurs et refuser contradictions.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/tools/wav-node.mts",
+      "proof": "AUDIT-TRI-INTEGRITE-2027-01-01.md",
+      "related": [
+        "E02",
+        "N14"
+      ]
+    },
+    {
+      "id": "N34",
+      "priority": "P1",
+      "lot": 3,
+      "status": "OUVERT",
+      "evidence": "Reproduction CLI/codec/lecture sur fixture (audit 04)",
+      "problem": "system_alert et breakfast_hit .12s reconnus boucle 1 mesure sans BPM.",
+      "closure": "Tokenisation et preuve structure, mesures inconnues si pas de tempo.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/services/audioAnalyzer.ts",
+      "proof": "AUDIT-TRI-INTEGRITE-2027-01-01.md",
+      "related": [
+        "N44",
+        "N45"
+      ]
+    },
+    {
+      "id": "N35",
+      "priority": "P1",
+      "lot": 3,
+      "status": "OUVERT",
+      "evidence": "Reproduction CLI/codec/lecture sur fixture (audit 04)",
+      "problem": "Worker app : silence .3s déclaré kick confiance .92, C maj .78.",
+      "closure": "Garde AC/silence avant analyses, aucune note/type inventé.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/services/analysisWorker.ts",
+      "proof": "AUDIT-TRI-INTEGRITE-2027-01-01.md",
+      "related": [
+        "TRI-01",
+        "N46"
+      ]
+    },
+    {
+      "id": "N36",
+      "priority": "P1",
+      "lot": 3,
+      "status": "OUVERT",
+      "evidence": "Reproduction CLI/codec/lecture sur fixture (audit 04)",
+      "problem": "Même signal 8k à 24k→96k : pseudo-centroïde 9338→1336 et hi-hat→percussion.",
+      "closure": "Features fréquentielles réelles en Hz et invariance au taux à qualifier, abstention.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/services/audioAnalyzer.ts",
+      "proof": "AUDIT-TRI-INTEGRITE-2027-01-01.md",
+      "related": [
+        "S08",
+        "Q04"
+      ]
+    },
+    {
+      "id": "N37",
+      "priority": "P0",
+      "lot": 1,
+      "status": "OUVERT",
+      "evidence": "Reproduction CLI/codec/lecture sur fixture (audit 04)",
+      "problem": "Vérificateur suit un lien intermédiaire hors racine sélectionnée (sibling fictif) et exit0.",
+      "closure": "Confinement réel de tous composants, test jonctions/liens et périmètre.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/tools/verifier-tri.mts",
+      "proof": "AUDIT-TRI-INTEGRITE-2027-01-01.md",
+      "related": [
+        "TRI-07"
+      ]
+    },
+    {
+      "id": "N38",
+      "priority": "P0",
+      "lot": 1,
+      "status": "OUVERT",
+      "evidence": "Reproduction CLI/codec/lecture sur fixture (audit 04)",
+      "problem": "Sortie modifiée après journal, SHA différent, vérificateur exit0.",
+      "closure": "Contrôle exhaustif identité et cohérence stock-reçus, séparé du sondage acoustique.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/tools/verifier-tri.mts",
+      "proof": "AUDIT-TRI-INTEGRITE-2027-01-01.md",
+      "related": [
+        "TRI-05",
+        "N42"
+      ]
+    },
+    {
+      "id": "N39",
+      "priority": "P1",
+      "lot": 1,
+      "status": "OUVERT",
+      "evidence": "Reproduction CLI/codec/lecture sur fixture (audit 04)",
+      "problem": "Simulation propose deux cibles identiques, application met un suffixe à la seconde.",
+      "closure": "Même plan et réserve de noms entre simulation/application, liste exhaustive.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/tools/machine-tri.mts",
+      "proof": "AUDIT-TRI-INTEGRITE-2027-01-01.md",
+      "related": [
+        "TRI-04"
+      ]
+    },
+    {
+      "id": "N40",
+      "priority": "P0",
+      "lot": 1,
+      "status": "OUVERT",
+      "evidence": "Reproduction CLI/codec/lecture sur fixture (audit 04)",
+      "problem": "Arrêt après sortie avant journal : source intacte, sortie orpheline, verrou; rejeu refuse doublon numérique sans journaliser.",
+      "closure": "Staging + reprise par SHA/ID et état durable; pas de suppression automatique.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/tools/machine-tri.mts",
+      "proof": "AUDIT-TRI-INTEGRITE-2027-01-01.md",
+      "related": [
+        "TRI-06",
+        "N41"
+      ]
+    },
+    {
+      "id": "N41",
+      "priority": "P0",
+      "lot": 2,
+      "status": "OUVERT",
+      "evidence": "Reproduction CLI/codec/lecture sur fixture (audit 04)",
+      "problem": "Arrêt après remplacement snapshot avant retrait journal : lecteur app ressuscite une entrée absente.",
+      "closure": "Checkpoint journal dans snapshot, séquences idempotentes, crash à chaque étape.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/tools/machine-tri.mts",
+      "proof": "AUDIT-TRI-INTEGRITE-2027-01-01.md",
+      "related": [
+        "S03",
+        "N30",
+        "N40"
+      ]
+    },
+    {
+      "id": "N42",
+      "priority": "P1",
+      "lot": 3,
+      "status": "OUVERT",
+      "evidence": "Reproduction CLI/codec/lecture sur fixture (audit 04)",
+      "problem": "Sous-gain 1/1 sans plafond atteint mais vérificateur exit0.",
+      "closure": "Verdicts séparés intégrité/niveau et exception explicitée, pas de vert global faux.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/tools/verifier-tri.mts",
+      "proof": "AUDIT-TRI-INTEGRITE-2027-01-01.md",
+      "related": [
+        "S08",
+        "N38"
+      ]
+    },
+    {
+      "id": "N43",
+      "priority": "P1",
+      "lot": 3,
+      "status": "OUVERT",
+      "evidence": "Reproduction CLI/codec/lecture sur fixture (audit 04)",
+      "problem": "Même PCM, nom kick/vocal incompatible, deux confiances dites acoustiques .97 (Keyword).",
+      "closure": "Nom et acoustique séparés, benchmark aveugle et incertitude/abstention, calibration par classe.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/services/audioAnalyzer.ts",
+      "proof": "AUDIT-TRI-INTEGRITE-2027-01-01.md",
+      "related": [
+        "Q04",
+        "N36",
+        "N45"
+      ]
+    },
+    {
+      "id": "N44",
+      "priority": "P1",
+      "lot": 2,
+      "status": "OUVERT",
+      "evidence": "Reproduction CLI/codec/lecture sur fixture (audit 04)",
+      "problem": "Rebuild: prise n°99 devient BPM 99; MP3 déclaré WAV.",
+      "closure": "Grammaire non ambiguë, étiquette déclarée/non mesurée, codec réellement lu.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/services/manifestRebuilder.ts",
+      "proof": "AUDIT-TRI-INTEGRITE-2027-01-01.md",
+      "related": [
+        "S03",
+        "N27",
+        "N34"
+      ]
+    },
+    {
+      "id": "N45",
+      "priority": "P1",
+      "lot": 3,
+      "status": "OUVERT",
+      "evidence": "Reproduction CLI/codec/lecture sur fixture (audit 04)",
+      "problem": "Writer kick loop avec VocalPack → dossier vocals, propre vérificateur refuse.",
+      "closure": "Un seul moteur destination/contrôle, type et structure prioritaires sur token vendeur.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/services/proFolderOrganizer.ts",
+      "proof": "AUDIT-TRI-INTEGRITE-2027-01-01.md",
+      "related": [
+        "N43",
+        "N34"
+      ]
+    },
+    {
+      "id": "N46",
+      "priority": "P0",
+      "lot": 1,
+      "status": "OUVERT",
+      "evidence": "Reproduction CLI/codec/lecture sur fixture (audit 04)",
+      "problem": "DC seul constant .1 → kick amplifié .398107 sans énergie AC; source retirée, verifier exit0.",
+      "closure": "Garde AC/validité avant transformation, rejet/quarantaine, conserver master et reçu.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/tools/machine-tri.mts",
+      "proof": "AUDIT-TRI-INTEGRITE-2027-01-01.md",
+      "related": [
+        "N35",
+        "E01",
+        "N32"
+      ]
     }
   ],
-  "latestAudit": "AUDIT-LECTURE-EDITION-MIDI-2027-01-01.md"
+  "latestAudit": "AUDIT-TRI-INTEGRITE-2027-01-01.md"
 }

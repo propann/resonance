@@ -1,0 +1,191 @@
+{
+  "N27": {
+    "known": {
+      "channels": 2,
+      "peak": 0,
+      "lufs": 0,
+      "available": false,
+      "favorite": false,
+      "rating": 0
+    },
+    "unknown": {
+      "rate": 48000,
+      "depth": 24,
+      "channels": 2
+    }
+  },
+  "N28": {
+    "exit": 0,
+    "paths": [
+      "00_RECEPTION/incoming.wav",
+      "01_ONE_SHOTS/01_DRUMS/01_KICKS/AZ_Kick_existing.wav"
+    ],
+    "hardwareStillOnDisk": true
+  },
+  "N29": {
+    "exit": 0,
+    "sourceStillThere": true,
+    "journalExists": false,
+    "report": []
+  },
+  "N30": {
+    "exit": 0,
+    "oldExists": false,
+    "snapshotEntries": 1,
+    "journalEntries": 1,
+    "newPath": "01_ONE_SHOTS/01_DRUMS/01_KICKS/AZ_Kick_Kick_probe.wav",
+    "ratingPreserved": null,
+    "notesPreserved": null
+  },
+  "N31": {
+    "exit": 0,
+    "sourceExists": false,
+    "invalidSnapshotStillPresent": true,
+    "journalEntries": 1
+  },
+  "N32": {
+    "exit": 0,
+    "sourceExists": false,
+    "originalLIST": true,
+    "outputLIST": false,
+    "metadataSentinelRetained": false
+  },
+  "N33": {
+    "accepted": true,
+    "blockAlign": 1,
+    "expectedAlign": 3,
+    "byteRate": 1,
+    "expectedRate": 72000
+  },
+  "N34": {
+    "duration": 0.12,
+    "system": {
+      "isLoop": true,
+      "loopBars": 1,
+      "estimatedBars": 1,
+      "category": "loop"
+    },
+    "breakfast": {
+      "isLoop": true,
+      "loopBars": 1,
+      "estimatedBars": 1,
+      "category": "loop"
+    }
+  },
+  "N35": {
+    "peak": -96,
+    "type": "kick",
+    "confidence": 0.92,
+    "key": {
+      "keyString": "C maj",
+      "mode": "maj",
+      "rootNote": "C",
+      "confidence": 0.78
+    }
+  },
+  "N36": {
+    "frequency": 8000,
+    "at24k": {
+      "centroid": 9338,
+      "type": "hihat"
+    },
+    "at96k": {
+      "centroid": 1336,
+      "type": "percussion"
+    }
+  },
+  "N37": {
+    "exit": 0,
+    "examinedOutsideSelectedFixture": true
+  },
+  "N38": {
+    "exit": 0,
+    "hashMatches": false,
+    "total": "total : 1 — LUFS ok 0/1, plafonnés TP 0/1, sous-gain 1/1, TP ≤ -0,5 ok 1/1, type ok 1/1, nom ok 1/1, non décodables 0"
+  },
+  "N39": {
+    "dryExit": 0,
+    "applyExit": 0,
+    "planned": [
+      "  Kick_probe.wav  →  AZ_Kick_Kick_probe.wav  [kick]",
+      "  Kick_probe.wav  →  AZ_Kick_Kick_probe.wav  [kick]"
+    ],
+    "actual": [
+      "AZ_Kick_Kick_probe.wav",
+      "AZ_Kick_Kick_probe_2.wav"
+    ]
+  },
+  "control": {
+    "firstExit": 1,
+    "replayExit": 1,
+    "sourceIntact": true,
+    "outputIntact": true,
+    "duplicatesRefused": true,
+    "lockReleased": true
+  },
+  "N40": {
+    "interruptedExit": 77,
+    "lockPresent": true,
+    "lockedReplayExit": 1,
+    "orphanPresent": true,
+    "sourceIntact": true,
+    "replayedExit": 1,
+    "replayedNumericDuplicate": true,
+    "journalExists": false
+  },
+  "N41": {
+    "interruptedExit": 78,
+    "snapshot": [
+      "01_ONE_SHOTS/01_DRUMS/01_KICKS/AZ_Kick_existing.wav"
+    ],
+    "oldJournal": [
+      "01_ONE_SHOTS/01_DRUMS/01_KICKS/AZ_Kick_deleted.wav"
+    ],
+    "merged": [
+      "01_ONE_SHOTS/01_DRUMS/01_KICKS/AZ_Kick_existing.wav",
+      "01_ONE_SHOTS/01_DRUMS/01_KICKS/AZ_Kick_deleted.wav"
+    ],
+    "ghostPresent": true,
+    "appReaderUsed": true,
+    "lockPresent": true
+  },
+  "N42": {
+    "exit": 0,
+    "underGainReported": true,
+    "peakLimited": false
+  },
+  "N43": {
+    "sameSignal": true,
+    "a": {
+      "type": "kick",
+      "confidence": 0.97,
+      "details": "Keyword: kick (nom déclaré)"
+    },
+    "b": {
+      "type": "vocal",
+      "confidence": 0.97,
+      "details": "Keyword: vocal (nom déclaré)"
+    }
+  },
+  "N44": {
+    "oneShotTakeNumber": 99,
+    "reconstructedBpm": 99,
+    "formatForMp3": "wav"
+  },
+  "N45": {
+    "writerExit": 0,
+    "type": "kick",
+    "category": "loop",
+    "destination": "/02_LOOPS/03_VOCAL_LOOPS",
+    "verifierExit": 1
+  },
+  "N46": {
+    "writerExit": 0,
+    "type": "kick",
+    "sourceExists": false,
+    "dcOutputMin": 0.3981071710586548,
+    "dcOutputMax": 0.3981071710586548,
+    "acRange": 0,
+    "verifierExit": 0
+  }
+}
