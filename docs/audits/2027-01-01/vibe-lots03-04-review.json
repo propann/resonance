@@ -1,0 +1,57 @@
+{
+  "N30": {
+    "expectedMovedRating": 5,
+    "actualMovedRating": 1,
+    "reverseSurvivingPaths": [
+      "01_ONE_SHOTS/01_DRUMS/06_PERCS/same.wav"
+    ],
+    "expectedRows": 2,
+    "actualRows": 1,
+    "hydratedHash": null
+  },
+  "N31": {
+    "errors": [],
+    "entries": 4
+  },
+  "E06": {
+    "directReplacementMissing": 0,
+    "resolverCalls": 0,
+    "fallbackMissing": 0,
+    "fallbackDiskPath": "drums/unverified.wav",
+    "invalidHashValidation": []
+  },
+  "E09": {
+    "removed": 1,
+    "changedFileRetained": false,
+    "unreadablePackRetained": true,
+    "attempted": [
+      "01_ONE_SHOTS/changed.wav"
+    ]
+  },
+  "N43": {
+    "samePCM": true,
+    "runs": [
+      {
+        "file": "kick_fixture.wav",
+        "exit": 0,
+        "examples": [
+          "  kick_fixture.wav  →  AZ_Kick_Kick_Fixture.wav  [kick]"
+        ]
+      },
+      {
+        "file": "vocal_fixture.wav",
+        "exit": 0,
+        "examples": [
+          "  vocal_fixture.wav  →  AZ_Vocal_Vocal_Fixture.wav  [vocal]"
+        ]
+      }
+    ]
+  },
+  "N77": {
+    "emptyExit": 0,
+    "emptySummary": "0 kits audités — 0 conformes, 0 à corriger.",
+    "invalidKitExit": 0,
+    "invalidKitSummary": "✓ AZ_COUNTER_KIT — 24 pads, rôles OK, distinct=999, pochette ok, zones 5/24 exactes (fallback: pad4:grave≠grave-médium, pad5:grave≠grave-médium, pad6:grave≠médium bruité, pad7:grave≠médium bruité, pad8:grave≠aigu court, pad9:grave≠aigu court, pad10:grave≠aigu long, pad11:grave≠aigu long, pad12:grave≠perc, pad13:grave≠perc, pad14:grave≠perc, pad17:grave≠aigu long, pad18:grave≠aigu long, pad19:grave≠aigu long, pad20:grave≠aigu long, pad21:grave≠aigu long, pad22:grave≠aigu long, pad23:grave≠aigu long, pad24:grave≠aigu long)\n\n1 kits audités — 1 conformes, 0 à corriger.",
+    "fixture": "24 DC constants, wrong format/version/target and convention name, 2-byte JPEG magic only, no AIF"
+  }
+}

@@ -128,7 +128,8 @@
       "problem": "`materializePack` retrouve 0 manquant avant déplacement, 1 après déplacement du même son; seul le chemin est stocké.",
       "closure": "Résolution d'identité immuable (hash source de sortie + ID), registre de références incluant packs, remappage transactionnel et récupération en cas de panne; test après renommage, tri et dédoublonnage.",
       "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
-      "related": []
+      "related": [],
+      "counterRecipe": "CONTRE-RECETTE-VIBE-LOTS03-04-2027-01-01.md@bae9617 : reste ouvert (contre-exemples reproduits)."
     },
     {
       "id": "E07",
@@ -161,7 +162,8 @@
       "problem": "`removeDuplicateGroups`: copie différente depuis le scan; le handler de suppression est appelé et elle est retirée. Test pont mémoire, pas d'Electron physique.",
       "closure": "Verrou commun dès le début, preuve SHA du survivant ET de chaque doublon à l'action, manifeste lu avant écriture, fichiers réellement supprimés seulement; conserver les chemins référencés tant que remappage non vérifié.",
       "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
-      "related": []
+      "related": [],
+      "counterRecipe": "CONTRE-RECETTE-VIBE-LOTS03-04-2027-01-01.md@bae9617 : reste ouvert (contre-exemples reproduits)."
     },
     {
       "id": "E10",
@@ -1484,7 +1486,8 @@
         "E06",
         "S03",
         "N28"
-      ]
+      ],
+      "counterRecipe": "CONTRE-RECETTE-VIBE-LOTS03-04-2027-01-01.md@bae9617 : reste ouvert (contre-exemples reproduits)."
     },
     {
       "id": "N31",
@@ -1499,7 +1502,8 @@
       "related": [
         "E13",
         "S03"
-      ]
+      ],
+      "counterRecipe": "CONTRE-RECETTE-VIBE-LOTS03-04-2027-01-01.md@bae9617 : reste ouvert (contre-exemples reproduits)."
     },
     {
       "id": "N32",
@@ -1679,7 +1683,8 @@
         "Q04",
         "N36",
         "N45"
-      ]
+      ],
+      "counterRecipe": "CONTRE-RECETTE-VIBE-LOTS03-04-2027-01-01.md@bae9617 : reste ouvert (contre-exemples reproduits)."
     },
     {
       "id": "N44",
@@ -2227,7 +2232,8 @@
         "DK05",
         "N38",
         "N76"
-      ]
+      ],
+      "counterRecipe": "CONTRE-RECETTE-VIBE-LOTS03-04-2027-01-01.md@bae9617 : reste ouvert (contre-exemples reproduits)."
     },
     {
       "id": "N78",
@@ -2352,5 +2358,18 @@
   ],
   "latestAudit": "AUDIT-OP1-ORIGINAL-COMPAT-2027-01-01.md",
   "mission": "MISSION-AGENT-QUALITE-2027-01-01.md",
-  "latestAuditedSha": "bbd1e3933e44a3fcc8f6a0dbd34f7f4d6fc21be6"
+  "latestAuditedSha": "bbd1e3933e44a3fcc8f6a0dbd34f7f4d6fc21be6",
+  "latestCounterRecipe": {
+    "sha": "bae9617336701677b1afe7aec806d54073deb226",
+    "report": "CONTRE-RECETTE-VIBE-LOTS03-04-2027-01-01.md",
+    "confirmedOpen": [
+      "N30",
+      "N31",
+      "E06",
+      "E09",
+      "N43",
+      "N77"
+    ],
+    "targetedTests": "12/12 Vitest, 1/3 Node lot04 (casse pochette Linux)"
+  }
 }

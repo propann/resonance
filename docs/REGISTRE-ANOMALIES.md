@@ -35,6 +35,8 @@ Audit 04 : 20 contre-exemples supplémentaires sur le trieur, le manifeste et la
 
 Audit 05 : 15 nouveaux défauts reproduits et 6 constats supplémentaires; S04 a été reproduit. [Ordre de mission agent](MISSION-AGENT-QUALITE-2027-01-01.md) : l'auditeur maintient le registre; l'agent corrige sur branche isolée et remet preuves/SHA.
 
+Contre-recette Vibe lots 03–04 sur `bae9617` : [rapport](CONTRE-RECETTE-VIBE-LOTS03-04-2027-01-01.md). **N30/N31/E06/E09/N43/N77 restent ouverts** malgré les progrès ciblés (12/12 Vitest, 1/3 Node sur Linux). Aucun changement des compteurs : mêmes ID, nouvelles preuves. Le registre maître reste la référence.
+
 ## 2. Registre détaillé
 
 Les ID historiques ne changent pas. N01–N05 reproduits, N06 statique; N07–N23 reproduits, N24–N26 statiques (audit 03); N27–N46 reproduits (audit 04); N47–N61 et S04 reproduits, N62–N67 constats complémentaires (audit 05). Liens vers preuves et code. Les critères de clôture ne sont pas déclarés exécutés sauf indication explicite.
