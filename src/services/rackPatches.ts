@@ -39,12 +39,29 @@ function isPatch(value: unknown): value is RackPatch {
 const sorted = (patches: RackPatch[]): RackPatch[] =>
   [...patches].sort((a, b) => b.savedAt - a.savedAt);
 
+/** Throws when the store cannot be read: writing after that would erase it. */
+async function readStore(): Promise<RackPatch[]> {
+  const raw = isDesktop()
+    ? await desktopFS().getSetting(STORE_KEY)
+    : JSON.parse(localStorage.getItem(STORE_KEY) ?? 'null');
+  return Array.isArray(raw) ? sorted(raw.filter(isPatch)) : [];
+}
+
+/** Read-change-write steps run one after the other, never interleaved (E04). */
+let queue: Promise<unknown> = Promise.resolve();
+function change(edit: (patches: RackPatch[]) => RackPatch[]): Promise<RackPatch[]> {
+  const run = queue.then(async () => {
+    const next = sorted(edit(await readStore()));
+    await writeAll(next);
+    return next;
+  });
+  queue = run.catch(() => undefined);
+  return run;
+}
+
 async function readAll(): Promise<RackPatch[]> {
   try {
-    const raw = isDesktop()
-      ? await desktopFS().getSetting(STORE_KEY)
-      : JSON.parse(localStorage.getItem(STORE_KEY) ?? 'null');
-    return Array.isArray(raw) ? sorted(raw.filter(isPatch)) : [];
+    return await readStore();
   } catch (error) {
     console.error('[patches] lecture impossible', error);
     return [];
@@ -70,30 +87,19 @@ export function cleanPatchName(name: string): string {
  */
 export async function saveRackPatch(name: string, state: RackState): Promise<RackPatch[]> {
   const clean = cleanPatchName(name);
-  const patches = await readAll();
-  const existing = patches.find((p) => p.name.toLowerCase() === clean.toLowerCase());
-  const patch: RackPatch = {
-    id: existing?.id ?? newId(),
-    name: clean,
-    savedAt: Date.now(),
-    state: JSON.parse(JSON.stringify(state)) as RackState,
-  };
-  const next = sorted([...patches.filter((p) => p.id !== patch.id), patch]);
-  await writeAll(next);
-  return next;
+  const copy = JSON.parse(JSON.stringify(state)) as RackState;
+  return change((patches) => {
+    const existing = patches.find((p) => p.name.toLowerCase() === clean.toLowerCase());
+    const patch: RackPatch = { id: existing?.id ?? newId(), name: clean, savedAt: Date.now(), state: copy };
+    return [...patches.filter((p) => p.id !== patch.id), patch];
+  });
 }
 
 export async function renameRackPatch(id: string, name: string): Promise<RackPatch[]> {
   const clean = cleanPatchName(name);
-  const next = sorted(
-    (await readAll()).map((p) => (p.id === id ? { ...p, name: clean, savedAt: Date.now() } : p))
-  );
-  await writeAll(next);
-  return next;
+  return change((patches) => patches.map((p) => (p.id === id ? { ...p, name: clean, savedAt: Date.now() } : p)));
 }
 
 export async function deleteRackPatch(id: string): Promise<RackPatch[]> {
-  const next = (await readAll()).filter((p) => p.id !== id);
-  await writeAll(next);
-  return next;
+  return change((patches) => patches.filter((p) => p.id !== id));
 }

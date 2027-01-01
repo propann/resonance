@@ -1,3 +1,4 @@
+import { classifySampleForLibrary } from './proFolderOrganizer';
 import { SampleItem, SampleType, MusicGenre } from '../types/sample';
 
 export type NamingConventionPreset =
@@ -318,105 +319,46 @@ export function generateStandardSampleName(
   return result || `Sample_${index}`;
 }
 
-/**
- * Standard Studio Folder Hierarchy
- */
-export function getStandardFolderPath(sample: SampleItem): { folderPath: string; folderId: string } {
-  const type = sample.type;
-  const isLoop = sample.isLoop;
-
-  if (isLoop) {
-    if (type === 'kick' || type === 'snare' || type === 'hihat' || type === 'percussion' || type === 'multi-sound') {
-      return { folderPath: '/06_Loops_Stems/Drum_Loops', folderId: 'f-drum-loops' };
-    }
-    if (type === 'lead' || type === 'pad' || type === 'bass' || type === '808') {
-      return { folderPath: '/06_Loops_Stems/Melodic_Loops', folderId: 'f-melodic-loops' };
-    }
-    return { folderPath: '/06_Loops_Stems/Universal_Loops', folderId: 'f-loops' };
-  }
-
-  switch (type) {
-    case 'kick':
-      return { folderPath: '/01_Drums/Kicks', folderId: 'f-kicks' };
-    case 'snare':
-      return { folderPath: '/01_Drums/Snares', folderId: 'f-snares' };
-    case 'hihat':
-      return { folderPath: '/01_Drums/HiHats', folderId: 'f-hihats' };
-    case 'clap':
-      return { folderPath: '/01_Drums/Claps', folderId: 'f-claps' };
-    case 'cymbal':
-      return { folderPath: '/01_Drums/Cymbals_Rides', folderId: 'f-cymbals' };
-    case 'percussion':
-      return { folderPath: '/01_Drums/Percussion', folderId: 'f-percussion' };
-    case '808':
-      return { folderPath: '/02_Bass_808/808_Sub', folderId: 'f-808' };
-    case 'bass':
-      return { folderPath: '/02_Bass_808/Bass_Stabs', folderId: 'f-bass' };
-    case 'lead':
-      return { folderPath: '/03_Melodic/Leads_Synths', folderId: 'f-leads' };
-    case 'pad':
-      return { folderPath: '/03_Melodic/Pads_Chords', folderId: 'f-pads' };
-    case 'vocal':
-      return { folderPath: '/04_Vocals/Chants_Hooks', folderId: 'f-vocals' };
-    case 'fx':
-      return { folderPath: '/05_FX_Textures/Risers_Impacts', folderId: 'f-fx' };
-    case 'multi-sound':
-      return { folderPath: '/06_Loops_Stems/Multi_Kits', folderId: 'f-multi' };
-    default:
-      return { folderPath: '/07_Instruments_Misc', folderId: 'f-misc' };
-  }
+export interface NamingPlanRow {
+  sample: SampleItem;
+  oldName: string;
+  newName: string;
+  oldPath: string;
+  newPath: string;
+  /** Where the copy goes inside the archive: real folder, unique `.wav` name. */
+  exportPath: string;
+  changed: boolean;
 }
 
+/** A name Windows accepts, whatever the source held. */
+const fileSafe = (name: string): string =>
+  name.replace(/[<>:"/\\|?*\p{Cc}]/gu, '_').replace(/[. ]+$/, '').slice(0, 120) || 'Sample';
+
 /**
- * Batch rename and re-folder samples with diff preview
+ * The names and folders the convention would give, without touching anything.
+ * Folders come from `classifySampleForLibrary`, the one the library itself is
+ * sorted with, so the preview never shows a tree that does not exist (N59).
  */
-export function batchRenameSamples(
+export function planBatchNaming(
   samples: SampleItem[],
   config: NamingConventionConfig = DEFAULT_NAMING_CONFIG
-): {
-  updatedSamples: SampleItem[];
-  diffList: {
-    id: string;
-    oldName: string;
-    newName: string;
-    oldPath: string;
-    newPath: string;
-    changed: boolean;
-  }[];
-} {
-  const diffList: {
-    id: string;
-    oldName: string;
-    newName: string;
-    oldPath: string;
-    newPath: string;
-    changed: boolean;
-  }[] = [];
-
-  const updatedSamples = samples.map((sample, idx) => {
+): NamingPlanRow[] {
+  const taken = new Set<string>();
+  return samples.map((sample, idx) => {
     const newName = generateStandardSampleName(sample, config, idx + 1);
-    const { folderPath, folderId } = config.autoOrganizeFolders
-      ? getStandardFolderPath(sample)
-      : { folderPath: sample.folderPath, folderId: sample.folderId };
-
-    const changed = newName !== sample.name || (config.autoOrganizeFolders && folderPath !== sample.folderPath);
-
-    diffList.push({
-      id: sample.id,
+    const newPath = config.autoOrganizeFolders ? classifySampleForLibrary(sample).folderPath : sample.folderPath || '/';
+    const base = `${newPath.replace(/^\/+|\/+$/g, '') || 'SONS'}/${fileSafe(newName.replace(/\.wav$/i, ''))}`;
+    let exportPath = `${base}.wav`;
+    for (let n = 2; taken.has(exportPath.toLowerCase()); n++) exportPath = `${base}_${n}.wav`;
+    taken.add(exportPath.toLowerCase());
+    return {
+      sample,
       oldName: sample.name,
       newName,
       oldPath: sample.folderPath || '/',
-      newPath: folderPath,
-      changed,
-    });
-
-    return {
-      ...sample,
-      name: newName,
-      folderPath,
-      folderId,
+      newPath,
+      exportPath,
+      changed: newName !== sample.name || newPath !== (sample.folderPath || '/'),
     };
   });
-
-  return { updatedSamples, diffList };
 }

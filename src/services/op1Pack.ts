@@ -22,7 +22,8 @@ import {
   type CreateBuffer,
   type Op1DrumSlice,
 } from './op1Composite';
-import { CONVENTION_ROLE_LABELS, type KitConvention } from './op1KitPlacement';
+import type { DrumPlaymode } from './op1Composite';
+import { CONVENTION_ROLE_LABELS, CONVENTION_ROLES, type KitConvention } from './op1KitPlacement';
 import { compressPunch, PUNCH_PRESET, type PunchSettings } from './punchCompressor';
 import type { SampleItem } from '../types/sample';
 import { OP1_VOLUME_UNITY } from './hardware/op1og';
@@ -47,7 +48,7 @@ export interface Op1PackPad {
   gainDb?: number;
   pitch?: number;
   reverse?: boolean;
-  playmode?: 0 | 1;
+  playmode?: DrumPlaymode;
   volume?: number;
   sourceStartSec?: number;
   sourceEndSec?: number;
@@ -149,8 +150,27 @@ export function packFromSlices(
   };
 }
 
-/** Problèmes de structure d'un pack (vide = valide). */
-export function validatePack(pack: unknown): string[] {
+/** La table des six rôles doit être complète : un pad de 0 à 24 par rôle (E05). */
+function conventionProblems(convention: unknown): string[] {
+  const c = convention as KitConvention | null | undefined;
+  if (!c || typeof c !== 'object' || !c.rows || typeof c.rows !== 'object') return ['convention absente'];
+  const problems: string[] = [];
+  for (const role of CONVENTION_ROLES) {
+    const pad = c.rows[role];
+    if (!Number.isInteger(pad) || pad < 0 || pad > 24) problems.push(`convention : pad invalide pour ${role}`);
+  }
+  if (!c.evidence || typeof c.evidence !== 'object') problems.push('convention : mesures absentes');
+  if (!Array.isArray(c.notes)) problems.push('convention : notes absentes');
+  return problems;
+}
+
+/**
+ * Problèmes de structure d'un pack (vide = valide).
+ *
+ * `draft` : assez pour rouvrir, écouter et réparer un ancien pack dont la table
+ * de convention manque. Enregistrer ou envoyer demande le contrôle complet.
+ */
+export function validatePack(pack: unknown, { draft = false } = {}): string[] {
   const problems: string[] = [];
   const p = pack as Op1PackFile;
   if (!p || typeof p !== 'object') return ['pack illisible'];
@@ -181,13 +201,21 @@ export function validatePack(pack: unknown): string[] {
     if (pad.pitch !== undefined && !range(pad.pitch, -24, 24)) problems.push(`pitch invalide au pad ${pad.pad}`);
     if (pad.volume !== undefined && !range(pad.volume, 0, 32767)) problems.push(`volume invalide au pad ${pad.pad}`);
     if (pad.reverse !== undefined && typeof pad.reverse !== 'boolean') problems.push(`reverse invalide au pad ${pad.pad}`);
-    if (pad.playmode !== undefined && pad.playmode !== 0 && pad.playmode !== 1) problems.push(`playmode invalide au pad ${pad.pad}`);
+    if (pad.playmode !== undefined && ![0, 1, 2].includes(pad.playmode)) problems.push(`playmode invalide au pad ${pad.pad}`);
     if (pad.sourceStartSec !== undefined && !range(pad.sourceStartSec, 0, Number.MAX_SAFE_INTEGER)) problems.push(`début invalide au pad ${pad.pad}`);
     if (pad.sourceEndSec !== undefined && (!range(pad.sourceEndSec, 0, Number.MAX_SAFE_INTEGER) || pad.sourceEndSec <= (pad.sourceStartSec ?? 0))) problems.push(`fin invalide au pad ${pad.pad}`);
   }
   if (p.cover !== undefined && (typeof p.cover !== 'string' || !isValidPackSource(p.cover) || !/\.(png|jpe?g|webp)$/i.test(p.cover))) {
     problems.push(`pochette invalide : ${String(p.cover).slice(0, 80)}`);
   }
+  if (p.punch !== undefined) {
+    const punch = p.punch as unknown as Record<string, unknown> | null;
+    if (!punch || typeof punch !== 'object' || Object.keys(PUNCH_PRESET).some((k) => typeof punch[k] !== 'number' || !Number.isFinite(punch[k]))) problems.push('réglages punch invalides');
+  }
+  if (draft) return problems;
+  if (typeof p.createdAt !== 'string' || Number.isNaN(Date.parse(p.createdAt))) problems.push('date de création invalide');
+  if (typeof p.loudnessTargetLufs !== 'number' || !Number.isFinite(p.loudnessTargetLufs)) problems.push('niveau cible invalide');
+  problems.push(...conventionProblems(p.convention));
   return problems;
 }
 
@@ -242,7 +270,7 @@ export async function materializePack(
    * aucun vérificateur, un pad avec empreinte part en `missing`, jamais substitué. */
   sha256Of?: (source: string) => Promise<string | null>
 ): Promise<MaterializedPack> {
-  const problems = validatePack(pack);
+  const problems = validatePack(pack, { draft: true });
   if (problems.length) throw new Error('pack invalide : ' + problems.join('; '));
 
   const slices: Op1DrumSlice[] = new Array(24).fill(undefined);

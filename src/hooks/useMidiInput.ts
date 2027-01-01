@@ -22,6 +22,8 @@ export function bindMidiAccess(
   press: (note: number, velocity: number) => void,
   release: (note: number) => void,
   report: (status: MidiStatus) => void,
+  /** 0 : tous les canaux, sinon 1 à 16. */
+  onlyChannel = 0,
 ): () => void {
   const bindings = new Map<MidiInputLike, Set<number>>();
   const counts = new Map<number, number>();
@@ -50,6 +52,7 @@ export function bindMidiAccess(
         const [status, note, velocity] = data;
         if (note > 127 || velocity > 127) return;
         const channel = status & 15;
+        if (onlyChannel && channel !== onlyChannel - 1) return;
         const command = status & 240;
         const key = channel * 128 + note;
         if (command === 0x90 && velocity > 0) {
@@ -85,6 +88,7 @@ export function useMidiInput(
   onRelease: (note: number) => void,
 ): MidiStatus {
   const selected = usePlayInputStore(s => s.midiPort);
+  const channel = usePlayInputStore(s => s.midiChannel);
   const [result, setResult] = useState<MidiStatus>({ status: 'MIDI non connecté', ports: [] });
   const callbacks = useRef({ onPress, onRelease });
   callbacks.current = { onPress, onRelease };
@@ -99,11 +103,11 @@ export function useMidiInput(
     const request = (navigator as unknown as { requestMIDIAccess: (options: { sysex: boolean }) => Promise<MidiAccessLike> }).requestMIDIAccess;
     void request.call(navigator, { sysex: false }).then(access => {
       if (cancelled) return;
-      cleanup = bindMidiAccess(access, selected, (n, v) => callbacks.current.onPress(n, v), n => callbacks.current.onRelease(n), setResult);
+      cleanup = bindMidiAccess(access, selected, (n, v) => callbacks.current.onPress(n, v), n => callbacks.current.onRelease(n), setResult, channel);
     }).catch(() => {
       if (!cancelled) setResult({ status: 'MIDI refusé ou indisponible', ports: [] });
     });
     return () => { cancelled = true; cleanup?.(); };
-  }, [active, selected]);
+  }, [active, selected, channel]);
   return result;
 }

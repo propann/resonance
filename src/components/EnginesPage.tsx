@@ -47,8 +47,9 @@ interface EnginesPageProps {
   /** The library, for the sounds column: search, quick listen, pick an input. */
   samples: SampleItem[];
   resolveAudio: SampleAudioResolver;
-  onSaveAsNewSample: (sample: SampleItem) => void;
-  onSaveOp1Kit: (name: string, aiff: Blob) => void;
+  /** `true` seulement quand le fichier est écrit et inscrit au catalogue. */
+  onSaveAsNewSample: (sample: SampleItem) => Promise<boolean>;
+  onSaveOp1Kit: (name: string, aiff: Blob) => Promise<boolean>;
 }
 
 export const EnginesPage: React.FC<EnginesPageProps> = ({
@@ -145,6 +146,9 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
     };
   }, [isOpen, selected]);
 
+  const liveBridge = useRef(bridge);
+  liveBridge.current = bridge;
+
   const isProcessor = Boolean(bridge?.process);
   const modelParam = selected.id === 'mutable-plaits' ? 'engine' : 'model';
   const models = useMemo(() => bridge?.models ?? [], [bridge]);
@@ -173,14 +177,14 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
         const buffer = bridge.process
           ? await bridge.process((await resolveAudio(activeSample!)).audioBuffer)
           : await (async () => {
+              // La note est relâchée même si le rendu échoue (N26).
               bridge.noteOn((octave + 1) * 12, 110);
-              const rendered = await bridge.render(RENDER_SECONDS, 48000);
-              bridge.noteOff();
-              return rendered;
+              try { return await bridge.render(RENDER_SECONDS, 48000); } finally { bridge.noteOff(); }
             })();
+        if (liveBridge.current !== bridge) return; // moteur changé pendant le rendu
         const prefix = selected.id.replace('mutable-', '').toUpperCase();
         const label = modelName.replace(/[^\p{L}\p{N}]+/gu, '_');
-        onSaveAsNewSample(
+        await onSaveAsNewSample(
           makeRackSample(
             SYNTH_SAMPLE_BASE,
             `${selected.id}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
@@ -207,12 +211,11 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
       for (let index = 0; index < models.length; index++) {
         bridge.setParameter(modelParam, index);
         bridge.noteOn((octave + 1) * 12, 110);
-        sounds.push({ label: models[index], buffer: await bridge.render(0.45, 48000) });
-        bridge.noteOff();
+        try { sounds.push({ label: models[index], buffer: await bridge.render(0.45, 48000) }); } finally { bridge.noteOff(); }
+        if (liveBridge.current !== bridge) return;
       }
       const kit = await buildOp1QuickKit(sounds, selected.label.replace(/ \(.*\)/, ''));
-      const blobPrefix = selected.id.replace('mutable-', '').toUpperCase();
-      onSaveAsNewSample(
+      const waveSaved = await onSaveAsNewSample(
         makeRackSample(
           SYNTH_SAMPLE_BASE,
           `op1kit-${selected.id}-${Date.now().toString(36)}`,
@@ -227,9 +230,13 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
           }
         )
       );
-      onSaveOp1Kit(kit.name, kit.aiff);
-      toast.success(`Kit OP-1 « ${kit.name} » : ${kit.slices.length} pads sur l'onde.`);
-      void blobPrefix;
+      const patchSaved = await onSaveOp1Kit(kit.name, kit.aiff);
+      // Un seul reçu, après les deux écritures (N24).
+      if (!waveSaved || !patchSaved) {
+        toast.error(`Kit « ${kit.name} » : ${waveSaved || patchSaved ? 'une partie seulement est' : 'rien n’est'} enregistré${waveSaved || patchSaved ? 'e' : ''} sur le disque.`);
+        return;
+      }
+      toast.success(`Kit OP-1 « ${kit.name} » : ${kit.slices.length} pads sur l'onde.${kit.silent.length ? ` Modèles muets laissés de côté : ${kit.silent.join(', ')}.` : ''}`);
     } catch (err) {
       console.error(`Kit OP-1 depuis ${selected.id} impossible`, err);
       toast.error("Le kit OP-1 n'a pas pu être construit.");

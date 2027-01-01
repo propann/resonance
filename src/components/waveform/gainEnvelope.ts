@@ -64,7 +64,11 @@ export function renderRegionChannels(
   const sourceLength = channels[0]?.length ?? 0;
   const startSample = Math.max(0, Math.min(sourceLength, Math.floor(startSec * sampleRate)));
   const endSample = Math.max(startSample, Math.min(sourceLength, Math.floor(endSec * sampleRate)));
-  const length = Math.max(1, endSample - startSample);
+  // N16 : une zone vide, inversée ou hors du son ne fabrique pas une fausse trame.
+  const length = endSample - startSample;
+  if (!(length > 0) || channels.some((data) => data.length !== sourceLength)) {
+    throw new RangeError('Zone vide ou hors du son.');
+  }
 
   const maxFade = Math.floor(length / 2);
   const fadeIn = Math.min(maxFade, Math.max(0, Math.round((fadeInMs / 1000) * sampleRate)));

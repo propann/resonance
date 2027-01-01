@@ -132,7 +132,7 @@ export async function parseOp1AiffPatch(
         pitch: op1Json.pitch ? op1Json.pitch[i] : 0,
         // les valeurs magiques (19968, 20480…) se traduisent dans la couche materielle
         reverse: reverseFromMagic(rawReverse),
-        playmode: playmodeFromMagic(rawPlaymode) === 'loop' ? 1 : 0,
+        playmode: ({ oneshot: 0, loop: 1, gate: 2 } as const)[playmodeFromMagic(rawPlaymode)],
         volume: op1Json.volume ? op1Json.volume[i] : OP1_VOLUME_UNITY,
         color: OP1_KEY_COLORS[i],
       });
@@ -183,7 +183,8 @@ export async function extractSlicesToWavBlobs(
     const s = slices[i];
     const startSample = Math.max(0, Math.floor(s.startSec * sampleRate));
     const endSample = Math.min(buffer.length, Math.floor(s.endSec * sampleRate));
-    const sliceLen = Math.max(1, endSample - startSample);
+    const sliceLen = endSample - startSample;
+    if (!(sliceLen > 0)) throw new RangeError(`Découpe ${i + 1} vide ou hors du son.`);
 
     const sliceBuf = ctx.createBuffer(numChannels, sliceLen, sampleRate);
     for (let c = 0; c < numChannels; c++) {

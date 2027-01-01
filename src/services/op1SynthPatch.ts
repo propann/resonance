@@ -20,6 +20,7 @@
  * de la machine.
  */
 import { extended80ToFloat, floatToExtended80 } from './hardware/op1og';
+import { resampleChannel } from './resample';
 
 export const OP1_SYNTH_SAMPLE_RATE = 44100;
 /** Frames audio d'un patch sampler Field : ~6,00 s (mesuré sur 25/25 aeoner). */
@@ -96,8 +97,25 @@ export function defaultSynthPatchJson(name: string, baseFreq: number): Op1SynthP
   };
 }
 
+const isParamRow = (value: unknown): boolean =>
+  Array.isArray(value) && value.length === 8 &&
+  value.every((v) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= OP1_SYNTH_PARAM_MAX);
+
+/** Ce qui cloche dans les réglages d'un patch, ou `null` s'ils sont valides (N71). */
+export function synthPatchProblem(meta: unknown): string | null {
+  if (!meta || typeof meta !== 'object' || Array.isArray(meta)) return 'réglages absents';
+  const m = meta as Partial<Record<keyof Op1SynthPatchJson, unknown>>;
+  if (m.type !== 'sampler') return 'type de patch inattendu';
+  if (!Number.isInteger(m.synth_version) || (m.synth_version as number) < 1 || (m.synth_version as number) > 3) return 'version de patch inconnue';
+  if (typeof m.base_freq !== 'number' || !Number.isFinite(m.base_freq) || m.base_freq <= 0 || m.base_freq > 22050) return 'fréquence de référence invalide';
+  for (const row of ['adsr', 'knobs', 'fx_params', 'lfo_params'] as const) if (!isParamRow(m[row])) return `réglages « ${row} » invalides`;
+  return null;
+}
+
 /** Sérialise le JSON du patch, complété par des espaces à 1 024 octets. */
 export function encodeSynthPatchJson(meta: Op1SynthPatchJson): Uint8Array {
+  const problem = synthPatchProblem(meta);
+  if (problem) throw new Error(`Patch refusé : ${problem}.`);
   const json = new TextEncoder().encode(JSON.stringify(meta));
   if (json.length > OP1_SYNTH_JSON_BYTES) {
     throw new Error(`JSON du patch trop long (${json.length} > ${OP1_SYNTH_JSON_BYTES})`);
@@ -225,10 +243,40 @@ function readChunks(u8: Uint8Array): Map<string, { offset: number; size: number 
   while (off + 8 <= u8.length) {
     const id = String.fromCharCode(u8[off], u8[off + 1], u8[off + 2], u8[off + 3]);
     const size = view.getUint32(off + 4, false);
+    // Un bloc qui dépasse la fin du fichier : le fichier est tronqué (N69).
+    if (off + 8 + size > u8.length || ((id === 'COMM' || id === 'SSND') && map.has(id))) return new Map();
     map.set(id, { offset: off + 8, size });
     off += 8 + size + (size % 2);
   }
   return map;
+}
+
+interface PcmLayout {
+  channels: number;
+  frames: number;
+  sampleRate: number;
+  compression: string | null;
+  /** Position de la première trame dans le fichier. */
+  data: number;
+}
+
+/** Où est l'audio et sous quelle forme ; `null` dès qu'une taille ne colle pas. */
+function readLayout(bytes: Uint8Array, chunks: Map<string, { offset: number; size: number }>): PcmLayout | null {
+  const comm = chunks.get('COMM');
+  const ssnd = chunks.get('SSND');
+  if (!comm || !ssnd || comm.size < 18 || ssnd.size < 8) return null;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const channels = view.getInt16(comm.offset, false);
+  const frames = view.getUint32(comm.offset + 2, false);
+  const sampleRate = extended80ToFloat(bytes, comm.offset + 8);
+  const compression = comm.size >= 22 ? tagAt(bytes, comm.offset + 18) : null;
+  if (channels < 1 || channels > 2 || frames < 1 || view.getInt16(comm.offset + 6, false) !== 16) return null;
+  if (!Number.isFinite(sampleRate) || sampleRate < 8000 || sampleRate > 192000) return null;
+  // Seul le PCM 16 bits est lu ; « fl32 » et les autres codecs sont refusés (N70).
+  if (compression && compression !== AIFC_COMPRESSION_SOWT && compression !== 'NONE') return null;
+  const data = ssnd.offset + 8 + view.getUint32(ssnd.offset, false);
+  if (data + frames * channels * 2 > ssnd.offset + ssnd.size) return null;
+  return { channels, frames, sampleRate, compression, data };
 }
 
 function tagAt(u8: Uint8Array, offset: number): string {
@@ -253,20 +301,11 @@ export function readOp1SynthPatchInfo(bytes: Uint8Array): Op1SynthPatchInfo | nu
   } catch {
     return null;
   }
-  if (!meta || typeof meta !== 'object' || !Array.isArray(meta.knobs)) return null;
+  if (synthPatchProblem(meta)) return null;
+  const layout = readLayout(bytes, chunks);
+  if (!layout) return null;
+  const { channels, frames, sampleRate, compression } = layout;
 
-  const comm = chunks.get('COMM');
-  let channels = 2;
-  let frames = 0;
-  let sampleRate = OP1_SYNTH_SAMPLE_RATE;
-  let compression: string | null = null;
-  if (comm && comm.size >= 18) {
-    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    channels = view.getInt16(comm.offset, false);
-    frames = view.getUint32(comm.offset + 2, false);
-    sampleRate = extended80ToFloat(bytes, comm.offset + 8);
-    if (comm.size >= 22) compression = tagAt(bytes, comm.offset + 18);
-  }
   return { meta, channels, frames, sampleRate, compression };
 }
 
@@ -282,27 +321,15 @@ export interface DecodedSynthAudio {
  * gros-boutiste en repli). Retourne null si l'audio est absent.
  */
 export function decodeSynthPatchAudio(bytes: Uint8Array): DecodedSynthAudio | null {
-  const chunks = readChunks(bytes);
-  const comm = chunks.get('COMM');
-  const ssnd = chunks.get('SSND');
-  if (!comm || !ssnd || comm.size < 18) return null;
+  const layout = readLayout(bytes, readChunks(bytes));
+  if (!layout) return null;
+  const { channels, frames, sampleRate, compression, data } = layout;
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const channels = view.getInt16(comm.offset, false);
-  const frames = view.getUint32(comm.offset + 2, false);
-  const sampleRate = extended80ToFloat(bytes, comm.offset + 8) || OP1_SYNTH_SAMPLE_RATE;
-  const compression = comm.size >= 22 ? tagAt(bytes, comm.offset + 18) : null;
   const little = compression === AIFC_COMPRESSION_SOWT;
-  if (channels < 1 || frames < 1) return null;
-
-  if (ssnd.size < 8 || ssnd.offset + ssnd.size > bytes.byteLength || comm.offset + comm.size > bytes.byteLength || view.getInt16(comm.offset+6,false)!==16 || (compression && compression!==AIFC_COMPRESSION_SOWT && compression!=='NONE')) return null;
-  const offset = view.getUint32(ssnd.offset,false);
-  const data = ssnd.offset + 8 + offset;
-  if (data + frames * channels * 2 > ssnd.offset + ssnd.size) return null;
   const left = new Float32Array(frames);
   const right = new Float32Array(frames);
   for (let i = 0; i < frames; i++) {
     const base = data + i * channels * 2;
-    if (base + channels * 2 > bytes.byteLength) return null;
     const l = view.getInt16(base, little);
     left[i] = l / (l < 0 ? 0x8000 : 0x7fff);
     if (channels > 1) {
@@ -317,7 +344,7 @@ export function decodeSynthPatchAudio(bytes: Uint8Array): DecodedSynthAudio | nu
 
 /**
  * Cale un buffer source sur le budget exact du patch : rééchantillonnage
- * linéaire vers 44,1 kHz, mono → stéréo (canaux dupliqués), tronqué ou
+ * filtré vers 44,1 kHz, mono → stéréo (canaux dupliqués), tronqué ou
  * complété de silence à OP1_SYNTH_FRAMES. Aucune montée de gain : le son
  * est seulement protégé contre l'écrêtage.
  */
@@ -327,19 +354,13 @@ export function fitSynthFrames(buffer: {
   numberOfChannels: number;
   getChannelData(c: number): Float32Array;
 }): { left: Float32Array; right: Float32Array } {
-  const srcL = buffer.getChannelData(0);
-  const srcR = buffer.numberOfChannels > 1 ? buffer.getChannelData(1) : srcL;
-  const ratio = buffer.sampleRate / OP1_SYNTH_SAMPLE_RATE;
-  const left = new Float32Array(OP1_SYNTH_FRAMES);
-  const right = new Float32Array(OP1_SYNTH_FRAMES);
-  for (let i = 0; i < OP1_SYNTH_FRAMES; i++) {
-    const srcPos = i * ratio;
-    const i0 = Math.floor(srcPos);
-    if (i0 >= buffer.length) break; // le reste reste à zéro (silence)
-    const i1 = Math.min(i0 + 1, buffer.length - 1);
-    const t = srcPos - i0;
-    left[i] = srcL[i0] * (1 - t) + srcL[i1] * t;
-    right[i] = srcR[i0] * (1 - t) + srcR[i1] * t;
-  }
-  return { left, right };
+  // Après la fin du son, le reste du patch est du silence.
+  const length = Math.min(OP1_SYNTH_FRAMES, Math.round((buffer.length * OP1_SYNTH_SAMPLE_RATE) / buffer.sampleRate));
+  const fit = (channel: number) => {
+    const out = new Float32Array(OP1_SYNTH_FRAMES);
+    out.set(resampleChannel(buffer.getChannelData(channel), buffer.sampleRate, OP1_SYNTH_SAMPLE_RATE, 0, length));
+    return out;
+  };
+  const left = fit(0);
+  return { left, right: buffer.numberOfChannels > 1 ? fit(1) : left.slice() };
 }

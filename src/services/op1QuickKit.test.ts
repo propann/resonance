@@ -23,9 +23,12 @@ vi.mock('./op1PatchEncoder', () => ({
   })),
 }));
 
-const sound = (label: string, duration = 0.5) => ({
+const sound = (label: string, duration = 0.5, level = 0.5) => ({
   label,
-  buffer: { duration, length: duration * 44100, sampleRate: 44100, numberOfChannels: 1 } as AudioBuffer,
+  buffer: {
+    duration, length: duration * 44100, sampleRate: 44100, numberOfChannels: 1,
+    getChannelData: () => new Float32Array(Math.round(duration * 44100)).fill(level),
+  } as unknown as AudioBuffer,
 });
 
 describe('kitFileName', () => {
@@ -103,7 +106,8 @@ describe('encodeOp1FromWave', () => {
       length: Math.round(seconds * rate),
       sampleRate: rate,
       numberOfChannels: 1,
-    }) as AudioBuffer;
+      getChannelData: () => new Float32Array(Math.round(seconds * rate)).fill(0.5),
+    }) as unknown as AudioBuffer;
 
   const region = (index: number, startSec: number, endSec: number) => ({
     id: `r${index}`,

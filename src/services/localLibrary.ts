@@ -419,6 +419,12 @@ export async function readLibraryAudioFile(root: LibraryRoot, relativePath: stri
   return bytesToFile(j(relativePath), root);
 }
 
+/** Size and date of a library file, or `undefined` when it is not there. */
+export async function statLibraryFile(root: LibraryRoot, relativePath: string): Promise<{ size: number; mtimeMs: number } | undefined> {
+  const { exists, isFile, size, mtimeMs } = await desktopFS().stat(j(relativePath), root);
+  return exists && isFile ? { size, mtimeMs } : undefined;
+}
+
 export interface LibraryScanResult {
   totalSamples: number;
   folderCounts: Record<string, number>;
@@ -573,17 +579,38 @@ export async function removeWorkFolderFiles(root: LibraryRoot, sourcePaths: stri
   return removed;
 }
 
-/** Auto-curation only: remove the exact source proven to have produced the
- * checked output. Older bridges cannot verify this safely, so retain it. */
-export async function removeVerifiedWorkFolderFiles(root: LibraryRoot, sourceHashes: ReadonlyMap<string, string>): Promise<number> {
+/**
+ * Auto-curation only: take the sources out of the drop folder once their filed
+ * version is checked.
+ *
+ * The filed WAV is a *derivative* (rate, level, trimmed silence): the original
+ * is moved to `_MANIFEST/masters`, never deleted (E16). Only a source whose
+ * exact bytes were filed can go, since nothing would be lost.
+ */
+export async function retireWorkFolderSources(
+  root: LibraryRoot,
+  sources: ReadonlyMap<string, { sha: string; identicalCopy: boolean }>
+): Promise<number> {
   const fs = desktopFS();
-  if (!fs.removeFileIfSha256) return 0;
-  let removed = 0;
-  for (const [source, hash] of sourceHashes) {
-    try { if (await fs.removeFileIfSha256(j(source), hash, root)) removed++; }
-    catch { /* Source changed/inaccessible: preserve it. */ }
+  let retired = 0;
+  for (const [source, { sha, identicalCopy }] of sources) {
+    const from = j(source);
+    try {
+      if (identicalCopy) {
+        if (await fs.removeFileIfSha256?.(from, sha, root)) retired++;
+        continue;
+      }
+      const master = `_MANIFEST/masters/${sha.slice(0, 12)}_${from.split('/').pop()}`;
+      if ((await fs.stat(master, root)).exists) {
+        const kept = await hashFileContent(await readLibraryFileBlob(master, root));
+        if (kept === sha && (await fs.removeFileIfSha256?.(from, sha, root))) retired++;
+        continue;
+      }
+      if ((await hashFileContent(await readLibraryFileBlob(from, root))) !== sha) continue;
+      if (await fs.rename(from, master, root)) retired++;
+    } catch { /* Source changed/inaccessible: leave it where it is. */ }
   }
-  return removed;
+  return retired;
 }
 
 /**

@@ -46,6 +46,59 @@ export function ep133CategoryFolder(type: string): string {
   return EP133_CATEGORY_FOLDERS[type] || EP133_CATEGORY_FOLDERS.other;
 }
 
+/** First and last slot of a category, read off its folder name. */
+export function ep133SlotRange(folder: string): { first: number; last: number } {
+  const [, first, last] = /\(Slots (\d+)-(\d+)\)/.exec(folder)!;
+  return { first: Number(first), last: Number(last) };
+}
+
+export interface Ep133Place {
+  slot: number;
+  folder: string;
+}
+
+/**
+ * One slot per sound, decided before anything is written (E03).
+ *
+ * By category: a sound keeps its own slot when that slot belongs to its folder
+ * and is free, otherwise it takes the next free one of the same range.
+ * With `startingSlot`: one after the other from that number, in one folder.
+ * A range that overflows is refused rather than wrapped around.
+ */
+export function allocateEp133Slots(
+  samples: Pick<SampleItem, 'type' | 'category' | 'isLoop' | 'ep133Slot'>[],
+  startingSlot?: number
+): Ep133Place[] {
+  if (startingSlot !== undefined) {
+    const last = startingSlot + samples.length - 1;
+    if (!Number.isInteger(startingSlot) || startingSlot < EP133_MIN_SLOT || last > EP133_MAX_SLOT) {
+      throw new Error(`Emplacements EP-133 impossibles : ${samples.length} son(s) à partir du ${startingSlot} (001 à 999).`);
+    }
+    const label = (n: number) => String(n).padStart(3, '0');
+    const folder = `SUITE (Slots ${label(startingSlot)}-${label(last)})`;
+    return samples.map((_, i) => ({ slot: startingSlot + i, folder }));
+  }
+  const folders = samples.map((s) => ep133CategoryFolder(s.isLoop || s.category === 'loop' ? 'loop' : s.type));
+  const places: (Ep133Place | undefined)[] = samples.map(() => undefined);
+  const taken = new Set<number>();
+  samples.forEach((sample, i) => {
+    const { first, last } = ep133SlotRange(folders[i]);
+    const wanted = sample.ep133Slot;
+    if (!wanted || !Number.isInteger(wanted) || wanted < first || wanted > last || taken.has(wanted)) return;
+    taken.add(wanted);
+    places[i] = { slot: wanted, folder: folders[i] };
+  });
+  return places.map((place, i) => {
+    if (place) return place;
+    const { first, last } = ep133SlotRange(folders[i]);
+    let slot = first;
+    while (slot <= last && taken.has(slot)) slot++;
+    if (slot > last) throw new Error(`Trop de sons pour ${folders[i]} : ${last - first + 1} emplacements au maximum.`);
+    taken.add(slot);
+    return { slot, folder: folders[i] };
+  });
+}
+
 /** Clamp any value to a valid EP-133 slot number. */
 export function clampEp133Slot(slot: number): number {
   return Math.max(EP133_MIN_SLOT, Math.min(EP133_MAX_SLOT, Math.round(slot)));

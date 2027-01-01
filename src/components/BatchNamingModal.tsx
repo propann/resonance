@@ -1,28 +1,32 @@
 import React, { useState, useMemo } from 'react';
 import { toast } from '../stores/toastStore';
-import { Sparkles, Sliders, FolderTree, CheckCircle2, Download, ArrowRight } from 'lucide-react';
+import { Sparkles, Sliders, FolderTree, Download, ArrowRight } from 'lucide-react';
 import { Modal } from './Modal';
 import { SampleItem } from '../types/sample';
 import {
   NamingConventionConfig,
   NamingConventionPreset,
   DEFAULT_NAMING_CONFIG,
-  batchRenameSamples,
+  planBatchNaming,
 } from '../services/sampleNamingConvention';
+import type { SampleAudioResolver } from '../services/sampleAudioResolver';
 import { exportMultipleWavsAsZip, triggerFileDownload } from '../services/audioConverter';
+
+/** Le ZIP est construit en mémoire : au-delà, l'ordinateur sature. */
+const MAX_EXPORT = 500;
 
 interface BatchNamingModalProps {
   isOpen: boolean;
   onClose: () => void;
   samples: SampleItem[];
-  onApplyRename: (updatedSamples: SampleItem[]) => void;
+  resolveAudio: SampleAudioResolver;
 }
 
 export const BatchNamingModal: React.FC<BatchNamingModalProps> = ({
   isOpen,
   onClose,
   samples,
-  onApplyRename,
+  resolveAudio,
 }) => {
   const [config, setConfig] = useState<NamingConventionConfig>({
     ...DEFAULT_NAMING_CONFIG,
@@ -31,42 +35,32 @@ export const BatchNamingModal: React.FC<BatchNamingModalProps> = ({
   const [isExportingZip, setIsExportingZip] = useState<boolean>(false);
 
   // Compute live diff list
-  const { updatedSamples, diffList } = useMemo(() => {
-    return batchRenameSamples(samples, config);
-  }, [samples, config]);
+  const diffList = useMemo(() => planBatchNaming(samples, config), [samples, config]);
 
   const changedCount = diffList.filter((d) => d.changed).length;
 
-  const handleApplyChanges = () => {
-    onApplyRename(updatedSamples);
-    setStatusMessage(`${samples.length} samples renommés et réorganisés selon la convention !`);
-    setTimeout(() => {
-      setStatusMessage(null);
-      onClose();
-    }, 1500);
-  };
+  const tooMany = samples.length > MAX_EXPORT;
 
   const handleExportZip = async () => {
     setIsExportingZip(true);
     setStatusMessage('Génération du pack ZIP structuré et renommé...');
     try {
-      const itemsToExport = updatedSamples.map((s) => ({
-        sample: s,
-        destinationPath: s.path || `${s.folderId || 'samples'}/${s.name}`,
-      }));
+      const itemsToExport = diffList.map((row) => ({ sample: row.sample, destinationPath: row.exportPath }));
 
       const zipBlob = await exportMultipleWavsAsZip(itemsToExport, {
+        resolveAudio,
         onProgress: (current, total) => {
           setStatusMessage(`Export ZIP en cours (${current}/${total})...`);
         },
       });
 
       triggerFileDownload(zipBlob, `Resonance_Studio_Pack_${new Date().toISOString().slice(0, 10)}.zip`);
-      setStatusMessage('Pack ZIP téléchargé avec succès !');
+      setStatusMessage(`ZIP prêt : ${itemsToExport.length} copies renommées.`);
       setTimeout(() => setStatusMessage(null), 3000);
     } catch (err) {
       console.error('Erreur export ZIP', err);
-      toast.error('Erreur lors de la génération du ZIP.');
+      setStatusMessage(null);
+      toast.error(`Export arrêté, aucun ZIP créé : ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setIsExportingZip(false);
     }
@@ -84,16 +78,9 @@ export const BatchNamingModal: React.FC<BatchNamingModalProps> = ({
       headerRight={
         <>
           <button
-            onClick={handleApplyChanges}
-            className="px-3.5 py-1.5 rounded-lg bg-(--focus) hover:opacity-90 text-(--text-inv) font-mono text-xs font-bold flex items-center gap-1.5 transition-all shadow"
-          >
-            <CheckCircle2 className="w-3.5 h-3.5" />
-            Appliquer ({changedCount})
-          </button>
-
-          <button
             onClick={handleExportZip}
-            disabled={isExportingZip}
+            disabled={isExportingZip || tooMany || samples.length === 0}
+            title={tooMany ? `Sélectionnez au plus ${MAX_EXPORT} sons` : 'Crée des copies renommées ; la bibliothèque ne change pas'}
             className="px-3 py-1.5 rounded-lg bg-(--rail) hover:bg-(--rail) border border-(--line) text-xs font-mono text-(--ink) flex items-center gap-1.5 transition-all"
           >
             <Download className="w-3.5 h-3.5 text-(--hw)" />
@@ -251,7 +238,7 @@ export const BatchNamingModal: React.FC<BatchNamingModalProps> = ({
               intacts, la recherche se fait au-dessus. */}
           {diffList.slice(0, 100).map((item) => (
             <div
-              key={item.id}
+              key={item.sample.id}
               className={`grid grid-cols-12 px-4 py-2 items-center text-xs font-mono transition select-none ${
                 item.changed ? 'bg-(--sel)/5 hover:bg-(--sel)/10' : 'hover:bg-(--panel)'
               }`}
@@ -287,7 +274,7 @@ export const BatchNamingModal: React.FC<BatchNamingModalProps> = ({
         {/* Footer */}
         <div className="p-3.5 border-t border-(--line) bg-(--paper) flex items-center justify-between text-xs font-mono">
           <span className="text-(--text-2)">
-            {samples.length} samples dans la base • <b className="text-(--ink)">{changedCount}</b> à standardiser
+            Aperçu : rien n’est renommé dans la bibliothèque. {samples.length} sons choisis, <b className="text-(--ink)">{changedCount}</b> auraient un nouveau nom ou dossier{tooMany ? ` ; export limité à ${MAX_EXPORT} sons à la fois` : ''}.
           </span>
 
           <div className="flex items-center gap-2">
@@ -295,14 +282,7 @@ export const BatchNamingModal: React.FC<BatchNamingModalProps> = ({
               onClick={onClose}
               className="px-3 py-1.5 rounded-lg bg-(--rail) hover:bg-(--rail) text-(--ink) transition-all"
             >
-              Annuler
-            </button>
-            <button
-              onClick={handleApplyChanges}
-              className="px-4 py-1.5 rounded-lg bg-(--focus) hover:opacity-90 text-(--text-inv) font-bold flex items-center gap-1.5 transition-all shadow"
-            >
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              Appliquer la Convention
+              Fermer
             </button>
           </div>
         </div>

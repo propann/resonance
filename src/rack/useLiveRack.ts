@@ -13,6 +13,7 @@ import { audioGraph } from '../services/audioGraph';
 import { Rack, renderRackOffline } from './Rack';
 import { listModuleDefs } from './registry';
 import { useRackStore } from '../stores/rackStore';
+import { toast } from '../stores/toastStore';
 import type { ParamValues, RackState } from './types';
 
 /** How long a chain that makes its own sound plays and bounces for. */
@@ -39,7 +40,8 @@ export function buildCarrier(
   }
   if (!hasSource || sampleBuffer.duration >= SYNTH_AUDITION_SEC) return sampleBuffer;
 
-  const length = Math.floor(ctx.sampleRate * SYNTH_AUDITION_SEC);
+  // Longueur comptée à la fréquence du son, pas à celle de la carte son (N12).
+  const length = Math.floor(sampleBuffer.sampleRate * SYNTH_AUDITION_SEC);
   const carrier = ctx.createBuffer(sampleBuffer.numberOfChannels, length, sampleBuffer.sampleRate);
   for (let channel = 0; channel < sampleBuffer.numberOfChannels; channel++) {
     carrier.getChannelData(channel).set(sampleBuffer.getChannelData(channel));
@@ -174,6 +176,9 @@ export function useLiveRack(
       syncChainRef.current = syncChainRef.current
         .then(() => r.setState(snapshot))
         .then(() => {
+          if (r.failures.length) {
+            toast.error(`Module(s) hors service, son joué sans eux : ${r.failures.map((f) => f.type).join(', ')}.`);
+          }
           // Re-apply whatever the store holds *now*: a slider may have been
           // dragged while the async rebuild was in flight.
           const current = useRackStore.getState().rack;

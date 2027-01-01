@@ -50,7 +50,7 @@ import * as fsp from 'node:fs/promises';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { createHash } from 'node:crypto';
-import { createRequire } from 'node:module';
+import op1Guard from '../desktop/op1OriginalGuard.cjs';
 import { crc32 } from 'node:zlib';
 
 import { decodeWav, downmixMono, asAudioBuffer, type DecodedWav } from './wav-node.mts';
@@ -90,8 +90,7 @@ if (!root || !fs.existsSync(root)) usage();
 // quatrième parseur permissif. AIFF PCM mono 16 bits 44,1 kHz uniquement
 // (jamais AIFC, jamais Field), budget 12 s, tables OG exactes, marqueurs
 // ordonnés, signal alternatif par pad.
-const require = createRequire(import.meta.url);
-const { validateOriginalDrum } = require('../desktop/op1OriginalGuard.cjs') as {
+const { validateOriginalDrum } = op1Guard as {
   validateOriginalDrum: (payload: { aif: ArrayBuffer; target: string }) => Buffer;
 };
 
@@ -395,7 +394,7 @@ for (const file of selected) {
     packReadError = e instanceof Error ? e.message : String(e);
   }
 
-  const schemaProblems: string[] = pack ? validatePack(pack) : packReadError ? ['pack illisible'] : [];
+  const schemaProblems: string[] = pack ? validatePack(pack, { draft: true }) : packReadError ? ['pack illisible'] : [];
   const packFormat = {
     format: pack?.format,
     version: pack?.version,

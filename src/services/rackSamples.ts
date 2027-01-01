@@ -44,7 +44,7 @@ export const makeRackSample = (
   rendered: AudioBuffer,
   extra: Partial<SampleItem> = {}
 ): SampleItem => {
-  const blob = audioBufferToWavBlob(rendered, { bitDepth: 24, normalize: false });
+  const blob = audioBufferToWavBlob(rendered, { bitDepth: 24, normalize: false, removeDc: false });
   const metrics = calculateAudioMetrics(rendered);
   return {
     ...base,

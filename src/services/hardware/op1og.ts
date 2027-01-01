@@ -20,6 +20,8 @@
  * See memory: resonance-op1-format.
  */
 
+import { resampleBuffer } from '../resample';
+
 export const OP1_SAMPLE_RATE = 44100;
 export const OP1_MAX_DRUM_SEC = 12.0;
 export const OP1_MAX_SAMPLER_SEC = 6.0;
@@ -138,6 +140,12 @@ export function downmixToMono(buffer: AudioBuffer): Float32Array {
   return out;
 }
 
+/** Mono at the only rate the machine reads, whatever the source rate (N13). */
+function monoForOp1(buffer: AudioBuffer, maxSec: number): Float32Array {
+  const mono = downmixToMono(resampleBuffer(buffer, OP1_SAMPLE_RATE));
+  return mono.subarray(0, Math.floor(maxSec * OP1_SAMPLE_RATE));
+}
+
 /**
  * Write a mono 16-bit 44.1 kHz AIFF with an `APPL`/`op-1` JSON chunk placed
  * before `SSND`. `mono` is the sample data; `meta` is the OP-1 patch object.
@@ -228,9 +236,7 @@ export function encodeOp1DrumPatch(
   slices: Op1DrumSliceInput[],
   name: string
 ): Blob {
-  const maxFrames = Math.floor(OP1_MAX_DRUM_SEC * OP1_SAMPLE_RATE);
-  let mono = downmixToMono(buffer);
-  if (mono.length > maxFrames) mono = mono.slice(0, maxFrames);
+  const mono = monoForOp1(buffer, OP1_MAX_DRUM_SEC);
 
   const start: number[] = [];
   const end: number[] = [];
@@ -287,9 +293,7 @@ export interface Op1SamplerInput {
  * is `base_freq` — there is deliberately no `root` / `loop_*` / `start` / `end`.
  */
 export function encodeOp1SamplerPatch(buffer: AudioBuffer, opts: Op1SamplerInput): Blob {
-  const maxFrames = Math.floor(OP1_MAX_SAMPLER_SEC * OP1_SAMPLE_RATE);
-  let mono = downmixToMono(buffer);
-  if (mono.length > maxFrames) mono = mono.slice(0, maxFrames);
+  const mono = monoForOp1(buffer, OP1_MAX_SAMPLER_SEC);
 
   const meta = {
     synth_version: 1,
@@ -334,9 +338,17 @@ export interface Op1PatchMeta {
   bits: number;
   frames: number;
   durationSec: number;
-  /** 44,1 kHz · 16 bits · mono · chunk APPL « op-1 » present. */
+  /** 44,1 kHz · 16 bits · mono · APPL « op-1 » lisible · audio complet · marqueurs valides. */
   conforms: boolean;
   error?: string;
+}
+
+/** Twenty-four start/end pairs, in order, inside the 12 s timeline. */
+function validDrumMarkers(json: Record<string, unknown>): boolean {
+  const { start, end } = json;
+  if (!Array.isArray(start) || !Array.isArray(end) || start.length !== 24 || end.length !== 24) return false;
+  return start.every((from, i) =>
+    Number.isInteger(from) && Number.isInteger(end[i]) && from >= 0 && from <= end[i] && end[i] <= OP1_MARKER_END);
 }
 
 /**
@@ -371,38 +383,59 @@ export function readOp1PatchMeta(data: ArrayBuffer): Op1PatchMeta {
   }
   meta.formType = tag(8);
 
-  let hasAppl = false;
+  // N14 : la première anomalie suffit à refuser le fichier.
+  const fail = (message: string) => { meta.error ??= message; };
+  const formEnd = 8 + view.getUint32(4, false);
+  if (formEnd !== u8.length && formEnd + (formEnd % 2) !== u8.length) fail('taille FORM incoherente');
+  if (meta.formType !== 'AIFF' && meta.formType !== 'AIFC') fail('type FORM inconnu');
+
+  const seen = new Set<string>();
+  let soundBytes = -1;
+  let compression = 'NONE';
   let o = 12;
   while (o + 8 <= u8.length) {
     const id = tag(o);
     const size = view.getUint32(o + 4, false);
     const body = o + 8;
     if (body + size > u8.length) {
-      meta.error = 'chunk tronque: ' + id;
+      fail('chunk tronque: ' + id);
       break;
+    }
+    if (id === 'COMM' || id === 'SSND') {
+      if (seen.has(id)) fail('chunk en double: ' + id);
+      seen.add(id);
     }
     if (id === 'COMM' && size >= 18) {
       meta.channels = view.getInt16(body, false);
       meta.frames = view.getUint32(body + 2, false);
       meta.bits = view.getInt16(body + 6, false);
       meta.sampleRate = Math.round(extended80ToFloat(u8, body + 8));
+      if (meta.formType === 'AIFC') compression = size >= 22 ? tag(body + 18) : '';
+    } else if (id === 'SSND' && size >= 8) {
+      soundBytes = size - 8 - view.getUint32(body, false);
     } else if (id === 'APPL' && size >= 4 && tag(body) === 'op-1') {
-      hasAppl = true;
       const jsonBytes = u8.subarray(body + 4, body + size);
       let end = jsonBytes.length;
       while (end > 0 && jsonBytes[end - 1] === 0) end--; // padding nul du chunk
       try {
         meta.json = JSON.parse(new TextDecoder('utf-8').decode(jsonBytes.subarray(0, end)));
       } catch {
-        meta.error = 'JSON APPL illisible';
+        fail('JSON APPL illisible');
       }
     }
     o = body + size + (size % 2);
   }
 
   meta.durationSec = meta.sampleRate > 0 ? meta.frames / meta.sampleRate : 0;
+  if (!seen.has('COMM') || meta.channels < 1 || meta.frames < 1) fail('COMM absent ou invalide');
+  else if (soundBytes < 0) fail('audio SSND absent');
+  // Un octet de complément peut suivre les données.
+  else if (Math.abs(soundBytes - meta.frames * meta.channels * (meta.bits / 8)) > 1) fail('audio SSND incomplet');
+  if (compression !== 'NONE' && compression !== 'sowt') fail('compression non prise en charge: ' + compression);
+  if (!meta.json || typeof meta.json !== 'object' || Array.isArray(meta.json)) fail('donnees op-1 absentes');
+  else if (meta.json.type === 'drum' && !validDrumMarkers(meta.json)) fail('marqueurs de pads invalides');
   meta.conforms =
-    meta.sampleRate === OP1_SAMPLE_RATE && meta.bits === 16 && meta.channels === 1 && hasAppl;
+    !meta.error && meta.sampleRate === OP1_SAMPLE_RATE && meta.bits === 16 && meta.channels === 1;
   return meta;
 }
 

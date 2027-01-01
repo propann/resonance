@@ -58,10 +58,9 @@ export interface AppModalsProps {
   onUpdateSampleSlices: (sampleId: string, slices: SliceRegion[]) => void;
   onExtractSlicesToLibrary: (extracted: SampleItem[]) => void;
   onImportNewSamples: (newSamples: SampleItem[]) => void;
-  onSaveRecordedSample: (sample: SampleItem) => void;
+  onSaveRecordedSample: (sample: SampleItem) => Promise<boolean>;
   /** Le moteur rendu devient un sample ; le kit OP-1 part sur la machine. */
-  onSaveOp1Kit: (name: string, aiff: Blob) => void;
-  onApplyBatchRename: (updatedSamples: SampleItem[]) => void;
+  onSaveOp1Kit: (name: string, aiff: Blob) => Promise<boolean>;
 }
 
 /**
@@ -92,7 +91,6 @@ export const AppModals: React.FC<AppModalsProps> = ({
   onImportNewSamples,
   onSaveRecordedSample,
   onSaveOp1Kit,
-  onApplyBatchRename,
 }) => {
   const modals = useUiStore((s) => s.modals);
   const openModal = useUiStore((s) => s.openModal);
@@ -186,7 +184,7 @@ export const AppModals: React.FC<AppModalsProps> = ({
           onClose={() => closeModal('engines')}
           sample={selectedSample}
           samples={samples}
-          onSaveAsNewSample={(s) => void onSaveRecordedSample(s)}
+          onSaveAsNewSample={onSaveRecordedSample}
           onSaveOp1Kit={onSaveOp1Kit}
         />
       </LazyModal>
@@ -203,8 +201,8 @@ export const AppModals: React.FC<AppModalsProps> = ({
         <BatchNamingModal
           isOpen={modals.batchNaming}
           onClose={() => closeModal('batchNaming')}
-          samples={samples}
-          onApplyRename={onApplyBatchRename}
+          samples={selectedSampleIds.length > 0 ? samples.filter((s) => selectedSampleIds.includes(s.id)) : filteredSamples}
+          resolveAudio={resolveAudio}
         />
       </LazyModal>
 

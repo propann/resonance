@@ -34,6 +34,7 @@ import { audioEngine } from '../services/audioEngine';
 import { inspectOp1Kit } from '../services/op1Composite';
 import type { SampleAudioResolver } from '../services/sampleAudioResolver';
 import { useAudition } from '../stores/transportStore';
+import type { DrumPlaymode } from '../services/op1Composite';
 import { PlayInputControls } from './PlayInputControls';
 import { usePlayInputStore } from '../stores/playInputStore';
 import { isTextEntry } from '../hooks/useKeyboardShortcuts';
@@ -356,6 +357,9 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
   }, [isOpen]);
 
   const pcEnabled = usePlayInputStore(s => s.pcEnabled);
+  const drumNote = usePlayInputStore(s => s.drumNote);
+  const setDrumNote = usePlayInputStore(s => s.setDrumNote);
+  const heldKeys = useRef(new Map<string, number>());
   useEffect(() => {
     if (!isOpen || !pcEnabled) return;
 
@@ -367,16 +371,40 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
 
       if (padIdx >= 0 && padIdx < 24) {
         e.preventDefault();
-        triggerPad(padIdx);
+        heldKeys.current.set(e.code, padIdx);
+        triggerPad(padIdx, { held: true });
       }
+    };
+    const handleKeyUp = (e: KeyboardEvent) => {
+      const padIdx = heldKeys.current.get(e.code);
+      if (padIdx === undefined) return;
+      heldKeys.current.delete(e.code);
+      releasePad(padIdx);
+    };
+    // Fenêtre quittée touche enfoncée : rien ne doit continuer à tourner.
+    const releaseAll = () => {
+      for (const padIdx of heldKeys.current.values()) releasePad(padIdx);
+      heldKeys.current.clear();
     };
 
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+    window.addEventListener('blur', releaseAll);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+      window.removeEventListener('blur', releaseAll);
+    };
   }, [isOpen, pcEnabled, slices, compositeBuffer]);
 
+  // Un pad tenu (clavier, MIDI) suit son mode : « boucle » tourne et « tenu »
+  // joue jusqu'au relâchement (N85). Au clic, le pad est joué une fois.
+  const releasePad = (padIdx: number) => {
+    if (slices[padIdx]?.playmode && audioEngine.getState().sampleId === `op1-pad-${padIdx}`) audioEngine.stop();
+  };
+
   // Trigger individual pad playback
-  const triggerPad = (padIdx: number) => {
+  const triggerPad = (padIdx: number, touch: { held?: boolean; velocity?: number } = {}) => {
     setSelectedPadIndex(padIdx);
     setActivePlayingPad(padIdx);
 
@@ -389,7 +417,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
       if (end > start) {
         const pad = audioEngine.getAudioContext().createBuffer(compositeBuffer.numberOfChannels, end - start, compositeBuffer.sampleRate);
         for (let c = 0; c < pad.numberOfChannels; c++) pad.getChannelData(c).set(compositeBuffer.getChannelData(c).subarray(start, end));
-        audioEngine.play(pad, `op1-pad-${padIdx}`, { reverse: slice.reverse, loop: false, loudnessGainDb: 0, pitchSemitones: slice.pitch });
+        audioEngine.play(pad, `op1-pad-${padIdx}`, { reverse: slice.reverse, loop: !!touch.held && slice.playmode === 1, loudnessGainDb: 0, pitchSemitones: slice.pitch, velocity: touch.velocity });
       }
     } else toast.info('Ce pad n’a pas de source audio chargée.');
 
@@ -402,11 +430,14 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
   // pads : C1..B2 = pads 1..24, la convention du composite et de l'OP-1.
   const midiStatus = useMidiInput(
     isOpen,
-    (note) => {
-      const padIdx = note - 24;
-      if (padIdx >= 0 && padIdx < 24) triggerPad(padIdx);
+    (note, velocity) => {
+      const padIdx = note - drumNote;
+      if (padIdx >= 0 && padIdx < 24) triggerPad(padIdx, { held: true, velocity });
     },
-    () => {}
+    (note) => {
+      const padIdx = note - drumNote;
+      if (padIdx >= 0 && padIdx < 24) releasePad(padIdx);
+    }
   );
 
   // Play full 12.0s composite kit
@@ -1276,7 +1307,13 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                   </span>
                 </div>
                 <PlayInputControls midi={midiStatus} />
-                <p className="text-[10px] text-(--text-2)">MIDI : notes 24–47 (C1 → pad 01, B2 → pad 24).</p>
+                <label className="flex items-center gap-1.5 text-[10px] text-(--text-2)">
+                  Note MIDI du pad 01 :
+                  <input type="number" min={0} max={104} value={drumNote}
+                    onChange={(e) => setDrumNote(Number(e.target.value))}
+                    className="w-14 border border-(--control) bg-(--paper) p-0.5 text-(--ink)" />
+                  <span>pads 01 à 24 = notes {drumNote} à {drumNote + 23}</span>
+                </label>
 
                 <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-12 gap-1.5">
                   {slices.map((slice, idx) => {
@@ -1538,21 +1575,21 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                     <div className="bg-(--panel) p-2.5 rounded-lg border border-(--line) flex items-center justify-between">
                       <div>
                         <span className="text-xs font-mono text-(--text-2) block">Mode Lecture :</span>
-                        <span className="text-[10px] text-(--text-2)">Trigger vs Gate/Loop</span>
+                        <span className="text-[10px] text-(--text-2)">Entier, boucle ou tant que tenu</span>
                       </div>
                       <button
                         onClick={() =>
                           handleUpdateSelectedSlice({
-                            playmode: selectedSlice.playmode === 0 ? 1 : 0,
+                            playmode: ((selectedSlice.playmode + 1) % 3) as DrumPlaymode,
                           })
                         }
                         className={`px-3 py-1 rounded text-xs font-mono font-bold transition-all ${
-                          selectedSlice.playmode === 1
+                          selectedSlice.playmode !== 0
                             ? 'bg-(--focus) text-(--text-inv)'
                             : 'bg-(--rail) text-(--ink)'
                         }`}
                       >
-                        {selectedSlice.playmode === 1 ? 'LOOP / GATE' : 'ONE-SHOT'}
+                        {['ENTIER', 'BOUCLE', 'TENU'][selectedSlice.playmode]}
                       </button>
                     </div>
                   </div>

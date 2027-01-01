@@ -1,7 +1,7 @@
 import type { SampleItem } from '../types/sample';
-import { cacheBlobUrl, cacheBuffer, getCachedBlobUrl, getCachedBuffer, libraryAudioCacheKey } from './audioBufferCache';
+import { cacheBlobUrl, cacheBuffer, dropCached, getCachedBlobUrl, getCachedBuffer, getCachedStamp, libraryAudioCacheKey } from './audioBufferCache';
 import { audioEngine } from './audioEngine';
-import { readLibraryAudioFile, type DirectoryHandle } from './localLibrary';
+import { readLibraryAudioFile, statLibraryFile, type DirectoryHandle } from './localLibrary';
 
 export type ResolvedSample = SampleItem & { audioBuffer: AudioBuffer };
 export type SampleAudioResolver = (sample: SampleItem) => Promise<ResolvedSample>;
@@ -28,7 +28,14 @@ export function createSampleAudioResolver(root: DirectoryHandle | null, isCurren
         sampleRate: buffer.sampleRate, channels: buffer.numberOfChannels };
     };
     const cached = getCachedBuffer(cacheKey);
-    if (cached) return attach(cached);
+    if (cached) {
+      // Same path, other file (edited or replaced outside the app): read it again.
+      const known = getCachedStamp(cacheKey);
+      const now = known && (await statLibraryFile(root, path));
+      if (!isCurrent()) throw new Error('Dossier de bibliothèque changé.');
+      if (!known || (now && now.size === known.size && now.mtimeMs === known.mtimeMs)) return attach(cached);
+      if (getCachedBuffer(cacheKey) === cached) dropCached(cacheKey);
+    }
     const existing = pending.get(path);
     if (existing) {
       const loaded = await existing;
@@ -36,12 +43,13 @@ export function createSampleAudioResolver(root: DirectoryHandle | null, isCurren
       return attach(loaded.audioBuffer);
     }
     const request = (async () => {
+      const stamp = await statLibraryFile(root, path);
       const file = await readLibraryAudioFile(root, path);
       if (!isCurrent()) throw new Error('Dossier de bibliothèque changé.');
       const buffer = await audioEngine.decodeAudioData(await file.arrayBuffer());
       if (!isCurrent()) throw new Error('Dossier de bibliothèque changé.');
       if (!buffer.length) throw new Error(`Son vide : ${sample.name}`);
-      cacheBuffer(cacheKey, buffer);
+      cacheBuffer(cacheKey, buffer, stamp);
       cacheBlobUrl(cacheKey, URL.createObjectURL(file), file.size);
       return attach(buffer);
     })();

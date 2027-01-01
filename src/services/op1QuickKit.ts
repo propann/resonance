@@ -15,6 +15,7 @@
 import { buildOp1DrumBuffer, encodeOp1AiffPatch, kitConventionFromSlices, type Op1DrumSlice } from './op1PatchEncoder';
 import type { KitConvention } from './op1KitPlacement';
 import { OP1_MAX_DRUM_SEC, OP1_SAMPLE_RATE, OP1_VOLUME_UNITY } from './hardware/op1og';
+import { resampleBuffer } from './resample';
 import type { SliceRegion } from '../types/sample';
 
 /** The OP-1 has twenty-four pads, and no more. */
@@ -37,6 +38,8 @@ export interface Op1QuickKit {
   name: string;
   /** The kit's strike table: one sequencer line, one pad, read off the built kit. */
   convention: KitConvention;
+  /** Sounds left out because they hold no signal. */
+  silent: string[];
 }
 
 /** Pads cycle through these so neighbours are told apart at a glance. */
@@ -48,6 +51,18 @@ const PAD_COLOURS = [
   '#10B981',
   '#EF4444',
 ];
+
+/** Whether the mono the OP-1 plays holds anything above one 16-bit step. */
+function isAudible(buffer: AudioBuffer, startSec = 0, endSec = Infinity): boolean {
+  const channels = Array.from({ length: buffer.numberOfChannels }, (_, c) => buffer.getChannelData(c));
+  const end = Math.min(buffer.length, Math.round(Math.min(endSec, buffer.duration) * buffer.sampleRate));
+  for (let n = Math.max(0, Math.round(startSec * buffer.sampleRate)); n < end; n++) {
+    let sum = 0;
+    for (const data of channels) sum += data[n];
+    if (Math.abs(sum / channels.length) >= 1 / 32768) return true;
+  }
+  return false;
+}
 
 /** `Plaits — Corde pincée` → `PLAITS_Corde_pincee`, safe on any filesystem. */
 export function kitFileName(name: string): string {
@@ -73,7 +88,13 @@ export async function buildOp1QuickKit(
   if (sounds.length === 0) {
     throw new Error('Aucun son à mettre dans le kit.');
   }
-  const kept = sounds.slice(0, OP1_PAD_COUNT);
+  // N15 : un son muet ne prend pas de pad, et un kit muet n'est pas un kit.
+  const heard = sounds.filter((sound) => isAudible(sound.buffer));
+  if (heard.length === 0) {
+    throw new Error('Tous les sons sont silencieux : aucun kit fabriqué.');
+  }
+  const kept = heard.slice(0, OP1_PAD_COUNT);
+  const silent = sounds.filter((sound) => !heard.includes(sound)).map((sound) => sound.label);
 
   const slots: Op1DrumSlice[] = kept.map((sound, index) => ({
     id: `pad-${index}`,
@@ -120,7 +141,7 @@ export async function buildOp1QuickKit(
   // hats — measured, so the sequencer can be set to what is really there.
   const convention = kitConventionFromSlices(audioBuffer, filled);
 
-  return { buffer: audioBuffer, slices, aiff, name, convention };
+  return { buffer: audioBuffer, slices, aiff, name, convention, silent };
 }
 
 
@@ -146,10 +167,7 @@ export async function encodeOp1FromWave(
     throw new Error('Aucune découpe sur l’onde : rien à mettre sur les pads.');
   }
 
-  const work =
-    Math.abs(buffer.sampleRate - OP1_SAMPLE_RATE) < 1
-      ? buffer
-      : await resampleTo(buffer, OP1_SAMPLE_RATE);
+  const work = resampleBuffer(buffer, OP1_SAMPLE_RATE);
 
   const limit = Math.min(work.duration, OP1_MAX_DRUM_SEC);
   const slices: Op1DrumSlice[] = regions
@@ -174,18 +192,10 @@ export async function encodeOp1FromWave(
     throw new Error('Toutes les découpes sont au-delà des 12 s du format OP-1.');
   }
 
+  if (!slices.some((slice) => isAudible(work, slice.startSec, slice.endSec))) {
+    throw new Error('Toutes les découpes sont silencieuses : aucun patch fabriqué.');
+  }
+
   const name = kitFileName(kitName);
   return { aiff: encodeOp1AiffPatch(work, slices, name), name, pads: slices.length };
-}
-
-/** Render a buffer through an offline context at another rate. */
-async function resampleTo(buffer: AudioBuffer, targetRate: number): Promise<AudioBuffer> {
-  const Ctx = globalThis.OfflineAudioContext;
-  const frames = Math.max(1, Math.round(buffer.duration * targetRate));
-  const ctx = new Ctx(buffer.numberOfChannels, frames, targetRate);
-  const source = ctx.createBufferSource();
-  source.buffer = buffer;
-  source.connect(ctx.destination);
-  source.start();
-  return ctx.startRendering();
 }

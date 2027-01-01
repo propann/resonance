@@ -266,10 +266,12 @@ export default function App() {
   useEffect(() => {
     if (!shownSampleId || !libraryRoot) return;
     const selected = useLibraryStore.getState().samples.find((sample) => sample.id === shownSampleId);
-    if (!selected || selected.audioBuffer || !selected.diskPath || getCachedBuffer(libraryAudioCacheKey(libraryRoot, selected.diskPath))) return;
+    if (!selected || selected.audioBuffer || !selected.diskPath) return;
     let cancelled = false;
-    void resolveAudio(selected).then(() => {
-      if (!cancelled) setLoadedAudioVersion((v) => v + 1);
+    // Déjà en mémoire : le fichier est seulement comparé à sa copie (N05).
+    const known = getCachedBuffer(libraryAudioCacheKey(libraryRoot, selected.diskPath));
+    void resolveAudio(selected).then((loaded) => {
+      if (!cancelled && loaded.audioBuffer !== known) setLoadedAudioVersion((v) => v + 1);
     }).catch((error) => {
       if (!cancelled) toast.error(error instanceof Error ? error.message : 'Chargement du son impossible.');
     });
@@ -635,18 +637,14 @@ export default function App() {
     }
   };
 
-  const handleApplyBatchRename = (updatedSamples: SampleItem[]) => {
-    setSamples(updatedSamples);
-  };
-
   /**
    * Write a finished OP-1 patch where the device expects it. The folder is one
    * of the ones the library creates at startup, so it is always there.
    */
-  const handleSaveOp1Kit = async (name: string, aiff: Blob) => {
+  const handleSaveOp1Kit = async (name: string, aiff: Blob): Promise<boolean> => {
     if (!libraryRoot) {
       toast.info('Connecte le dossier de travail pour enregistrer le kit.');
-      return;
+      return false;
     }
     try {
       const directory = await getDirectoryForPath(libraryRoot, '/03_HARDWARE/OP-1_DRUM_PATCHES');
@@ -662,23 +660,25 @@ export default function App() {
         },
       ]);
       toast.success(`Patch OP-1 écrit : 03_HARDWARE/OP-1_DRUM_PATCHES/${fileName}`);
+      return true;
     } catch (error) {
       console.error('Écriture du patch OP-1 impossible', error);
       toast.error("Le patch OP-1 n'a pas pu être écrit sur le disque.");
+      return false;
     }
   };
 
-  const handleSaveProcessedAsNew = async (newSample: SampleItem) => {
+  const handleSaveProcessedAsNew = async (newSample: SampleItem): Promise<boolean> => {
     setSamples((prev) => [newSample, ...prev]);
     setSelectedSampleId(newSample.id);
     if (newSample.audioBuffer) {
       audioEngine.play(newSample.audioBuffer, newSample.id, newSample.loudnessGainDb);
     }
-    if (!libraryRoot || !newSample.audioBuffer) return;
+    if (!libraryRoot || !newSample.audioBuffer) return false;
     try {
       const folder = classifySampleForLibrary(newSample);
       const directory = await getDirectoryForPath(libraryRoot, folder.folderPath);
-      const blob = audioBufferToWavBlob(newSample.audioBuffer, { bitDepth: 24, normalize: false });
+      const blob = audioBufferToWavBlob(newSample.audioBuffer, { bitDepth: 24, normalize: false, removeDc: false });
       const fileName = await writeUniqueFile(directory, `${newSample.name}.wav`, blob, libraryRoot);
       await writeLibraryManifest(libraryRoot, [{
         name: newSample.name,
@@ -698,9 +698,11 @@ export default function App() {
         processing: 'dsp-rack',
       }]);
       await refreshLibrary();
+      return true;
     } catch (error) {
       console.error('Impossible de sauvegarder le rendu DSP dans la bibliothèque', error);
       toast.error("Le rendu DSP est visible dans l'application mais n'a pas pu être écrit dans le dossier de travail.");
+      return false;
     }
   };
 
@@ -949,9 +951,8 @@ export default function App() {
           setSamples((prev) => [...newS, ...prev]);
           if (newS.length > 0) setSelectedSampleId(newS[0].id);
         }}
-        onSaveRecordedSample={(newS) => void handleSaveProcessedAsNew(newS)}
+        onSaveRecordedSample={handleSaveProcessedAsNew}
         onSaveOp1Kit={handleSaveOp1Kit}
-        onApplyBatchRename={handleApplyBatchRename}
       />
 
       <Toaster />

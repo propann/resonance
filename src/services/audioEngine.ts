@@ -5,6 +5,7 @@
 
 import { audioGraph } from './audioGraph';
 import { decodeAiff, looksLikeAiff } from './aiffDecoder';
+import { decodeNativeWav } from './nativeWav';
 
 export interface PlaybackState {
   isPlaying: boolean;
@@ -28,10 +29,37 @@ export interface PlaybackState {
 type PlaybackListener = (state: PlaybackState) => void;
 type AnalyserListener = (timeData: Uint8Array, freqData: Uint8Array) => void;
 
+export interface PlayOptions {
+  /** Début et fin de la zone jouée, en secondes dans le son joué. */
+  startSec?: number;
+  endSec?: number;
+  /** Point de départ à l'intérieur de la zone ; son début par défaut. */
+  offsetSec?: number;
+  loop?: boolean;
+  reverse?: boolean;
+  loudnessGainDb?: number;
+  pitchSemitones?: number;
+  /** Force de frappe MIDI, 1 à 127 ; plein niveau si absente. */
+  velocity?: number;
+}
+
+/** What is playing, as it was asked for: seeking and reversing restart from this. */
+interface PlaySession {
+  /** The sound the right way round, never the reversed copy. */
+  buffer: AudioBuffer;
+  sampleId: string;
+  reverse: boolean;
+  loudnessGainDb?: number;
+  pitchSemitones?: number;
+  velocity?: number;
+}
+
 class AudioEngine {
   private ctx: AudioContext | null = null;
   private currentSource: AudioBufferSourceNode | null = null;
-  private currentBuffer: AudioBuffer | null = null;
+  private session: PlaySession | null = null;
+  /** Source seconds per second of playback: speed and pitch together. */
+  private rate = 1;
   private gainNode: GainNode | null = null;
   private loudnessGainNode: GainNode | null = null;
   private analyserNode: AnalyserNode | null = null;
@@ -153,6 +181,18 @@ class AudioEngine {
    */
   public async decodeAudioData(arrayBuffer: ArrayBuffer): Promise<AudioBuffer> {
     const ctx = this.getAudioContext();
+    // Un WAV simple est lu à sa vraie fréquence (E16) : le navigateur, lui, le
+    // convertit en silence à la fréquence de la carte son.
+    const wav = decodeNativeWav(new Uint8Array(arrayBuffer));
+    if (wav) {
+      try {
+        const native = ctx.createBuffer(wav.channels.length, wav.channels[0].length, wav.sampleRate);
+        wav.channels.forEach((data, channel) => native.copyToChannel(data as Float32Array<ArrayBuffer>, channel));
+        return native;
+      } catch {
+        // Fréquence que le navigateur ne sait pas représenter : décodage habituel.
+      }
+    }
     // Use clone if needed to prevent detachment
     const copy = arrayBuffer.slice(0);
     try {
@@ -196,14 +236,7 @@ class AudioEngine {
     sampleId: string,
     options?:
       | number
-      | {
-          startSec?: number;
-          endSec?: number;
-          loop?: boolean;
-          reverse?: boolean;
-          loudnessGainDb?: number;
-          pitchSemitones?: number;
-        }
+      | PlayOptions
   ) {
     const ctx = this.getAudioContext();
     this.stop(false);
@@ -211,18 +244,20 @@ class AudioEngine {
     const opts = typeof options === 'number' ? { loudnessGainDb: options } : options;
 
     let activeBuffer = buffer;
-    if (opts?.reverse ?? this.state.isReversed) {
+    const reverse = opts?.reverse ?? this.state.isReversed;
+    if (reverse) {
       activeBuffer = this.reverseBuffer(buffer);
     }
-    this.currentBuffer = activeBuffer;
+    this.session = { buffer, sampleId, reverse, loudnessGainDb: opts?.loudnessGainDb, pitchSemitones: opts?.pitchSemitones, velocity: opts?.velocity };
 
     // Apply auto-gain leveling if enabled
+    const touch = opts?.velocity === undefined ? 1 : Math.max(1, Math.min(127, opts.velocity)) / 127;
     if (this.loudnessGainNode) {
       if (this.state.autoLoudnessLeveling && opts?.loudnessGainDb !== undefined) {
         const linearGain = Math.pow(10, opts.loudnessGainDb / 20);
-        this.loudnessGainNode.gain.setValueAtTime(linearGain, ctx.currentTime);
+        this.loudnessGainNode.gain.setValueAtTime(linearGain * touch, ctx.currentTime);
       } else {
-        this.loudnessGainNode.gain.setValueAtTime(1.0, ctx.currentTime);
+        this.loudnessGainNode.gain.setValueAtTime(touch, ctx.currentTime);
       }
     }
 
@@ -232,7 +267,8 @@ class AudioEngine {
     // Pitch & playback rate
     const totalPitchSemitones = opts?.pitchSemitones ?? (this.state.pitchSemitones + this.state.pitchCents / 100);
     const pitchRatio = Math.pow(2, totalPitchSemitones / 12);
-    source.playbackRate.value = this.state.playbackRate * pitchRatio;
+    this.rate = this.state.playbackRate * pitchRatio;
+    source.playbackRate.value = this.rate;
 
     // Setup looping
     const startSec = opts?.startSec ?? 0;
@@ -251,7 +287,7 @@ class AudioEngine {
       source.connect(this.gainNode);
     }
 
-    const startOffset = Math.max(0, Math.min(startSec, activeBuffer.duration));
+    const startOffset = Math.max(0, Math.min(opts?.offsetSec ?? startSec, activeBuffer.duration));
     const playDuration = Math.max(0.01, endSec - startOffset);
 
     if (isLooping) {
@@ -261,7 +297,7 @@ class AudioEngine {
     }
 
     this.currentSource = source;
-    this.startTime = ctx.currentTime - startOffset / source.playbackRate.value;
+    this.startTime = ctx.currentTime - startOffset / this.rate;
     this.pauseOffset = startOffset;
 
     this.state = {
@@ -277,9 +313,8 @@ class AudioEngine {
     this.notify();
 
     source.onended = () => {
-      if (this.currentSource === source) {
-        this.stop(false);
-      }
+      // Fin naturelle : les écrans doivent le savoir (N07).
+      if (this.currentSource === source) this.stop();
     };
 
     this.startTracking();
@@ -287,8 +322,7 @@ class AudioEngine {
 
   public pause() {
     if (!this.state.isPlaying || !this.ctx) return;
-    const elapsed = (this.ctx.currentTime - this.startTime) * this.state.playbackRate;
-    this.pauseOffset = elapsed % (this.state.duration || 1);
+    this.pauseOffset = this.position();
     this.stop(false);
     this.state.currentTime = this.pauseOffset;
     this.notify();
@@ -323,41 +357,66 @@ class AudioEngine {
     }
   }
 
+  /** Where the playhead is, in the played sound, loops taken into account. */
+  private position(): number {
+    const { isLooping, loopStart, loopEnd, duration } = this.state;
+    if (!this.ctx) return this.state.currentTime;
+    const at = (this.ctx.currentTime - this.startTime) * this.rate;
+    if (isLooping && loopEnd > loopStart) {
+      return at < loopEnd ? Math.max(0, at) : loopStart + ((at - loopStart) % (loopEnd - loopStart));
+    }
+    return Math.max(0, Math.min(at, loopEnd > loopStart ? loopEnd : duration));
+  }
+
+  /** Restart the running sound with everything it was started with. */
+  private restart(offsetSec: number, change: Partial<PlayOptions> = {}): void {
+    if (!this.session) return;
+    const { buffer, sampleId, reverse, loudnessGainDb, pitchSemitones, velocity } = this.session;
+    this.play(buffer, sampleId, {
+      startSec: this.state.loopStart,
+      endSec: this.state.loopEnd || buffer.duration,
+      loop: this.state.isLooping,
+      reverse,
+      loudnessGainDb,
+      pitchSemitones,
+      velocity,
+      offsetSec,
+      ...change,
+    });
+  }
+
   public seek(timeSec: number) {
-    this.pauseOffset = timeSec;
-    if (this.state.isPlaying && this.currentBuffer && this.state.sampleId) {
-      this.play(this.currentBuffer, this.state.sampleId, {
-        startSec: timeSec,
-        endSec: this.state.loopEnd || this.currentBuffer.duration,
-        loop: this.state.isLooping,
-        reverse: this.state.isReversed,
-      });
+    if (this.state.isPlaying && this.session) {
+      const { loopStart, loopEnd, duration } = this.state;
+      const at = Math.max(0, Math.min(timeSec, duration));
+      // Hors de la zone jouée, on quitte la zone ; dedans, elle est gardée.
+      if (at >= loopStart && at < loopEnd) this.restart(at);
+      else this.restart(at, { startSec: 0, endSec: duration });
     } else {
+      this.pauseOffset = timeSec;
       this.state.currentTime = timeSec;
       this.notify();
     }
   }
 
   public toggleLoop(): boolean {
+    const at = this.state.isPlaying ? this.position() : 0;
     this.state.isLooping = !this.state.isLooping;
-    if (this.currentSource) {
-      this.currentSource.loop = this.state.isLooping;
-      if (this.state.isLooping) {
-        this.currentSource.loopStart = this.state.loopStart;
-        this.currentSource.loopEnd = this.state.loopEnd || (this.currentBuffer ? this.currentBuffer.duration : 0);
-      }
-    }
-    this.notify();
+    if (this.state.isPlaying && this.session) this.restart(at);
+    else this.notify();
     return this.state.isLooping;
   }
 
   public toggleReverse(): boolean {
+    const at = this.state.isPlaying ? this.position() : 0;
     this.state.isReversed = !this.state.isReversed;
-    if (this.state.isPlaying && this.currentBuffer && this.state.sampleId) {
-      this.play(this.currentBuffer, this.state.sampleId, {
-        startSec: this.state.currentTime,
-        loop: this.state.isLooping,
+    if (this.state.isPlaying && this.session && this.session.reverse !== this.state.isReversed) {
+      // Le même instant du son, vu dans l'autre sens ; la zone aussi.
+      const { duration, loopStart, loopEnd } = this.state;
+      this.restart(Math.max(0, duration - at), {
         reverse: this.state.isReversed,
+        startSec: Math.max(0, duration - (loopEnd || duration)),
+        endSec: duration - loopStart,
       });
     } else {
       this.notify();
@@ -372,19 +431,7 @@ class AudioEngine {
     const update = () => {
       if (!this.state.isPlaying || !this.ctx) return;
 
-      const rate = this.state.playbackRate * Math.pow(2, (this.state.pitchSemitones + this.state.pitchCents / 100) / 12);
-      let cur = (this.ctx.currentTime - this.startTime) * rate;
-
-      if (this.state.isLooping && this.state.loopEnd > this.state.loopStart) {
-        const loopLen = this.state.loopEnd - this.state.loopStart;
-        if (cur > this.state.loopEnd) {
-          cur = this.state.loopStart + ((cur - this.state.loopStart) % loopLen);
-        }
-      } else if (cur > this.state.duration) {
-        cur = this.state.duration;
-      }
-
-      this.state.currentTime = cur;
+      this.state.currentTime = this.position();
       this.notify();
 
       if (this.analyserNode && this.analyserListeners.size > 0) {

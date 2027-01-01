@@ -231,12 +231,8 @@ export const AudioRecorderModal: React.FC<AudioRecorderModalProps> = ({
     const targetLufs = -14.0;
     const loudnessGainDb = Math.max(-12, Math.min(12, targetLufs - metrics.lufs));
 
-    const wavBlob = audioBufferToWavBlob(recordedBuffer, {
-      bitDepth: 24,
-      normalize: true,
-      targetPeakDb: -0.2,
-      removeDc: true,
-    });
+    // La prise telle quelle : ce qui est écouté, mesuré et enregistré est le même son (N80).
+    const wavBlob = audioBufferToWavBlob(recordedBuffer, { bitDepth: 24, normalize: false, removeDc: false });
 
     const newSample: SampleItem = {
       id: `rec-${Date.now().toString(36)}`,
@@ -268,7 +264,7 @@ export const AudioRecorderModal: React.FC<AudioRecorderModalProps> = ({
       rating: 0,
       spectralCentroid: metrics.spectralCentroid,
       dynamicRangeDb: metrics.dynamicRangeDb,
-      peakDb: -0.2,
+      peakDb: metrics.peakDb,
       rmsDb: metrics.rmsDb,
       zeroCrossingRate: metrics.zeroCrossingRate,
       slices,

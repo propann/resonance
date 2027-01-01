@@ -3,36 +3,13 @@ import { ONE_SHOT_PLAN_VERSION, validatedFrameRegions, type OneShotOptions } fro
 import { BatchConvertSettings, SampleItem, SliceRegion } from '../types/sample';
 import { batchGenerateOp1Kits } from './op1PatchEncoder';
 import { requireLoadedSample, type SampleAudioResolver } from './sampleAudioResolver';
+import { resampleBuffer } from './resample';
 import {
   EP133_SAMPLE_RATE,
-  ep133CategoryFolder,
+  allocateEp133Slots,
   ep133FileName,
   ep133WavOptions,
 } from './hardware/ep133';
-
-/** Creates a correctly timed buffer at the requested rate using linear interpolation. */
-function resampleBuffer(buffer: AudioBuffer, targetSampleRate: number): AudioBuffer {
-  if (targetSampleRate === buffer.sampleRate) return buffer;
-  const targetLength = Math.max(1, Math.round(buffer.length * targetSampleRate / buffer.sampleRate));
-  const output = new AudioBuffer({
-    length: targetLength,
-    numberOfChannels: buffer.numberOfChannels,
-    sampleRate: targetSampleRate,
-  });
-  const ratio = buffer.sampleRate / targetSampleRate;
-  for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
-    const input = buffer.getChannelData(channel);
-    const target = output.getChannelData(channel);
-    for (let index = 0; index < targetLength; index++) {
-      const position = index * ratio;
-      const left = Math.floor(position);
-      const right = Math.min(left + 1, input.length - 1);
-      const fraction = position - left;
-      target[index] = input[left] * (1 - fraction) + input[right] * fraction;
-    }
-  }
-  return output;
-}
 
 /**
  * Encodes an AudioBuffer into a WAV Blob (16-bit, 24-bit, or 32-bit float PCM) with optional loudness leveling and BWF/ACID metadata
@@ -78,45 +55,33 @@ export function audioBufferToWavBlob(
     (preserve ? Math.round : Math.floor)((options?.endSec ?? sourceBuffer.duration) * srcSampleRate)
   );
 
-  // Optional micro-silence trimming at head and tail
+  // Le signal réellement écrit : la moyenne des canaux en mono, sinon chaque canal.
+  const sources = Array.from({ length: sourceBuffer.numberOfChannels }, (_, c) => sourceBuffer.getChannelData(c));
+  let written: Float32Array[] = sources;
+  if (monoSum && sources.length > 1) {
+    const mono = new Float32Array(sourceBuffer.length);
+    for (const source of sources) for (let i = 0; i < mono.length; i++) mono[i] += source[i] / sources.length;
+    written = [mono];
+  }
+
+  // Le silence se juge sur ce qui sera écrit, tous canaux confondus (E01).
   if (options?.trimSilence) {
     const thresh = Math.pow(10, (options.silenceThresholdDb ?? -48) / 20);
-    const c0 = sourceBuffer.getChannelData(0);
-
-    // Find first sample above threshold
-    while (startSample < endSample && Math.abs(c0[startSample]) < thresh) {
-      startSample++;
-    }
-    // Find last sample above threshold
-    while (endSample > startSample && Math.abs(c0[endSample - 1]) < thresh) {
-      endSample--;
-    }
+    const quiet = (i: number) => written.every((data) => Math.abs(data[i]) < thresh);
+    let from = startSample;
+    let to = endSample;
+    while (from < to && quiet(from)) from++;
+    while (to > from && quiet(to - 1)) to--;
+    // Rien au-dessus du seuil : on garde le son entier plutôt que d'écrire
+    // une fausse trame vide.
+    if (to > from) { startSample = from; endSample = to; }
   }
 
-  if(preserve && (!Number.isSafeInteger(startSample)||!Number.isSafeInteger(endSample)||endSample<=startSample||startSample<0||endSample>sourceBuffer.length))throw new Error("Bornes PCM invalides");
-  const length = Math.max(1, endSample - startSample);
-
-  // Extract channels
-  const channels: Float32Array[] = [];
-  if (monoSum && sourceBuffer.numberOfChannels > 1) {
-    const mono = new Float32Array(length);
-    const c0 = sourceBuffer.getChannelData(0);
-    const c1 = sourceBuffer.getChannelData(1);
-    for (let i = 0; i < length; i++) {
-      // -3dB pan-law sum
-      mono[i] = (c0[startSample + i] + c1[startSample + i]) * 0.707;
-    }
-    channels.push(mono);
-  } else {
-    for (let c = 0; c < sourceBuffer.numberOfChannels; c++) {
-      const src = sourceBuffer.getChannelData(c);
-      const chData = new Float32Array(length);
-      for (let i = 0; i < length; i++) {
-        chData[i] = src[startSample + i];
-      }
-      channels.push(chData);
-    }
+  if (!Number.isSafeInteger(startSample) || !Number.isSafeInteger(endSample) || endSample <= startSample) {
+    throw new Error(preserve ? 'Bornes PCM invalides' : 'Aucun son entre ces bornes.');
   }
+  const length = endSample - startSample;
+  const channels = written.map((data) => data.slice(startSample, endSample));
 
   // Remove DC offset & calculate metrics
   let maxPeak = 0;
@@ -174,7 +139,9 @@ export function audioBufferToWavBlob(
   const byteRate = outSampleRate * blockAlign;
   const dataSize = length * blockAlign;
   const headerSize = 44;
-  const totalSize = headerSize + dataSize;
+  // Un bloc RIFF de taille impaire est suivi d'un octet nul (E02).
+  const pad = dataSize % 2;
+  const totalSize = headerSize + dataSize + pad;
 
   const arrayBuffer = new ArrayBuffer(totalSize);
   const view = new DataView(arrayBuffer);
@@ -187,7 +154,7 @@ export function audioBufferToWavBlob(
 
   // RIFF Header
   writeString(0, 'RIFF');
-  view.setUint32(4, 36 + dataSize, true);
+  view.setUint32(4, 36 + dataSize + pad, true);
   writeString(8, 'WAVE');
 
   // 'fmt ' chunk
@@ -290,17 +257,14 @@ export async function exportEp133ProjectPack(
   const targetSampleRate = options?.sampleRate ?? EP133_SAMPLE_RATE;
   const loudnessMatch = options?.loudnessMatch ?? true;
 
-  const typeCounters: Record<string, number> = {};
+  // Tous les numéros sont décidés avant d'écrire : un refus ne laisse rien derrière lui.
+  const places = allocateEp133Slots(samples, options?.startingSlot);
 
   for (let i = 0; i < samples.length; i++) {
     const sample = await (options?.resolveAudio ?? requireLoadedSample)(samples[i]);
 
-    const subFolder = epFolder.folder(ep133CategoryFolder(sample.type)) || epFolder;
-
-    // Track slot in category
-    const catKey = sample.type;
-    typeCounters[catKey] = (typeCounters[catKey] || 0) + 1;
-    const slotNumber = sample.ep133Slot || (sample.category === 'loop' ? 900 + (typeCounters[catKey] % 99) : 1 + (i % 998));
+    const { slot: slotNumber, folder } = places[i];
+    const subFolder = epFolder.folder(folder) || epFolder;
 
     const wavBlob = audioBufferToWavBlob(sample.audioBuffer, {
       ...ep133WavOptions(sample),
@@ -328,7 +292,7 @@ Generated by Resonance Studio PRO
 SPECIFICATIONS:
 - Format: 16-bit / ${targetSampleRate} Hz PCM WAV (${useMono ? 'MONO - 50% Memory Saver' : 'STEREO'})
 - Volume: Loudness gain where measured; digital sample peaks checked
-- Slots: Pre-numbered 001 - 999 corresponding to EP-133 Sound Groups (Pad 1 = Kicks, Pad 2 = Snares...)
+- Slots: ${options?.startingSlot ? `numbered one after the other from ${String(places[0].slot).padStart(3, '0')} to ${String(places[places.length - 1].slot).padStart(3, '0')}` : 'each sound sits inside the slot range written on its folder'}; no slot is used twice
 
 TRANSFER INSTRUCTIONS:
 1. Connect your EP-133 K.O. II via USB-C to your computer.
@@ -390,7 +354,7 @@ export async function processBatchConvert(
 
     const wavBlob = audioBufferToWavBlob(sample.audioBuffer, {
       bitDepth: settings.bitDepth,
-      sampleRate: settings.sampleRate === 'original' ? sample.sampleRate : settings.sampleRate,
+      sampleRate: settings.sampleRate === 'original' ? sample.audioBuffer.sampleRate : settings.sampleRate,
       normalize: settings.normalize,
       loudnessMatch: settings.loudnessMatch,
       targetLufs: settings.targetLufs,
@@ -451,7 +415,7 @@ export async function exportMultipleWavsAsZip(
 
     const wavBlob = audioBufferToWavBlob(s.audioBuffer, {
       bitDepth: 24,
-      sampleRate: s.sampleRate,
+      sampleRate: s.audioBuffer.sampleRate,
       normalize: false,
       removeDc: true,
       bpm: s.bpm,

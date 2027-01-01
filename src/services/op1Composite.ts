@@ -10,6 +10,7 @@
  * what the app builds and what the offline pack factory builds.
  */
 
+import { resampleChannel } from './resample';
 import type { SampleItem, SampleType } from '../types/sample';
 
 import {
@@ -33,6 +34,9 @@ import {
   type SoundMeasurement,
 } from './op1KitPlacement';
 
+/** Les trois modes de la machine : 0 = joué en entier, 1 = boucle, 2 = tant que la touche est tenue. */
+export type DrumPlaymode = 0 | 1 | 2;
+
 export interface Op1DrumSlice {
   id: string;
   name: string;
@@ -44,7 +48,7 @@ export interface Op1DrumSlice {
   sourceEndSec?: number;
   pitch: number; // -24 to +24 semitones (0 = normal)
   reverse: boolean;
-  playmode: 0 | 1; // 0 = one-shot (trigger), 1 = loop/gate
+  playmode: DrumPlaymode;
   volume: number; // 0 to 8192 (8192 = 0dB unity gain)
   sampleItem?: SampleItem;
   audioBuffer?: AudioBuffer;
@@ -169,22 +173,18 @@ export function buildOp1Composite(
     const volume = Number.isFinite(s.volume) ? Math.max(0, Math.min(32767, s.volume)) / OP1_VOLUME_UNITY : 1;
     const fade = Math.min(Math.floor(sampleRate * 0.005), Math.floor(actual / 8));
     const rendered = Array.from({ length: numChannels }, () => new Float32Array(actual));
-    const sourceChannels = Array.from({ length: buffer.numberOfChannels }, (_, c) => buffer.getChannelData(c));
+    // Rapport de fréquences fixe : la durée et la hauteur du son sont gardées.
+    const sourceChannels = Array.from({ length: buffer.numberOfChannels }, (_, c) =>
+      resampleChannel(buffer.getChannelData(c), buffer.sampleRate, sampleRate, src.from, actual));
     let peak = 0;
     for (let n = 0; n < actual; n++) {
-      // Fixed source/output rate ratio preserves time and pitch, unlike
-      // mapping the entire source across the allocated slot length.
-      const pos = src.from + n * buffer.sampleRate / sampleRate;
-      const j = Math.min(buffer.length - 1, Math.floor(pos));
-      const next = Math.min(buffer.length - 1, j + 1);
-      const fraction = Math.max(0, Math.min(1, pos - j));
       const envelope = fade ? Math.min(1, (n + 1) / fade, (actual - 1 - n) / fade) : 1;
       for (let c = 0; c < numChannels; c++) {
         let value = 0;
         const channels = numChannels === 1 ? buffer.numberOfChannels : 1;
         for (let ch = 0; ch < channels; ch++) {
           const data = sourceChannels[numChannels === 1 ? ch : Math.min(c, buffer.numberOfChannels - 1)];
-          value += data[j] * (1 - fraction) + data[next] * fraction;
+          value += data[n];
         }
         value = value / channels * loudnessGain * envelope;
         if (!Number.isFinite(value)) throw new Error(`Signal non fini, pad ${i + 1}.`);
@@ -264,7 +264,7 @@ export function encodeOp1AiffPatch(
       endSec: s ? s.endSec : ((i + 1) * buffer.duration) / 24,
       pitch: s?.pitch ?? 0,
       reverse: !!s?.reverse,
-      playmode: s?.playmode === 1 ? 'loop' : 'oneshot',
+      playmode: s?.playmode === 1 ? 'loop' : s?.playmode === 2 ? 'gate' : 'oneshot',
       volume: s?.volume ?? OP1_VOLUME_UNITY,
     });
   }
@@ -311,7 +311,7 @@ export function planOp1Slots(samples: SampleItem[]): { slots: Op1DrumSlice[]; co
       endSec: 0,
       pitch: 0,
       reverse: false,
-      playmode: (def.suggestedType === 'loop' ? 1 : 0) as 0 | 1,
+      playmode: (def.suggestedType === 'loop' ? 1 : 0) as DrumPlaymode,
       volume: OP1_VOLUME_UNITY,
       sampleItem: item,
       audioBuffer: item?.audioBuffer,

@@ -23,8 +23,13 @@ export function ensureWorklet(ctx: BaseAudioContext, url: string): Promise<void>
   }
   let load = perCtx.get(url);
   if (!load) {
-    load = ctx.audioWorklet.addModule(url);
-    perCtx.set(url, load);
+    const cache = perCtx;
+    // Un chargement raté n'est pas gardé : le prochain essai repart (N23).
+    load = ctx.audioWorklet.addModule(url).catch((error: unknown) => {
+      cache.delete(url);
+      throw error;
+    });
+    cache.set(url, load);
   }
   return load;
 }
@@ -34,6 +39,13 @@ interface LiveModule {
   type: string;
   node: RackNode;
   params: ParamValues;
+}
+
+/** A module that is switched on but could not be built. */
+export interface RackFailure {
+  id: string;
+  type: string;
+  message: string;
 }
 
 /**
@@ -51,6 +63,10 @@ export class Rack {
   private readonly sum: GainNode;
   private readonly ctx: BaseAudioContext;
   private live: LiveModule[] = [];
+  /** Bumped by every rebuild and by dispose: a late build knows it is stale. */
+  private generation = 0;
+  /** Enabled modules missing from the chain. Monitoring goes on without them; a bounce refuses. */
+  failures: RackFailure[] = [];
 
   constructor(ctx: BaseAudioContext) {
     this.ctx = ctx;
@@ -64,6 +80,8 @@ export class Rack {
   /** Tear down the current chain and build the one described by `state`. */
   async setState(state: RackState): Promise<void> {
     this.teardown();
+    const generation = ++this.generation;
+    const failures: RackFailure[] = [];
 
     const enabled = state.modules.filter((m) => m.enabled);
     const built: LiveModule[] = [];
@@ -72,12 +90,23 @@ export class Rack {
       const params = coerceParams(def, instance.params);
       try {
         const node = await def.createNode(this.ctx, params);
+        if (generation !== this.generation) {
+          // The rack was closed or rebuilt meanwhile: free everything (N22).
+          for (const stale of [...built.map((m) => m.node), node]) stale.dispose();
+          return;
+        }
         built.push({ id: instance.id, type: instance.type, node, params });
       } catch (error) {
         // A module that fails to build (e.g. missing worklet) is skipped so the
         // rest of the chain still works.
+        failures.push({ id: instance.id, type: instance.type, message: error instanceof Error ? error.message : String(error) });
         console.error(`[rack] module "${instance.type}" failed to build — skipped`, error);
       }
+    }
+
+    if (generation !== this.generation) {
+      for (const stale of built) stale.node.dispose();
+      return;
     }
 
     // Rewire. Sources (input === null) are summed together with the rack's own
@@ -104,6 +133,7 @@ export class Rack {
     cursor.connect(this.output);
 
     this.live = built;
+    this.failures = failures;
   }
 
   /** Apply a partial parameter change to one live module, no rebuild. */
@@ -125,6 +155,7 @@ export class Rack {
   }
 
   dispose(): void {
+    this.generation++;
     this.teardown();
     try {
       this.input.disconnect();
@@ -185,7 +216,12 @@ export async function renderRackOffline(
     source.sampleRate
   );
   const rack = new Rack(ctx);
+  try {
   await rack.setState(state);
+  // What is written must be what was asked for (N21).
+  if (rack.failures.length) {
+    throw new Error(`Rendu refusé, module(s) hors service : ${rack.failures.map((f) => f.type).join(', ')}.`);
+  }
 
   const src = ctx.createBufferSource();
   src.buffer = source;
@@ -204,7 +240,8 @@ export async function renderRackOffline(
   // bounce wants anyway.
   if (rack.hasPlayableSource()) rack.noteOn(60, 110);
 
-  const rendered = await ctx.startRendering();
-  rack.dispose();
-  return rendered;
+  return await ctx.startRendering();
+  } finally {
+    rack.dispose();
+  }
 }

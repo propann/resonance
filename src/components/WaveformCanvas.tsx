@@ -1064,7 +1064,8 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
     const target = scrubSec;
     setScrubSec(null);
     setCursorSec(target);
-    if (isCurrentSample) audioEngine.seek(target);
+    // Une zone jouée est un son à part : son temps commence au début de la zone (N25).
+    if (isCurrentSample) audioEngine.seek(Math.max(0, target - playbackOffsetSec));
   };
 
   const handleMouseUp = () => {

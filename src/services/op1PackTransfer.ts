@@ -46,7 +46,7 @@ export async function readPackFile(rel: string, expectedRoot?: string): Promise<
   if (!isDesktop()) throw new Error('build navigateur : pas de bibliothèque disque');
   const text = new TextDecoder().decode(await desktopFS().readFile(rel, expectedRoot));
   const pack = JSON.parse(text) as Op1PackFile;
-  const problems = validatePack(pack);
+  const problems = validatePack(pack, { draft: true });
   if (problems.length) throw new Error('pack invalide : ' + problems.join('; '));
   return pack;
 }
@@ -104,7 +104,7 @@ export async function setPackCover(packRel: string, kitName: string, root: strin
     const imported = await fs.importAsset(PACK_COVERS_DIR, coverFileName(kitName, '').replace(/\.$/, ''), root);
     if (!imported.ok || !imported.rel) return { ok: false, error: imported.error ?? 'import annulé' };
     const pack = { ...(await readPackFile(packRel, root)), cover: imported.rel };
-    const problems = validatePack(pack);
+    const problems = validatePack(pack, { draft: true });
     if (problems.length) return { ok: false, error: 'pack invalide : ' + problems.join('; ') };
     await writeChecked(packRel, JSON.stringify(pack, null, 2), root);
     return { ok: true, cover: imported.rel };

@@ -6,13 +6,13 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
-import { createRequire } from 'node:module';
 import path from 'node:path';
 
+import libraryLock from '../desktop/libraryLock.cjs';
 import { journalAfterCheckpoint, type JournalCheckpoint } from '../src/services/manifestJournal';
 
 interface LibraryLock { token: string; root: string; lockPath: string }
-const lockFile = createRequire(import.meta.url)('../desktop/libraryLock.cjs') as {
+const lockFile = libraryLock as {
   acquireLibraryLock(root: string, label: string): Promise<LibraryLock>;
   releaseLibraryLock(lock: LibraryLock): Promise<void>;
 };

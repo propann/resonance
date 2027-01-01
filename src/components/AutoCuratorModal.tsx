@@ -55,7 +55,7 @@ import {
   getLibraryContentHashes,
   getProcessedSourceFingerprints,
   hashFileContent,
-  removeVerifiedWorkFolderFiles,
+  retireWorkFolderSources,
   readLibraryFileBlob,
   reserveUniqueFileName,
   runWithConcurrency,
@@ -541,6 +541,7 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
         const encodeStart = performance.now();
         const wavBlob = audioBufferToWavBlob(buffer, {
           bitDepth: targetBitDepth,
+          sampleRate: targetSampleRate,
           normalize: true,
           loudnessMatch: autoNormalizeLufs,
           targetLufs: loopAnalysis.isLoop ? targetLufs : -18,
@@ -695,7 +696,7 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
 
       const processedFingerprints = await getProcessedSourceFingerprints(exportRoot);
       const knownContentHashes = await getLibraryContentHashes(exportRoot);
-      const transferredSourceFiles = new Map<string, string>();
+      const transferredSourceFiles = new Map<string, { sha: string; identicalCopy: boolean }>();
       const pendingManifest: Array<Record<string, unknown>> = [];
       const pendingWrites: Array<{ relPath: string; blob: Blob; sha: string }> = [];
       let duplicatesSkipped = 0;
@@ -786,7 +787,9 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
         pendingManifest.push(manifestItem);
         if (sourceFingerprint) processedFingerprints.add(sourceFingerprint);
         if (contentHash) knownContentHashes.add(contentHash);
-        if (item.sourcePath && contentHash) transferredSourceFiles.set(item.sourcePath, contentHash);
+        if (item.sourcePath && contentHash) {
+          transferredSourceFiles.set(item.sourcePath, { sha: contentHash, identicalCopy: outputHash === contentHash });
+        }
       }
       // Writes overlap: one file at a time spent its life waiting on the disk.
       const writeStart = performance.now();
@@ -801,7 +804,7 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
       // disk — that order is the guarantee the working folder never loses a
       // sound.
       if (pendingManifest.length > 0) await writeLibraryManifest(exportRoot, pendingManifest, mutationLease);
-      const removedCount = await removeVerifiedWorkFolderFiles(exportRoot, transferredSourceFiles);
+      const removedCount = await retireWorkFolderSources(exportRoot, transferredSourceFiles);
       onLibraryChanged?.();
 
       if (autoTransfer && !isOpen) {
@@ -815,7 +818,7 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
           `(hachage ${Math.round(hashMs)} ms, blob ${Math.round(blobMs)} ms, écriture ${Math.round(writeMs)} ms)`
       );
       setNotification(
-        `${written} son(s) rangé(s) et vérifié(s), ${removedCount} source(s) vérifiée(s) retirée(s) de la réception` +
+        `${written} son(s) rangé(s) et vérifié(s), ${removedCount} original(aux) sorti(s) de la réception et gardé(s) dans _MANIFEST/masters` +
           (duplicatesSkipped > 0 ? `, ${duplicatesSkipped} doublon(s) possible(s) conservé(s) en réception.` : '.')
       );
     } catch (err: unknown) {

@@ -301,7 +301,7 @@ export const SynthKitBuilderModal: React.FC<SynthKitBuilderModalProps> = ({
 
   // PC, souris et MIDI partagent le même sampler mono et les mêmes
   // contrôles ; au dernier relâchement le son correspondant est arrêté.
-  const pressNote = (note:number) => {
+  const pressNote = (note:number, velocity?:number) => {
     const buffer=patchBufferRef.current;
     if(!buffer||!baseFreq||measuring)return;
     const count=owners.current.get(note)??0;
@@ -309,7 +309,7 @@ export const SynthKitBuilderModal: React.FC<SynthKitBuilderModalProps> = ({
     setHeldNotes(new Set(owners.current.keys()));
     if(count) return;
     const pitchSemitones=note-midiOfFreq(baseFreq);
-    audioEngine.play(buffer,`synth-midi:${note}`,{pitchSemitones,loop:false,reverse:false,loudnessGainDb:0});
+    audioEngine.play(buffer,`synth-midi:${note}`,{pitchSemitones,loop:false,reverse:false,loudnessGainDb:0,velocity});
   };
   const releaseNote = (note:number) => {
     const count=owners.current.get(note)??0;
