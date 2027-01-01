@@ -205,7 +205,11 @@ export function calculateAudioMetrics(buffer: AudioBuffer): {
   zeroCrossingRate: number;
   sustainFactor: number;
 } {
-  const data = buffer.getChannelData(0);
+  // E11 : niveaux mesurés sur TOUS les canaux (un signal présent seulement à
+  // droite ne doit pas passer pour un silence), pas seulement le canal 0.
+  const channels: Float32Array[] = [];
+  for (let c = 0; c < buffer.numberOfChannels; c++) channels.push(buffer.getChannelData(c));
+  const data = channels[0];
   const length = data.length;
   let peak = 0;
   let sumSquares = 0;
@@ -222,9 +226,12 @@ export function calculateAudioMetrics(buffer: AudioBuffer): {
   let prevSample = 0;
 
   for (let i = 0; i < length; i++) {
-    const s = data[i];
-    const absVal = Math.abs(s);
-    if (absVal > peak) peak = absVal;
+    let s = 0;
+    for (let c = 0; c < channels.length; c++) {
+      peak = Math.max(peak, Math.abs(channels[c][i]));
+      s += channels[c][i];
+    }
+    s /= channels.length;
     sumSquares += s * s;
 
     if (i < q1) energyFirstQuarter += s * s;
@@ -263,15 +270,11 @@ export function calculateAudioMetrics(buffer: AudioBuffer): {
 
   const sustainFactor = energyFirstQuarter > 0 ? (energyLastHalf / (length - h2)) / (energyFirstQuarter / q1) : 0;
 
-  // Spectral centroid approximation
-  let centroid = 2000;
-  if (zcr > 0.3) {
-    centroid = Math.min(10000, Math.round(zcr * 14000));
-  } else if (zcr < 0.05) {
-    centroid = Math.max(80, Math.round(zcr * 2000));
-  } else {
-    centroid = Math.round(zcr * 8000);
-  }
+  // N36 : le centroïde spectral est une fréquence RÉELLE en Hz, invariante au
+  // taux d'échantillonnage : pour un sinus, f ≈ zcr × fs / 2 (zcr est
+  // exprimé par échantillon). Les anciens multiplicateurs fixes (14000/8000/
+  // 2000) dépendaient du taux et faussaient la fréquence d'un facteur fs/44100.
+  const centroid = Math.max(20, Math.min(20000, Math.round(zcr * buffer.sampleRate * 0.5)));
 
   return {
     peakDb,
@@ -784,17 +787,36 @@ export function classifySample(
   const centroid = metrics.spectralCentroid;
   const zcr = metrics.zeroCrossingRate;
 
+  // 0. Validité du signal AVANT toute classification (N35/N46) : un silence ou
+  // un DC seul ne reçoit aucun type ni aucune confiance acoustique.
+  let signalPeak = 0;
+  for (let c = 0; c < buffer.numberOfChannels; c++) {
+    const d = buffer.getChannelData(c);
+    for (let i = 0; i < d.length; i++) signalPeak = Math.max(signalPeak, Math.abs(d[i]));
+  }
+  if (!Number.isFinite(signalPeak) || signalPeak < 1 / 32768) {
+    return {
+      type: 'other',
+      tags: ['invalide', 'silence-ou-dc'],
+      isMultiSound: false,
+      acousticConfidence: 0,
+      acousticDetails: 'signal sous le seuil de validité (silence/DC) — aucune classification',
+    };
+  }
+
   // 1. A name this app wrote states its type in its second token (`AZ_Snare_…`),
   //    and that is this app's own earlier verdict — it comes first, so a stray
   //    word from the original source name (`AZ_Snare_808SD_…`) cannot overturn it.
   const declared = declaredTypeFromName(lowerName);
   if (declared && declared !== 'percussion') {
+    // N43 : un nom n'est PAS une mesure — le type déclaré est conservé, mais
+    // la confiance ACOUSTIQUE reste à 0 (aucune preuve sonore derrière).
     return {
       type: declared as SampleType,
       tags: [declared as string, 'nom'],
       isMultiSound: false,
-      acousticConfidence: 0.97,
-      acousticDetails: `Keyword: ${declared} (nom déclaré)`,
+      acousticConfidence: 0,
+      acousticDetails: `Keyword: ${declared} (nom déclaré, non mesuré)`,
     };
   }
 

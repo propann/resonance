@@ -225,3 +225,15 @@ Partiels : S01 (verrou commun uniquement sur le nouveau code), S05 (transaction
 paire pack+convention et garde de racine covers à finaliser).
 Restent ouverts : E09, N28, N30, N31, N32, N38, N40, N41 (lots suivants).
 Rapport de lot : docs/RAPPORT-LOT01-SECURITE-2027-01-01.md.
+
+## LOT 02 — reconnaissance acoustique (fix/qualite-conservation)
+
+Corrigés et prouvés (tests src/services/lot02-acoustic.test.ts, 5/5) :
+N35 (silence/DC jamais classé, confiance 0), N43 (nom déclaré ≠ mesure : confiance
+acoustique 0, « non mesuré »), E11 (pic/énergie mesurés sur tous les canaux),
+N36 (centroïde en Hz réels, invariant au taux : zcr × fs/2), N33 (en-tête WAV
+blockAlign/byteRate validé), N46 (garde DC, LOT 01).
+Restent ouverts : E12 (rééchantillonnage anti-repliement), E16 (taux réel conservé
+avant traitement), N27 (métadonnées inventées à l'hydratation), N34 (boucle sans
+BPM), N44 (BPM depuis le nom), N45 (token vendeur mal routé).
+Rapport : docs/RAPPORT-LOT02-RECONNAISSANCE-2027-01-01.md.

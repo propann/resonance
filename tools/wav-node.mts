@@ -50,6 +50,12 @@ export function decodeWav(buf: Buffer): DecodedWav | null {
       channels = buf.readUInt16LE(pos + 10);
       rate = buf.readUInt32LE(pos + 12);
       bits = buf.readUInt16LE(pos + 22);
+      // N33 : cohérence d'en-tête obligatoire — blockAlign et byteRate doivent
+      // correspondre exactement à channels/rate/bits, sinon le WAV est refusé.
+      const byteRate = buf.readUInt32LE(pos + 8 + 8);
+      const blockAlign = buf.readUInt16LE(pos + 8 + 12);
+      const expectedAlign = channels * (bits / 8);
+      if (blockAlign !== expectedAlign || byteRate !== rate * expectedAlign) return null;
     } else if (tag === 'data') {
       dataStart = pos + 8;
       dataEnd = pos + 8 + size;

@@ -6,8 +6,8 @@
   "auditSha": "eb2ed9a4400988bd1f1ca4d0a39eae545a681858",
   "mainObserved": "8cf0b6adbbf824281a2df94cc21a2e706ab15cef",
   "counts": {
-    "OUVERT": 70,
-    "CORRIGE_CANDIDAT": 27,
+    "OUVERT": 65,
+    "CORRIGE_CANDIDAT": 32,
     "PARTIEL": 7,
     "A_QUALIFIER": 8,
     "HISTORIQUE": 9,
@@ -167,12 +167,13 @@
       "id": "E11",
       "priority": "P1",
       "lot": 3,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "reproduction sur fixture",
       "problem": "`calculateAudioMetrics`: pic droit .5 (≈ -6,02 dBFS), pic annoncé -96, LUFS -70.",
       "closure": "Mesures niveau et énergie multicanaux et champ de provenance; classifier séparément, ne pas qualifier cette mesure comme EBU conforme.",
       "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
-      "related": []
+      "related": [],
+      "lot2Note": "calculateAudioMetrics mesure pic/énergie sur tous les canaux (test canal droit seul ~ -6 dBFS)."
     },
     {
       "id": "E12",
@@ -1513,7 +1514,7 @@
       "id": "N33",
       "priority": "P1",
       "lot": 3,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Reproduction CLI/codec/lecture sur fixture (audit 04)",
       "problem": "Decode WAV accepte blockAlign=1 et byteRate=1 au lieu de 3/72000.",
       "closure": "Vérifier entête complet, codecs/chunks/longueurs et refuser contradictions.",
@@ -1522,7 +1523,8 @@
       "related": [
         "E02",
         "N14"
-      ]
+      ],
+      "lot2Note": "decodeWav refuse blockAlign/byteRate incohérents avec channels/rate/bits (test header corrompu → null)."
     },
     {
       "id": "N34",
@@ -1543,7 +1545,7 @@
       "id": "N35",
       "priority": "P1",
       "lot": 3,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Reproduction CLI/codec/lecture sur fixture (audit 04)",
       "problem": "Worker app : silence .3s déclaré kick confiance .92, C maj .78.",
       "closure": "Garde AC/silence avant analyses, aucune note/type inventé.",
@@ -1552,13 +1554,14 @@
       "related": [
         "TRI-01",
         "N46"
-      ]
+      ],
+      "lot2Note": "Garde de validité dans classifySample : silence/DC → type other, confiance 0 (test lot02-acoustic)."
     },
     {
       "id": "N36",
       "priority": "P1",
       "lot": 3,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Reproduction CLI/codec/lecture sur fixture (audit 04)",
       "problem": "Même signal 8k à 24k→96k : pseudo-centroïde 9338→1336 et hi-hat→percussion.",
       "closure": "Features fréquentielles réelles en Hz et invariance au taux à qualifier, abstention.",
@@ -1567,7 +1570,8 @@
       "related": [
         "S08",
         "Q04"
-      ]
+      ],
+      "lot2Note": "Centroïde = zcr × fs / 2 → Hz réels, invariants au taux (test 44,1k vs 96k ±10 %)."
     },
     {
       "id": "N37",
@@ -1663,7 +1667,7 @@
       "id": "N43",
       "priority": "P1",
       "lot": 3,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Reproduction CLI/codec/lecture sur fixture (audit 04)",
       "problem": "Même PCM, nom kick/vocal incompatible, deux confiances dites acoustiques .97 (Keyword).",
       "closure": "Nom et acoustique séparés, benchmark aveugle et incertitude/abstention, calibration par classe.",
@@ -1673,7 +1677,8 @@
         "Q04",
         "N36",
         "N45"
-      ]
+      ],
+      "lot2Note": "Nom déclaré conservé mais confiance acoustique 0 + détail « non mesuré » (test lot02-acoustic)."
     },
     {
       "id": "N44",
@@ -1721,7 +1726,8 @@
         "E01",
         "N32"
       ],
-      "lot1Note": "machine-tri refuse le DC seul (acPeak < 1/32768 après retrait du DC) avant transformation; test lot01-safety."
+      "lot1Note": "machine-tri refuse le DC seul (acPeak < 1/32768 après retrait du DC) avant transformation; test lot01-safety.",
+      "lot2Note": "LOT 01 : refus DC seul dans machine-tri (acPeak) + garde classifySample."
     }
   ],
   "latestAudit": "AUDIT-TRI-INTEGRITE-2027-01-01.md",
@@ -1729,5 +1735,9 @@
     "branch": "fix/qualite-conservation",
     "at": "2027-01-01T09:19:23.115Z",
     "note": "LOT 01 sécurité des données : E07,E08,E10,S02,E14,N06,N37,N46 corrigés (tests+preuves), S01/S05 partiels."
+  },
+  "lot2": {
+    "branch": "fix/qualite-conservation",
+    "note": "LOT 02 : N35,N43,E11,N36,N33,N46 corrigés (tests lot02-acoustic 5/5)."
   }
 }
