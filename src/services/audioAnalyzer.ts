@@ -377,8 +377,9 @@ export function detectLoopVsOneShot(
   const duration = buffer.duration;
   const lower = (fileName || '').toLowerCase();
 
+  // « SFX » = bruitage : des pas ou des vagues se répètent sans être une boucle.
   // Explicit one-shot declarations override vendor/pack suffixes that say loop.
-  if (/(?:^|[^a-z])(?:one[ _-]?shot|single[ _-]?hit)(?:$|[^a-z])/i.test(lower)) return { isLoop: false, category: 'one-shot' };
+  if (/(?:^|[^a-z])(?:one[ _-]?shot|single[ _-]?hit|sfx)(?:$|[^a-z])/i.test(lower)) return { isLoop: false, category: 'one-shot' };
   // Explicit name indicators
   // N34 : des mots entiers, pas des morceaux — « system » contient « stem ».
   if (LOOP_NAME.test(lower)) {

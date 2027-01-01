@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { audioBufferToWavBlob } from './audioConverter';
 import { resampleBuffer, resampleChannel } from './resample';
+import { calculateTruePeakDb } from './audioLoudnessStandard';
 import { decodeNativeWav } from './nativeWav';
 import { allocateEp133Slots, ep133SlotRange } from './hardware/ep133';
 import { encodeOp1DrumPatch, encodeOp1SamplerPatch, readOp1PatchMeta, writeOp1Aiff } from './hardware/op1og';
@@ -260,4 +261,19 @@ it('lit les vieux WAV sains : 8 bits, octet de bourrage absent ; refuse un son t
   expect(decodeNativeWav(eight)?.channels[0]).toHaveLength(3);
   expect(decodeNativeWav(eight, true)).toBeNull();
   expect(decodeNativeWav(old(16, [1, 2, 3, 4]).subarray(0, 47))).toBeNull();
+});
+
+it('la crête rapide est exactement celle du calcul complet', () => {
+  let seed = 7;
+  const noise = () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 2 - 1;
+  const sounds = [
+    sine(11025, 44100, 0.1).map((v, i) => v * Math.exp(-i / 900)),
+    Float32Array.from({ length: 5001 }, (_, i) => noise() * Math.exp(-i / 700)),
+    Float32Array.from({ length: 300 }, () => noise() * 0.01),
+    Float32Array.from([1, -1, 1]), sine(50, 44100, 0.05),
+  ];
+  for (const sound of sounds) {
+    const full = Math.max(...Array.from(sound, Math.abs), ...Array.from(resampleChannel(sound, 44100, 176400), Math.abs));
+    expect(calculateTruePeakDb(audio(44100, sound))).toBe(Math.round(20 * Math.log10(full) * 10) / 10);
+  }
 });

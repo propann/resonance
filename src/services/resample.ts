@@ -67,6 +67,12 @@ function kernelFor(from: number, to: number): Kernel {
   return kernel;
 }
 
+/** De combien le filtre peut dépasser, au pire, l'échantillon le plus fort qu'il lit, et jusqu'où il lit. */
+export function resampleBound(from: number, to: number): { gain: number; reach: number } {
+  const { taps, radius } = kernelFor(from, to);
+  return { gain: Math.max(...taps.map((row) => row.reduce((sum, v) => sum + Math.abs(v), 0))), reach: radius + 1 };
+}
+
 export function assertSampleRate(rate: number): void {
   if (!Number.isFinite(rate) || rate < 1 || rate > MAX_RATE) throw new Error(`Fréquence d'échantillonnage invalide : ${rate}`);
 }

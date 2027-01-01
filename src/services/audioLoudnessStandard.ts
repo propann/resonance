@@ -6,7 +6,7 @@
  * 400 ms : un son plus court est mesuré d'un seul bloc, ce qui reste un repère
  * pour comparer des frappes, pas une valeur de diffusion.
  */
-import { resampleChannel } from './resample';
+import { resampleBound, resampleChannel } from './resample';
 
 /** Écrit dans les journaux : dit avec quel calcul un volume a été mesuré. */
 export const LOUDNESS_METHOD = 'bs1770';
@@ -74,14 +74,32 @@ export function measureLufs(buffer: AudioBuffer): number {
   return Math.round(toLufs(mean(kept.length ? kept : audible)) * 10) / 10;
 }
 
+const PEAK_BLOCK = 128;
+
 /** Crête réelle en dB, entre les échantillons compris (suréchantillonnage ×4). */
 export function calculateTruePeakDb(buffer: AudioBuffer): number {
   let peak = 0;
   for (let c = 0; c < buffer.numberOfChannels; c++) {
     const data = buffer.getChannelData(c);
     for (let i = 0; i < data.length; i++) peak = Math.max(peak, Math.abs(data[i]));
-    const fine = resampleChannel(data, buffer.sampleRate, buffer.sampleRate * 4);
-    for (let i = 0; i < fine.length; i++) peak = Math.max(peak, Math.abs(fine[i]));
+  }
+  const rate = buffer.sampleRate;
+  const { gain, reach } = resampleBound(rate, rate * 4);
+  for (let c = 0; c < buffer.numberOfChannels; c++) {
+    const data = buffer.getChannelData(c);
+    // Passages forts d'abord : on s'arrête quand le reste ne peut plus dépasser la crête.
+    const blocks: { start: number; bound: number }[] = [];
+    for (let start = 0; start < data.length; start += PEAK_BLOCK) {
+      let loudest = 0;
+      for (let i = Math.max(0, start - reach), end = Math.min(data.length, start + PEAK_BLOCK + reach); i < end; i++) loudest = Math.max(loudest, Math.abs(data[i]));
+      if (loudest * gain > peak) blocks.push({ start, bound: loudest * gain });
+    }
+    blocks.sort((a, b) => b.bound - a.bound);
+    for (const { start, bound } of blocks) {
+      if (bound <= peak) break;
+      const fine = resampleChannel(data, rate, rate * 4, start, Math.min(PEAK_BLOCK, data.length - start) * 4);
+      for (let i = 0; i < fine.length; i++) peak = Math.max(peak, Math.abs(fine[i]));
+    }
   }
   return peak > 0 ? Math.round(20 * Math.log10(peak) * 10) / 10 : -96.0;
 }

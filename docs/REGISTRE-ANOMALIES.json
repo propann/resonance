@@ -7,7 +7,7 @@
   "mainObserved": "5f1e39c20283d1be1efba538e9c950d24809c2ef",
   "counts": {
     "OUVERT": 1,
-    "CORRIGE_CANDIDAT": 150,
+    "CORRIGE_CANDIDAT": 153,
     "PARTIEL": 11,
     "A_QUALIFIER": 8,
     "HISTORIQUE": 9,
@@ -2670,7 +2670,31 @@
       "related": [
         "Q04"
       ],
-      "note": "Code corrigé : règles de nom, contradiction laissée « À vérifier », audit-rangement, corriger-rangement (annulable), train-tri. Vraie bibliothèque jamais modifiée."
+      "note": "Code corrigé : règles de nom, contradiction laissée « À vérifier », audit-rangement, corriger-rangement (annulable), train-tri. Vraie bibliothèque corrigée avec l'accord du propriétaire (10 992 déplacements annulables). Restent les sons muets et les tranches."
+    },
+    {
+      "id": "N99",
+      "priority": "P1",
+      "lot": 6,
+      "status": "CORRIGE_CANDIDAT",
+      "problem": "Inventaire OP-1 : 536 sons réels sur 536 classés « à vérifier ». La machine écrit en AIFC sowt, réglages v2 ; seuls nos propres fichiers étaient reconnus.",
+      "note": "Essayé sur un vrai OP-1 original en mode disque, lecture seule : 50 kits, 23 samplers, 463 réglages, 0 inconnu."
+    },
+    {
+      "id": "N100",
+      "priority": "P1",
+      "lot": 6,
+      "status": "CORRIGE_CANDIDAT",
+      "problem": "Fausses boucles : une durée tombant sur une mesure suffisait ; cymbales et effets longs partaient dans les boucles.",
+      "note": "Trois attaques au moins sans mot de boucle ; `SFX` jamais en boucle."
+    },
+    {
+      "id": "N101",
+      "priority": "P1",
+      "lot": 6,
+      "status": "CORRIGE_CANDIDAT",
+      "problem": "WAV sains refusés (8 bits, octet de bourrage absent) et calcul de crête trop lent sur les sons longs.",
+      "note": "Lecture tolérante hors mode strict ; crête dix fois plus rapide, résultat identique testé."
     }
   ],
   "latestAudit": "AUDIT-OP1-ORIGINAL-COMPAT-2027-01-01.md",

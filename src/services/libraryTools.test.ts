@@ -196,6 +196,29 @@ describe('corriger le rangement', () => {
     expect((await readManifest(root)).entries.get(`${CLAPS}/${rows[0].fileName}`)).toMatchObject({ rating: 5, key: 'Cm', type: 'clap' });
   }, 60000);
 
+  it('applique une liste de décisions, même sortie d’une fausse boucle, et l’annule', async () => {
+    const LOOPS = '02_LOOPS/02_MELODIC_LOOPS', FX = '01_ONE_SHOTS/05_FX_TEXTURES', CYM = '01_ONE_SHOTS/01_DRUMS/05_CYMBALS';
+    const rows = [
+      row(LOOPS, 'AZ_808_Track_58_Fm_161', { type: '808', category: 'loop', bpm: 161, key: 'Fm' }),
+      row(LOOPS, 'AZ_Cymbal_Crash_001_173', { type: 'cymbal', category: 'loop', bpm: 173 }),
+    ];
+    for (const [i, r] of rows.entries()) await put(`${LOOPS}/${r.fileName}`, kick(60 + i));
+    await put(SNAPSHOT_REL, JSON.stringify({ samples: rows }));
+    const list = path.join(root, 'decisions.json');
+    const write = (d: object[]) => fs.writeFile(list, JSON.stringify(d));
+    const first = { fichier: `${LOOPS}/${rows[0].fileName}`, type: 'fx', raison: 'original retrouvé', nom: 'SFX_1025_Stores_58' };
+    await write([first, { ...first }]);
+    expect((await tool('corriger-rangement.mts', '--decisions', list, '--apply')).out).toContain('décidé deux fois');
+    await write([first, { fichier: `${LOOPS}/${rows[1].fileName}`, type: 'cymbal', raison: 'une seule attaque' }]);
+    const real = await tool('corriger-rangement.mts', '--decisions', list, '--apply');
+    expect(real.code, real.out).toBe(0);
+    const { entries } = await readManifest(root);
+    expect(entries.get(`${FX}/AZ_Fx_SFX_1025_Stores_58.wav`)).toMatchObject({ type: 'fx', category: 'one-shot' });
+    expect(entries.get(`${CYM}/AZ_Cymbal_Crash_001.wav`)).not.toHaveProperty('bpm');
+    await tool('corriger-rangement.mts', '--annuler', /--annuler (\S+)/.exec(real.out)![1]);
+    expect((await readManifest(root)).entries.get(first.fichier)).toMatchObject({ bpm: 161, key: 'Fm', category: 'loop' });
+  }, 60000);
+
   it('ne touche à rien si un kit est illisible', async () => {
     const r = row(CLAPS, 'AZ_Clap_VEH3_Percussion_120');
     await put(`${CLAPS}/${r.fileName}`, kick());

@@ -19,6 +19,7 @@ import argparse
 import collections
 import concurrent.futures as futures
 import hashlib
+import io
 import json
 import random
 import sys
@@ -53,6 +54,15 @@ def choose(truth: list[dict]) -> list[tuple[str, str, str]]:
     return out
 
 
+def beginning(data: bytes, seconds: int = 29) -> bytes:
+    import soundfile as sf
+    rate = sf.info(io.BytesIO(data)).samplerate
+    wave, _ = sf.read(io.BytesIO(data), frames=seconds * rate, always_2d=True, dtype="float32")
+    out = io.BytesIO()
+    sf.write(out, wave, rate, format="WAV", subtype="PCM_24")
+    return out.getvalue()
+
+
 def listen(library: Path, rows, clap, log):
     import torch
 
@@ -60,6 +70,8 @@ def listen(library: Path, rows, clap, log):
         try:
             data = h.confined_read(library, row[0])
             status, content = clap.inspect(data)
+            if status == "abstain":  # plus de 30 s : le début suffit pour une opinion
+                status, content = clap.inspect(beginning(data))
             if status != "ok":
                 return None
             mono, rate, _ = content
@@ -136,7 +148,9 @@ def fit(emb, dsp, y, k, device):
     norm = (dsp - mean) / np.where(std > 1e-6, std, 1.0)
     x = torch.tensor(np.concatenate([emb * EMB_SCALE, norm], 1), dtype=torch.float32, device=device)
     t = torch.tensor(y, device=device)
-    weight = 1 / torch.bincount(t, minlength=k).clamp(min=1).float()
+    count = torch.bincount(t, minlength=k).float()
+    # Une famille absente ou rarissime ne doit pas écraser les autres.
+    weight = torch.where(count > 0, 1 / count.clamp(min=50), 0)
     weight = weight / weight.sum() * k
     W, b = 0.0, 0.0
     for seed in range(SEEDS):

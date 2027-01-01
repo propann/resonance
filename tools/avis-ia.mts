@@ -36,13 +36,14 @@ export async function readHearing(file: string): Promise<Hearing> {
 /**
  * Abréviations des boîtes à rythmes (`606ch`, `13HHO`, `SN2_DNC`). Trop courtes
  * pour faire foi seules : elles ne servent qu'ici, où l'IA doit les confirmer.
+ * `KK17` n'y est pas : certains kits numérotent leurs sons AA, BB… KK.
  */
 const SHORT: [RegExp, SampleType][] = [
   [/(?<![a-z])(?:hho|hhc|hhp|ch|oh|hh[a-z]{0,2}|hat[a-z]?)(?![a-z])/, 'hihat'],
   [/(?<![a-z])(?:sn|sna|snr[a-z]?|snares?drums?|snrs|rimsd|rs)(?![a-z])/, 'snare'],
   [/(?<![a-z])(?:cr|cy|cymb|crsh|rd|[a-z]*cymb)(?![a-z])/, 'cymbal'],
-  [/(?<![a-z])(?:bd[a-z]?|kk|[a-z]*bd|bassdrums?)(?![a-z])/, 'kick'],
-  [/(?<![a-z])(?:cp|clps?|hc)(?![a-z])/, 'clap'],
+  [/(?<![a-z])(?:bd[a-z]?|[a-z]*bd|bassdrums?)(?![a-z])/, 'kick'],
+  [/(?<![a-z])(?:cp|clps?|hc|[a-z]*clap[a-z]?)(?![a-z])/, 'clap'],
   [/(?<![a-z])(?:tamb|cb|cow|cga?|bng|tm|lt|mt|ht|cabs?|mar|shk|shkr|timb[a-z]*)(?![a-z])/, 'percussion'],
 ];
 

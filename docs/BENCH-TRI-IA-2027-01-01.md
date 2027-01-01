@@ -26,6 +26,28 @@ Second avis sur 784 sons mal rangés, toujours par un modèle qui n'a pas entend
 
 Tête : `head-small-resonance-types-v4-fabricant.json`, dans le cache des modèles, hors Git. L'ancienne est conservée.
 
+### Suite : toute la bibliothèque écoutée (tête v5)
+
+L'IA a écouté 78 932 sons seuls. Apprentissage sur 15 461 sons nommés ou dont l'original a été retrouvé, toujours jugés par un modèle qui n'a pas entendu leur collection.
+
+| Certitude demandée | Sons concernés | Justes |
+|---|---|---|
+| 50 % | 76 % | 84,0 % |
+| 70 % | 49 % | 90,5 % |
+| 80 % | 33 % | 93,3 % |
+
+**Sur des noms muets, c'est plus dur.** Parmi les sons muets dont l'original a été retrouvé, l'ancien dossier était juste dans 36 % des cas. Quand l'IA (70 % ou plus, ancien dossier sous 3 %, hors charleston) le contredit : 88 cas, IA juste 83 %, ancien dossier juste 4,5 %. Ce petit échantillon a servi à choisir la règle : le vrai taux peut être un peu plus bas.
+
+Corrections faites dans la vraie bibliothèque, contenu vérifié identique, journaux d'annulation dans `_MANIFEST/rangement-*.ndjson` :
+
+| Raison | Sons |
+|---|---|
+| Mot du fabricant | 5 327 |
+| Bruitages retrouvés par comparaison avec l'original | 1 751 |
+| Origine retrouvée, IA contre l'ancien dossier, fausses boucles | 3 914 |
+
+Restent en doute : environ 7 200 sons muets et 23 900 tranches (« Slice ») pour lesquelles aucune vérité n'existe. Elles n'ont pas été touchées.
+
 ## 1. Corpus de référence (contrôlé, v2 après correctif N90/N91)
 
 Construit par `tools/build-qualification-corpus.py` depuis une copie autorisée de `C:\Users\azoth\Music\AZOTHWAVE` (107 125 fichiers, lecture seule) :

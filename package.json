@@ -1,6 +1,6 @@
 {
   "name": "resonance-pro-studio",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Station professionnelle de gestion de samples, découpe de transitoires, kits OP-1/EP-133 et analyse DSP acoustique",
   "private": true,
   "type": "module",

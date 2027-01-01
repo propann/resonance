@@ -65,6 +65,19 @@ Le type n'est dit qu'une fois : « Kick Deep » rangé en kick devient `AZ_Kick_
 - `npx tsx tools/audit-rangement.mts <bibliothèque> --out <rapport.json>` liste ces sons, sans rien déplacer.
 - `npx tsx tools/corriger-rangement.mts <bibliothèque>` montre la correction ; `--apply` la fait, `--annuler <journal>` la défait. Toujours avec l'accord du propriétaire.
 
+### Ce que l'IA a le droit de décider
+
+`machine-tri.mts --avis` croise deux témoins : le mot du fabricant et l'écoute de l'IA (`avis-tri.py`).
+
+| Nom | IA | Résultat |
+|---|---|---|
+| dit une famille | lui donne au moins 25 % | rangé |
+| dit une famille | entend autre chose | « À vérifier » |
+| muet | sûre à 90 %, hors charleston, percussion, effet | rangé |
+| muet | moins sûre | « À vérifier » |
+
+Un dossier fourre-tout (« Drums & Percussion ») ne prouve rien. Une boucle sans mot de boucle doit attaquer au moins trois fois ; sinon c'est un son seul. `SFX` désigne un bruitage, jamais une boucle.
+
 Les codes à trois lettres (`KCK`, `SNR`…) sont une option du renommage en masse, pas la règle de la bibliothèque.
 
 ## 3. Niveaux

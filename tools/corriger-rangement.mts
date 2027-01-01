@@ -6,6 +6,7 @@
  *   npx tsx tools/corriger-rangement.mts "C:\MaMusique"                        # essai à blanc
  *   npx tsx tools/corriger-rangement.mts "C:\MaMusique" --apply                # pour de vrai
  *   npx tsx tools/corriger-rangement.mts "C:\MaMusique" --annuler <journal>    # tout remettre
+ *   … --decisions <liste.json>    # au lieu du seul mot du nom : [{ fichier, type, raison, nom? }]
  *
  * Laissés en place et comptés : les sons utilisés par un kit (son chemin y est
  * écrit), les fichiers absents, les noms qui dépasseraient 64 caractères.
@@ -15,14 +16,31 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 
 import type { SampleType } from '../src/types/sample';
-import { auditFiling } from './audit-rangement.mts';
+import { auditFiling, folderOf } from './audit-rangement.mts';
 import { entryKey, freeRelName, moveJournaled, publishManifest, readManifest, withLibraryLock, type ManifestEntry } from './library-safety.mts';
 
 const UNPITCHED = new Set<SampleType>(['kick', 'snare', 'hihat', 'clap', 'cymbal', 'percussion']);
 
+interface Decision { fichier: string; type: SampleType; raison: string; nom?: string }
+const TYPES = new Set<SampleType>([...UNPITCHED, '808', 'bass', 'lead', 'pad', 'vocal', 'fx']);
+
+/** Une liste mal formée arrête tout avant le premier déplacement. */
+async function readDecisions(file: string, known: Map<string, ManifestEntry>): Promise<Decision[]> {
+  const list = JSON.parse(await fs.readFile(file, 'utf8')) as Decision[];
+  if (!Array.isArray(list)) throw new Error('Liste de décisions attendue.');
+  const seen = new Set<string>();
+  for (const d of list) {
+    const bad = !known.has(d?.fichier) ? 'son inconnu du catalogue' : !/^0[12]_/.test(d.fichier) ? 'dossier protégé' : !TYPES.has(d.type) ? 'type inconnu'
+      : !d.raison ? 'raison absente' : seen.has(d.fichier) ? 'décidé deux fois' : d.nom !== undefined && !/^[\w#-]{1,50}$/.test(d.nom) ? 'nom refusé' : '';
+    if (bad) throw new Error(`Décision refusée (${bad}) : ${d?.fichier}`);
+    seen.add(d.fichier);
+  }
+  return list;
+}
+
 function correctedName(fileName: string, type: SampleType): string {
   const ext = path.extname(fileName);
-  let rest = fileName.slice(0, -ext.length).replace(/^AZ_(?:multi[-_]sound|[^_]+)_/i, '');
+  let rest = fileName.slice(0, -ext.length).replace(/^(?:AZ_(?:multi[-_]sound|[^_]+)_)+/i, '');
   // CONVENTION.md §2 : pas de note pour une frappe.
   if (UNPITCHED.has(type)) rest = rest.replace(/_[A-G]#?(?:maj|min|m)(?=(?:_\d+)?$)/, '');
   return `AZ_${type.charAt(0).toUpperCase()}${type.slice(1)}_${rest}${ext}`;
@@ -46,24 +64,32 @@ async function usedByKits(root: string): Promise<Set<string>> {
   return used;
 }
 
-async function correct(root: string, apply: boolean): Promise<void> {
+async function correct(root: string, apply: boolean, decisionsFile?: string): Promise<void> {
   const { entries, journalBytes } = await readManifest(root);
   const used = await usedByKits(root);
   const journal = `_MANIFEST/rangement-${new Date().toISOString().replace(/[:.]/g, '-')}.ndjson`;
   const promised = new Set<string>(), perMove = new Map<string, number>();
   const left = { 'utilisés par un kit': 0, 'fichiers absents': 0, 'noms trop longs': 0 };
   let done = 0, failure: unknown;
-  for (const { fichier, dit, conseille } of auditFiling(entries.keys()).suspects) {
+  const todo: Decision[] = decisionsFile ? await readDecisions(decisionsFile, entries)
+    : auditFiling(entries.keys()).suspects.map(({ fichier, dit }) => ({ fichier, type: dit, raison: 'mot du fabricant' }));
+  for (const { fichier, type: dit, raison, nom } of todo) {
+    const conseille = folderOf(dit), bpm = entries.get(fichier)?.bpm;
+    // Une fausse boucle perd le tempo inventé, dans la fiche et dans le nom.
+    const given = path.posix.basename(fichier), plain = fichier.startsWith('02_') && bpm ? given.replace(new RegExp(`_${bpm}(?=(?:_\\d+)?\\.[^.]+$)`), '') : given;
+    const wanted = correctedName(nom ? `${nom}${path.extname(given)}` : plain, dit);
+    if (path.posix.dirname(fichier) === conseille && wanted === given) continue;
     if (used.has(fichier)) { left['utilisés par un kit']++; continue; }
     if (!existsSync(path.join(root, fichier))) { left['fichiers absents']++; continue; }
-    const target = freeRelName(root, conseille, correctedName(path.posix.basename(fichier), dit), promised);
+    const target = freeRelName(root, conseille, wanted, promised);
     const fileName = path.posix.basename(target), stem = fileName.slice(0, -path.extname(fileName).length);
     if (stem.length > 64) { left['noms trop longs']++; continue; }
     if (apply) {
       const before = entries.get(fichier) as ManifestEntry;
-      try { await moveJournaled(root, path.join(root, journal), fichier, target, { entree: before }); }
+      try { await moveJournaled(root, path.join(root, journal), fichier, target, { entree: before, raison }); }
       catch (error) { failure = error; break; }
-      const after: ManifestEntry = { ...before, path: `/${conseille}`, fileName, name: stem, type: dit };
+      const after: ManifestEntry = { ...before, path: `/${conseille}`, fileName, name: stem, type: dit, category: 'one-shot' };
+      if (fichier.startsWith('02_')) delete after.bpm;
       if (UNPITCHED.has(dit)) delete after.key;
       entries.delete(fichier);
       entries.set(target, after);
@@ -90,7 +116,7 @@ async function undo(root: string, journalArg: string): Promise<void> {
     catch (error) { failure = error; break; }
     // Notes et favoris ajoutés depuis sont gardés.
     const back: ManifestEntry = { ...entries.get(to) };
-    for (const key of ['path', 'fileName', 'name', 'type', 'key']) {
+    for (const key of ['path', 'fileName', 'name', 'type', 'key', 'category', 'bpm']) {
       if (key in entree) back[key] = entree[key];
       else delete back[key];
     }
@@ -105,12 +131,13 @@ async function undo(root: string, journalArg: string): Promise<void> {
 
 try {
   const [rootArg, ...rest] = process.argv.slice(2);
+  const at = rest.indexOf('--decisions'), decisions = at >= 0 ? rest.splice(at, 2)[1] : undefined;
   const known = rest.length === 0 || (rest.length === 1 && rest[0] === '--apply') || (rest.length === 2 && rest[0] === '--annuler');
-  if (!rootArg || rootArg.startsWith('-') || !known) throw new Error('Usage : corriger-rangement.mts <bibliothèque> [--apply | --annuler <journal>]');
+  if (!rootArg || rootArg.startsWith('-') || !known || (at >= 0 && !decisions)) throw new Error('Usage : corriger-rangement.mts <bibliothèque> [--decisions <liste>] [--apply | --annuler <journal>]');
   const root = await fs.realpath(rootArg);
   if (rest[0] === '--annuler') await withLibraryLock(root, 'Annuler le rangement', () => undo(root, rest[1]));
-  else if (rest[0] === '--apply') await withLibraryLock(root, 'Corriger le rangement', () => correct(root, true));
-  else await correct(root, false);
+  else if (rest[0] === '--apply') await withLibraryLock(root, 'Corriger le rangement', () => correct(root, true, decisions));
+  else await correct(root, false, decisions);
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   process.exitCode = 1;
