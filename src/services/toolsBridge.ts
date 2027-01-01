@@ -27,8 +27,9 @@ interface ToolsBridge {
   run: (id: string, opts?: { confirm?: boolean; dryRun?: boolean }) => Promise<{ ok: boolean; error?: string }>;
   stop: () => Promise<boolean>;
   status: () => Promise<string[]>;
-  onOutput: (cb: (p: ToolOutput) => void) => void;
-  onDone: (cb: (p: ToolDone) => void) => void;
+  /** Rend la fonction qui arrête l'écoute. */
+  onOutput: (cb: (p: ToolOutput) => void) => (() => void) | undefined;
+  onDone: (cb: (p: ToolDone) => void) => (() => void) | undefined;
 }
 
 declare global {

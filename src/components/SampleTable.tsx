@@ -12,6 +12,7 @@ import { SampleRow } from './SampleRow';
 import { ColumnHeader } from './ColumnHeader';
 import {
   DEFAULT_COLUMN_WIDTHS,
+  fitColumns,
   MIN_COLUMN_WIDTHS,
   ROW_HEIGHT,
   visibleRowRange,
@@ -55,9 +56,9 @@ export const SampleTable: React.FC<SampleTableProps> = ({
   const [playbackProgress, setPlaybackProgress] = useState<number>(0);
 
   // Colonnes redimensionnables comme un tableur
-  const [colWidths, setColWidths] = useState<ColumnWidths>(() => {
+  const [savedWidths, setColWidths] = useState<ColumnWidths>(() => {
     try {
-      const saved = localStorage.getItem('resonance_sample_table_col_widths_v2');
+      const saved = localStorage.getItem('resonance_sample_table_col_widths_v3');
       if (saved) {
         return { ...DEFAULT_COLUMN_WIDTHS, ...JSON.parse(saved) };
       }
@@ -75,6 +76,8 @@ export const SampleTable: React.FC<SampleTableProps> = ({
   const playRequest = useRef(0);
   const [scrollTop, setScrollTop] = useState(0);
   const [viewportHeight, setViewportHeight] = useState(0);
+  const [viewportWidth, setViewportWidth] = useState(0);
+  const colWidths = useMemo(() => fitColumns(savedWidths, viewportWidth), [savedWidths, viewportWidth]);
 
   useEffect(() => {
     const el = scrollRef.current;
@@ -84,6 +87,7 @@ export const SampleTable: React.FC<SampleTableProps> = ({
       if (header && header.scrollLeft !== el.scrollLeft) header.scrollLeft = el.scrollLeft;
       setScrollTop(el.scrollTop);
       setViewportHeight(el.clientHeight);
+      setViewportWidth(el.clientWidth);
     };
     sync();
     const syncHeader = () => { if (header && el.scrollLeft !== header.scrollLeft) el.scrollLeft = header.scrollLeft; };
@@ -130,11 +134,11 @@ export const SampleTable: React.FC<SampleTableProps> = ({
   // Sauvegarde des largeurs
   useEffect(() => {
     try {
-      localStorage.setItem('resonance_sample_table_col_widths_v2', JSON.stringify(colWidths));
+      localStorage.setItem('resonance_sample_table_col_widths_v3', JSON.stringify(savedWidths));
     } catch {
       // Ignorer
     }
-  }, [colWidths]);
+  }, [savedWidths]);
 
   // Gestionnaire de redimensionnement de colonne (Spreadsheet resize handler)
   const handleStartResize = (e: React.MouseEvent, colKey: keyof ColumnWidths) => {
@@ -233,18 +237,18 @@ export const SampleTable: React.FC<SampleTableProps> = ({
   };
 
   return (
-    <div id="sample-table-container" className="flex-1 flex flex-col bg-(--paper) border-2 border-(--line) overflow-hidden select-none pixel-box">
+    <div id="sample-table-container" className="flex-1 flex flex-col bg-(--paper) border border-(--line) rounded overflow-hidden select-none">
       {/* Table Top Controls & Info Bar */}
       <div
         title="Glissez les séparateurs de colonnes pour les redimensionner (double-clic sur un séparateur pour réinitialiser)."
-        className="bg-(--paper) border-b border-(--line) px-3 py-1.5 flex items-center justify-between text-[10px] font-mono text-(--text-2)"
+        className="bg-(--paper) border-b border-(--line) px-3 py-1 flex items-center justify-between text-xs text-(--text-2)"
       >
         <div className="flex items-center gap-3">
-          <span className="text-(--focus) font-bold">
-            {samples.length} sample{samples.length > 1 ? 's' : ''}
+          <span className="text-(--ink) font-semibold">
+            {samples.length.toLocaleString('fr-FR')} son{samples.length > 1 ? 's' : ''}
           </span>
           {selectedSampleIds.length > 0 && (
-            <span className="bg-(--sel)/15 text-(--focus) px-1.5 py-0.5 rounded border border-(--focus)/30">
+            <span className="bg-(--sel) text-(--focus) px-1.5 rounded font-semibold">
               {selectedSampleIds.length} sélectionné{selectedSampleIds.length > 1 ? 's' : ''}
             </span>
           )}
@@ -262,7 +266,7 @@ export const SampleTable: React.FC<SampleTableProps> = ({
       </div>
 
       {/* Spreadsheet-like Resizable Table Header */}
-      <div ref={headerRef} className="bg-(--panel) border-b-2 border-(--line) text-(--text-2) text-[10px] font-pixel uppercase tracking-wide flex items-center select-none overflow-x-auto custom-scrollbar">
+      <div ref={headerRef} className="bg-(--rail) border-b border-(--line) text-(--text-2) text-[11px] font-semibold flex items-center select-none overflow-hidden">
         {/* Column 1: Checkbox & Play */}
         <div
           style={{ width: `${colWidths.select}px`, minWidth: `${colWidths.select}px` }}
@@ -270,11 +274,11 @@ export const SampleTable: React.FC<SampleTableProps> = ({
         >
           <input
             type="checkbox"
+            aria-label="Tout sélectionner"
             checked={isAllSelected}
             onChange={(e) => onSelectAllSamples(e.target.checked)}
             className="rounded-none border-(--line) text-(--focus) focus:ring-0 w-3 h-3 bg-(--paper) accent-(--focus) cursor-pointer"
           />
-          <span className="truncate">PLAY</span>
           <div
             onMouseDown={(e) => handleStartResize(e, 'select')}
             onDoubleClick={() => handleResetColWidth('select')}
@@ -286,7 +290,7 @@ export const SampleTable: React.FC<SampleTableProps> = ({
         </div>
 
         <ColumnHeader
-          label="ONDE"
+          label="Onde"
           colKey="wave"
           width={colWidths.wave}
           onResizeStart={handleStartResize}
@@ -295,7 +299,7 @@ export const SampleTable: React.FC<SampleTableProps> = ({
         />
 
         <ColumnHeader
-          label="NOM DU FICHIER"
+          label="Nom"
           colKey="name"
           width={colWidths.name} onSort={() => handleSort('name')}
           onResizeStart={handleStartResize}
@@ -304,7 +308,7 @@ export const SampleTable: React.FC<SampleTableProps> = ({
         />
 
         <ColumnHeader
-          label="TYPE"
+          label="Type"
           colKey="type"
           width={colWidths.type} onSort={() => handleSort('type')}
           onResizeStart={handleStartResize}
@@ -313,7 +317,7 @@ export const SampleTable: React.FC<SampleTableProps> = ({
         />
 
         <ColumnHeader
-          label="KEY/BPM"
+          label="Note"
           colKey="key"
           width={colWidths.key} onSort={() => handleSort('key')}
           onResizeStart={handleStartResize}
@@ -322,7 +326,7 @@ export const SampleTable: React.FC<SampleTableProps> = ({
         />
 
         <ColumnHeader
-          label="GENRE"
+          label="Style"
           colKey="genre"
           width={colWidths.genre}
           onResizeStart={handleStartResize}
@@ -331,7 +335,7 @@ export const SampleTable: React.FC<SampleTableProps> = ({
         />
 
         <ColumnHeader
-          label="LUFS / ÉTALON"
+          label="Volume"
           colKey="lufs"
           width={colWidths.lufs}
           onResizeStart={handleStartResize}
@@ -340,7 +344,7 @@ export const SampleTable: React.FC<SampleTableProps> = ({
         />
 
         <ColumnHeader
-          label="OUTILS"
+          label="Actions"
           colKey="tools"
           width={colWidths.tools}
           onResizeStart={handleStartResize}
@@ -357,25 +361,26 @@ export const SampleTable: React.FC<SampleTableProps> = ({
         {samples.length === 0 ? (
           <div className="h-64 flex flex-col items-center justify-center gap-3 text-(--text-2)">
             <Disc className="w-8 h-8 text-(--text-2)" />
-            <span className="text-xs font-pixel">AUCUN SAMPLE TROUVÉ</span>
+            <span className="text-sm font-semibold">Aucun son à afficher</span>
+            <span className="text-xs">Changez de dossier, videz la recherche ou ajoutez des sons.</span>
             {(onChooseFolder || onImport) && (
-              <div className="flex flex-wrap items-center justify-center gap-2 pt-1 font-mono text-[10px]">
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-1 text-xs font-semibold">
                 {onChooseFolder && (
                   <button
                     type="button"
                     onClick={onChooseFolder}
-                    className="px-3 py-1.5 border border-(--focus) text-(--focus) hover:bg-(--focus) hover:text-(--ink) transition-colors"
+                    className="px-3 py-1.5 rounded border border-(--focus) bg-(--focus) text-(--text-inv) hover:opacity-90 transition-colors"
                   >
-                    CHOISIR UN DOSSIER
+                    Choisir un dossier
                   </button>
                 )}
                 {onImport && (
                   <button
                     type="button"
                     onClick={onImport}
-                    className="px-3 py-1.5 border border-(--control) text-(--text-2) hover:border-(--focus) hover:text-(--focus) transition-colors"
+                    className="px-3 py-1.5 rounded border border-(--control) text-(--text-2) hover:border-(--focus) hover:text-(--focus) transition-colors"
                   >
-                    IMPORTER DES SONS
+                    Importer des sons
                   </button>
                 )}
               </div>

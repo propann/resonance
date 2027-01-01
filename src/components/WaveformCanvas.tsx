@@ -172,12 +172,11 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
   const currentTime = isCurrentSample ? playbackState.currentTime + playbackOffsetSec : 0;
   const isPlaying = isCurrentSample && playbackState.isPlaying;
 
-  // Format time in 00:00.00s
-  const formatTimeStr = (sec: number) => {
-    const s = Math.floor(sec);
-    const ms = Math.floor((sec % 1) * 100);
-    return `${s.toString().padStart(2, '0')}:${ms.toString().padStart(2, '0')}s`;
-  };
+  // « 0,50 s » pour un son court, « 1:05 » au-delà d'une minute.
+  const formatTimeStr = (sec: number) =>
+    sec < 60
+      ? `${sec.toFixed(2).replace('.', ',')} s`
+      : `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
 
   // Find nearest zero crossing point in samples to prevent clicks
   const findZeroCrossing = useCallback(
@@ -1327,7 +1326,7 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
   return (
     <div
       id={`waveform-container-${sample.id}`}
-      className="flex flex-col bg-(--display-bg) border border-(--display-grid) rounded-none p-2.5 select-none shadow-xl"
+      className="flex flex-col bg-(--display-bg) border border-(--display-grid) rounded p-2 select-none"
       ref={containerRef}
     >
       {/* ======================================================== */}
@@ -1335,11 +1334,11 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
       {/* ======================================================== */}
       <div className="flex flex-wrap items-center justify-between gap-2 p-2 bg-(--display-bg) border border-(--display-grid) mb-2">
         {/* Left: LCD Display & Acoustic Recognition */}
-        <div className="flex items-center gap-2.5 min-w-[240px]">
-          <div className="px-2.5 py-1 bg-(--display-bg) border border-[#93C9FF]/30 flex flex-col justify-center">
+        <div className="order-1 flex min-w-0 items-center gap-2.5">
+          <div className="px-2.5 py-1 bg-(--display-bg) border border-(--display-selection)/30 flex flex-col justify-center">
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] font-mono text-(--display-selection) animate-pulse">
-                {isPlaying ? '▶ LECTURE' : '■ ARRÊT'}
+              <span className="text-[10px] font-mono text-(--display-muted)">
+                {isPlaying ? 'Lecture' : sample.audioBuffer ? 'Prêt' : 'Chargement…'}
               </span>
               <span className="text-xs font-mono text-(--display-selection) font-bold truncate max-w-[170px]">
                 {sample.name}
@@ -1347,7 +1346,7 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
             </div>
             <div className="flex items-center gap-2 text-[10px] font-mono text-(--display-selection) mt-0.5">
               <span>{formatTimeStr(currentTime)} / {formatTimeStr(sample.duration)}</span>
-              {sample.key && <span className="text-[#FF9A4D]">• {sample.key}</span>}
+              {sample.key && <span className="text-(--display-marker)">• {sample.key}</span>}
               {sample.bpm && <span className="text-(--display-signal)">• {sample.bpm} BPM</span>}
               <span className="text-[#C3ACEA]">• {sample.sampleRate} Hz</span>
             </div>
@@ -1364,9 +1363,11 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
                 <span className="font-bold uppercase text-(--display-selection)">
                   {acousticAnalysis.type.toUpperCase()}
                 </span>
-                <span className="text-[#FF9A4D]">
+                {acousticAnalysis.acousticConfidence > 0 && (
+                <span className="text-(--display-marker)">
                   ({Math.round(acousticAnalysis.acousticConfidence * 100)}%)
                 </span>
+                )}
               </div>
               <span className="text-[10px] text-(--display-muted) truncate max-w-[190px]">
                 {acousticAnalysis.acousticDetails}
@@ -1375,12 +1376,12 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
           )}
         </div>
 
-        {/* Center: Transport Controls */}
-        <div className="flex items-center gap-1.5">
+        {/* Transport : sa propre ligne, pour ne jamais se couper en deux */}
+        <div className="order-3 flex w-full flex-wrap items-center gap-1.5">
           {onPrevSample && (
             <button
               onClick={onPrevSample}
-              className="p-1.5 bg-(--display-bg) text-(--display-muted) hover:text-white border border-[#191F21] hover:bg-[#394542] transition"
+              className="p-1.5 bg-(--display-bg) text-(--display-muted) hover:text-white border border-(--display-grid) hover:bg-(--display-grid) transition"
               title="Sample précédent"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
@@ -1393,19 +1394,19 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
             onClick={handlePlayToggle}
             className={`px-3 py-1.5 text-xs font-mono flex items-center gap-1.5 font-bold transition ${
               isPlaying
-                ? 'bg-[#FF9A4D] text-black hover:opacity-80'
-                : 'bg-[#93C9FF] text-black hover:opacity-80'
+                ? 'bg-(--display-marker) text-black hover:opacity-80'
+                : 'bg-(--display-selection) text-black hover:opacity-80'
             }`}
           >
             {isPlaying ? (
               <>
                 <Pause className="w-3.5 h-3.5 fill-current" />
-                <span>PAUSE</span>
+                <span>Pause</span>
               </>
             ) : (
               <>
                 <Play className="w-3.5 h-3.5 fill-current" />
-                <span>PLAY</span>
+                <span>Écouter</span>
               </>
             )}
           </button>
@@ -1414,7 +1415,7 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
           <button
             id="waveform-stop-btn"
             onClick={() => audioEngine.stop()}
-            className="p-1.5 bg-(--display-bg) text-(--display-muted) hover:text-white border border-[#191F21] hover:bg-[#394542] transition"
+            className="p-1.5 bg-(--display-bg) text-(--display-muted) hover:text-white border border-(--display-grid) hover:bg-(--display-grid) transition"
             title="Arrêter la lecture"
           >
             <Square className="w-3.5 h-3.5 fill-current" />
@@ -1423,7 +1424,7 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
           {onNextSample && (
             <button
               onClick={onNextSample}
-              className="p-1.5 bg-(--display-bg) text-(--display-muted) hover:text-white border border-[#191F21] hover:bg-[#394542] transition"
+              className="p-1.5 bg-(--display-bg) text-(--display-muted) hover:text-white border border-(--display-grid) hover:bg-(--display-grid) transition"
               title="Sample suivant"
             >
               <ChevronRight className="w-3.5 h-3.5" />
@@ -1436,13 +1437,13 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
             onClick={() => audioEngine.toggleLoop()}
             className={`px-2 py-1 text-[10px] font-mono flex items-center gap-1 border transition ${
               playbackState.isLooping
-                ? 'bg-[#93C9FF]/20 text-(--display-selection) border-[#93C9FF] font-bold'
-                : 'bg-(--display-bg) text-(--display-muted) border-[#191F21] hover:text-white'
+                ? 'bg-(--display-selection)/20 text-(--display-selection) border-(--display-selection) font-bold'
+                : 'bg-(--display-bg) text-(--display-muted) border-(--display-grid) hover:text-white'
             }`}
             title="Lecture en boucle"
           >
             <Repeat className="w-3 h-3" />
-            <span>LOOP</span>
+            <span>Boucle</span>
           </button>
 
           {/* REVERSE Switch */}
@@ -1451,13 +1452,13 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
             onClick={() => audioEngine.toggleReverse()}
             className={`px-2 py-1 text-[10px] font-mono flex items-center gap-1 border transition ${
               playbackState.isReversed
-                ? 'bg-[#93C9FF]/20 text-(--display-selection) border-[#93C9FF] font-bold'
-                : 'bg-(--display-bg) text-(--display-muted) border-[#191F21] hover:text-white'
+                ? 'bg-(--display-selection)/20 text-(--display-selection) border-(--display-selection) font-bold'
+                : 'bg-(--display-bg) text-(--display-muted) border-(--display-grid) hover:text-white'
             }`}
             title="Inversion du son (Reverse)"
           >
             <RotateCcw className="w-3 h-3" />
-            <span>REV</span>
+            <span>Inverser</span>
           </button>
 
           {/* Magnetic Zero-Crossing Snap Toggle */}
@@ -1466,12 +1467,12 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
             className={`px-2 py-1 text-[10px] font-mono flex items-center gap-1 border transition ${
               snapToZeroCrossing
                 ? 'bg-(--display-signal)/20 text-(--display-signal) border-(--display-signal) font-bold'
-                : 'bg-(--display-bg) text-(--display-muted) border-[#191F21]'
+                : 'bg-(--display-bg) text-(--display-muted) border-(--display-grid)'
             }`}
             title="Aimantation automatique aux passages à zéro (anti-clics)"
           >
             <Magnet className="w-3 h-3" />
-            <span className="hidden sm:inline">SNAP</span>
+            <span className="hidden sm:inline">Anti-clic</span>
           </button>
 
           {/* Volume envelope editing */}
@@ -1482,13 +1483,13 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
             }}
             className={`px-2 py-1 text-[10px] font-mono flex items-center gap-1 border transition ${
               isVolumeEditing
-                ? 'bg-[#93C9FF]/20 text-(--display-selection) border-[#93C9FF] font-bold'
-                : 'bg-(--display-bg) text-(--display-muted) border-[#191F21] hover:text-white'
+                ? 'bg-(--display-selection)/20 text-(--display-selection) border-(--display-selection) font-bold'
+                : 'bg-(--display-bg) text-(--display-muted) border-(--display-grid) hover:text-white'
             }`}
             title="Ligne de volume : cliquer la ligne crée un point, glisser le règle, Suppr efface le point sélectionné"
           >
             <Volume2 className="w-3 h-3" />
-            <span className="hidden sm:inline">VOLUME</span>
+            <span className="hidden sm:inline">Volume</span>
           </button>
 
           {gainPoints.length > 0 && (
@@ -1497,7 +1498,7 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
                 setGainPoints([]);
                 setSelectedPointId(null);
               }}
-              className="px-2 py-1 text-[10px] font-mono flex items-center gap-1 border border-[#191F21] bg-(--display-bg) text-(--display-muted) transition hover:text-white"
+              className="px-2 py-1 text-[10px] font-mono flex items-center gap-1 border border-(--display-grid) bg-(--display-bg) text-(--display-muted) transition hover:text-white"
               title="Remettre la ligne de volume à plat"
             >
               <RotateCcw className="w-3 h-3" />
@@ -1507,22 +1508,22 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
         </div>
 
         {/* Right: Slicing Actions & Extraction Tools */}
-        <div className="flex items-center gap-1.5">
+        <div className="order-2 flex flex-wrap items-center gap-1.5">
           {/* Free zone (alt-drag): audition it, or copy it to a new sample */}
           {zone && (
-            <div className="flex items-center gap-1 border border-[#FF9A4D]/50 bg-[#FF9A4D]/10 px-1.5 py-0.5">
-              <span className="text-[10px] font-mono font-bold text-[#FF9A4D]">
+            <div className="flex items-center gap-1 border border-(--display-marker)/50 bg-(--display-marker)/10 px-1.5 py-0.5">
+              <span className="text-[10px] font-mono font-bold text-(--display-marker)">
                 ZONE {(zone.endSec - zone.startSec).toFixed(3)}s
               </span>
               <button
                 onClick={handlePlayZone}
-                className="p-0.5 text-[#FF9A4D] hover:bg-[#FF9A4D]/20 transition"
+                className="p-0.5 text-(--display-marker) hover:bg-(--display-marker)/20 transition"
                 title="Écouter uniquement la zone sélectionnée (barre espace)"
               >
                 <Play className="w-3 h-3 fill-current" />
               </button>
               <label
-                className="flex items-center gap-0.5 text-[10px] font-mono text-[#FF9A4D]"
+                className="flex items-center gap-0.5 text-[10px] font-mono text-(--display-marker)"
                 title="Fondu d'ouverture appliqué à la zone (millisecondes)"
               >
                 <span>FD IN</span>
@@ -1532,11 +1533,11 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
                   max={2000}
                   value={fadeInMs}
                   onChange={(e) => setFadeInMs(Math.max(0, Number(e.target.value) || 0))}
-                  className="w-10 border border-[#FF9A4D]/40 bg-(--display-bg) px-1 py-0.5 text-[10px] text-[#FF9A4D]"
+                  className="w-10 border border-(--display-marker)/40 bg-(--display-bg) px-1 py-0.5 text-[10px] text-(--display-marker)"
                 />
               </label>
               <label
-                className="flex items-center gap-0.5 text-[10px] font-mono text-[#FF9A4D]"
+                className="flex items-center gap-0.5 text-[10px] font-mono text-(--display-marker)"
                 title="Fondu de fermeture appliqué à la zone (millisecondes)"
               >
                 <span>OUT</span>
@@ -1546,14 +1547,14 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
                   max={2000}
                   value={fadeOutMs}
                   onChange={(e) => setFadeOutMs(Math.max(0, Number(e.target.value) || 0))}
-                  className="w-10 border border-[#FF9A4D]/40 bg-(--display-bg) px-1 py-0.5 text-[10px] text-[#FF9A4D]"
+                  className="w-10 border border-(--display-marker)/40 bg-(--display-bg) px-1 py-0.5 text-[10px] text-(--display-marker)"
                 />
               </label>
               {onAddExtractedSamples && (
                 <button
                   onClick={handleCopyZoneToNewSample}
                   disabled={isCopyingZone}
-                  className="flex items-center gap-1 bg-[#FF9A4D] px-1.5 py-0.5 text-[10px] font-mono font-bold text-black transition hover:opacity-80 disabled:opacity-50"
+                  className="flex items-center gap-1 bg-(--display-marker) px-1.5 py-0.5 text-[10px] font-mono font-bold text-black transition hover:opacity-80 disabled:opacity-50"
                   title="Copier la zone dans un nouveau sample, sans toucher au son d'origine"
                 >
                   <Copy className="w-3 h-3" />
@@ -1562,7 +1563,7 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
               )}
               <button
                 onClick={() => setZone(null)}
-                className="p-0.5 text-[#FF9A4D] hover:bg-[#FF9A4D]/20 transition"
+                className="p-0.5 text-(--display-marker) hover:bg-(--display-marker)/20 transition"
                 title="Effacer la zone"
               >
                 <X className="w-3 h-3" />
@@ -1574,7 +1575,7 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
             <button
               onClick={handleExtractSlices}
               disabled={isExtracting}
-              className="flex items-center gap-1 px-2.5 py-1 bg-[#64D9BC] hover:opacity-80 text-black font-bold border border-(--display-signal) text-[10px] font-mono transition"
+              className="flex items-center gap-1 px-2.5 py-1 bg-(--display-signal) hover:opacity-80 text-black font-bold border border-(--display-signal) text-[10px] font-mono transition"
               title="Découper et extraire les tranches P1..Pn en plusieurs petits fichiers WAV distincts"
             >
               <Scissors className="w-3 h-3" />
@@ -1585,7 +1586,7 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
           {sample.slices && sample.slices.length > 1 && (
             <button
               onClick={handleExportOp1Aiff}
-              className="hidden sm:flex items-center gap-1 px-2 py-1 bg-[#93C9FF]/20 hover:bg-[#93C9FF]/30 text-(--display-selection) border border-[#93C9FF]/50 text-[10px] font-mono transition"
+              className="hidden sm:flex items-center gap-1 px-2 py-1 bg-(--display-selection)/20 hover:bg-(--display-selection)/30 text-(--display-selection) border border-(--display-selection)/50 text-[10px] font-mono transition"
               title="Générer et exporter le patch OP-1 AIFF avec les balises temporelles APPL exactes"
             >
               <Layers className="w-3 h-3" />
@@ -1599,23 +1600,23 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
             className={`flex items-center gap-1 px-2 py-1 text-[10px] font-mono transition border ${
               displayCfgOpen
                 ? 'bg-[#B2C3C0]/20 text-white border-[#B2C3C0] font-bold'
-                : 'bg-(--display-bg) text-(--display-muted) border-[#191F21] hover:text-white'
+                : 'bg-(--display-bg) text-(--display-muted) border-(--display-grid) hover:text-white'
             }`}
             title="Modes d'affichage, couches (spectrogramme, 3-bandes, pitch, VU) et palette de couleurs"
           >
             <Sliders className="w-3 h-3" />
-            <span>AFFICHAGE</span>
+            <span>Affichage</span>
             <span className="text-[10px]">{displayCfgOpen ? '▲' : '▼'}</span>
           </button>
 
           {/* Guide Popup Button */}
           <button
             onClick={() => setIsGuideOpen(true)}
-            className="flex items-center gap-1 px-2 py-1 bg-[#93C9FF]/10 hover:bg-[#93C9FF]/20 text-(--display-selection) border border-[#93C9FF]/30 text-[10px] font-mono transition"
+            className="flex items-center gap-1 px-2 py-1 bg-(--display-selection)/10 hover:bg-(--display-selection)/20 text-(--display-selection) border border-(--display-selection)/30 text-[10px] font-mono transition"
             title="Signal Lab : visualisations, modes de lecture, réglages et raccourcis de l'onde — tout y est"
           >
             <Info className="w-3 h-3" />
-            <span className="hidden sm:inline">SIGNAL LAB</span>
+            <span className="hidden sm:inline">Guide</span>
           </button>
         </div>
       </div>
@@ -1624,7 +1625,7 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
       {/* 2. LAYER COMBINER & VISUAL PRESET TOOLBAR (à la demande) */}
       {/* ======================================================== */}
       {displayCfgOpen && (
-      <div className="flex flex-wrap items-center justify-between gap-1.5 px-2 py-1 bg-(--display-bg) border-x border-t border-[#191F21] text-[10px] font-mono text-(--display-muted)">
+      <div className="flex flex-wrap items-center justify-between gap-1.5 px-2 py-1 bg-(--display-bg) border-x border-t border-(--display-grid) text-[10px] font-mono text-(--display-muted)">
         {/* Left: Quick Presets */}
         <div className="flex items-center gap-1">
           <span className="text-(--display-selection) font-bold mr-1 flex items-center gap-1">
@@ -1635,18 +1636,18 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
             onClick={() => applyPreset('hd-glow')}
             className={`px-2 py-0.5 rounded border transition ${
               showWaveform && !showSpectrogram && !showMultiBand
-                ? 'bg-[#93C9FF]/20 text-(--display-selection) border-[#93C9FF] font-bold'
-                : 'bg-(--display-bg) text-(--display-muted) border-[#191F21] hover:text-white'
+                ? 'bg-(--display-selection)/20 text-(--display-selection) border-(--display-selection) font-bold'
+                : 'bg-(--display-bg) text-(--display-muted) border-(--display-grid) hover:text-white'
             }`}
           >
-            ✨ Onde HD Lisse
+            Onde lissée
           </button>
           <button
             onClick={() => applyPreset('multiband-dj')}
             className={`px-2 py-0.5 rounded border transition ${
               showMultiBand
-                ? 'bg-[#FF9A4D]/20 text-[#FF9A4D] border-[#FF9A4D] font-bold'
-                : 'bg-(--display-bg) text-(--display-muted) border-[#191F21] hover:text-white'
+                ? 'bg-(--display-marker)/20 text-(--display-marker) border-(--display-marker) font-bold'
+                : 'bg-(--display-bg) text-(--display-muted) border-(--display-grid) hover:text-white'
             }`}
           >
             🌈 Multi-Bandes DJ
@@ -1656,7 +1657,7 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
             className={`px-2 py-0.5 rounded border transition ${
               showSpectrogram && !showMultiBand
                 ? 'bg-[#C3ACEA]/20 text-[#C3ACEA] border-[#C3ACEA] font-bold'
-                : 'bg-(--display-bg) text-(--display-muted) border-[#191F21] hover:text-white'
+                : 'bg-(--display-bg) text-(--display-muted) border-(--display-grid) hover:text-white'
             }`}
           >
             🌌 Onde + Spectrogramme
@@ -1666,7 +1667,7 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
             className={`hidden md:block px-2 py-0.5 rounded border transition ${
               showSpectrogram && showMultiBand && showPitchContour
                 ? 'bg-(--display-signal)/20 text-(--display-signal) border-(--display-signal) font-bold'
-                : 'bg-(--display-bg) text-(--display-muted) border-[#191F21] hover:text-white'
+                : 'bg-(--display-bg) text-(--display-muted) border-(--display-grid) hover:text-white'
             }`}
           >
             🔬 Laboratoire Complet
@@ -1675,11 +1676,11 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
 
         {/* Right: Individual Layer Toggles & Palette Selector */}
         <div className="flex items-center gap-1.5">
-          <div className="flex items-center gap-1 bg-(--display-bg) p-0.5 border border-[#191F21] rounded">
+          <div className="flex items-center gap-1 bg-(--display-bg) p-0.5 border border-(--display-grid) rounded">
             <button
               onClick={() => setShowWaveform(!showWaveform)}
               className={`px-1.5 py-0.5 rounded text-[10px] transition ${
-                showWaveform ? 'bg-[#93C9FF] text-black font-bold' : 'text-(--display-muted) hover:text-white'
+                showWaveform ? 'bg-(--display-selection) text-black font-bold' : 'text-(--display-muted) hover:text-white'
               }`}
               title="Afficher/Masquer la forme d'onde principale"
             >
@@ -1697,7 +1698,7 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
             <button
               onClick={() => setShowMultiBand(!showMultiBand)}
               className={`px-1.5 py-0.5 rounded text-[10px] transition ${
-                showMultiBand ? 'bg-[#FF9A4D] text-black font-bold' : 'text-(--display-muted) hover:text-white'
+                showMultiBand ? 'bg-(--display-marker) text-black font-bold' : 'text-(--display-muted) hover:text-white'
               }`}
               title="Afficher/Masquer la décomposition 3-bandes (basses rouge, médiums cyan, aigus jaune)"
             >
@@ -1706,7 +1707,7 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
             <button
               onClick={() => setShowPitchContour(!showPitchContour)}
               className={`px-1.5 py-0.5 rounded text-[10px] transition ${
-                showPitchContour ? 'bg-[#64D9BC] text-black font-bold' : 'text-(--display-muted) hover:text-white'
+                showPitchContour ? 'bg-(--display-signal) text-black font-bold' : 'text-(--display-muted) hover:text-white'
               }`}
               title="Afficher/Masquer la trajectoire de pitch F0"
             >
@@ -1778,13 +1779,13 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
 
           {/* Selected Slice Overlay Badge */}
           {selectedSlice && (
-            <div className="absolute bottom-2 left-2 flex items-center gap-2 bg-(--display-bg)/90 px-2.5 py-1 border border-[#93C9FF]/50 text-[10px] font-mono rounded shadow">
+            <div className="absolute bottom-2 left-2 flex items-center gap-2 bg-(--display-bg)/90 px-2.5 py-1 border border-(--display-selection)/50 text-[10px] font-mono rounded shadow">
               <span className="w-2 h-2 rounded-full" style={{ backgroundColor: selectedSlice.color }} />
               <span className="text-(--display-selection) font-bold">{selectedSlice.label}</span>
               <span className="text-(--display-muted)">
                 [{selectedSlice.startSec.toFixed(3)}s → {selectedSlice.endSec.toFixed(3)}s]
               </span>
-              <span className="text-[#FF9A4D]">
+              <span className="text-(--display-marker)">
                 ({((selectedSlice.endSec - selectedSlice.startSec) * 1000).toFixed(0)}ms)
               </span>
             </div>
@@ -1798,7 +1799,7 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
         {/* Right: Master Dynamic Stereo VU-Meters & Phase Correlometer */}
         {showStereoVu && (
           <div className="w-20 bg-(--display-bg) border-l border-(--display-grid) p-1.5 flex flex-col justify-between select-none">
-            <div className="text-[10px] font-mono text-(--display-muted) text-center border-b border-[#191F21] pb-0.5">
+            <div className="text-[10px] font-mono text-(--display-muted) text-center border-b border-(--display-grid) pb-0.5">
               VU-MÈTRE
             </div>
 
@@ -1807,7 +1808,7 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
               {/* Channel Left */}
               <div className="flex flex-col items-center">
                 <span className="text-[10px] font-mono text-(--display-selection) font-bold mb-0.5">OUT</span>
-                <div className="flex-1 w-2.5 bg-(--display-bg) border border-[#191F21] rounded-sm overflow-hidden flex flex-col justify-end p-0.5">
+                <div className="flex-1 w-2.5 bg-(--display-bg) border border-(--display-grid) rounded-sm overflow-hidden flex flex-col justify-end p-0.5">
                   <div
                     className="w-full transition-all duration-75"
                     style={{
@@ -1867,8 +1868,8 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
                 }}
                 className={`px-2 py-0.5 text-[10px] font-mono flex items-center gap-1 transition shrink-0 border rounded ${
                   isSel
-                    ? 'bg-[#93C9FF] text-black font-bold border-[#93C9FF] shadow'
-                    : 'bg-(--display-bg) text-(--display-text) border-[#191F21] hover:bg-(--display-bg)'
+                    ? 'bg-(--display-selection) text-black font-bold border-(--display-selection) shadow'
+                    : 'bg-(--display-bg) text-(--display-text) border-(--display-grid) hover:bg-(--display-bg)'
                 }`}
               >
                 <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: slice.color }} />

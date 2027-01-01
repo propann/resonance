@@ -48,7 +48,7 @@ describe('shared studio navigation', () => {
     const node = mount(
       <StudioSampleExplorer samples={fixture()} onSelect={select} onPreview={preview} />
     );
-    click(button(node, '01_KICKS'));
+    click(button(node, 'Kicks'));
     expect(node.textContent).toContain('120 sons');
     click(button(node, 'Suivant'));
     click(button(node, 'Suivant'));
@@ -58,7 +58,7 @@ describe('shared studio navigation', () => {
     expect(preview).not.toHaveBeenCalled();
     click(node.querySelector('[aria-label="Écouter AUDIT_119.wav"]') as HTMLElement);
     expect(preview).toHaveBeenCalledOnce();
-    click(button(node, '06_PERCS'));
+    click(button(node, 'Percussions'));
     expect(node.textContent).toContain('1 sons');
     expect(node.textContent).toContain('AUDIT_120');
   });

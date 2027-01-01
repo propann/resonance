@@ -198,18 +198,6 @@ export default function App() {
   // Hidden file input: the IMPORTER button and the FICHIER menu open it.
   const menuFileInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    if (!selectedSampleId || !libraryRoot) return;
-    const selected = useLibraryStore.getState().samples.find((sample) => sample.id === selectedSampleId);
-    if (!selected || selected.audioBuffer || !selected.diskPath || getCachedBuffer(libraryAudioCacheKey(libraryRoot, selected.diskPath))) return;
-    let cancelled = false;
-    void resolveAudio(selected).then(() => {
-      if (!cancelled) setLoadedAudioVersion((v) => v + 1);
-    }).catch((error) => {
-      if (!cancelled) toast.error(error instanceof Error ? error.message : 'Chargement du son impossible.');
-    });
-    return () => { cancelled = true; };
-  }, [selectedSampleId, libraryRoot, resolveAudio]);
 
   // Filters State
   const filterState = useLibraryStore((s) => s.filterState);
@@ -269,6 +257,22 @@ export default function App() {
       withLoadedAudio(samples.find((s) => s.id === selectedSampleId) || filteredSamples[0] || null),
     [samples, selectedSampleId, filteredSamples, withLoadedAudio]
   );
+
+  // L'onde dessinée est celle du son AFFICHÉ — le premier de la liste compte
+  // aussi, même quand personne n'a encore cliqué.
+  const shownSampleId = selectedSample?.id ?? null;
+  useEffect(() => {
+    if (!shownSampleId || !libraryRoot) return;
+    const selected = useLibraryStore.getState().samples.find((sample) => sample.id === shownSampleId);
+    if (!selected || selected.audioBuffer || !selected.diskPath || getCachedBuffer(libraryAudioCacheKey(libraryRoot, selected.diskPath))) return;
+    let cancelled = false;
+    void resolveAudio(selected).then(() => {
+      if (!cancelled) setLoadedAudioVersion((v) => v + 1);
+    }).catch((error) => {
+      if (!cancelled) toast.error(error instanceof Error ? error.message : 'Chargement du son impossible.');
+    });
+    return () => { cancelled = true; };
+  }, [shownSampleId, libraryRoot, resolveAudio]);
 
   // A sample-scoped modal stores a snapshot of its target sample; re-resolve it
   // against the live library so a later disk-decode (audioBuffer) reaches the modal.

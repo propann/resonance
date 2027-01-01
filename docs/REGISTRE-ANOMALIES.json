@@ -6,8 +6,8 @@
   "auditSha": "eb2ed9a4400988bd1f1ca4d0a39eae545a681858",
   "mainObserved": "5f1e39c20283d1be1efba538e9c950d24809c2ef",
   "counts": {
-    "OUVERT": 109,
-    "CORRIGE_CANDIDAT": 43,
+    "OUVERT": 105,
+    "CORRIGE_CANDIDAT": 47,
     "PARTIEL": 9,
     "A_QUALIFIER": 8,
     "HISTORIQUE": 9,
@@ -294,13 +294,14 @@
       "id": "S04",
       "priority": "P1",
       "lot": 5,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Vrai preload simulé : l'option stats:false est perdue lors de invoke.",
       "problem": "`desktop/preload.cjs` : `readDir(rel, options)` est déclaré côté TS/main, mais preload ne forwarde que rel. Le mode noms seuls est perdu : impact potentiel sur stocks à centaines de milliers d'entrées. Benchmark 1k/10k/250k synthétiques, temps, mémoire et taille IPC.",
       "closure": "Reproduire sur copie isolée puis satisfaire la correction décrite. Voir audit intégral §3.",
       "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
       "related": [],
-      "proof": "AUDIT-DESKTOP-IPC-SECURITE-2027-01-01.md"
+      "proof": "AUDIT-DESKTOP-IPC-SECURITE-2027-01-01.md",
+      "interfaceNote": "preload transmet les options de readDir : le parcours ne demande plus les stats de chaque fichier."
     },
     {
       "id": "S05",
@@ -727,19 +728,20 @@
       "id": "N01",
       "priority": "P1",
       "lot": 1,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Reproduction sur frontières factices : Processus enfant : constructeur Worker lève, entrée confirmée, timeout 3 s.",
       "problem": "AnalysisPool : si new Worker() lève, spawn positionne broken=true, alors que analyse maintient while(workers.length<size); la boucle ne progresse plus.",
       "closure": "Worker factice dont le constructeur lève : fallback analyse locale en temps borné; zéro boucle active, rejet clair. Tester démarrage partiel.",
       "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/services/analysisPool.ts#L39-L95",
       "related": [],
-      "proof": "AUDIT-LECTURE-EDITION-MIDI-2027-01-01.md"
+      "proof": "AUDIT-LECTURE-EDITION-MIDI-2027-01-01.md",
+      "interfaceNote": "La boucle s’arrête si aucun worker ne démarre (test analysisPool)."
     },
     {
       "id": "N02",
       "priority": "P1",
       "lot": 1,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Reproduction sur frontières factices : Worker muet + dispose : promesse pending après 60 ms.",
       "problem": "AnalysisPool : pas d'échéance par tâche; dispose vide workers/idle/queue sans résoudre pending (hors handler onerror). Un worker muet ou une annulation peut bloquer le lot.",
       "closure": "Worker muet et dispose pendant plusieurs jobs : toutes les promesses se terminent, mémoire libérée, erreur dossier/reprise sans doublons.",
@@ -747,7 +749,8 @@
       "related": [
         "N01"
       ],
-      "proof": "AUDIT-LECTURE-EDITION-MIDI-2027-01-01.md"
+      "proof": "AUDIT-LECTURE-EDITION-MIDI-2027-01-01.md",
+      "interfaceNote": "Délai de 30 s par analyse et libération des demandes à la fermeture (tests analysisPool)."
     },
     {
       "id": "N03",
@@ -765,7 +768,7 @@
       "id": "N04",
       "priority": "P1",
       "lot": 5,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Reproduction sur frontières factices : React StrictMode dev : 2 onOutput et 2 onDone pour un menu.",
       "problem": "ToolsMenu sous StrictMode monte onOutput/onDone sans cleanup ; preload ne donne pas une désinscription. Remontage/rendu dev peut accumuler listeners et annonces en double.",
       "closure": "Monter/démonter/remonter, nombre d'abonnements constant, une fin = un toast, disposer écouteurs.",
@@ -773,7 +776,8 @@
       "related": [
         "S06"
       ],
-      "proof": "AUDIT-LECTURE-EDITION-MIDI-2027-01-01.md"
+      "proof": "AUDIT-LECTURE-EDITION-MIDI-2027-01-01.md",
+      "interfaceNote": "preload rend une désinscription, ToolsMenu l’appelle au démontage."
     },
     {
       "id": "N05",

@@ -17,14 +17,14 @@ export interface ColumnWidths {
 }
 
 export const DEFAULT_COLUMN_WIDTHS: ColumnWidths = {
-  select: 55,
-  wave: 125,
-  name: 240,
-  type: 130,
-  key: 95,
-  genre: 110,
-  lufs: 90,
-  tools: 155,
+  select: 60,
+  wave: 110,
+  name: 200,
+  type: 120,
+  key: 84,
+  genre: 100,
+  lufs: 78,
+  tools: 96,
 };
 
 export const MIN_COLUMN_WIDTHS: ColumnWidths = {
@@ -35,8 +35,29 @@ export const MIN_COLUMN_WIDTHS: ColumnWidths = {
   key: 60,
   genre: 70,
   lufs: 65,
-  tools: 110,
+  tools: 90,
 };
+
+/** Colonnes sacrifiées quand la place manque, la moins utile d'abord. */
+const OPTIONAL_COLUMNS = ['genre', 'lufs', 'key', 'wave'] as const;
+
+/**
+ * Fait tenir la liste dans la largeur disponible : le nom prend la place qui
+ * reste, et les colonnes secondaires s'effacent (largeur 0) plutôt que
+ * d'obliger à défiler de côté pour atteindre les actions.
+ */
+export function fitColumns(widths: ColumnWidths, available: number): ColumnWidths {
+  if (available <= 0) return widths;
+  const fitted = { ...widths };
+  const total = () => Object.values(fitted).reduce((sum, width) => sum + width, 0);
+  for (const key of OPTIONAL_COLUMNS) {
+    if (total() <= available) break;
+    fitted[key] = 0;
+  }
+  const spare = available - total();
+  fitted.name = Math.max(MIN_COLUMN_WIDTHS.name, fitted.name + spare);
+  return fitted;
+}
 
 /**
  * Height of one row in pixels: 22 px waveform + 6 px padding top and bottom
@@ -49,18 +70,18 @@ export const TYPE_BADGES: Record<SampleType, { bg: string; text: string; label: 
   kick: { bg: 'bg-(--drm)/10 border-(--drm)/30', text: 'text-(--drm)', label: 'Kick' },
   '808': { bg: 'bg-(--bas)/10 border-(--bas)/30', text: 'text-(--bas)', label: '808' },
   snare: { bg: 'bg-(--drm)/10 border-(--drm)/30', text: 'text-(--drm)', label: 'Snare' },
-  hihat: { bg: 'bg-(--drm)/10 border-(--drm)/30', text: 'text-(--drm)', label: 'Hi-Hat' },
+  hihat: { bg: 'bg-(--drm)/10 border-(--drm)/30', text: 'text-(--drm)', label: 'Charley' },
   clap: { bg: 'bg-(--drm)/10 border-(--drm)/30', text: 'text-(--drm)', label: 'Clap' },
-  cymbal: { bg: 'bg-(--drm)/10 border-(--drm)/30', text: 'text-(--drm)', label: 'Cymbal' },
-  percussion: { bg: 'bg-(--drm)/10 border-(--drm)/30', text: 'text-(--drm)', label: 'Perc' },
-  bass: { bg: 'bg-(--bas)/10 border-(--bas)/30', text: 'text-(--bas)', label: 'Bass' },
+  cymbal: { bg: 'bg-(--drm)/10 border-(--drm)/30', text: 'text-(--drm)', label: 'Cymbale' },
+  percussion: { bg: 'bg-(--drm)/10 border-(--drm)/30', text: 'text-(--drm)', label: 'Percu' },
+  bass: { bg: 'bg-(--bas)/10 border-(--bas)/30', text: 'text-(--bas)', label: 'Basse' },
   lead: { bg: 'bg-(--mel)/10 border-(--mel)/30', text: 'text-(--mel)', label: 'Lead' },
-  pad: { bg: 'bg-(--mel)/10 border-(--mel)/30', text: 'text-(--mel)', label: 'Pad' },
-  vocal: { bg: 'bg-(--vox)/10 border-(--vox)/30', text: 'text-(--vox)', label: 'Vocal' },
-  fx: { bg: 'bg-(--fx)/10 border-(--fx)/30', text: 'text-(--fx)', label: 'FX' },
-  loop: { bg: 'bg-(--loop)/10 border-(--loop)/30', text: 'text-(--loop)', label: 'Loop' },
-  'multi-sound': { bg: 'bg-(--aut)/10 border-(--aut)/30', text: 'text-(--aut)', label: 'Multi-Stem' },
-  other: { bg: 'bg-(--aut)/10 border-(--aut)/30', text: 'text-(--aut)', label: 'Sample' },
+  pad: { bg: 'bg-(--mel)/10 border-(--mel)/30', text: 'text-(--mel)', label: 'Nappe' },
+  vocal: { bg: 'bg-(--vox)/10 border-(--vox)/30', text: 'text-(--vox)', label: 'Voix' },
+  fx: { bg: 'bg-(--fx)/10 border-(--fx)/30', text: 'text-(--fx)', label: 'Effet' },
+  loop: { bg: 'bg-(--loop)/10 border-(--loop)/30', text: 'text-(--loop)', label: 'Boucle' },
+  'multi-sound': { bg: 'bg-(--aut)/10 border-(--aut)/30', text: 'text-(--aut)', label: 'Multi-sons' },
+  other: { bg: 'bg-(--aut)/10 border-(--aut)/30', text: 'text-(--aut)', label: 'Autre' },
 };
 
 /** Rows rendered above and below the viewport, to cover fast scrolling. */

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from '../stores/toastStore';
 import { audioEngine } from '../services/audioEngine';
+import { matchEntriesToDisk } from '../services/libraryManifest';
 import {
   adoptLibraryRoot,
   chooseLibraryRoot,
@@ -122,7 +123,7 @@ export function useWorkFolder(options: UseWorkFolderOptions): WorkFolderApi {
       if (activeRootRef.current !== libraryRoot) return;
       setDiskSampleCount(scan.totalSamples);
       setDiskFolderCounts(scan.folderCounts);
-      optionsRef.current.onManifestSamples(entries, libraryRoot);
+      optionsRef.current.onManifestSamples(matchEntriesToDisk(entries, scan), libraryRoot);
       setWorkFolderStatus('connected');
     } catch (error) {
       if (activeRootRef.current !== libraryRoot) return;
@@ -152,7 +153,7 @@ export function useWorkFolder(options: UseWorkFolderOptions): WorkFolderApi {
       if (activeRootRef.current !== root) return;
       setDiskSampleCount(scan.totalSamples);
       setDiskFolderCounts(scan.folderCounts);
-      optionsRef.current.onManifestSamples(entries, root);
+      optionsRef.current.onManifestSamples(matchEntriesToDisk(entries, scan), root);
       setWorkFolderStatus('connected');
     } catch (error) {
       setWorkFolderStatus(libraryRoot ? 'connected' : 'error');
@@ -241,16 +242,23 @@ export function useWorkFolder(options: UseWorkFolderOptions): WorkFolderApi {
         if (!root || activeRootRef.current) return;
         publishRoot(root);
         setWorkFolderStatus('connected');
+        const manifest = readLibraryManifest(root);
+        // L'index s'affiche dès qu'il est lu ; le disque le complète ensuite.
+        const shown = manifest
+          .then((entries) => { if (activeRootRef.current === root) optionsRef.current.onManifestSamples(entries, root); })
+          .catch((error) => console.error('[library] restore: manifest read failed', error));
         void scanManagedLibrary(root)
-          .then((scan) => {
+          .then(async (scan) => {
+            await shown;
             if (activeRootRef.current !== root) return;
             setDiskSampleCount(scan.totalSamples);
             setDiskFolderCounts(scan.folderCounts);
+            const entries = await manifest;
+            if (activeRootRef.current !== root) return;
+            const matched = matchEntriesToDisk(entries, scan);
+            optionsRef.current.onManifestSamples(matched, root);
           })
           .catch((error) => console.error('[library] restore: scan failed', error));
-        void readLibraryManifest(root)
-          .then((entries) => { if (activeRootRef.current === root) optionsRef.current.onManifestSamples(entries, root); })
-          .catch((error) => console.error('[library] restore: manifest read failed', error));
       })
       .catch((error) => console.error('[library] restore failed', error));
   }, [publishRoot]);

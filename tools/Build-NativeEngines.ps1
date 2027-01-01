@@ -24,7 +24,7 @@
   build without it.
 #>
 param(
-  [string]$VendorRoot = 'C:\Users\azoth\resonance\vendor',
+  [string]$VendorRoot = (Join-Path $PSScriptRoot '..\vendor'),
   [switch]$DryRun
 )
 $ErrorActionPreference = 'Stop'

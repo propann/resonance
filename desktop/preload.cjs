@@ -7,7 +7,7 @@ contextBridge.exposeInMainWorld('resonanceFS', {
   lockLibraryMutation: (expectedRoot) => ipcRenderer.invoke('fs:lockLibraryMutation', expectedRoot),
   unlockLibraryMutation: (token) => ipcRenderer.invoke('fs:unlockLibraryMutation', token),
   stat: (rel, expectedRoot) => ipcRenderer.invoke('fs:stat', rel, expectedRoot),
-  readDir: (rel) => ipcRenderer.invoke('fs:readDir', rel),
+  readDir: (rel, options) => ipcRenderer.invoke('fs:readDir', rel, options),
   isDirEmpty: (rel) => ipcRenderer.invoke('fs:isDirEmpty', rel),
   readAudioBounded: (rel,expectedRoot) => ipcRenderer.invoke('fs:readAudioBounded',rel,expectedRoot),
   readFile: (rel, expectedRoot) => ipcRenderer.invoke('fs:readFile', rel, expectedRoot),
@@ -52,6 +52,14 @@ contextBridge.exposeInMainWorld('resonanceTools', {
   run: (id, opts) => ipcRenderer.invoke('tools:run', id, opts),
   stop: () => ipcRenderer.invoke('tools:stop'),
   status: () => ipcRenderer.invoke('tools:status'),
-  onOutput: (cb) => ipcRenderer.on('tools:output', (_e, p) => cb(p)),
-  onDone: (cb) => ipcRenderer.on('tools:done', (_e, p) => cb(p)),
+  onOutput: (cb) => {
+    const handler = (_e, p) => cb(p);
+    ipcRenderer.on('tools:output', handler);
+    return () => ipcRenderer.removeListener('tools:output', handler);
+  },
+  onDone: (cb) => {
+    const handler = (_e, p) => cb(p);
+    ipcRenderer.on('tools:done', handler);
+    return () => ipcRenderer.removeListener('tools:done', handler);
+  },
 });

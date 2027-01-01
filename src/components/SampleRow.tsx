@@ -1,5 +1,5 @@
 import React from 'react';
-import { Download, Pause, Play, Scissors, Star, Trash2 } from 'lucide-react';
+import { Download, Pause, Play, Repeat, Scissors, Star, Trash2 } from 'lucide-react';
 import { SampleItem } from '../types/sample';
 import { MiniWaveform } from './MiniWaveform';
 import { openSlicerModal } from '../stores/sampleTargetStore';
@@ -46,10 +46,10 @@ export const SampleRow = React.memo(function SampleRow({
       id={`sample-row-${sample.id}`}
       onClick={() => onSelectSample(sample)}
       style={{ height: `${ROW_HEIGHT}px` }}
-      className={`flex items-center text-xs transition select-none cursor-pointer group min-w-max border-b border-(--line) ${
+      className={`flex items-center text-xs select-none cursor-pointer group min-w-max border-b border-(--line)/60 ${
         isSelected
-          ? 'bg-(--sel)/15 shadow-[inset_4px_0_0_var(--focus)]'
-          : 'hover:bg-(--panel)'
+          ? 'bg-(--sel) shadow-[inset_4px_0_0_var(--focus)]'
+          : 'bg-(--panel) hover:bg-(--hover)'
       }`}
     >
       {/* 1. Select Checkbox & Play Button */}
@@ -69,10 +69,12 @@ export const SampleRow = React.memo(function SampleRow({
         />
         <button
           onClick={(e) => onPlaySample(e, sample)}
-          className={`w-5 h-5 flex items-center justify-center transition border pixel-btn flex-shrink-0 ${
+          aria-label={`${isPlaying ? 'Arrêter' : 'Écouter'} ${sample.name}`}
+          title={isPlaying ? 'Arrêter' : 'Écouter'}
+          className={`w-6 h-6 rounded-full flex items-center justify-center transition border flex-shrink-0 ${
             isPlaying
-              ? 'bg-(--warning-surface) text-(--warning) font-bold border-(--warning)'
-              : 'bg-(--panel) hover:bg-(--rail) text-(--focus) border-(--line)'
+              ? 'bg-(--focus) text-(--text-inv) border-(--focus)'
+              : 'bg-(--panel) text-(--focus) border-(--control) hover:bg-(--focus) hover:text-(--text-inv)'
           }`}
         >
           {isPlaying ? (
@@ -84,6 +86,7 @@ export const SampleRow = React.memo(function SampleRow({
       </div>
 
       {/* 2. Mini Waveform Visualizer */}
+      {colWidths.wave > 0 && (
       <div
         style={{ width: `${colWidths.wave}px`, minWidth: `${colWidths.wave}px` }}
         className="px-2 py-1.5 flex-shrink-0"
@@ -100,6 +103,7 @@ export const SampleRow = React.memo(function SampleRow({
           onClick={(e) => onPlaySample(e, sample)}
         />
       </div>
+      )}
 
       {/* 3. Name & Multi-sound slices tag */}
       <div
@@ -111,16 +115,19 @@ export const SampleRow = React.memo(function SampleRow({
             e.stopPropagation();
             onToggleFavorite(sample.id);
           }}
-          className="text-(--text-2) hover:text-(--warning) transition flex-shrink-0"
+          aria-pressed={sample.favorite}
+          aria-label={`Favori : ${sample.name}`}
+          title={sample.favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+          className="text-(--control) hover:text-(--warning) transition flex-shrink-0"
         >
           <Star
-            className={`w-3 h-3 ${
+            className={`w-3.5 h-3.5 ${
               sample.favorite ? 'fill-(--warning) text-(--warning)' : ''
             }`}
           />
         </button>
 
-        <span className="font-mono text-[11px] font-medium text-(--ink) truncate group-hover:text-(--focus) transition">
+        <span title={sample.diskPath ?? sample.name} className={`truncate text-xs text-(--ink) ${isSelected ? 'font-semibold' : 'font-medium'}`}>
           {sample.name}
         </span>
 
@@ -137,26 +144,19 @@ export const SampleRow = React.memo(function SampleRow({
         style={{ width: `${colWidths.type}px`, minWidth: `${colWidths.type}px` }}
         className="px-2 py-1.5 flex items-center gap-1 flex-wrap flex-shrink-0"
       >
-        {sample.isLoop ? (
-          <span className="px-1 py-0.2 text-[10px] font-pixel bg-(--bas)/20 text-(--bas) border border-(--bas)/40">
-            LOOP
-          </span>
-        ) : (
-          <span className="px-1 py-0.2 text-[10px] font-pixel bg-(--sel)/15 text-(--focus) border border-(--focus)/30">
-            1-SHOT
-          </span>
-        )}
         <span
-          className={`px-1 py-0.2 text-[10px] font-pixel border uppercase ${badge.bg} ${badge.text}`}
+          className={`rounded px-1.5 text-[11px] font-medium border ${badge.bg} ${badge.text}`}
         >
           {badge.label}
         </span>
+        {sample.isLoop && sample.type !== 'loop' && <Repeat className="w-3 h-3 text-(--loop)" aria-label="Boucle" />}
       </div>
 
       {/* 5. Musical Key & BPM */}
+      {colWidths.key > 0 && (
       <div
         style={{ width: `${colWidths.key}px`, minWidth: `${colWidths.key}px` }}
-        className="px-2 py-1.5 font-mono flex flex-col gap-0.5 text-[11px] flex-shrink-0"
+        className="px-2 py-1.5 font-mono flex items-center gap-1.5 text-[11px] whitespace-nowrap overflow-hidden flex-shrink-0"
       >
         {sample.key ? (
           <span className="text-(--warning)">
@@ -164,21 +164,25 @@ export const SampleRow = React.memo(function SampleRow({
           </span>
         ) : null}
         {sample.bpm ? (
-          <span className="text-(--success)">{sample.bpm} BPM</span>
+          <span className="text-(--text-2)">{sample.bpm}</span>
         ) : (
           !sample.key && <span className="text-(--text-2)">—</span>
         )}
       </div>
+      )}
 
       {/* 6. Genre */}
+      {colWidths.genre > 0 && (
       <div
         style={{ width: `${colWidths.genre}px`, minWidth: `${colWidths.genre}px` }}
-        className="px-2 py-1.5 truncate text-[11px] font-mono text-(--text-2) flex-shrink-0"
+        className="px-2 py-1.5 truncate text-[11px] text-(--text-2) flex-shrink-0"
       >
-        <span>{sample.genre?.split('/')[0] || 'Universal'}</span>
+        <span>{sample.genre && !sample.genre.startsWith('Universal') ? sample.genre.split('/')[0] : '—'}</span>
       </div>
+      )}
 
       {/* 7. Loudness LUFS & Étalon Status */}
+      {colWidths.lufs > 0 && (
       <div
         style={{ width: `${colWidths.lufs}px`, minWidth: `${colWidths.lufs}px` }}
         className="px-2 py-1.5 font-mono text-[11px] flex-shrink-0 flex items-center gap-1"
@@ -196,6 +200,7 @@ export const SampleRow = React.memo(function SampleRow({
           </>
         )}
       </div>
+      )}
 
       {/* 8. Quick Action Tools */}
       <div
@@ -208,19 +213,21 @@ export const SampleRow = React.memo(function SampleRow({
             e.stopPropagation();
             openSlicerModal(sample);
           }}
-          className="p-1 bg-(--sel)/15 hover:bg-(--sel)/30 text-(--focus) border border-(--focus)/40 pixel-btn"
-          title="Découpe"
+          className="p-1 rounded text-(--text-2) hover:bg-(--rail) hover:text-(--focus)"
+          title="Découper ce son"
+          aria-label={`Découper ${sample.name}`}
         >
-          <Scissors className="w-2.5 h-2.5" />
+          <Scissors className="w-3.5 h-3.5" />
         </button>
 
         {/* Export Single WAV */}
         <button
           onClick={(e) => onDownloadWav(e, sample)}
-          className="p-1 bg-(--panel) hover:bg-(--rail) text-(--ink) border border-(--line) pixel-btn"
-          title="Télécharger WAV"
+          className="p-1 rounded text-(--text-2) hover:bg-(--rail) hover:text-(--focus)"
+          title="Exporter en WAV"
+          aria-label={`Exporter ${sample.name}`}
         >
-          <Download className="w-2.5 h-2.5" />
+          <Download className="w-3.5 h-3.5" />
         </button>
 
         {/* Delete */}
@@ -229,10 +236,11 @@ export const SampleRow = React.memo(function SampleRow({
             e.stopPropagation();
             onDeleteSample(sample.id);
           }}
-          className="p-1 text-(--text-2) hover:text-(--error) pixel-btn"
-          title="Supprimer"
+          className="p-1 rounded text-(--text-2) hover:bg-(--error-surface) hover:text-(--error)"
+          title="Supprimer ce son"
+          aria-label={`Supprimer ${sample.name}`}
         >
-          <Trash2 className="w-2.5 h-2.5" />
+          <Trash2 className="w-3.5 h-3.5" />
         </button>
       </div>
     </div>

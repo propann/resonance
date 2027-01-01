@@ -29,7 +29,7 @@ export const ColumnHeader: React.FC<ColumnHeaderProps> = ({
   onReset,
   activeResizing,
   alignEnd,
-}) => (
+}) => width <= 0 ? null : (
   <div
     style={{ width: `${width}px`, minWidth: `${width}px` }}
     className={`relative px-2 py-2 flex items-center gap-1 flex-shrink-0 ${

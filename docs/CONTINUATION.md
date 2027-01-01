@@ -11,7 +11,7 @@ automatiquement chaque session).
 ## Reprise immédiate
 
 ```bash
-cd C:\Users\azoth\PROJETS\resonance
+cd D:\PROJETS\resonance
 git pull                       # dernier état sur origin/main
 npm ci                         # si node_modules absent
 npx tsc --noEmit && npx eslint . && npx vitest run && npx vite build

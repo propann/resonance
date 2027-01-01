@@ -23,8 +23,8 @@ if [ -z "$ENGINE" ]; then
   exit 2
 fi
 
-VENDOR="${VENDOR:-C:/Users/azoth/resonance/vendor/mutable-eurorack}"
-EMSDK_ROOT="${EMSDK_ROOT:-/c/Users/azoth/AppData/Local/emsdk}"
+VENDOR="${VENDOR:-$(cd "$(dirname "$0")/.." && pwd)/vendor/mutable-eurorack}"
+EMSDK_ROOT="${EMSDK_ROOT:-$HOME/AppData/Local/emsdk}"
 
 # emcc is a Python program, and Windows puts a Store stub named `python` on
 # PATH that opens the Microsoft Store instead of running anything. emsdk's own

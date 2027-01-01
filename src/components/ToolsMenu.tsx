@@ -22,16 +22,20 @@ export const ToolsMenu: React.FC = () => {
     if (!bridge) return;
     void bridge.list().then(setTools);
     void bridge.status().then((ids) => setRunning(ids[0] ?? null));
-    bridge.onOutput(({ id, line }) => {
+    const stopOutput = bridge.onOutput(({ id, line }) => {
       setRunning(id);
       setLines((cur) => [...cur.slice(-60), line]);
     });
-    bridge.onDone(({ id, code }) => {
+    const stopDone = bridge.onDone(({ id, code }) => {
       setRunning((cur) => (cur === id ? null : cur));
       setLastCode((cur) => ({ ...cur, [id]: code }));
       if (code === 0) toast.success('Outil terminé.');
-      else toast.error(`Outil terminé avec le code ${String(code)}.`);
+      else toast.error(`L'outil s'est arrêté sur une erreur (code ${String(code)}).`);
     });
+    return () => {
+      stopOutput?.();
+      stopDone?.();
+    };
   }, []);
 
   useEffect(() => {
@@ -39,8 +43,13 @@ export const ToolsMenu: React.FC = () => {
     const onClick = (e: MouseEvent) => {
       if (panelRef.current && !panelRef.current.contains(e.target as Node)) setOpen(false);
     };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
     document.addEventListener('mousedown', onClick);
-    return () => document.removeEventListener('mousedown', onClick);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onClick);
+      document.removeEventListener('keydown', onKey);
+    };
   }, [open]);
 
   if (!isToolsAvailable()) return null;
@@ -50,7 +59,7 @@ export const ToolsMenu: React.FC = () => {
     if (!bridge) return;
     // N06 : action destructive → case de confirmation obligatoire.
     if (destructive && !confirmDestructive) {
-      toast.error('Action destructive : cochez la case de confirmation avant de lancer.');
+      toast.error('Cet outil modifie vos fichiers : cochez d’abord la case d’autorisation.');
       return;
     }
     setLines([]);
@@ -60,43 +69,45 @@ export const ToolsMenu: React.FC = () => {
       return;
     }
     setRunning(id);
+    setConfirmDestructive(false);
   };
 
   return (
-    <div className="relative" ref={panelRef}>
+    <div className="relative shrink-0" ref={panelRef}>
       <button
         id="main-tools-btn"
         onClick={() => setOpen((o) => !o)}
-        className="flex items-center gap-1 px-2.5 py-1 bg-(--rail) hover:bg-(--rail) text-(--text-2) hover:text-(--ink) font-bold text-[10px] font-pixel border-2 border-(--line) pixel-btn"
-        title="Outils hors-ligne de la bibliothèque (tri, vérification, fabrique de packs, analyse OP-1)"
+        aria-expanded={open}
+        className="flex h-8 items-center gap-1.5 rounded border border-(--control) bg-(--panel) px-2.5 text-xs font-semibold text-(--ink) hover:bg-(--hover)"
+        title="Outils de la bibliothèque : trier, vérifier, fabriquer des kits"
       >
         <Wrench className="w-3.5 h-3.5" />
-        <span>OUTILS</span>
+        <span>Outils</span>
         {running && <span className="w-1.5 h-1.5 rounded-full bg-(--focus) animate-pulse" />}
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full mt-2 w-[26rem] z-50 bg-(--paper) border border-(--line) rounded-xl shadow-2xl p-3 space-y-2">
+        <div className="absolute right-0 top-full mt-2 w-[26rem] z-50 bg-(--panel) border border-(--control) rounded shadow-lg p-3 space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-(--text-2)">Outils hors-ligne</span>
+            <span className="text-sm font-semibold text-(--ink)">Outils de la bibliothèque</span>
             {running && (
               <button
                 onClick={() => void toolsBridge()?.stop()}
-                className="flex items-center gap-1 px-2 py-0.5 rounded bg-red-500/20 text-red-400 border border-red-500/40 text-[10px] font-mono"
+                className="flex items-center gap-1 px-2 py-0.5 rounded bg-(--error-surface) text-(--error) border border-(--error) text-xs"
               >
                 <Square className="w-2.5 h-2.5" /> Arrêter
               </button>
             )}
           </div>
 
-          <label className="flex items-center gap-2 text-[10px] text-(--text-2) select-none" title="N06 : confirmation opérateur requise pour toute action destructive (tri, nettoyage, purge machine)">
+          <label className="flex items-center gap-2 rounded bg-(--warning-surface) px-2 py-1.5 text-xs text-(--warning) select-none" title="À cocher avant chaque outil qui déplace, renomme ou supprime des fichiers">
             <input
               type="checkbox"
               checked={confirmDestructive}
               onChange={(e) => setConfirmDestructive(e.target.checked)}
-              className="accent-red-500"
+              className="accent-(--warning)"
             />
-            Confirmer les actions destructives
+            Autoriser le prochain outil à modifier mes fichiers
           </label>
           <div className="space-y-1">
             {tools.map((t) => {
@@ -106,15 +117,18 @@ export const ToolsMenu: React.FC = () => {
                 <div key={t.id} className="flex items-center gap-2">
                   <span
                     className={`w-2 h-2 rounded-full shrink-0 ${
-                      isRunning ? 'bg-(--focus) animate-pulse' : code === 0 ? 'bg-emerald-400' : code === null || code === undefined ? 'bg-(--rail)' : 'bg-red-400'
+                      isRunning ? 'bg-(--focus) animate-pulse' : code === 0 ? 'bg-(--success)' : code === null || code === undefined ? 'bg-(--rail)' : 'bg-(--error)'
                     }`}
                   />
-                  <span className="flex-1 text-[11px] text-(--ink) truncate" title={t.label}>{t.label}{t.destructive ? ' ⚠' : ''}</span>
+                  <span className="flex-1 text-xs text-(--ink)" title={t.label}>
+                    {t.label}
+                    {t.destructive && <span className="ml-1.5 whitespace-nowrap rounded bg-(--warning-surface) px-1 text-[10px] text-(--warning)">modifie les fichiers</span>}
+                  </span>
                   <button
                     disabled={running !== null || Boolean(t.disabledReason)}
                     title={t.disabledReason}
                     onClick={() => void run(t.id, t.destructive)}
-                    className="flex items-center gap-1 px-2 py-0.5 rounded bg-(--sel)/15 hover:bg-(--sel)/30 text-(--focus) border border-(--focus)/30 text-[10px] font-mono disabled:opacity-40"
+                    className="flex items-center gap-1 px-2 py-0.5 rounded bg-(--sel) hover:bg-(--focus) hover:text-(--text-inv) text-(--focus) border border-(--focus) text-xs disabled:pointer-events-none disabled:opacity-40"
                   >
                     <Play className="w-2.5 h-2.5 fill-current" />
                     {t.disabledReason ? 'Suspendu' : isRunning ? 'En cours…' : 'Lancer'}
@@ -125,7 +139,7 @@ export const ToolsMenu: React.FC = () => {
           </div>
 
           {lines.length > 0 && (
-            <div className="max-h-40 overflow-y-auto rounded-lg bg-black/50 border border-(--line) p-2 font-mono text-[10px] leading-relaxed text-(--text-2) whitespace-pre-wrap">
+            <div className="max-h-40 overflow-y-auto rounded bg-(--display-bg) p-2 font-mono text-[11px] leading-relaxed text-(--display-text) whitespace-pre-wrap">
               {lines.map((l, i) => (
                 <div key={i}>{l}</div>
               ))}

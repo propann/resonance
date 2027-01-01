@@ -50,7 +50,7 @@ try {
  results.kitContract={legacy,hashed,allShaCorrect:true};
  assert.equal(legacy.exit,0);assert.equal(hashed.exit,2);assert.equal(hashed.missing,24);
  const create=(channels,n,sr)=>({numberOfChannels:channels,length:n,sampleRate:sr,duration:n/sr, data:Array.from({length:channels},()=>new Float32Array(n)),getChannelData(c){return this.data[c];}});
- const mat=await materializePack(pack,async rel=>asAudioBuffer(decodeWav(await readFile(path.join(root,rel)))),create,undefined,async rel=>hash(await readFile(path.join(root,rel))));
+ const mat=await materializePack(pack,async rel=>asAudioBuffer(decodeWav(await readFile(path.join(root,rel)))),create,undefined,undefined,async rel=>hash(await readFile(path.join(root,rel))));
  assert.equal(mat.missing.length,0);
  const aif=await mat.aif.arrayBuffer();const meta=readOp1PatchMeta(aif);
  assert(meta.conforms);assert.equal(meta.sampleRate,44100);

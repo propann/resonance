@@ -25,7 +25,12 @@ export function workerCount(cores = navigator.hardwareConcurrency || 4): number 
 type Pending = {
   resolve: (result: AnalysisResult) => void;
   reject: (error: Error) => void;
+  timer?: ReturnType<typeof setTimeout>;
 };
+
+/** Un worker muet ne doit pas bloquer l'import : passé ce délai, l'appelant
+ * reprend l'analyse lui-même — plus lent, mais cela finit toujours. */
+const ANALYSIS_TIMEOUT_MS = 30_000;
 
 export class AnalysisPool {
   private workers: Worker[] = [];
@@ -53,6 +58,7 @@ export class AnalysisPool {
         const waiting = this.pending.get(message.id);
         this.pending.delete(message.id);
         if (waiting) {
+          clearTimeout(waiting.timer);
           if ('error' in message) waiting.reject(new Error(message.error));
           else waiting.resolve(message);
         }
@@ -64,8 +70,6 @@ export class AnalysisPool {
         // One broken worker means the module did not load; the rest will fail
         // the same way, so the pool stands down rather than stalling the queue.
         this.broken = true;
-        for (const [, waiting] of this.pending) waiting.reject(new Error('worker indisponible'));
-        this.pending.clear();
         this.dispose();
       };
       this.workers.push(worker);
@@ -80,8 +84,25 @@ export class AnalysisPool {
     while (this.queue.length > 0 && this.idle.length > 0) {
       const job = this.queue.shift()!;
       const worker = this.idle.pop()!;
+      const waiting = this.pending.get(job.request.id);
+      if (waiting) {
+        // Le délai court à partir du vrai départ, pas de la mise en file.
+        waiting.timer = setTimeout(() => this.abandon(job.request.id, worker), ANALYSIS_TIMEOUT_MS);
+      }
       worker.postMessage(job.request, job.transfer);
     }
+  }
+
+  /** Écarte un worker qui ne répond plus et rend la main à l'appelant. */
+  private abandon(id: number, worker: Worker): void {
+    const waiting = this.pending.get(id);
+    if (!waiting) return;
+    this.pending.delete(id);
+    worker.terminate();
+    this.workers = this.workers.filter((w) => w !== worker);
+    waiting.reject(new Error('analyse trop longue'));
+    this.spawn();
+    this.drain();
   }
 
   /**
@@ -90,7 +111,8 @@ export class AnalysisPool {
    */
   analyse(buffer: AudioBuffer, name: string, index: number): Promise<AnalysisResult> {
     if (this.broken) return Promise.reject(new Error('pool indisponible'));
-    while (this.workers.length < this.size) this.spawn();
+    // `spawn` peut échouer : sans ce second test la boucle ne finirait jamais (N01).
+    while (this.workers.length < this.size && !this.broken) this.spawn();
     if (this.workers.length === 0) return Promise.reject(new Error('pool indisponible'));
 
     // A copy per channel: the main thread keeps its own buffer for the encode.
@@ -117,6 +139,12 @@ export class AnalysisPool {
   }
 
   dispose(): void {
+    // Personne ne doit attendre une réponse qui ne viendra plus (N02).
+    for (const [, waiting] of this.pending) {
+      clearTimeout(waiting.timer);
+      waiting.reject(new Error('worker indisponible'));
+    }
+    this.pending.clear();
     for (const worker of this.workers) worker.terminate();
     this.workers = [];
     this.idle = [];

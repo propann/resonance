@@ -28,7 +28,7 @@ try{
  await writeFile(path.join(root,dir,name+'.pack.json'),JSON.stringify(pack));
  await writeFile(path.join(root,dir,name+'.convention-pads.json'),JSON.stringify({kits:[{name,distinct:24,rows:ROLE_PADS}]}));
  const create=(channels,n,sr)=>({numberOfChannels:channels,length:n,sampleRate:sr,duration:n/sr,data:Array.from({length:channels},()=>new Float32Array(n)),getChannelData(c){return this.data[c];}});
- const mat=await materializePack(pack,async rel=>asAudioBuffer(decodeWav(await readFile(path.join(root,rel)))),create,undefined,async rel=>sha(await readFile(path.join(root,rel))));
+ const mat=await materializePack(pack,async rel=>asAudioBuffer(decodeWav(await readFile(path.join(root,rel)))),create,undefined,undefined,async rel=>sha(await readFile(path.join(root,rel))));
  assert.equal(mat.missing.length,0);
  const bytes=Buffer.from(await mat.aif.arrayBuffer()),aifPath=path.join(root,dir,name+'.aif');
  async function audit(tag){

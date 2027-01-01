@@ -729,60 +729,62 @@ function coversDriveDir() {
 
 const TOOLS = {
   tri: {
-    label: 'Trier la bibliothèque (hors-ligne)',
+    label: 'Trier la bibliothèque',
     script: 'tools/machine-tri.mts',
     args: (root, opts) => (opts && opts.dryRun ? [root] : [root, '--apply']),
     destructive: true, // N06 : --apply déplace/renomme des fichiers
   },
   pochettes: {
-    label: 'Synchroniser les pochettes (Drive → bibliothèque)',
+    label: 'Récupérer les pochettes depuis Google Drive',
     script: 'tools/sync-pochettes.cjs',
     electron: true, // natif (nativeImage) : pas de ELECTRON_RUN_AS_NODE
     args: (root) => [root, coversDriveDir()],
   },
   reception: {
-    label: 'Réceptionner les téléchargements (décompresser → 00_RECEPTION)',
+    label: 'Récupérer les sons téléchargés',
     script: 'tools/reception-downloads.mts',
     args: (root) => [root],
   },
   nettoyage: {
-    label: 'Nettoyer (archives reçues → D:, vider la réception)',
+    label: 'Nettoyer la réception (archives vers D:)',
     script: 'tools/reception-downloads.mts',
     args: (root) => [root, '--clean-only'],
     destructive: true, // N06/E08 : supprime/déplace des fichiers téléchargés
   },
   decoupe: {
-    label: 'Découper les loops batterie en one-shots (00_RECEPTION/LOOP_SLICES)',
+    label: 'Découper les boucles de batterie en sons seuls',
     script: 'tools/decoupe-loops.mts',
     args: (root) => [root, '--apply', '--limit', '800'],
   },
   auditBoucles: {
-    label: 'Auditer les boucles mal rangées (BPM) et déplacer',
+    label: 'Retrouver et déplacer les boucles mal rangées',
     script: 'tools/audit-boucles.mts',
     args: (root) => [root, '--apply'],
+    destructive: true, // déplace ou réécrit des fichiers de la bibliothèque
   },
   verifier: {
-    label: 'Vérifier le tri (lecture seule)',
+    label: 'Vérifier le tri (ne change rien)',
     script: 'tools/verifier-tri.mts',
     args: (root) => [root],
   },
   fabrique: {
-    label: 'Fabriquer + vérifier les packs batterie',
+    label: 'Fabriquer et vérifier les kits de batterie',
     script: 'tools/fabrique-pack-batterie.mts',
     args: (root) => [root, '--apply', '--check'],
+    destructive: true, // déplace ou réécrit des fichiers de la bibliothèque
   },
   auditKits: {
-    label: 'Auditer les kits un par un (24 pads, zones, rôles, pochettes)',
+    label: 'Contrôler chaque kit (ne change rien)',
     script: 'tools/audit-kits-zones.mts',
     args: (root) => [root],
   },
   analyse: {
-    label: 'Analyser la machine OP-1 (lecture seule)',
+    label: 'Analyser l’OP-1 (ne change rien)',
     script: 'tools/analyse-machine-op1.mts',
     args: () => [op1Root],
   },
   remplacer: {
-    label: 'Remplacement en lot — suspendu (protection des enregistrements)',
+    label: 'Remplacement des kits en lot (suspendu)',
     disabledReason: 'Transfert en lot non qualifié : utilisez les studios batterie et synthèse, sans purge.',
   },
 };

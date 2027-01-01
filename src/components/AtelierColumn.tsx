@@ -26,6 +26,7 @@ import {
   RotateCcw,
   Trash2,
   Eraser,
+  Folder,
 } from 'lucide-react';
 import { SampleItem } from '../types/sample';
 import { listModuleDefs } from '../rack/registry';
@@ -60,10 +61,10 @@ interface Category {
  * first, what changes it next, then what drives it.
  */
 const CATEGORIES: Category[] = [
-  { id: 'engines', label: 'MOTEURS', color: 'var(--bas)' },
-  { id: 'effects', label: 'EFFETS', color: 'var(--focus)' },
-  { id: 'arp', label: 'ARPÉGIATEUR', color: 'var(--warning)' },
-  { id: 'seq', label: 'SÉQUENCEUR', color: 'var(--hw)' },
+  { id: 'engines', label: 'Moteurs', color: 'var(--bas)' },
+  { id: 'effects', label: 'Effets', color: 'var(--focus)' },
+  { id: 'arp', label: 'Arpégiateur', color: 'var(--warning)' },
+  { id: 'seq', label: 'Séquenceur', color: 'var(--hw)' },
 ];
 
 const OPEN_KEY = 'resonance-atelier-tree-v3';
@@ -78,9 +79,9 @@ const FolderRow: React.FC<{
   children?: React.ReactNode;
 }> = ({ label, color, open, count, onToggle, children }) => (
   <div
-    className={`group flex items-center justify-between border px-2 py-1.5 transition pixel-btn ${
+    className={`group flex items-center justify-between rounded border px-2 py-1.5 transition ${
       open
-        ? 'border-(--warning) bg-(--panel) font-bold text-(--ink)'
+        ? 'border-(--control) bg-(--rail) font-semibold text-(--ink)'
         : 'border-(--line) bg-(--panel) text-(--ink) hover:border-(--line)'
     }`}
   >
@@ -90,10 +91,8 @@ const FolderRow: React.FC<{
       ) : (
         <ChevronRight className="h-3 w-3 shrink-0 text-(--text-2)" />
       )}
-      <span style={{ color }} className="text-xs">
-        📁
-      </span>
-      <span className="truncate font-pixel text-[10px] tracking-tight">{label}</span>
+      <Folder size={14} style={{ color }} className="shrink-0" />
+      <span className="truncate text-xs">{label}</span>
     </button>
     <div className="flex shrink-0 items-center gap-1.5">
       {children}
@@ -121,7 +120,7 @@ const LeafRow: React.FC<{ label: string; title?: string; onClick: () => void }> 
     className="flex w-full items-center gap-1.5 border border-(--line) bg-(--paper) px-2 py-0.5 text-left text-(--text-2) transition hover:border-(--line) hover:text-(--focus) pixel-btn"
   >
     <span className="text-[10px] text-(--text-2)">•</span>
-    <span className="truncate text-[10px]">{label}</span>
+    <span className="truncate text-[11px]">{label}</span>
   </button>
 );
 
@@ -271,7 +270,7 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
   return (
     <div className="flex h-full w-full flex-col overflow-hidden border-l-2 border-(--line) bg-(--paper)">
       <div className="flex items-center justify-between border-b-2 border-(--line) bg-(--panel) px-2 py-1.5">
-        <span className="font-pixel text-[10px] tracking-wider text-(--focus)">ATELIER</span>
+        <span className="text-xs font-semibold text-(--ink)">Atelier</span>
         <span className="flex items-center gap-1">
           <span className="font-pixel text-[10px] text-(--text-2)">
             {sample ? sample.name.slice(0, 14) : 'onde vide'}
@@ -290,7 +289,7 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
       <div className="min-h-0 flex-1 space-y-0.5 overflow-y-auto overscroll-contain p-1">
         {/* ---------------------------------------------------------- MOTEURS */}
         <FolderRow
-          label="MOTEURS"
+          label="Moteurs"
           color={colorOf('engines')}
           open={open.engines}
           count={sourceDefs.length}
@@ -320,7 +319,7 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
               className="flex w-full items-center gap-1.5 border border-(--bas)/40 bg-(--panel) px-2 py-0.5 text-left text-(--bas) transition hover:border-(--bas)"
             >
               <span className="text-[10px]">→</span>
-              <span className="truncate text-[10px] font-semibold">PAGE MOTEURS</span>
+              <span className="truncate text-[10px] font-semibold">Tous les moteurs</span>
               <span className="ml-auto font-pixel text-[10px] text-(--text-2)">4</span>
             </button>
           </div>
@@ -328,7 +327,7 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
 
         {/* ----------------------------------------------------------- EFFETS */}
         <FolderRow
-          label="EFFETS"
+          label="Effets"
           color={colorOf('effects')}
           open={open.effects}
           count={effectDefs.length}
@@ -421,7 +420,7 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
 
         {/* ------------------------------------------------------ ARPÉGIATEUR */}
         <FolderRow
-          label="ARPÉGIATEUR"
+          label="Arpégiateur"
           color={colorOf('arp')}
           open={open.arp}
           onToggle={() => toggle('arp')}
@@ -479,7 +478,7 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
 
         {/* ------------------------------------------------------- SÉQUENCEUR */}
         <FolderRow
-          label="SÉQUENCEUR"
+          label="Séquenceur"
           color={colorOf('seq')}
           open={open.seq}
           count={drivers.pattern.filter((s) => s.on).length}
@@ -540,7 +539,7 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
       {/* ------------------------------------------------------------ CHAÎNE */}
       <div className="max-h-[45%] shrink-0 overflow-y-auto border-t-2 border-(--line) bg-(--paper)">
         <div className="sticky top-0 flex items-center gap-1 border-b border-(--line) bg-(--panel) px-2 py-1">
-          <span className="font-pixel text-[10px] tracking-wider text-(--ink)">CHAÎNE</span>
+          <span className="text-xs font-semibold text-(--ink)">Chaîne d’effets</span>
           {enabledCount > 0 && (
             <span className="font-pixel text-[10px] text-(--text-2)">{enabledCount} actif(s)</span>
           )}
@@ -582,7 +581,7 @@ export const AtelierColumn: React.FC<AtelierColumnProps> = ({
 
         {rack.modules.length === 0 ? (
           <p className="p-2 text-[10px] leading-snug text-(--text-2)">
-            Chaîne vide. Ouvre MOTEURS ou EFFETS et clique ce que tu veux ajouter.
+            Chaîne vide. Ouvre « Moteurs » ou « Effets », puis clique sur ce que tu veux ajouter.
           </p>
         ) : (
           <div className="space-y-1 p-1">

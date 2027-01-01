@@ -1,15 +1,15 @@
 import { useMemo, useState } from 'react';
-import { ChevronRight, ChevronDown, Folder, FolderTree } from 'lucide-react';
+import { ChevronRight, ChevronDown, Folder, FolderOpen, Library } from 'lucide-react';
 import type { FolderItem, SampleItem } from '../types/sample';
-import { diskPathForFolder, libraryFolderCounts } from '../services/libraryFolders';
+import { diskPathForFolder, folderLabel, libraryFolderCounts } from '../services/libraryFolders';
 
 /** Show the indexed count and, only when available and different, the
  * physical count. Never present max(index,disk) as a count of playable rows. */
 function CountBadge({ indexed, physical }: { indexed: number; physical?: number }) {
   const differs = physical !== undefined && physical !== indexed;
-  return <span className="shrink-0 text-[10px] text-(--text-2) tabular-nums text-right"
+  return <span className="shrink-0 text-[11px] text-(--text-2) tabular-nums text-right"
     title={differs ? `${indexed} indexés, ${physical} sur disque` : `${indexed} indexés`}>
-    {indexed}{differs && <span className="block text-(--warning)">↳ {physical} disque</span>}
+    {indexed.toLocaleString('fr-FR')}{differs && <span className="block text-[10px] text-(--warning)">{physical.toLocaleString('fr-FR')} disque</span>}
   </span>;
 }
 
@@ -52,13 +52,14 @@ export function LibraryFolderTree({
     return (
       <div key={f.id}>
         <div
-          className={`flex items-center gap-1 border px-1 py-1 pixel-btn ${selected === f.id ? 'border-(--focus) bg-(--rail) text-(--focus)' : 'border-(--line) bg-(--paper) text-(--ink)'}`}
-          style={{ marginLeft: depth * 10 }}
+          className={`flex items-center gap-1 rounded px-1 ${selected === f.id ? 'bg-(--sel) text-(--focus) shadow-[inset_3px_0_0_var(--focus)]' : 'text-(--ink) hover:bg-(--hover)'}`}
+          style={{ paddingLeft: 4 + depth * 14 }}
         >
           {nested.length ? (
             <button
               type="button"
-              aria-label={`${open ? 'Replier' : 'Déplier'} ${f.name}`}
+              className="flex h-6 w-5 shrink-0 items-center justify-center text-(--text-2) hover:text-(--ink)"
+              aria-label={`${open ? 'Replier' : 'Déplier'} ${folderLabel(f)}`}
               aria-expanded={open}
               onClick={() =>
                 setExpanded((old) => {
@@ -69,20 +70,24 @@ export function LibraryFolderTree({
                 })
               }
             >
-              {open ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+              {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
             </button>
           ) : (
-            <span className="w-3" />
+            <span className="w-5 shrink-0" />
           )}
           <button
             type="button"
             aria-pressed={selected === f.id}
             onClick={() => onSelect(f.id)}
-            className="flex min-w-0 flex-1 items-center gap-1 text-left"
-            title={f.path}
+            className="flex min-w-0 flex-1 items-center gap-1.5 py-1 text-left"
+            title={`Dossier sur le disque : ${f.path.replace(/^\//, '')}`}
           >
-            <Folder size={12} className="shrink-0 text-(--warning)" />
-            <span className="truncate text-[11px]">{f.name}</span>
+            {open && nested.length ? (
+              <FolderOpen size={14} className="shrink-0 text-(--warning)" />
+            ) : (
+              <Folder size={14} className="shrink-0 text-(--warning)" />
+            )}
+            <span className={`truncate text-xs ${depth === 0 || selected === f.id ? 'font-semibold' : ''}`}>{folderLabel(f)}</span>
           </button>
           <CountBadge indexed={count} physical={disk} />
         </div>
@@ -91,18 +96,16 @@ export function LibraryFolderTree({
     );
   }
   return (
-    <nav aria-label="Arborescence Pro" className="space-y-1 font-mono">
-      <p className="flex items-center gap-1 text-[10px] uppercase text-(--warning)">
-        <FolderTree size={13} /> Arborescence Pro
-      </p>
+    <nav aria-label="Dossiers de sons" className="space-y-0.5 font-sans">
       <button
         id={`${idPrefix}folder-all-btn`}
         type="button"
         aria-pressed={selected === null}
         onClick={() => onSelect(null)}
-        className={`flex w-full items-center justify-between border px-2 py-1.5 text-xs pixel-btn ${selected === null ? 'border-(--focus) text-(--focus)' : 'border-(--line) text-(--ink)'}`}
+        className={`mb-1 flex w-full items-center gap-1.5 rounded px-2 py-1.5 text-xs font-semibold ${selected === null ? 'bg-(--sel) text-(--focus) shadow-[inset_3px_0_0_var(--focus)]' : 'text-(--ink) hover:bg-(--hover)'}`}
       >
-        TOUS LES FICHIERS{' '}
+        <Library size={14} className="shrink-0" />
+        <span className="flex-1 truncate text-left">Tous les sons</span>
         <CountBadge indexed={samples.length} physical={physicalSampleCount > 0 ? physicalSampleCount : undefined} />
       </button>
       {(children.get(undefined) ?? []).map((f) => branch(f, 0))}

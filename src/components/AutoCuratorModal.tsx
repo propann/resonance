@@ -336,6 +336,19 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
   const processQueue = async (queue: CuratorItem[]) => {
     setIsProcessing(true);
     onProcessingChange?.(true);
+    // Tant que ce drapeau est levé, la réception attend : une erreur imprévue
+    // ne doit jamais le laisser levé, sinon plus aucun son n'entre.
+    try {
+      await runQueue(queue);
+    } catch (error) {
+      console.error('[curator] la file a échoué en cours de route', error);
+    } finally {
+      setIsProcessing(false);
+      onProcessingChange?.(false);
+    }
+  };
+
+  const runQueue = async (queue: CuratorItem[]) => {
     const updatedQueue = [...queue];
 
     // Decoding happens off the main thread, so keep a few files decoding ahead
@@ -589,8 +602,6 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
         `(${Math.round(totalMs / Math.max(1, done))} ms/son — décodage ${Math.round(decodeMs)} ms, ` +
         `analyse ${Math.round(analyseMs)} ms, encodage ${Math.round(encodeMs)} ms)`
     );
-    setIsProcessing(false);
-    onProcessingChange?.(false);
     onQueueResult?.({
       ready: updatedQueue.filter((item) => item.status === 'ready').length,
       errors: updatedQueue.filter((item) => item.status === 'error').length,

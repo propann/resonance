@@ -65,6 +65,10 @@ const MANAGED_TOP_LEVEL_FOLDERS = new Set([
 // les patches hardware comme des samples.
 const LIBRARY_SCAN_TOP = ['01_ONE_SHOTS', '02_LOOPS'] as const;
 
+/** Ce que l'explorateur montre : les espaces triés ET les sons des machines.
+ * Lecture seule — le manifeste, lui, garde le périmètre de LIBRARY_SCAN_TOP. */
+const LIBRARY_VIEW_TOP = [...LIBRARY_SCAN_TOP, '03_HARDWARE'] as const;
+
 const AUDIO_FILE = /\.(wav|mp3|ogg|flac|aif|aiff|m4a|webm)$/i;
 
 // --- path helpers ------------------------------------------------------------
@@ -417,11 +421,17 @@ export async function readLibraryAudioFile(root: LibraryRoot, relativePath: stri
 export interface LibraryScanResult {
   totalSamples: number;
   folderCounts: Record<string, number>;
+  /** Chemin relatif de chaque son réellement présent. */
+  files: string[];
+  /** Dossiers illisibles : on ne peut rien conclure sur ce qu'ils contiennent. */
+  unreadable: string[];
 }
 
 export async function scanManagedLibrary(_root: LibraryRoot): Promise<LibraryScanResult> {
   const fs = desktopFS();
   const folderCounts: Record<string, number> = {};
+  const files: string[] = [];
+  const unreadable: string[] = [];
   let totalSamples = 0;
 
   // Le scan ne compte que des noms : `stats: false` épargne un fs.stat par
@@ -432,13 +442,16 @@ export async function scanManagedLibrary(_root: LibraryRoot): Promise<LibrarySca
     try {
       entries = await fs.readDir(rel, { stats: false });
     } catch {
+      unreadable.push(rel);
       return 0;
     }
     let count = 0;
     const subDirs: string[] = [];
     for (const entry of entries) {
-      if (entry.isFile && AUDIO_FILE.test(entry.name)) count++;
-      else if (entry.isDir) subDirs.push(entry.name);
+      if (entry.isFile && AUDIO_FILE.test(entry.name)) {
+        count++;
+        files.push(j(rel, entry.name));
+      } else if (entry.isDir) subDirs.push(entry.name);
     }
     const subCounts = await Promise.all(subDirs.map((name) => scan(j(rel, name))));
     for (const c of subCounts) count += c;
@@ -446,10 +459,10 @@ export async function scanManagedLibrary(_root: LibraryRoot): Promise<LibrarySca
     return count;
   };
 
-  for (const top of LIBRARY_SCAN_TOP) {
+  for (const top of LIBRARY_VIEW_TOP) {
     totalSamples += await scan(top);
   }
-  return { totalSamples, folderCounts };
+  return { totalSamples, folderCounts, files, unreadable };
 }
 
 /** One audio file sitting in the managed library folders. */

@@ -95,6 +95,65 @@ export function hydrateManifestEntries(entries: Array<Record<string, unknown>>):
   });
 }
 
+/** Le dossier dit ce qu'est le son ; aucun son n'est ouvert pour le deviner. */
+const TYPE_BY_FOLDER: Array<[RegExp, SampleItem['type']]> = [
+  [/\/01_KICKS(\/|$)/, 'kick'],
+  [/\/02_SNARES(\/|$)/, 'snare'],
+  [/\/03_HATS(\/|$)/, 'hihat'],
+  [/\/04_CLAPS(\/|$)/, 'clap'],
+  [/\/05_CYMBALS(\/|$)/, 'cymbal'],
+  [/\/06_PERCS(\/|$)/, 'percussion'],
+  [/\/02_BASS_808(\/|$)/, 'bass'],
+  [/\/03_MELODIC(\/|$)/, 'lead'],
+  [/\/04_VOCALS(\/|$)/, 'vocal'],
+  [/\/05_FX_TEXTURES(\/|$)/, 'fx'],
+  [/\/06_KITS_MULTI(\/|$)/, 'multi-sound'],
+  [/^\/02_LOOPS(\/|$)/, 'loop'],
+];
+
+/**
+ * Accorde l'index avec le disque, pour l'AFFICHAGE seulement : rien n'est écrit.
+ *
+ * Un fichier déplacé ou ajouté à la main n'est pas dans l'index ; sans cela il
+ * resterait invisible dans l'application. À l'inverse, une ligne d'index dont
+ * le fichier a disparu n'est plus montrée — sauf si son dossier n'a pas pu être
+ * lu, car on ne sait alors pas s'il manque vraiment.
+ */
+export function matchEntriesToDisk(
+  entries: Array<Record<string, unknown>>,
+  disk: { files: string[]; unreadable: string[] }
+): Array<Record<string, unknown>> {
+  // Windows ne distingue pas les majuscules : la comparaison non plus.
+  const onDisk = new Set(disk.files.map((file) => file.toLowerCase()));
+  const unreadable = disk.unreadable.map((dir) => `${dir.toLowerCase()}/`);
+  const indexed = new Set<string>();
+
+  const kept = entries.filter((entry) => {
+    const name = typeof entry.fileName === 'string' ? entry.fileName : entry.name;
+    if (typeof entry.path !== 'string' || typeof name !== 'string') return true;
+    const rel = `${entry.path.replace(/^\/|\/$/g, '')}/${name}`.toLowerCase();
+    indexed.add(rel);
+    return onDisk.has(rel) || unreadable.some((dir) => rel.startsWith(dir));
+  });
+
+  for (const file of disk.files) {
+    if (indexed.has(file.toLowerCase())) continue;
+    const cut = file.lastIndexOf('/');
+    const path = `/${file.slice(0, cut)}`;
+    const fileName = file.slice(cut + 1);
+    const type = TYPE_BY_FOLDER.find(([folder]) => folder.test(path))?.[1] ?? 'other';
+    kept.push({
+      path,
+      fileName,
+      name: fileName.replace(/\.[^.]+$/, ''),
+      type,
+      category: type === 'loop' || type === 'multi-sound' ? type : 'one-shot',
+      ...(/\.aiff?$/i.test(fileName) ? { format: 'op-1-aiff' } : {}),
+    });
+  }
+  return kept;
+}
+
 /**
  * N31 : schéma du snapshot/manifeste — validé AVANT toute mutation.
  * Retourne la liste des problèmes (vide = valide). Un snapshot malformé

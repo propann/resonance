@@ -1,3 +1,4 @@
+import { TYPE_BADGES } from './sampleTableColumns';
 import { useMemo, useState } from 'react';
 import type { ReactNode, DragEvent } from 'react';
 import { Play, Search } from 'lucide-react';
@@ -91,7 +92,7 @@ export function StudioSampleExplorer({
             >
               <span className="block truncate text-xs">{s.name}</span>
               <span className="block text-[10px] text-(--text-2)">
-                {s.type} · {s.duration.toFixed(2)} s
+                {TYPE_BADGES[s.type]?.label ?? s.type} · {s.duration > 0 ? `${s.duration.toFixed(2)} s` : 'durée non mesurée'}
               </span>
             </button>
             {onPreview && (

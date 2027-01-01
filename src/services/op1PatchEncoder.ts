@@ -103,7 +103,7 @@ export async function parseOp1AiffPatch(
   }
 
   // 1. Decode Audio Buffer via Web Audio
-  const audioBuffer = await audioEngine.getAudioContext().decodeAudioData(arrayBuffer.slice(0));
+  const audioBuffer = await audioEngine.decodeAudioData(arrayBuffer);
 
   // 2. Le format vit dans la couche materielle : un seul lecteur, une seule regle.
   const meta = readOp1PatchMeta(arrayBuffer);

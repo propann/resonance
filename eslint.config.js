@@ -34,6 +34,11 @@ export default tseslint.config(
     },
   },
   {
+    // Bancs d'essai liés à d'anciennes versions : ils gardent leur @ts-nocheck justifié.
+    files: ['tools/audit-*.mts'],
+    rules: { '@typescript-eslint/ban-ts-comment': 'off', '@typescript-eslint/no-unused-vars': 'off' },
+  },
+  {
     files: ['*.{js,ts}', 'vite.config.ts', 'vitest.config.ts'],
     languageOptions: { globals: { ...globals.node } },
   },

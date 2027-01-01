@@ -1377,8 +1377,8 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
 
                         {/* Footer: Duration & Pitch */}
                         <div className="flex items-center justify-between text-[10px] font-mono text-(--text-2) border-t border-(--line)/50 pt-1">
-                          <span>{sliceDuration}s</span>
-                          <span>{slice.pitch !== 0 ? `${slice.pitch > 0 ? '+' : ''}${slice.pitch}st` : '0st'}</span>
+                          <span>{sliceDuration} s</span>
+                          {slice.pitch !== 0 && <span title="Hauteur en demi-tons">{slice.pitch > 0 ? '+' : ''}{slice.pitch} st</span>}
                         </div>
                       </div>
                     );

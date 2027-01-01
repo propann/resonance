@@ -22,6 +22,33 @@ export function normalizeFolderPath(path: string): string {
 export const diskPathForFolder = (folder: FolderItem): string =>
   normalizeFolderPath(folder.path).slice(1);
 
+const FOLDER_LABELS: Record<string, string> = {
+  '01_ONE_SHOTS': 'Sons seuls',
+  '01_DRUMS': 'Batterie',
+  '01_KICKS': 'Kicks',
+  '02_SNARES': 'Snares',
+  '03_HATS': 'Charleys',
+  '04_CLAPS': 'Claps',
+  '05_CYMBALS': 'Cymbales',
+  '06_PERCS': 'Percussions',
+  '02_BASS_808': 'Basses et 808',
+  '03_MELODIC': 'Mélodique',
+  '04_VOCALS': 'Voix',
+  '05_FX_TEXTURES': 'Effets et textures',
+  '06_KITS_MULTI': 'Kits multi-sons',
+  '02_LOOPS': 'Boucles',
+  '01_DRUM_LOOPS': 'Batterie',
+  '02_MELODIC_LOOPS': 'Mélodiques',
+  '03_VOCAL_LOOPS': 'Voix',
+  '04_TEXTURES': 'Textures',
+  '03_HARDWARE': 'Machines',
+  'OP-1_SYNTH_PATCHES': 'OP-1 · synthèse',
+  'OP-1_DRUM_PATCHES': 'OP-1 · batterie',
+};
+
+/** Le nom montré à l'écran. Le dossier sur le disque garde le sien. */
+export const folderLabel = (folder: FolderItem): string => FOLDER_LABELS[folder.name] ?? folder.name;
+
 const ID_BY_PATH = new Map(DEFAULT_FOLDERS.map((f) => [normalizeFolderPath(f.path), f.id]));
 
 /**
