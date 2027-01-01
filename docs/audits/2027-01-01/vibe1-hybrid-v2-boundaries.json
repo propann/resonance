@@ -1,0 +1,12 @@
+{
+  "candidate": "4abc94958cd4d30eb329505141cbc1176f11a1f5",
+  "cache_cli_succeeded": true,
+  "cache_created_inside_library": true,
+  "incompatible_head_loaded": true,
+  "legacy_validator_accepts_train_calibration_group_leak": true,
+  "corpus_builder_exit": 0,
+  "external_link_pcm_copied": true,
+  "source_changed_via_manifest_link": true,
+  "original_hash_before": "b0dcb3a3d9709364092dbaeb70249fe6635155260c6394852e7c9f7e74a27370",
+  "original_hash_after": "859a187bc22c7def79e55db2fbb4ca3014766a72b1b278006e7fcdd57ab68cb0"
+}

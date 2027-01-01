@@ -2404,7 +2404,9 @@
         "N86",
         "N06",
         "E09"
-      ]
+      ],
+      "proofV2": "CONTRE-RECETTE-IA-AUDIO-V2-2027-01-01.md",
+      "counterRecipeV2": "Ancien écrasement refusé ; cache créé dans le stock (CLI exit 0)."
     },
     {
       "id": "N89",
@@ -2419,7 +2421,9 @@
       "related": [
         "N37",
         "N38"
-      ]
+      ],
+      "proofV2": "CONTRE-RECETTE-IA-AUDIO-V2-2027-01-01.md",
+      "counterRecipeV2": "--dir refuse les liens ; le constructeur de corpus copie un WAV externe via lien."
     },
     {
       "id": "N90",
@@ -2434,7 +2438,9 @@
       "related": [
         "N31",
         "E06"
-      ]
+      ],
+      "proofV2": "CONTRE-RECETTE-IA-AUDIO-V2-2027-01-01.md",
+      "counterRecipeV2": "Noms uniques et SHA corrects ; labels.json via lien écrase le WAV source, exit 0."
     },
     {
       "id": "N91",
@@ -2449,7 +2455,9 @@
       "related": [
         "S01",
         "N43"
-      ]
+      ],
+      "proofV2": "CONTRE-RECETTE-IA-AUDIO-V2-2027-01-01.md",
+      "counterRecipeV2": "Dédup PCM de la fixture réussie ; validateur accepte un groupe partagé train/calibration."
     },
     {
       "id": "N92",
@@ -2464,7 +2472,9 @@
       "related": [
         "N91",
         "N43"
-      ]
+      ],
+      "proofV2": "CONTRE-RECETTE-IA-AUDIO-V2-2027-01-01.md",
+      "counterRecipeV2": "Tête partagée dans le bench ; CLI accepte une tête checksummée mais provenance incompatible."
     }
   ],
   "latestAudit": "AUDIT-OP1-ORIGINAL-COMPAT-2027-01-01.md",
@@ -2657,6 +2667,25 @@
         "N31"
       ],
       "status": "sauvegarde copie V2 reviewOnly avec SHA; aucun export/envoi/cover; contrat loadVerified à converger avec PR14/15 et sources non WAV; anomalies non closes"
+    }
+  },
+  "latestGpuV2CounterRecipe": {
+    "sha": "4abc94958cd4d30eb329505141cbc1176f11a1f5",
+    "report": "CONTRE-RECETTE-IA-AUDIO-V2-2027-01-01.md",
+    "historicalHarnesses": "safe=true; collision and PCM tests zero defects",
+    "open": [
+      "N88",
+      "N89",
+      "N90",
+      "N91",
+      "N92"
+    ],
+    "newEvidence": {
+      "N88": "Ancien écrasement refusé ; cache créé dans le stock (CLI exit 0).",
+      "N89": "--dir refuse les liens ; le constructeur de corpus copie un WAV externe via lien.",
+      "N90": "Noms uniques et SHA corrects ; labels.json via lien écrase le WAV source, exit 0.",
+      "N91": "Dédup PCM de la fixture réussie ; validateur accepte un groupe partagé train/calibration.",
+      "N92": "Tête partagée dans le bench ; CLI accepte une tête checksummée mais provenance incompatible."
     }
   }
 }

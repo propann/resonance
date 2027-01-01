@@ -291,6 +291,8 @@ Les ID historiques ne changent pas. N01–N05 reproduits, N06 statique; N07–N2
 | N91 | P0 | OUVERT | WAV conteneurs distincts mais PCM identique présents dans les deux splits; SHA fichier ne prouve pas l’indépendance. — reproduction | Dédup PCM canonique et groupement variantes, séparation train/calibration/test, validation avant benchmark. | [source](https://github.com/propann/resonance/blob/a1f590922d85af1a15895dc7935b4c349d648e7a/tools/build-qualification-corpus.py) · [recette](CONTRE-RECETTE-IA-AUDIO-GPU-2027-01-01.md) |
 | N92 | P1 | OUVERT | Secours CPU évalué sans tête supervisée entraînée, et tête chargée sans provenance stricte; seuil ajusté sur train. — constat statique | Même tête épinglée et validée CPU/GPU, trois splits indépendants, cache froid/chaud et scores par famille. | [source](https://github.com/propann/resonance/blob/a1f590922d85af1a15895dc7935b4c349d648e7a/tools/run-ia-bench.py) · [recette](CONTRE-RECETTE-IA-AUDIO-GPU-2027-01-01.md) |
 
+**Contre-recette IA v2 sur `4abc949` :** [rapport et tests](CONTRE-RECETTE-IA-AUDIO-V2-2027-01-01.md). Anciens harnais N88–N91 verts sur leurs cas historiques ; cinq défauts résiduels reproduits : cache dans stock, corpus avec lien source, manifeste écrasant une source via lien, groupe train/calibration accepté, tête incompatible acceptée. N88–N92 restent ouverts, mêmes ID et compteurs.
+
 ## 3. Protocole de suivi pour chaque agent
 
 - Lire le registre JSON et le rapport d'origine avant de coder. Vérifier `git fetch` et SHA de base ; créer une branche dédiée au lot. Ne pas écraser le travail des autres agents.
