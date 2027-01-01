@@ -1,16 +1,13 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState } from 'react';
 import {
-  Folder,
   Star,
   Sparkles,
   Radio,
-  ChevronRight,
-  ChevronDown,
   Layers,
   FolderTree,
 } from 'lucide-react';
 import { FolderItem, SampleType, FilterState, SampleItem } from '../types/sample';
-import { diskPathForFolder, folderMatcher } from '../services/libraryFolders';
+import { LibraryFolderTree } from './LibraryFolderTree';
 
 interface SidebarProps {
   width?: number;
@@ -65,40 +62,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
   diskFolderCounts = {},
 }) => {
   const [sidebarTab, setSidebarTab] = useState<'folders' | 'types' | 'hardware' | 'keys'>('folders');
-  /**
-   * What a folder's badge shows: the samples loaded in memory that the library
-   * filter would list for it, or the count read off the disk, whichever is
-   * higher (the disk is ahead of the manifest right after an import).
-   */
-  const countFor = (folder: FolderItem) => {
-    const inFolder = folderMatcher(folder.id, folders);
-    const loaded = samples.filter(inFolder).length;
-    return Math.max(loaded, diskFolderCounts[diskPathForFolder(folder)] || 0);
-  };
-  const [expandedFolders, setExpandedFolders] = useState<Record<string, boolean>>({
-    'f-root-oneshots': true,
-    'f-root-loops': true,
-    'f-os-drums': true,
-    'f-lp-drums': true,
-  });
-
-  const toggleFolderExpand = (folderId: string, e?: React.MouseEvent) => {
-    if (e) e.stopPropagation();
-    setExpandedFolders((prev) => ({
-      ...prev,
-      [folderId]: !prev[folderId],
-    }));
-  };
-
-  // Group folders by root vs children
-  const rootFolders = useMemo(() => {
-    return folders.filter((f) => !f.parentId);
-  }, [folders]);
-
-  const getChildFolders = (parentId: string) => {
-    return folders.filter((f) => f.parentId === parentId);
-  };
-
   const getCountForType = (type: SampleType | 'all') => {
     if (type === 'all') return samples.length;
     if (type === 'snare') {
@@ -156,7 +119,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             }`}
           >
             <Sparkles className="w-3 h-3" />
-            <span>2D MAP</span>
+            <span>3D MAP</span>
           </button>
         </div>
 
@@ -259,219 +222,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* ======================================================== */}
         {/* TAB 1: FULL DEDICATED FOLDER EXPLORER (MAX SPACE)         */}
         {/* ======================================================== */}
-        {sidebarTab === 'folders' && (
-          <div className="space-y-2">
-            {/* Header of the folder explorer.
-                Le curateur et l'auto-tri vivaient ici en doublon : RANGER
-                (header) et FICHIER ▸ Auto-classer font la même chose. */}
-            <div className="flex items-center justify-between pb-1 border-b border-(--line)">
-              <span className="text-[10px] font-pixel text-(--warning) tracking-wider uppercase flex items-center gap-1.5">
-                <Folder className="w-3.5 h-3.5 text-(--warning)" />
-                Arborescence Pro
-              </span>
-            </div>
-
-            {/* Folder Tree List */}
-            <div className="space-y-1">
-              {/* Root / All Samples Folder */}
-              <button
-                id="folder-all-btn"
-                onClick={() => onFilterChange({ selectedFolderId: null })}
-                className={`w-full flex items-center justify-between px-2.5 py-1.5 border transition pixel-btn ${
-                  filterState.selectedFolderId === null
-                    ? 'bg-(--panel) text-(--focus) border-(--focus) font-bold shadow-xs'
-                    : 'bg-(--panel) text-(--ink) border-(--line) hover:border-(--line)'
-                }`}
-              >
-                <div className="flex items-center gap-2 truncate">
-                  <span className="text-(--focus) text-sm">📂</span>
-                  <span className="font-mono text-xs font-semibold">TOUS LES FICHIERS</span>
-                </div>
-                <span className="text-[10px] font-pixel px-1.5 py-0.2 bg-(--sel)/15 text-(--focus) border border-(--focus)/30">
-                  {Math.max(samples.length, physicalSampleCount)}
-                </span>
-              </button>
-
-              {/* Hierarchical Folder Rendering */}
-              {Math.max(samples.length, physicalSampleCount) === 0 && (
-                <p className="px-2.5 py-3 text-[10px] font-mono leading-relaxed text-(--text-2)">
-                  Bibliothèque vide : les dossiers apparaissent au premier import.
-                  <br />
-                  Utilisez IMPORTER, ou CHOISIR UN DOSSIER pour repartir d&apos;un autre dossier.
-                </p>
-              )}
-              {rootFolders.map((rootFolder) => {
-                if (Math.max(samples.length, physicalSampleCount) === 0) return null;
-                const isRootSel = filterState.selectedFolderId === rootFolder.id;
-                const isExpanded = !!expandedFolders[rootFolder.id];
-                const childFolders = getChildFolders(rootFolder.id);
-                const hasChildren = childFolders.length > 0;
-
-                const totalCount = countFor(rootFolder);
-
-                return (
-                  <div key={rootFolder.id} className="space-y-0.5">
-                    {/* Root Folder Row */}
-                    <div
-                      className={`group flex items-center justify-between px-2 py-1.5 border transition pixel-btn ${
-                        isRootSel
-                          ? 'bg-(--panel) text-(--ink) border-(--warning) font-bold'
-                          : 'bg-(--panel) text-(--ink) border-(--line) hover:border-(--line)'
-                      }`}
-                    >
-                      <div className="flex items-center gap-1.5 flex-1 min-w-0">
-                        {hasChildren ? (
-                          <button
-                            type="button"
-                            onClick={(e) => toggleFolderExpand(rootFolder.id, e)}
-                            className="p-0.5 hover:bg-(--rail) rounded text-(--text-2) hover:text-(--ink)"
-                          >
-                            {isExpanded ? (
-                              <ChevronDown className="w-3 h-3 text-(--warning)" />
-                            ) : (
-                              <ChevronRight className="w-3 h-3 text-(--text-2)" />
-                            )}
-                          </button>
-                        ) : (
-                          <span className="w-3" />
-                        )}
-
-                        <button
-                          onClick={() => onFilterChange({ selectedFolderId: rootFolder.id })}
-                          className="flex items-center gap-1.5 flex-1 text-left truncate"
-                        >
-                          <span style={{ color: rootFolder.color || 'var(--warning)' }} className="text-xs">
-                            📁
-                          </span>
-                          <span className="text-xs font-semibold truncate tracking-tight">
-                            {rootFolder.name}
-                          </span>
-                        </button>
-                      </div>
-
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <span
-                          className="text-[10px] font-pixel px-1.5 py-0.2 border"
-                          style={{
-                            color: rootFolder.color || 'var(--warning)',
-                            borderColor: `${rootFolder.color || 'var(--warning)'}44`,
-                            backgroundColor: `${rootFolder.color || 'var(--warning)'}15`,
-                          }}
-                        >
-                          {totalCount}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Sub-Folders (Level 1) */}
-                    {hasChildren && isExpanded && (
-                      <div className="pl-3 space-y-0.5 border-l border-(--line) ml-2">
-                        {childFolders.map((subFolder) => {
-                          const isSubSel = filterState.selectedFolderId === subFolder.id;
-                          const isSubExpanded = !!expandedFolders[subFolder.id];
-                          const subChildren = getChildFolders(subFolder.id);
-                          const hasSubChildren = subChildren.length > 0;
-
-                          const subCount = countFor(subFolder);
-
-                          return (
-                            <div key={subFolder.id} className="space-y-0.5">
-                              {/* Sub Folder Row */}
-                              <div
-                                className={`group flex items-center justify-between px-2 py-1 border transition pixel-btn ${
-                                  isSubSel
-                                    ? 'bg-(--rail) text-(--ink) border-(--focus) font-bold'
-                                    : 'bg-(--paper) text-(--text-2) border-(--line) hover:border-(--line)'
-                                }`}
-                              >
-                                <div className="flex items-center gap-1.5 flex-1 min-w-0">
-                                  {hasSubChildren ? (
-                                    <button
-                                      type="button"
-                                      onClick={(e) => toggleFolderExpand(subFolder.id, e)}
-                                      className="p-0.5 hover:bg-(--rail) rounded text-(--text-2) hover:text-(--ink)"
-                                    >
-                                      {isSubExpanded ? (
-                                        <ChevronDown className="w-2.5 h-2.5 text-(--focus)" />
-                                      ) : (
-                                        <ChevronRight className="w-2.5 h-2.5 text-(--text-2)" />
-                                      )}
-                                    </button>
-                                  ) : (
-                                    <span className="w-2.5" />
-                                  )}
-
-                                  <button
-                                    onClick={() => onFilterChange({ selectedFolderId: subFolder.id })}
-                                    className="flex items-center gap-1.5 flex-1 text-left truncate"
-                                  >
-                                    <span style={{ color: subFolder.color || 'var(--focus)' }} className="text-[10px]">
-                                      ↳
-                                    </span>
-                                    <span className="text-[11px] truncate">{subFolder.name}</span>
-                                  </button>
-                                </div>
-
-                                <div className="flex items-center gap-1.5 shrink-0">
-                                  <span
-                                    className="text-[10px] font-pixel px-1 py-0.2 border"
-                                    style={{
-                                      color: subFolder.color || 'var(--focus)',
-                                      borderColor: `${subFolder.color || 'var(--focus)'}44`,
-                                      backgroundColor: `${subFolder.color || 'var(--focus)'}15`,
-                                    }}
-                                  >
-                                  {subCount}
-                                  </span>
-                                </div>
-                              </div>
-
-                              {/* Sub-Folders Level 2 */}
-                              {hasSubChildren && isSubExpanded && (
-                                <div className="pl-3 space-y-0.5 border-l border-(--line) ml-2">
-                                  {subChildren.map((leafFolder) => {
-                                    const isLeafSel = filterState.selectedFolderId === leafFolder.id;
-                                    const leafCount = countFor(leafFolder);
-
-                                    return (
-                                      <div
-                                        key={leafFolder.id}
-                                        className={`group flex items-center justify-between px-2 py-0.5 border transition pixel-btn ${
-                                          isLeafSel
-                                            ? 'bg-(--rail) text-(--focus) border-(--focus) font-bold'
-                                            : 'bg-(--paper) text-(--text-2) border-(--line) hover:border-(--line)'
-                                        }`}
-                                      >
-                                        <button
-                                          onClick={() => onFilterChange({ selectedFolderId: leafFolder.id })}
-                                          className="flex items-center gap-1.5 flex-1 text-left truncate"
-                                        >
-                                          <span className="text-[10px] text-(--text-2)">•</span>
-                                          <span className="text-[10px] truncate">{leafFolder.name}</span>
-                                        </button>
-                                        <span className="text-[10px] font-pixel text-(--text-2) bg-(--panel) px-1 py-0.2 border border-(--line)">
-                                          {leafCount}
-                                        </span>
-                                      </div>
-                                    );
-                                  })}
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Raccourcis REC / STUDIO OP-1 retirés : l'enregistreur vit dans
-                AUDIO/DSP ▸ Enregistreur, le studio OP-1 dans le bouton
-                PACK BATTERIE du header et HARDWARE ▸ OP-1. */}
-          </div>
-        )}
+        {sidebarTab === 'folders' && <LibraryFolderTree folders={folders} samples={samples} selected={filterState.selectedFolderId} onSelect={selectedFolderId => onFilterChange({selectedFolderId})} physicalSampleCount={physicalSampleCount} diskFolderCounts={diskFolderCounts}/>}
 
         {/* ======================================================== */}
         {/* TAB 2: SAMPLE TYPES (KICKS, SNARES, 808, LOOPS, ETC.)     */}

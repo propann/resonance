@@ -1,0 +1,72 @@
+{
+  "E01": {
+    "inputFrames": 400,
+    "inputRightPeak": 0.5,
+    "outputFrames": 1,
+    "outputFirstSample": 0
+  },
+  "E02": {
+    "fileBytes": 47,
+    "dataBytes": 3
+  },
+  "E03": {
+    "requestedSlot": 500,
+    "files": [
+      "EP-133_KO_II_PROJECT_PACK/02_SNARES (Slots 100-199)/001_AUDIT_SNARE.wav",
+      "EP-133_KO_II_PROJECT_PACK/03_HATS (Slots 200-299)/002_AUDIT_HAT.wav"
+    ]
+  },
+  "E04": {
+    "requested": 2,
+    "saved": [
+      "AUDIT_B"
+    ]
+  },
+  "E05": {
+    "validationErrors": []
+  },
+  "E06": {
+    "missingBefore": 0,
+    "missingAfter": 1
+  },
+  "E07": {
+    "exit": 1,
+    "oldRetained": false,
+    "log": [
+      "    purge machine: drum/user/user-original.aif",
+      "  purge machine (<tmp>/fake-device): 1 fichier(s) supprimé(s) — il ne reste que les kits AZ",
+      "  AZ_HIPHOP_KIT … ÉCHEC — trop peu de sons pour AZ_HIPHOP_KIT (0 trouvés, 6 minimum)",
+      "1 pack(s) en 0.0 s — 1 pack(s) en problème"
+    ]
+  },
+  "E08": {
+    "exit": 0,
+    "unconvertedRetained": false
+  },
+  "E09": {
+    "removed": 1,
+    "changedCopyRetained": false,
+    "attempted": [
+      "01_ONE_SHOTS/copy.wav"
+    ]
+  },
+  "E10": {
+    "firstExit": 0,
+    "secondExit": 0,
+    "firstMarked": false,
+    "secondMarked": true,
+    "secondLog": true
+  },
+  "E11": {
+    "rightPeak": 0.5,
+    "expectedPeakDb": -6.02,
+    "reportedPeakDb": -96,
+    "reportedLufs": -70
+  },
+  "E12": {
+    "inputHz": 30000,
+    "inputRate": 96000,
+    "outputRate": 44100,
+    "outputRms": 0.2594938666857117
+  }
+}

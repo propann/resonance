@@ -1,0 +1,61 @@
+{
+  "N47": {
+    "fileAccepted": true,
+    "isDirectory": false
+  },
+  "N48": {
+    "returned": true,
+    "targetDirectoryRetained": false
+  },
+  "N49": {
+    "writeWithoutLeaseToken": true,
+    "leaseStillPresent": true
+  },
+  "N51": {
+    "lockBytes": 0
+  },
+  "N50": {
+    "reportedSuccess": true,
+    "goodBackupLost": true,
+    "backupBytes": "{"
+  },
+  "S04": {
+    "sent": [
+      "fs:readDir",
+      "fixture"
+    ],
+    "statsOptionForwarded": false
+  },
+  "N52": {
+    "expectedRoot": "A",
+    "actual": "BBB"
+  },
+  "N53": {
+    "detectClaimsRoot": true,
+    "storageClaimsRoot": false
+  },
+  "N54": {
+    "firstRun": true,
+    "secondRun": true,
+    "firstKillRequested": true,
+    "statusAfterOldClose": 0,
+    "secondStillOpen": true
+  },
+  "N55": {
+    "returned": true,
+    "siblingSentinelCreated": true
+  },
+  "N56": {
+    "returned": true,
+    "rootRetained": false
+  },
+  "N58": {
+    "reported": true,
+    "inA": false,
+    "inB": true
+  },
+  "N57": {
+    "unlockRejected": true,
+    "blockedAfterFixtureLockRemoved": true
+  }
+}

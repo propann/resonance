@@ -10,10 +10,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { synthRackEngine } from '../services/synthRackEngine';
 import { clampOctave, DEFAULT_OCTAVE, noteForKey, shouldPlay } from '../services/playableKeys';
-import { useMidiInput } from './useMidiInput';
+import { usePlayInputStore } from '../stores/playInputStore';
+import { useMidiInput, type MidiStatus } from './useMidiInput';
 
-/** Which keyboard plays the engines. Only one is bound at a time. */
-export type PlayInput = 'pc' | 'midi';
 
 export interface PlayableEngine {
   /** MIDI notes currently held, from either keyboard. */
@@ -24,9 +23,7 @@ export interface PlayableEngine {
   press: (note: number, velocity?: number) => void;
   release: (note: number) => void;
   /** What to tell the user about their controller. */
-  midiStatus: string;
-  input: PlayInput;
-  setInput: (input: PlayInput) => void;
+  midiStatus: MidiStatus;
 }
 
 /**
@@ -44,9 +41,8 @@ export function usePlayableEngine(
    */
   rack?: { noteOn: (note: number, velocity: number) => void; noteOff: (note: number) => void }
 ): PlayableEngine {
-  // One keyboard at a time: a controller plugged in should not double every
-  // note with the typing keys, and vice versa.
-  const [input, setInput] = useState<PlayInput>('pc');
+  const pcEnabled = usePlayInputStore(s => s.pcEnabled);
+  const owners = useRef(new Map<number, number>());
   const [heldNotes, setHeldNotes] = useState<Set<number>>(new Set());
   const [octave, setOctaveState] = useState(DEFAULT_OCTAVE);
 
@@ -60,6 +56,9 @@ export function usePlayableEngine(
   rackRef.current = rack;
 
   const press = useCallback((note: number, velocity = 100) => {
+    const count = owners.current.get(note) ?? 0;
+    owners.current.set(note, count + 1);
+    if (count) return;
     synthRackEngine.noteOn(note, velocity);
     rackRef.current?.noteOn(note, velocity);
     setHeldNotes((prev) => {
@@ -71,6 +70,10 @@ export function usePlayableEngine(
   }, []);
 
   const release = useCallback((note: number) => {
+    const count = owners.current.get(note) ?? 0;
+    if (!count) return;
+    if (count > 1) { owners.current.set(note, count - 1); return; }
+    owners.current.delete(note);
     synthRackEngine.noteOff(note);
     rackRef.current?.noteOff(note);
     setHeldNotes((prev) => {
@@ -85,10 +88,10 @@ export function usePlayableEngine(
 
   // --- the typing keyboard -------------------------------------------------
   useEffect(() => {
-    if (!active || input !== 'pc') return;
+    if (!active || !pcEnabled) return;
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (!shouldPlay(event)) return;
+      if (event.defaultPrevented || !shouldPlay(event) || keyNotesRef.current.has(event.code) || document.querySelector('[data-resonance-dialog]')) return;
       const note = noteForKey(event.code, octave);
       if (note === undefined) return;
       event.preventDefault();
@@ -109,34 +112,31 @@ export function usePlayableEngine(
       keyNotesRef.current.clear();
     };
 
-    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKeyDown, true);
     window.addEventListener('keyup', onKeyUp);
     window.addEventListener('blur', onBlur);
     return () => {
-      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keydown', onKeyDown, true);
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
       onBlur();
     };
-  }, [active, input, octave, press, release]);
+  }, [active, pcEnabled, octave, press, release]);
 
   // --- the MIDI controller ----------------------------------------------
-  const midiStatus = useMidiInput(active && input === 'midi', press, release);
+  const midiStatus = useMidiInput(active, press, release);
 
-  // Everything stops when the section folds away or the app moves on.
   useEffect(() => {
-    if (active) return;
-    synthRackEngine.allNotesOff();
-    keyNotesRef.current.clear();
-    setHeldNotes(new Set());
+    if (!active) return;
+    return () => {
+      for (const note of owners.current.keys()) {
+        synthRackEngine.noteOff(note);
+        rackRef.current?.noteOff(note);
+      }
+      owners.current.clear();
+      setHeldNotes(new Set());
+    };
   }, [active]);
 
-  // Swapping keyboards mid-chord would otherwise leave those notes sounding.
-  useEffect(() => {
-    synthRackEngine.allNotesOff();
-    keyNotesRef.current.clear();
-    setHeldNotes(new Set());
-  }, [input]);
-
-  return { heldNotes, octave, setOctave, press, release, midiStatus, input, setInput };
+  return { heldNotes, octave, setOctave, press, release, midiStatus };
 }

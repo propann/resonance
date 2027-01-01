@@ -1,0 +1,585 @@
+{
+  "date": "2027-01-01",
+  "base": "1a5751e84f2123d6d8f7f2ebe51e75aee1422f79",
+  "tool": "npm audit --json",
+  "full": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 17,
+      "high": 11,
+      "critical": 4,
+      "total": 32
+    },
+    "dependencies": {
+      "prod": 10,
+      "dev": 694,
+      "optional": 179,
+      "peer": 13,
+      "peerOptional": 0,
+      "total": 703
+    }
+  },
+  "omitDev": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "dependencies": {
+      "prod": 10,
+      "dev": 694,
+      "optional": 179,
+      "peer": 13,
+      "peerOptional": 0,
+      "total": 703
+    }
+  },
+  "rows": [
+    {
+      "name": "@electron/universal",
+      "severity": "moderate",
+      "isDirect": false,
+      "installedVersions": [
+        "2.0.3"
+      ],
+      "fixAvailable": {
+        "name": "electron-builder",
+        "version": "25.1.0",
+        "isSemVerMajor": true
+      },
+      "advisories": []
+    },
+    {
+      "name": "@typescript-eslint/eslint-plugin",
+      "severity": "moderate",
+      "isDirect": false,
+      "installedVersions": [
+        "8.69.0"
+      ],
+      "fixAvailable": true,
+      "advisories": []
+    },
+    {
+      "name": "@typescript-eslint/parser",
+      "severity": "moderate",
+      "isDirect": false,
+      "installedVersions": [
+        "8.69.0"
+      ],
+      "fixAvailable": true,
+      "advisories": []
+    },
+    {
+      "name": "@typescript-eslint/type-utils",
+      "severity": "moderate",
+      "isDirect": false,
+      "installedVersions": [
+        "8.69.0"
+      ],
+      "fixAvailable": true,
+      "advisories": []
+    },
+    {
+      "name": "@typescript-eslint/typescript-estree",
+      "severity": "moderate",
+      "isDirect": false,
+      "installedVersions": [
+        "8.69.0"
+      ],
+      "fixAvailable": true,
+      "advisories": []
+    },
+    {
+      "name": "@typescript-eslint/utils",
+      "severity": "moderate",
+      "isDirect": false,
+      "installedVersions": [
+        "8.69.0"
+      ],
+      "fixAvailable": true,
+      "advisories": []
+    },
+    {
+      "name": "@vitest/mocker",
+      "severity": "moderate",
+      "isDirect": false,
+      "installedVersions": [
+        "2.1.9"
+      ],
+      "fixAvailable": {
+        "name": "vitest",
+        "version": "5.1.2",
+        "isSemVerMajor": true
+      },
+      "advisories": [
+        "https://github.com/advisories/GHSA-82fw-gwwq-j7x9",
+        "https://github.com/advisories/GHSA-qxg6-89mg-rqv8"
+      ]
+    },
+    {
+      "name": "app-builder-lib",
+      "severity": "moderate",
+      "isDirect": false,
+      "installedVersions": [
+        "26.15.3"
+      ],
+      "fixAvailable": {
+        "name": "electron-builder",
+        "version": "25.1.0",
+        "isSemVerMajor": true
+      },
+      "advisories": []
+    },
+    {
+      "name": "brace-expansion",
+      "severity": "high",
+      "isDirect": false,
+      "installedVersions": [
+        "2.1.4",
+        "5.0.9",
+        "1.1.18"
+      ],
+      "fixAvailable": true,
+      "advisories": [
+        "https://github.com/advisories/GHSA-q2hr-2g5m-vwhr",
+        "https://github.com/advisories/GHSA-qhr7-859c-m2p7",
+        "https://github.com/advisories/GHSA-6j4f-fj2g-mc7p"
+      ]
+    },
+    {
+      "name": "cross-spawn",
+      "severity": "critical",
+      "isDirect": false,
+      "installedVersions": [
+        "7.0.6"
+      ],
+      "fixAvailable": true,
+      "advisories": [
+        "https://github.com/advisories/GHSA-ghv9-86vm-4v8m",
+        "https://github.com/advisories/GHSA-m6qr-m48x-3xhh",
+        "https://github.com/advisories/GHSA-w3gc-668g-rf8f"
+      ]
+    },
+    {
+      "name": "dmg-builder",
+      "severity": "moderate",
+      "isDirect": false,
+      "installedVersions": [
+        "26.15.3"
+      ],
+      "fixAvailable": {
+        "name": "electron-builder",
+        "version": "25.1.0",
+        "isSemVerMajor": true
+      },
+      "advisories": []
+    },
+    {
+      "name": "electron",
+      "severity": "high",
+      "isDirect": true,
+      "installedVersions": [
+        "37.10.3"
+      ],
+      "fixAvailable": {
+        "name": "electron",
+        "version": "45.8.3",
+        "isSemVerMajor": true
+      },
+      "advisories": [
+        "https://github.com/advisories/GHSA-5rqw-r77c-jp79",
+        "https://github.com/advisories/GHSA-xj5x-m3f3-5x3h",
+        "https://github.com/advisories/GHSA-r5p7-gp4j-qhrx",
+        "https://github.com/advisories/GHSA-3c8v-cfp5-9885",
+        "https://github.com/advisories/GHSA-xwr5-m59h-vwqr",
+        "https://github.com/advisories/GHSA-532v-xpq5-8h95",
+        "https://github.com/advisories/GHSA-mwmh-mq4g-g6gr",
+        "https://github.com/advisories/GHSA-9w97-2464-8783",
+        "https://github.com/advisories/GHSA-8337-3p73-46f4",
+        "https://github.com/advisories/GHSA-jjp3-mq3x-295m",
+        "https://github.com/advisories/GHSA-jfqx-fxh3-c62j",
+        "https://github.com/advisories/GHSA-4p4r-m79c-wq3v",
+        "https://github.com/advisories/GHSA-9899-m83m-qhpj",
+        "https://github.com/advisories/GHSA-8x5q-pvf5-64mp",
+        "https://github.com/advisories/GHSA-f37v-82c4-4x64",
+        "https://github.com/advisories/GHSA-f3pv-wv63-48x8",
+        "https://github.com/advisories/GHSA-9wfr-w7mm-pc7f",
+        "https://github.com/advisories/GHSA-jm7p-cc5g-qwxx",
+        "https://github.com/advisories/GHSA-v3j7-r9gq-3gjw",
+        "https://github.com/advisories/GHSA-m55f-7gqj-fr98",
+        "https://github.com/advisories/GHSA-5c9j-mhmv-5xgx",
+        "https://github.com/advisories/GHSA-h7rp-cf8h-j98x",
+        "https://github.com/advisories/GHSA-x8rc-wpg4-grpf",
+        "https://github.com/advisories/GHSA-9pf5-hg6p-4pwp",
+        "https://github.com/advisories/GHSA-pfmc-3mgc-p6fp",
+        "https://github.com/advisories/GHSA-v64r-4m7r-3mvq",
+        "https://github.com/advisories/GHSA-v93f-fgjr-hjrj",
+        "https://github.com/advisories/GHSA-9f4c-93c8-jc8g",
+        "https://github.com/advisories/GHSA-p2rr-rvmm-c5fp",
+        "https://github.com/advisories/GHSA-f2r8-jv7c-xqmp",
+        "https://github.com/advisories/GHSA-ff2p-hmqr-hxm4",
+        "https://github.com/advisories/GHSA-4f78-qhmw-8j8m",
+        "https://github.com/advisories/GHSA-hq2x-r82h-9wj4",
+        "https://github.com/advisories/GHSA-gr2m-v5gq-v685",
+        "https://github.com/advisories/GHSA-j84w-jfhq-vhvj",
+        "https://github.com/advisories/GHSA-vv43-5jgx-7qv8",
+        "https://github.com/advisories/GHSA-9qh4-3jw8-366w",
+        "https://github.com/advisories/GHSA-fw47-9c62-h3vw",
+        "https://github.com/advisories/GHSA-2p8c-gr87-2676",
+        "https://github.com/advisories/GHSA-x562-297c-g43g",
+        "https://github.com/advisories/GHSA-98mx-cjp9-gchm",
+        "https://github.com/advisories/GHSA-3qxv-5xgr-q7w9",
+        "https://github.com/advisories/GHSA-h3v5-h239-pg29",
+        "https://github.com/advisories/GHSA-997q-gvvc-jwmx",
+        "https://github.com/advisories/GHSA-jr5w-w6x2-84p9"
+      ]
+    },
+    {
+      "name": "electron-builder",
+      "severity": "moderate",
+      "isDirect": true,
+      "installedVersions": [
+        "26.15.3"
+      ],
+      "fixAvailable": {
+        "name": "electron-builder",
+        "version": "25.1.0",
+        "isSemVerMajor": true
+      },
+      "advisories": []
+    },
+    {
+      "name": "electron-builder-squirrel-windows",
+      "severity": "moderate",
+      "isDirect": false,
+      "installedVersions": [
+        "26.15.3"
+      ],
+      "fixAvailable": {
+        "name": "electron-builder",
+        "version": "25.1.0",
+        "isSemVerMajor": true
+      },
+      "advisories": []
+    },
+    {
+      "name": "esbuild",
+      "severity": "moderate",
+      "isDirect": false,
+      "installedVersions": [
+        "0.21.5"
+      ],
+      "fixAvailable": {
+        "name": "vitest",
+        "version": "5.1.2",
+        "isSemVerMajor": true
+      },
+      "advisories": [
+        "https://github.com/advisories/GHSA-67mh-4wv8-2f99"
+      ]
+    },
+    {
+      "name": "extract-zip",
+      "severity": "high",
+      "isDirect": false,
+      "installedVersions": [
+        "2.0.1"
+      ],
+      "fixAvailable": {
+        "name": "electron",
+        "version": "45.8.3",
+        "isSemVerMajor": true
+      },
+      "advisories": [
+        "https://github.com/advisories/GHSA-jmr9-qjv8-65gv",
+        "https://github.com/advisories/GHSA-7pqw-9j4j-h8q3"
+      ]
+    },
+    {
+      "name": "fast-uri",
+      "severity": "moderate",
+      "isDirect": false,
+      "installedVersions": [
+        "3.1.7"
+      ],
+      "fixAvailable": true,
+      "advisories": [
+        "https://github.com/advisories/GHSA-hrr3-gc8f-f4qj",
+        "https://github.com/advisories/GHSA-w74x-v6f9-j3xg",
+        "https://github.com/advisories/GHSA-xhq7-xmqj-769h",
+        "https://github.com/advisories/GHSA-wjr9-j795-jxcr",
+        "https://github.com/advisories/GHSA-333x-w4r6-6crp"
+      ]
+    },
+    {
+      "name": "http-cache-semantics",
+      "severity": "high",
+      "isDirect": false,
+      "installedVersions": [
+        "4.2.0"
+      ],
+      "fixAvailable": true,
+      "advisories": [
+        "https://github.com/advisories/GHSA-f27v-pv5m-c5g6"
+      ]
+    },
+    {
+      "name": "js-yaml",
+      "severity": "high",
+      "isDirect": false,
+      "installedVersions": [
+        "4.3.2"
+      ],
+      "fixAvailable": true,
+      "advisories": [
+        "https://github.com/advisories/GHSA-2xrw-5p2q-h55j"
+      ]
+    },
+    {
+      "name": "jsdom",
+      "severity": "high",
+      "isDirect": true,
+      "installedVersions": [
+        "25.0.1"
+      ],
+      "fixAvailable": {
+        "name": "jsdom",
+        "version": "31.3.0",
+        "isSemVerMajor": true
+      },
+      "advisories": []
+    },
+    {
+      "name": "minimatch",
+      "severity": "moderate",
+      "isDirect": false,
+      "installedVersions": [
+        "9.0.9",
+        "10.2.6"
+      ],
+      "fixAvailable": {
+        "name": "electron-builder",
+        "version": "25.1.0",
+        "isSemVerMajor": true
+      },
+      "advisories": [
+        "https://github.com/advisories/GHSA-g3hv-75wg-m249",
+        "https://github.com/advisories/GHSA-c859-jr93-m5j4"
+      ]
+    },
+    {
+      "name": "parse5",
+      "severity": "high",
+      "isDirect": false,
+      "installedVersions": [
+        "7.3.0"
+      ],
+      "fixAvailable": {
+        "name": "jsdom",
+        "version": "31.3.0",
+        "isSemVerMajor": true
+      },
+      "advisories": [
+        "https://github.com/advisories/GHSA-wp8c-jm64-5g84"
+      ]
+    },
+    {
+      "name": "semver",
+      "severity": "moderate",
+      "isDirect": false,
+      "installedVersions": [
+        "7.8.5",
+        "6.3.1",
+        "7.7.4",
+        "5.7.2"
+      ],
+      "fixAvailable": {
+        "name": "electron-builder",
+        "version": "25.1.0",
+        "isSemVerMajor": true
+      },
+      "advisories": [
+        "https://github.com/advisories/GHSA-rfgr-cjwv-66j6"
+      ]
+    },
+    {
+      "name": "source-map-js",
+      "severity": "high",
+      "isDirect": false,
+      "installedVersions": [
+        "1.2.1"
+      ],
+      "fixAvailable": true,
+      "advisories": [
+        "https://github.com/advisories/GHSA-68fv-2mgg-jv7q"
+      ]
+    },
+    {
+      "name": "tar",
+      "severity": "high",
+      "isDirect": false,
+      "installedVersions": [
+        "7.5.22"
+      ],
+      "fixAvailable": true,
+      "advisories": [
+        "https://github.com/advisories/GHSA-25mm-r35j-6hgm",
+        "https://github.com/advisories/GHSA-mhqm-9wj8-w7r4",
+        "https://github.com/advisories/GHSA-jmj2-9c5q-vw73",
+        "https://github.com/advisories/GHSA-hqgx-p3r3-2cfg",
+        "https://github.com/advisories/GHSA-gvrf-jx37-rjv5",
+        "https://github.com/advisories/GHSA-6wwr-g865-f46r",
+        "https://github.com/advisories/GHSA-4pf9-5fpx-xmr6",
+        "https://github.com/advisories/GHSA-3wwj-8j6r-q339",
+        "https://github.com/advisories/GHSA-98v3-7xjr-fg83",
+        "https://github.com/advisories/GHSA-wpwg-r92p-fjjh",
+        "https://github.com/advisories/GHSA-rgjp-p5j7-w36x",
+        "https://github.com/advisories/GHSA-qv2w-fc3h-pm27",
+        "https://github.com/advisories/GHSA-p96f-8xj2-g85p",
+        "https://github.com/advisories/GHSA-mpg7-vg3p-wc3m",
+        "https://github.com/advisories/GHSA-ffhw-4r4q-5cwv",
+        "https://github.com/advisories/GHSA-7c32-79xj-j3jp",
+        "https://github.com/advisories/GHSA-72fp-85cc-g945",
+        "https://github.com/advisories/GHSA-ph3c-p786-j4rp",
+        "https://github.com/advisories/GHSA-xm6h-2993-3ch9",
+        "https://github.com/advisories/GHSA-9hmx-4f52-v64x",
+        "https://github.com/advisories/GHSA-5qxq-cgm8-6j7r",
+        "https://github.com/advisories/GHSA-343g-5v7x-x325",
+        "https://github.com/advisories/GHSA-9239-v992-p74f",
+        "https://github.com/advisories/GHSA-hjrx-998g-jwmr",
+        "https://github.com/advisories/GHSA-9pfw-68pj-348w",
+        "https://github.com/advisories/GHSA-2h56-6pjq-xv8m",
+        "https://github.com/advisories/GHSA-5vw7-xqq4-x9hg",
+        "https://github.com/advisories/GHSA-5mp5-f8vr-fwgg",
+        "https://github.com/advisories/GHSA-qm2x-gh7j-rqqf",
+        "https://github.com/advisories/GHSA-8282-h5g3-523j",
+        "https://github.com/advisories/GHSA-844h-fxvq-x544",
+        "https://github.com/advisories/GHSA-p4w4-63wp-74wq",
+        "https://github.com/advisories/GHSA-fv35-hr65-fh5c",
+        "https://github.com/advisories/GHSA-q375-c72j-q2hj"
+      ]
+    },
+    {
+      "name": "tinypool",
+      "severity": "critical",
+      "isDirect": false,
+      "installedVersions": [
+        "1.1.1"
+      ],
+      "fixAvailable": {
+        "name": "vitest",
+        "version": "5.1.2",
+        "isSemVerMajor": true
+      },
+      "advisories": [
+        "https://github.com/advisories/GHSA-5gmw-xhrv-c9v3",
+        "https://github.com/advisories/GHSA-85c8-ppgw-ccpr"
+      ]
+    },
+    {
+      "name": "typescript-eslint",
+      "severity": "moderate",
+      "isDirect": true,
+      "installedVersions": [
+        "8.69.0"
+      ],
+      "fixAvailable": true,
+      "advisories": []
+    },
+    {
+      "name": "undici",
+      "severity": "high",
+      "isDirect": false,
+      "installedVersions": [
+        "6.28.0"
+      ],
+      "fixAvailable": true,
+      "advisories": [
+        "https://github.com/advisories/GHSA-3wwx-pv8p-q78v",
+        "https://github.com/advisories/GHSA-r53p-7pc4-xj5r",
+        "https://github.com/advisories/GHSA-rfgv-xxqx-mfg5",
+        "https://github.com/advisories/GHSA-4qv8-2p9j-2685",
+        "https://github.com/advisories/GHSA-xjj6-f33q-929c",
+        "https://github.com/advisories/GHSA-2m5v-pch6-74hx",
+        "https://github.com/advisories/GHSA-qrxm-fqhp-jwvm",
+        "https://github.com/advisories/GHSA-9fm3-97px-rjf6"
+      ]
+    },
+    {
+      "name": "vite",
+      "severity": "critical",
+      "isDirect": true,
+      "installedVersions": [
+        "6.4.3",
+        "5.4.21"
+      ],
+      "fixAvailable": {
+        "name": "vitest",
+        "version": "5.1.2",
+        "isSemVerMajor": true
+      },
+      "advisories": [
+        "https://github.com/advisories/GHSA-4w7w-66w2-5vf9",
+        "https://github.com/advisories/GHSA-v6wh-96g9-6wx3",
+        "https://github.com/advisories/GHSA-698v-4r3x-3vcv",
+        "https://github.com/advisories/GHSA-r825-w8mm-5pxw",
+        "https://github.com/advisories/GHSA-587h-7wmj-h5pm",
+        "https://github.com/advisories/GHSA-9jrq-w75r-8gcw",
+        "https://github.com/advisories/GHSA-rq7h-c2jc-7f22",
+        "https://github.com/advisories/GHSA-fx2h-pf6j-xcff",
+        "https://github.com/advisories/GHSA-p4f5-76q4-ffq7"
+      ]
+    },
+    {
+      "name": "vite-node",
+      "severity": "moderate",
+      "isDirect": false,
+      "installedVersions": [
+        "2.1.9"
+      ],
+      "fixAvailable": {
+        "name": "vitest",
+        "version": "5.1.2",
+        "isSemVerMajor": true
+      },
+      "advisories": []
+    },
+    {
+      "name": "vitest",
+      "severity": "critical",
+      "isDirect": true,
+      "installedVersions": [
+        "2.1.9"
+      ],
+      "fixAvailable": {
+        "name": "vitest",
+        "version": "5.1.2",
+        "isSemVerMajor": true
+      },
+      "advisories": [
+        "https://github.com/advisories/GHSA-5xrq-8626-4rwp",
+        "https://github.com/advisories/GHSA-82fw-gwwq-j7x9"
+      ]
+    },
+    {
+      "name": "ws",
+      "severity": "high",
+      "isDirect": false,
+      "installedVersions": [
+        "8.21.3"
+      ],
+      "fixAvailable": true,
+      "advisories": [
+        "https://github.com/advisories/GHSA-37g9-w4hg-h9qr",
+        "https://github.com/advisories/GHSA-rx28-c24h-x234",
+        "https://github.com/advisories/GHSA-w7p6-25gg-jppr",
+        "https://github.com/advisories/GHSA-8862-65x6-997w",
+        "https://github.com/advisories/GHSA-25qv-j4h4-x525"
+      ]
+    }
+  ]
+}

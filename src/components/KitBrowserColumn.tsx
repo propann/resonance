@@ -6,12 +6,13 @@
  * opérations complètes (pochette, stockage, machine) restent dans l'onglet
  * packs du builder — une action principale par zone (DS 4.1).
  */
+import { packGroup } from '../services/kitCatalogue';
 import { useMemo, useState } from 'react';
 import type { FC } from 'react';
 import { Disc3, Play, Search, Square, Usb, X, ArrowDownAZ, ArrowUpAZ, FileCode2 } from 'lucide-react';
 
 export const kitNameOf = (rel: string): string =>
-  rel.split('/').pop()!.replace(/\.pack\.json$/, '');
+  rel.split('/').pop()!.replace(/\.pack\.json$|\.aiff?$/i, '');
 
 interface KitBrowserColumnProps {
   packs: string[];
@@ -20,6 +21,8 @@ interface KitBrowserColumnProps {
   /** Chemin en cours d'écoute, ou null. */
   previewing: string | null;
   onPreview: (rel: string) => void;
+  onLoad?: (rel: string)=>void;
+  selected?: string|null; loading?: boolean;
   /** Envoi machine : absent = pas d'envoi depuis cette colonne. */
   onSend?: ((rel: string) => void) | null;
   sending?: string | null;
@@ -40,7 +43,7 @@ export const KitBrowserColumn: FC<KitBrowserColumnProps> = ({
   packs,
   covers,
   previewing,
-  onPreview,
+  onPreview, onLoad, selected, loading,
   onSend = null,
   sending = null,
   machineConnected = false,
@@ -56,9 +59,11 @@ export const KitBrowserColumn: FC<KitBrowserColumnProps> = ({
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return packs
-      .filter((rel) => nameOf(rel).toLowerCase().includes(needle))
+      .filter((rel) => `${nameOf(rel)} ${packGroup(rel)}`.toLowerCase().includes(needle))
       .sort((a, b) => nameOf(a).localeCompare(nameOf(b)) * (desc ? -1 : 1));
-  }, [packs, query, desc]);
+  }, [packs, query, desc, nameOf]);
+
+  const grouped=useMemo(()=>{const groups=new Map<string,string[]>();for(const rel of visible){const group=packGroup(rel);const list=groups.get(group)??[];list.push(rel);groups.set(group,list);}return [...groups.entries()].sort(([a],[b])=>a.localeCompare(b));},[visible]);
 
   return (
     <div className="flex w-48 xl:w-72 shrink-0 flex-col border-l border-(--line) bg-(--paper)">
@@ -111,7 +116,7 @@ export const KitBrowserColumn: FC<KitBrowserColumnProps> = ({
             Aucun kit ne correspond à « {query} ».
           </div>
         )}
-        {visible.map((rel) => {
+        {grouped.map(([group,rels])=><details key={group} open={!!query || rels.includes(selected??'') || undefined} className="space-y-1"><summary className="cursor-pointer text-xs text-(--warning) font-mono p-1">{group} ({rels.length})</summary>{rels.map((rel) => {
           const name = nameOf(rel);
           const cover = covers[rel];
           const isPreviewing = previewing === rel;
@@ -137,7 +142,7 @@ export const KitBrowserColumn: FC<KitBrowserColumnProps> = ({
                 </span>
               )}
               <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-medium text-(--ink)">{name}</p>
+                <button type="button" disabled={!onLoad || loading} aria-pressed={selected===rel} onClick={()=>onLoad?.(rel)} title={onLoad?`Charger ${name} dans l’éditeur`:name} className="block w-full text-left truncate text-xs font-medium text-(--ink)">{name}</button>
                 <p className="truncate font-mono text-[10px] text-(--text-2)">
                   {rel.includes('/') ? rel.split('/').slice(0, -1).join('/') : 'pack de données'}
                 </p>
@@ -150,7 +155,8 @@ export const KitBrowserColumn: FC<KitBrowserColumnProps> = ({
                       ? 'border-(--focus)/40 bg-(--focus) text-(--text-inv)'
                       : 'border-(--line) bg-(--rail) text-(--text-2) hover:text-(--focus)'
                   }`}
-                  title={isPreviewing ? 'Arrêter l\'écoute' : 'Écouter ce kit (12 s)'}
+                  title={isPreviewing ? 'Arrêter l\'écoute' : previewHint}
+                  aria-label={isPreviewing ? `Arrêter ${name}` : `Écouter ${name}`}
                 >
                   {isPreviewing ? <Square className="h-3 w-3" /> : <Play className="h-3 w-3 fill-current" />}
                 </button>
@@ -167,7 +173,7 @@ export const KitBrowserColumn: FC<KitBrowserColumnProps> = ({
               </div>
             </div>
           );
-        })}
+        })}</details>)}
       </div>
 
       {onOpenManager && (

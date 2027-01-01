@@ -278,6 +278,7 @@ export interface Op1SamplerInput {
   name: string;
   /** MIDI note the sample plays back at unshifted (60 = C4). */
   rootMidiNote?: number;
+  baseFreq?: number;
   octave?: number;
 }
 
@@ -295,7 +296,7 @@ export function encodeOp1SamplerPatch(buffer: AudioBuffer, opts: Op1SamplerInput
     type: 'sampler',
     name: sanitizeOp1Name(opts.name),
     octave: Math.max(-2, Math.min(2, opts.octave ?? 0)),
-    base_freq: midiNoteToBaseFreq(opts.rootMidiNote ?? 60),
+    base_freq: opts.baseFreq !== undefined && Number.isFinite(opts.baseFreq) && opts.baseFreq > 0 ? opts.baseFreq : midiNoteToBaseFreq(opts.rootMidiNote ?? 60),
     adsr: [...OP1_DEFAULT_ADSR],
     knobs: [...OP1_DEFAULT_KNOBS],
     fx_active: false,

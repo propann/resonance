@@ -121,3 +121,10 @@ describe('folderMatcher', () => {
     expect(gone({})).toBe(false);
   });
 });
+
+it('counts 106k metadata entries once, matching the same physical folder filter', async()=>{
+ const {libraryFolderCounts}=await import('./libraryFolders');
+ const stale={folderId:'f-os-drums-kicks',folderPath:'/01_ONE_SHOTS/01_DRUMS/06_PERCS'};
+ const list=Array.from({length:106000},(_,i)=>i%2===0?stale:{folderId:'f-os-drums-kicks',folderPath:'/01_ONE_SHOTS/01_DRUMS/01_KICKS'});
+ const counts=libraryFolderCounts(list);expect(counts.get('f-os-drums')).toBe(106000);expect(counts.get('f-os-drums-kicks')).toBe(53000);expect(counts.get('f-os-drums-percs')).toBe(list.filter(folderMatcher('f-os-drums-percs')).length);
+});

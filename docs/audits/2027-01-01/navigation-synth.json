@@ -1,0 +1,76 @@
+{
+  "base": "5f1e39c20283d1be1efba538e9c950d24809c2ef",
+  "results": {
+    "N68": {
+      "folders": [
+        "f-os-drums-kicks",
+        "f-os-drums-percs"
+      ],
+      "expected": [
+        "f-os-drums-percs"
+      ]
+    },
+    "N69": {
+      "actualBytes": 1152,
+      "expectedBytes": 1059532,
+      "declaredFrames": 264596,
+      "availableFrames": 1,
+      "decodedTail": 0
+    },
+    "N70": {
+      "compression": "fl32",
+      "decoderAccepted": true
+    },
+    "N71": {
+      "accepted": {
+        "adsr": [],
+        "base_freq": -440,
+        "fade": 0,
+        "fx_active": false,
+        "fx_params": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "fx_type": "mother",
+        "knobs": [
+          -1
+        ],
+        "lfo_active": false,
+        "lfo_params": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "lfo_type": "tremolo",
+        "mtime": 1798795438,
+        "name": "fixture",
+        "octave": 0,
+        "stereo": true,
+        "synth_version": 99,
+        "type": "sampler"
+      }
+    },
+    "N72": {
+      "declaredOffset": 4,
+      "decodedFirst": 0.4999847412109375,
+      "expectedFirst": 0
+    },
+    "N73": {
+      "sourceHz": 30000,
+      "sourceRate": 96000,
+      "targetRate": 44100,
+      "firstSecondRms": 0.5189877333714329
+    }
+  }
+}

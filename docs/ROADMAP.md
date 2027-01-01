@@ -1,5 +1,7 @@
 # Resonance — état et feuille de route
 
+> **Qualification du 01/01/2027** : voir le [registre maître des anomalies](REGISTRE-ANOMALIES.md). Les affirmations historiques ci-dessous ne certifient pas la dernière version. La PR #4 n'est pas fusionnée ; les P0 de conservation/écriture et l'installation réelle restent à lever avant usage sur la bibliothèque maître.
+
 > Dernière revue : **2026-12-31**. État détaillé et journal des sessions :
 > `docs/CONTINUATION.md`. Audit complet de l'interface :
 > `docs/AUDIT-2026-12-31.md`. Historique complet : `git log`.

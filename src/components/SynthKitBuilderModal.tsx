@@ -4,22 +4,17 @@
  *
  *   gauche  — la base de sons : recherche, écoute rapide, un clic choisit ;
  *   milieu  — l'éditeur du patch : mesure de la note (base_freq), budget
- *             6,00 s stéréo, nom, fabrication .aif, envoi machine ;
+ *             6 s mono maximum, nom, fabrication .aif, envoi machine ;
  *   droite  — les patches existants : aeoner et fabrications maison,
  *             écoute et envoi d'un geste.
  *
- * Le format fabriqué est exactement celui des patches officiels aeoner
- * (AIFC « sowt », 264 596 frames stéréo, APPL « op-1 » — voir
- * docs/PACKS-OFFICIELS-OP1.md et src/services/op1SynthPatch.ts).
+ * Fabrication OP-1 Original AIFF PCM mono ; Field seulement en catalogue/écoute.
  */
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  FolderOpen,
   Music,
   Play,
   Square,
-  Search,
-  X,
   Waves,
   Download,
   Save,
@@ -28,22 +23,22 @@ import {
   Usb,
 } from 'lucide-react';
 import { Modal } from './Modal';
+import { StudioSampleExplorer } from './StudioSampleExplorer';
 import { KitBrowserColumn } from './KitBrowserColumn';
 import type { SampleAudioResolver } from '../services/sampleAudioResolver';
-import type { SampleItem, SampleType } from '../types/sample';
+import type { SampleItem } from '../types/sample';
 import { audioEngine } from '../services/audioEngine';
 import { detectPitchAndKey, frequencyToNote } from '../services/audioAnalyzer';
 import { toast } from '../stores/toastStore';
 import { useOp1Store } from '../stores/op1Store';
-import { isDesktop } from '../services/desktopBridge';
+import { desktopFS, isDesktop } from '../services/desktopBridge';
 import { triggerFileDownload } from '../services/audioConverter';
 import {
-  defaultSynthPatchJson,
-  encodeOp1SynthPatch,
   fitSynthFrames,
-  OP1_SYNTH_FRAMES,
 } from '../services/op1SynthPatch';
+import { encodeOp1SamplerPatch, writeOp1Aiff, sanitizeOp1Name, OP1_SAMPLE_RATE, OP1_MAX_SAMPLER_SEC } from '../services/hardware/op1og';
 import {
+  requireOriginalSampler,
   SYNTH_PATCHES_DIR,
   listSynthPatches,
   playSynthPatch,
@@ -56,21 +51,11 @@ interface SynthKitBuilderModalProps {
   isOpen: boolean;
   onClose: () => void;
   availableSamples: SampleItem[];
+  libraryRoot?: string|null;
   resolveAudio: SampleAudioResolver;
 }
 
-/** Badge compact par famille de son, l'esprit des libellés du Studio Kits. */
-const TYPE_BADGES: Partial<Record<SampleType, string>> = {
-  bass: 'border-(--bas)/30 bg-(--bas)/10 text-(--bas)',
-  lead: 'border-(--mel)/30 bg-(--mel)/10 text-(--mel)',
-  pad: 'border-(--mel)/30 bg-(--mel)/10 text-(--mel)',
-  vocal: 'border-(--vox)/30 bg-(--vox)/10 text-(--vox)',
-  fx: 'border-(--fx)/30 bg-(--fx)/10 text-(--fx)',
-  loop: 'border-(--loop)/30 bg-(--loop)/10 text-(--loop)',
-  'multi-sound': 'border-(--aut)/30 bg-(--aut)/10 text-(--aut)',
-};
-
-const budgetSeconds = OP1_SYNTH_FRAMES / 44100;
+const budgetSeconds = OP1_MAX_SAMPLER_SEC;
 
 /** Nom de fichier sûr pour la machine : ascii, tirets. */
 const patchFileName = (name: string): string =>
@@ -85,10 +70,14 @@ export const SynthKitBuilderModal: React.FC<SynthKitBuilderModalProps> = ({
   isOpen,
   onClose,
   availableSamples,
+  libraryRoot,
   resolveAudio,
 }) => {
   // ---- gauche : base de sons ---------------------------------------------
-  const [searchQuery, setSearchQuery] = useState('');
+  const originalMeta=useRef<Record<string,unknown>|null>(null);
+  const loadRequest=useRef(0);
+  const [loadedRel,setLoadedRel]=useState<string|null>(null);
+  const [dirty,setDirty]=useState(false);
   const [selected, setSelected] = useState<SampleItem | null>(null);
   const [auditioningId, setAuditioningId] = useState<string | null>(null);
 
@@ -110,14 +99,8 @@ export const SynthKitBuilderModal: React.FC<SynthKitBuilderModalProps> = ({
   // Patches existants de la bibliothèque (aeoner + fabrications).
   useEffect(() => {
     if (!isOpen) return;
-    void listSynthPatches().then(setPatchFiles);
+    void listSynthPatches().then(setPatchFiles).catch(error=>toast.error(`Liste des patches : ${String(error)}`));
   }, [isOpen]);
-
-  const filteredSamples = useMemo(() => {
-    const needle = searchQuery.trim().toLowerCase();
-    if (!needle) return availableSamples;
-    return availableSamples.filter((s) => s.name.toLowerCase().includes(needle));
-  }, [availableSamples, searchQuery]);
 
   /** Écoute rapide d'un son de la base (un clic = une écoute). */
   const audition = useCallback(
@@ -141,54 +124,63 @@ export const SynthKitBuilderModal: React.FC<SynthKitBuilderModalProps> = ({
   /** Choisit un son : écoute + mesure de la note + calage au budget 6 s. */
   const chooseSample = useCallback(
     async (sample: SampleItem) => {
+      if(dirty && !window.confirm("Abandonner les modifications non enregistrées ?"))return;
+      const request=++loadRequest.current;originalMeta.current=null;setLoadedRel(null);setDirty(true);
       setSelected(sample);
-      setPatchName(sample.name.replace(/\.[a-z0-9]+$/i, '').slice(0, 32));
+      setPatchName(sample.name.replace(/\.[a-z0-9]+$/i, '').slice(0, 24));
       setBaseFreq(null);
       setFitStatus('idle');
       fittedRef.current = null;
       setMeasuring(true);
       try {
         const resolved = await resolveAudio(sample);
+        if(request!==loadRequest.current)return;
         audioEngine.play(resolved.audioBuffer, sample.id);
         setAuditioningId(sample.id);
 
         const pitch = detectPitchAndKey(resolved.audioBuffer);
-        setBaseFreq(pitch?.pitchHz ?? 261.625375);
+        setBaseFreq(pitch?.pitchHz ?? null);
+        if(!pitch?.pitchHz)toast.error("Note indéterminée : renseignez la fréquence de référence avant export.");
 
         const fitted = fitSynthFrames(resolved.audioBuffer);
-        fittedRef.current = fitted;
+        const frames=Math.min(OP1_SAMPLE_RATE*OP1_MAX_SAMPLER_SEC,Math.max(1,Math.round(resolved.audioBuffer.duration*OP1_SAMPLE_RATE)));
+        const mono=Float32Array.from(fitted.left.subarray(0,frames),(v,i)=>(v+fitted.right[i])/2);
+        if(!mono.some(v=>Math.abs(v)>1/32768))throw new Error('Signal mono silencieux');
+        fittedRef.current={left:mono,right:mono};
         const srcSeconds = resolved.audioBuffer.length / resolved.audioBuffer.sampleRate;
-        setFitStatus(srcSeconds > budgetSeconds + 0.01 ? 'tronque' : srcSeconds < 1 ? 'complet' : 'exact');
+        setFitStatus(srcSeconds > budgetSeconds + 0.01 ? 'tronque' : 'exact');
       } catch {
         toast.error('Mesure impossible : ' + sample.name);
       } finally {
-        setMeasuring(false);
+        if(request===loadRequest.current)setMeasuring(false);
       }
     },
-    [resolveAudio]
+    [resolveAudio,dirty]
   );
 
-  /** Écoute le patch tel qu'il sera fabriqué (6 s stéréo 44,1 kHz). */
+  /** Écoute le patch tel qu'il sera fabriqué (6 s mono 44,1 kHz). */
   const previewPatch = useCallback(() => {
     if (!fittedRef.current) return;
     const ctx = audioEngine.getAudioContext();
-    const buffer = ctx.createBuffer(2, OP1_SYNTH_FRAMES, 44100);
+    const buffer = ctx.createBuffer(1, fittedRef.current.left.length, 44100);
     buffer.copyToChannel(fittedRef.current.left, 0);
-    buffer.copyToChannel(fittedRef.current.right, 1);
+
     audioEngine.play(buffer, 'synth-patch-preview');
     setAuditioningId('patch-preview');
   }, []);
 
-  /** Fabrique le .aif complet (audio 6 s + JSON du patch). */
+  /** Fabrique un AIFF mono OG d’au plus 6 s. */
   const buildPatchBuffer = useCallback(async (): Promise<ArrayBuffer | null> => {
-    if (!fittedRef.current || !baseFreq) {
+    if (!fittedRef.current || !baseFreq || !Number.isFinite(baseFreq) || baseFreq < 20 || baseFreq > 8000) {
       toast.error('Choisissez un son : la mesure et le calage 6 s manquent.');
       return null;
     }
     setBuilding(true);
     try {
-      const meta = defaultSynthPatchJson(patchName, baseFreq);
-      const blob = encodeOp1SynthPatch(fittedRef.current.left, fittedRef.current.right, meta);
+      const mono=fittedRef.current.left;
+      const buf=audioEngine.getAudioContext().createBuffer(1,mono.length,OP1_SAMPLE_RATE);buf.copyToChannel(mono,0);
+      const blob=originalMeta.current ? writeOp1Aiff(mono,{...originalMeta.current,name:sanitizeOp1Name(patchName),base_freq:baseFreq}) : encodeOp1SamplerPatch(buf,{name:patchName,baseFreq});
+      requireOriginalSampler(await blob.arrayBuffer());
       return await blob.arrayBuffer();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'fabrication impossible');
@@ -214,6 +206,7 @@ export const SynthKitBuilderModal: React.FC<SynthKitBuilderModalProps> = ({
     setSaving(false);
     if (res.ok) {
       toast.success('Patch enregistré : ' + res.rel);
+      setDirty(false);
       setPatchFiles(await listSynthPatches());
     } else {
       toast.error('Enregistrement refusé : ' + (res.error ?? ''));
@@ -229,7 +222,7 @@ export const SynthKitBuilderModal: React.FC<SynthKitBuilderModalProps> = ({
     try {
       const bridge = (await import('../services/op1Machine')).op1Bridge();
       if (!bridge) throw new Error('pont machine indisponible');
-      const res = await bridge.sendSynthPatch({ fileName, aif });
+      const res = await bridge.sendSynthPatch({ target:'op-1-original', fileName, aif });
       if (res.ok) toast.success(`Patch envoyé sur la machine : synth/${res.aif?.split('/').pop()}`);
       else toast.error('Envoi refusé : ' + (res.error ?? ''));
     } catch (err) {
@@ -272,113 +265,36 @@ export const SynthKitBuilderModal: React.FC<SynthKitBuilderModalProps> = ({
     []
   );
 
+  const handleLoadExisting=async(rel:string)=>{
+    if(dirty&&!window.confirm('Abandonner les modifications non enregistrées ?'))return;
+    const request=++loadRequest.current;setMeasuring(true);
+    try {
+      if(!isDesktop())throw new Error('Dossier local indisponible');
+      const bytes=await desktopFS().readFile(rel,libraryRoot??undefined);
+      const {header,decoded:audio}=requireOriginalSampler(bytes);
+      const meta=header.json!;
+      if(request!==loadRequest.current)return;
+      audioEngine.stop();setPreviewingPatch(null);originalMeta.current=meta;
+      fittedRef.current={left:audio.left,right:audio.left};setPatchName(String(meta.name??synthPatchNameOf(rel)));setBaseFreq(Number(meta.base_freq));setFitStatus('exact');setLoadedRel(rel);setSelected({id:`patch:${rel}`,name:synthPatchNameOf(rel)} as SampleItem);setDirty(false);
+    } catch(error){if(request===loadRequest.current)toast.error(`Chargement refusé : ${error instanceof Error?error.message:String(error)}`);}
+    finally{if(request===loadRequest.current)setMeasuring(false);}
+  };
+
   const noteInfo = baseFreq ? frequencyToNote(baseFreq) : null;
 
   return (
     <Modal
       open={isOpen}
-      onClose={onClose}
+      onClose={()=>{if(!dirty||window.confirm("Abandonner les modifications non enregistrées ?")){loadRequest.current++;onClose();}}}
       size="full"
       accent="var(--hw)"
       icon={<Waves className="h-5 w-5" />}
       title="Studio Synth OP-1"
-      subtitle="Patch sampler Field : 6,00 s stéréo, format aeoner — mesurer, fabriquer, envoyer"
+      subtitle="OP-1 Original · sampler mono, 44,1 kHz, maximum 6 s"
       bodyClassName="flex flex-col overflow-hidden"
     >
       <div className="flex flex-1 overflow-hidden">
-        {/* ============ GAUCHE : base de sons ============ */}
-        <div className="flex w-80 shrink-0 flex-col border-r border-(--line) bg-(--paper)">
-          <div className="space-y-2.5 border-b border-(--line) p-3.5">
-            <div className="flex items-center justify-between">
-              <span className="flex items-center gap-1.5 font-mono text-xs font-semibold text-(--ink)">
-                <FolderOpen className="h-3.5 w-3.5 text-(--focus)" />
-                Base de sons ({filteredSamples.length})
-              </span>
-              <span className="rounded bg-(--panel) px-1.5 py-0.5 font-mono text-[10px] text-(--text-2)">
-                Un clic : choisir
-              </span>
-            </div>
-            <div className="relative">
-              <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-(--text-2)" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Chercher un son, basse, piano…"
-                className="w-full rounded-lg border border-(--line) bg-(--panel) py-1.5 pl-8 pr-3 font-mono text-xs text-(--ink) placeholder-(--text-2) focus:border-(--focus) focus:outline-none"
-              />
-              {searchQuery && (
-                <button
-                  onClick={() => setSearchQuery('')}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-(--text-2) hover:text-(--ink)"
-                  title="Effacer la recherche"
-                >
-                  <X className="h-3 w-3" />
-                </button>
-              )}
-            </div>
-          </div>
-
-          <div className="flex-1 space-y-1.5 overflow-y-auto p-2">
-            {filteredSamples.length === 0 && (
-              <div className="p-6 text-center font-mono text-xs text-(--text-2)">
-                Aucun son correspondant.
-              </div>
-            )}
-            {filteredSamples.slice(0, 100).map((sample) => {
-              const isCurrent = selected?.id === sample.id;
-              const isPlaying = auditioningId === sample.id;
-              return (
-                <div
-                  key={sample.id}
-                  onClick={() => void chooseSample(sample)}
-                  className={`group flex cursor-pointer items-center justify-between rounded-lg border p-2 select-none transition-all ${
-                    isCurrent
-                      ? 'border-(--focus)/40 bg-(--rail)'
-                      : 'border-(--line) bg-(--panel) hover:border-(--control) hover:bg-(--rail)'
-                  }`}
-                  title="Un clic : écouter, mesurer et charger dans le patch"
-                >
-                  <div className="flex min-w-0 items-center gap-2">
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        void audition(sample);
-                      }}
-                      className={`flex h-5 w-5 shrink-0 items-center justify-center rounded transition-colors ${
-                        isPlaying
-                          ? 'bg-(--warning) text-(--text-inv)'
-                          : 'bg-(--rail) text-(--text-2) hover:bg-(--focus) hover:text-(--ink)'
-                      }`}
-                      title={isPlaying ? 'Arrêter' : 'Écouter'}
-                    >
-                      {isPlaying ? (
-                        <Square className="h-2.5 w-2.5 fill-current" />
-                      ) : (
-                        <Play className="ml-0.5 h-2.5 w-2.5 fill-current" />
-                      )}
-                    </button>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-medium text-(--ink) group-hover:text-(--focus)">
-                        {sample.name}
-                      </p>
-                      <p className="font-mono text-[10px] text-(--text-2)">
-                        {sample.duration.toFixed(2)} s
-                        <span
-                          className={`ml-1.5 rounded border px-1 ${
-                            TYPE_BADGES[sample.type] ?? 'border-(--line) bg-(--panel) text-(--text-2)'
-                          }`}
-                        >
-                          {sample.type}
-                        </span>
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+        <StudioSampleExplorer samples={availableSamples} selectedId={selected?.id} onSelect={s=>void chooseSample(s)} onPreview={s=>void audition(s)}/>
 
         {/* ============ MILIEU : éditeur du patch ============ */}
         <div className="flex min-w-0 flex-1 flex-col overflow-y-auto">
@@ -387,8 +303,8 @@ export const SynthKitBuilderModal: React.FC<SynthKitBuilderModalProps> = ({
               <Waves className="h-10 w-10 text-(--text-2)" />
               <p className="max-w-md font-mono text-xs leading-relaxed text-(--text-2)">
                 Choisissez un son à gauche : le Studio mesure sa note (base_freq), le cale au
-                budget exact du sampler — 6,00 s stéréo 44,1 kHz — puis fabrique le .aif au
-                format des patches officiels.
+                budget exact du sampler — 6 s maximum mono 44,1 kHz — puis fabrique le .aif au
+                format OP-1 Original.
               </p>
             </div>
           ) : (
@@ -408,7 +324,7 @@ export const SynthKitBuilderModal: React.FC<SynthKitBuilderModalProps> = ({
                   <input
                     type="text"
                     value={patchName}
-                    onChange={(e) => setPatchName(e.target.value.slice(0, 32))}
+                    onChange={(e) => {setPatchName(e.target.value.slice(0, 24));setDirty(true);}}
                     placeholder="mon patch"
                     className="w-full rounded-lg border border-(--line) bg-(--panel) px-3 py-1.5 font-mono text-xs text-(--ink) focus:border-(--focus) focus:outline-none"
                   />
@@ -437,9 +353,10 @@ export const SynthKitBuilderModal: React.FC<SynthKitBuilderModalProps> = ({
                           </span>
                         </>
                       ) : (
-                        <span className="text-(--text-2)">C4 par défaut</span>
+                        <span className="text-(--text-2)">Fréquence à renseigner</span>
                       )}
                     </p>
+                    <input type="number" aria-label="Fréquence de référence (Hz)" min="20" max="8000" step="0.01" value={baseFreq??''} onChange={e=>{setBaseFreq(e.target.value===''?null:Number(e.target.value));setDirty(true);}} className="w-full text-xs bg-(--rail) border border-(--line)"/>
                   </div>
                   <div className="rounded-lg border border-(--line) bg-(--panel) p-2">
                     <p className="font-mono text-[9px] uppercase tracking-wide text-(--text-2)">
@@ -453,7 +370,7 @@ export const SynthKitBuilderModal: React.FC<SynthKitBuilderModalProps> = ({
                     <p className="font-mono text-[9px] uppercase tracking-wide text-(--text-2)">
                       Format
                     </p>
-                    <p className="text-xs text-(--ink)">AIFC · stéréo · 16 bits</p>
+                    <p className="text-xs text-(--ink)">AIFF · mono · 16 bits</p>
                   </div>
                 </div>
                 {/* Réglages usine, lisibles : l'enveloppe reprise d'un patch officiel. */}
@@ -465,7 +382,7 @@ export const SynthKitBuilderModal: React.FC<SynthKitBuilderModalProps> = ({
                   <button
                     onClick={previewPatch}
                     className="flex items-center gap-1.5 rounded border border-(--control) bg-(--rail) px-2.5 py-1 font-mono text-[10px] text-(--ink) transition hover:bg-(--focus) hover:text-(--text-inv)"
-                    title="Écouter le patch tel qu'il sera fabriqué (6 s stéréo)"
+                    title="Écouter le patch tel qu'il sera fabriqué (6 s mono)"
                   >
                     <Play className="h-3 w-3 fill-current" />
                     Écouter le patch
@@ -514,8 +431,8 @@ export const SynthKitBuilderModal: React.FC<SynthKitBuilderModalProps> = ({
 
               <p className="font-mono text-[10px] leading-relaxed text-(--text-2)">
                 Le .aif embarque le JSON du patch (chunk APPL « op-1 ») : note mesurée en
-                base_freq, enveloppe et encodeurs aux réglages usine, 6,00 s stéréo 44,1 kHz
-                — identique aux patches officiels aeoner.
+                base_freq, enveloppe et encodeurs aux réglages usine, 6 s maximum mono 44,1 kHz
+                — format OP-1 Original. Les formats Field sont conservés sans conversion.
               </p>
             </div>
           )}
@@ -525,6 +442,7 @@ export const SynthKitBuilderModal: React.FC<SynthKitBuilderModalProps> = ({
         <KitBrowserColumn
           packs={patchFiles}
           covers={{}}
+          selected={loadedRel} loading={measuring} onLoad={rel=>void handleLoadExisting(rel)}
           previewing={previewingPatch}
           onPreview={(rel) => void handlePreviewExisting(rel)}
           onSend={machineConnected ? (rel) => void handleSendExisting(rel) : null}

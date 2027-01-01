@@ -12,6 +12,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Cpu, KeyboardMusic } from 'lucide-react';
 import { Modal } from './Modal';
+import { PlayInputControls } from './PlayInputControls';
 import { EngineKeyboard } from './EngineKeyboard';
 import { loadEngineBridge, type EngineBridge } from '../services/engineBridge';
 import { ENGINE_SLOTS, type EngineSlot } from '../services/engineRegistry';
@@ -22,8 +23,10 @@ import { DEFAULT_OCTAVE } from '../services/playableKeys';
 import { useMidiInput } from '../hooks/useMidiInput';
 import { toast } from '../stores/toastStore';
 import { listPackFiles, packCoverUrl, previewPackFile } from '../services/op1PackTransfer';
+import { useUiStore } from '../stores/uiStore';
+import { StudioSampleExplorer } from './StudioSampleExplorer';
 import { KitBrowserColumn } from './KitBrowserColumn';
-import { Play, Search, Music } from 'lucide-react';
+
 import type { SampleAudioResolver } from '../services/sampleAudioResolver';
 import type { SampleItem } from '../types/sample';
 
@@ -68,7 +71,6 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
   /* The sounds column (same spirit as the drum window): search, quick
      listen, and pick the input the processor engines work from — the
      table selection stays the default until the user picks here. */
-  const [soundQuery, setSoundQuery] = useState('');
   const [pickedSampleId, setPickedSampleId] = useState<string | null>(null);
   const [loadedSample, setLoadedSample] = useState<SampleItem | null>(null);
   const sourceRequest = useRef(0);
@@ -113,12 +115,7 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
     }
   };
 
-  const filteredSounds = useMemo(() => {
-    const needle = soundQuery.trim().toLowerCase();
-    return samples
-      .filter((s) => s.name.toLowerCase().includes(needle))
-      .slice(0, 80);
-  }, [samples, soundQuery]);
+
 
   /** The bridge of the selected engine, loaded once per engine and cached. */
   useEffect(() => {
@@ -241,19 +238,26 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
     }
   }, [bridge, modelParam, models, octave, onSaveAsNewSample, onSaveOp1Kit, selected]);
 
-  /** The keyboard plays the engine's voice: press renders a short buffer. */
+  // The WASM preview is monophonic. Ignore a late render after key release
+  // or an engine switch; a second source holding the same note keeps it alive.
+  const playing = useRef(new Map<number, number>());
+  const generation = useRef(0);
+  const lastNote = useRef<number | null>(null);
   const pressNote = useCallback(
     async (note: number, velocity = 110) => {
       if (!bridge || bridge.process) return;
-      setHeldNotes((prev) => {
-        const next = new Set(prev);
-        next.add(note);
-        return next;
-      });
+      const count = playing.current.get(note) ?? 0;
+      playing.current.set(note, count + 1);
+      if (count) return;
+      lastNote.current = note;
+      const ticket = ++generation.current;
+      setHeldNotes(new Set(playing.current.keys()));
       try {
         bridge.noteOn(note, velocity);
         const buffer = await bridge.render(KEY_SECONDS, 48000);
-        audioEngine.play(buffer, `moteur-${selected.id}-${note}`);
+        if (ticket === generation.current && playing.current.has(note)) {
+          audioEngine.play(buffer, `moteur-${selected.id}-${note}`);
+        }
       } catch (err) {
         console.error('Lecture clavier impossible', err);
       }
@@ -261,24 +265,33 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
     [bridge, selected]
   );
 
-  const releaseNote = useCallback(
-    (note: number) => {
-      setHeldNotes((prev) => {
-        const next = new Set(prev);
-        next.delete(note);
-        return next;
-      });
-      if (!bridge) return;
-      bridge.noteOff();
-      audioEngine.stop(false);
-    },
-    [bridge]
-  );
+  const releaseNote = useCallback((note: number) => {
+    const count = playing.current.get(note) ?? 0;
+    if (!count) return;
+    if (count > 1) { playing.current.set(note, count - 1); return; }
+    playing.current.delete(note);
+    setHeldNotes(new Set(playing.current.keys()));
+    if (lastNote.current !== note) return;
+    generation.current++;
+    lastNote.current = null;
+    bridge?.noteOff();
+    audioEngine.stop(false);
+  }, [bridge]);
 
-  // Any MIDI controller plugged in — the OP-1 over USB, a keyboard — plays
-  // the selected engine while the page is open. The status line names what
-  // was detected, so a silent controller is a visible problem.
-  const midiStatus = useMidiInput(isOpen, pressNote, releaseNote);
+  useEffect(() => {
+    if (!isOpen) return;
+    return () => {
+      generation.current++;
+      if (playing.current.size) {
+        bridge?.noteOff();
+        audioEngine.stop(false);
+      }
+      lastNote.current = null;
+      playing.current.clear();
+      setHeldNotes(new Set());
+    };
+  }, [bridge, isOpen, selected]);
+  const midiStatus = useMidiInput(isOpen && !!bridge && !bridge.process, pressNote, releaseNote);
 
   return (
     <Modal
@@ -296,77 +309,12 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
         </span>
       }
     >
-      {/* LEFT: the sounds column — search, quick listen, pick the input
-          (the drum window's column, same spirit; the engine panel below
-          stays untouched). */}
-      <div className="flex w-40 xl:w-60 shrink-0 flex-col border-r border-(--line) bg-(--paper)">
-        <div className="space-y-2 border-b border-(--line) p-3">
-          <span className="flex items-center gap-1.5 font-mono text-xs font-semibold text-(--ink)">
-            <Music className="h-3.5 w-3.5 text-(--focus)" />
-            Sons ({filteredSounds.length}{filteredSounds.length === 80 ? '+' : ''})
-          </span>
-          <div className="relative">
-            <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-(--text-2)" />
-            <input
-              type="text"
-              value={soundQuery}
-              onChange={(e) => setSoundQuery(e.target.value)}
-              placeholder="Chercher un son…"
-              className="w-full rounded-lg border border-(--line) bg-(--panel) py-1.5 pl-8 pr-2 font-mono text-xs text-(--ink) placeholder-(--text-2) focus:border-(--focus) focus:outline-none"
-            />
-          </div>
-        </div>
-        <div className="min-h-0 flex-1 space-y-1 overflow-y-auto p-2">
-          {filteredSounds.map((s) => {
-            const isInput = activeSample?.id === s.id;
-            return (
-              <div
-                key={s.id}
-                onClick={async () => {
-                  setPickedSampleId(s.id);
-                  setLoadedSample(null);
-                  const request = ++sourceRequest.current;
-                  setLoadingSource(true);
-                  try {
-                    const loaded = await resolveAudio(s);
-                    if (request !== sourceRequest.current) return;
-                    setLoadedSample(loaded);
-                    audioEngine.play(loaded.audioBuffer, loaded.id, { loudnessGainDb: loaded.loudnessGainDb ?? 0 });
-                  } catch (error) {
-                    if (request === sourceRequest.current) toast.error(error instanceof Error ? error.message : 'Lecture impossible.');
-                  } finally { if (request === sourceRequest.current) setLoadingSource(false); }
-                }}
-                className={`group flex cursor-pointer items-center gap-2 rounded-lg border p-1.5 transition-all ${
-                  isInput
-                    ? 'border-(--focus)/40 bg-(--sel)/15'
-                    : 'border-(--line) bg-(--panel) hover:border-(--control) hover:bg-(--rail)'
-                }`}
-                title={`Cliquez : écouter et prendre comme entrée des moteurs de transformation`}
-              >
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-(--rail) text-(--text-2) transition group-hover:text-(--focus)">
-                  <Play className="h-2.5 w-2.5 fill-current" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-medium text-(--ink)">{s.name}</p>
-                  <p className="font-mono text-[10px] text-(--text-2)">
-                    {s.duration.toFixed(2)}s{s.key ? ` · ${s.key}` : ''}
-                  </p>
-                </div>
-              </div>
-            );
-          })}
-          {filteredSounds.length === 0 && (
-            <p className="rounded-lg border border-(--line) bg-(--panel) p-3 font-mono text-[10px] text-(--text-2)">
-              Aucun son ne correspond.
-            </p>
-          )}
-        </div>
-        <div className="border-t border-(--line) bg-(--panel) px-2 py-1.5">
-          <p className="truncate font-mono text-[10px] text-(--text-2)" title={activeSample?.name ?? ''}>
-            Entrée : {activeSample ? activeSample.name : 'sélection de la table'}{loadingSource ? ' (chargement…)' : ''}
-          </p>
-        </div>
-      </div>
+      <StudioSampleExplorer samples={samples} selectedId={activeSample?.id} onSelect={async s=>{
+        setPickedSampleId(s.id);setLoadedSample(null); const request=++sourceRequest.current;setLoadingSource(true);
+        try { const loaded=await resolveAudio(s); if(request!==sourceRequest.current)return;setLoadedSample(loaded);audioEngine.play(loaded.audioBuffer,loaded.id,{loudnessGainDb:loaded.loudnessGainDb??0}); }
+        catch(error){if(request===sourceRequest.current) toast.error(error instanceof Error?error.message:'Lecture impossible.');}
+        finally {if(request===sourceRequest.current)setLoadingSource(false);}
+      }} footer={<p className="p-2 text-[10px] truncate">Entrée : {activeSample?.name ?? 'sélection de la table'}{loadingSource?' (chargement…)':''}</p>}/>
 
       {/* Engine list */}
       <div className="flex w-36 xl:w-56 shrink-0 flex-col border-r border-(--line) bg-(--paper)">
@@ -500,13 +448,14 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
             {/* The keyboard — voice engines only */}
             {!isProcessor && (
               <div className="shrink-0 border-t border-(--line) bg-(--paper) p-3">
+                <PlayInputControls midi={midiStatus} />
                 <EngineKeyboard
                   heldNotes={heldNotes}
-                  onPress={(note) => void pressNote(note)}
+                  onPress={(note, velocity) => void pressNote(note, velocity)}
                   onRelease={releaseNote}
                   octave={octave}
                   onOctaveChange={setOctave}
-                  midiStatus={midiStatus}
+                  midiStatus={midiStatus.status}
                 />
               </div>
             )}
@@ -525,6 +474,7 @@ export const EnginesPage: React.FC<EnginesPageProps> = ({
       <KitBrowserColumn
         packs={packFiles}
         covers={kitCovers}
+        onLoad={rel=>{audioEngine.stop();useUiStore.getState().editDrumPack(rel)}}
         previewing={previewingKit}
         onPreview={(rel) => void handlePreviewKit(rel)}
       />

@@ -1,0 +1,119 @@
+{
+  "base": "5f1e39c20283d1be1efba538e9c950d24809c2ef",
+  "exit": 0,
+  "invalidAudio": true,
+  "invalidImage": true,
+  "padsAllSameSource": true,
+  "report": {
+    "name": "AZ_FIXTURE_KIT",
+    "ok": true,
+    "problems": [],
+    "zoneFallbacks": [
+      {
+        "pad": 4,
+        "want": "grave-médium",
+        "got": "grave"
+      },
+      {
+        "pad": 5,
+        "want": "grave-médium",
+        "got": "grave"
+      },
+      {
+        "pad": 6,
+        "want": "médium bruité",
+        "got": "grave"
+      },
+      {
+        "pad": 7,
+        "want": "médium bruité",
+        "got": "grave"
+      },
+      {
+        "pad": 8,
+        "want": "aigu court",
+        "got": "grave"
+      },
+      {
+        "pad": 9,
+        "want": "aigu court",
+        "got": "grave"
+      },
+      {
+        "pad": 10,
+        "want": "aigu long",
+        "got": "grave"
+      },
+      {
+        "pad": 11,
+        "want": "aigu long",
+        "got": "grave"
+      },
+      {
+        "pad": 12,
+        "want": "perc",
+        "got": "grave"
+      },
+      {
+        "pad": 13,
+        "want": "perc",
+        "got": "grave"
+      },
+      {
+        "pad": 14,
+        "want": "perc",
+        "got": "grave"
+      },
+      {
+        "pad": 17,
+        "want": "aigu long",
+        "got": "grave"
+      },
+      {
+        "pad": 18,
+        "want": "aigu long",
+        "got": "grave"
+      },
+      {
+        "pad": 19,
+        "want": "aigu long",
+        "got": "grave"
+      },
+      {
+        "pad": 20,
+        "want": "aigu long",
+        "got": "grave"
+      },
+      {
+        "pad": 21,
+        "want": "aigu long",
+        "got": "grave"
+      },
+      {
+        "pad": 22,
+        "want": "aigu long",
+        "got": "grave"
+      },
+      {
+        "pad": 23,
+        "want": "aigu long",
+        "got": "grave"
+      },
+      {
+        "pad": 24,
+        "want": "aigu long",
+        "got": "grave"
+      }
+    ],
+    "roles": {
+      "kick": 1,
+      "snare": 4,
+      "clap": 6,
+      "chat": 8,
+      "ohat": 10,
+      "tom": 12
+    },
+    "distinct": 1,
+    "cover": true
+  }
+}

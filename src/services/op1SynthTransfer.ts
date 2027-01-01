@@ -8,6 +8,7 @@
  * à la racine du dossier.
  */
 
+import { readOp1PatchMeta, OP1_MAX_SAMPLER_SEC } from './hardware/op1og';
 import { audioEngine } from './audioEngine';
 import { desktopFS, isDesktop } from './desktopBridge';
 import { op1Bridge } from './op1Machine';
@@ -88,13 +89,23 @@ export async function saveSynthPatchToLibrary(
 ): Promise<{ ok: boolean; rel?: string; error?: string }> {
   if (!isDesktop()) return { ok: false, error: 'build navigateur : pas de bibliothèque disque' };
   try {
+    requireOriginalSampler(aif);
     await desktopFS().mkdirp(SYNTH_PATCHES_DIR);
     const rel = `${SYNTH_PATCHES_DIR}/${fileName}`;
+    if((await desktopFS().stat(rel)).exists)return {ok:false,error:"Nom déjà utilisé : renommez le patch pour conserver l’original."};
     const ok = await desktopFS().writeFile(rel, aif);
     return ok ? { ok: true, rel } : { ok: false, error: 'écriture refusée' };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : String(err) };
   }
+}
+
+/** Only original OP-1 sampler patches may be edited/sent by this studio. */
+export function requireOriginalSampler(bytes: ArrayBuffer) {
+  const header=readOp1PatchMeta(bytes);
+  if(!header.conforms || header.formType!=='AIFF' || header.durationSec<=0 || header.durationSec>OP1_MAX_SAMPLER_SEC || !header.json || header.json.type!=='sampler' || header.json.synth_version!==1 || typeof header.json.base_freq!=='number' || !Number.isFinite(header.json.base_freq) || header.json.base_freq<=0 || ['root','start','end','loop_start','loop_end'].some(k=>k in header.json!)) throw new Error('Patch incompatible OP-1 Original : conservé dans la bibliothèque, aucun envoi ni conversion.');
+  const decoded=decodeSynthPatchAudio(new Uint8Array(bytes));if(!decoded||decoded.frames!==header.frames)throw new Error('PCM du patch invalide.');
+  return {header,decoded};
 }
 
 /** Copie un patch de la bibliothèque sur la machine (synth/). */
@@ -105,8 +116,9 @@ export async function sendSynthPatchToMachine(
   if (!bridge) return { ok: false, error: 'pont machine indisponible (build navigateur)' };
   try {
     const aif = await desktopFS().readFile(rel);
+    requireOriginalSampler(aif);
     const fileName = synthPatchNameOf(rel) + '.aif';
-    return await bridge.sendSynthPatch({ fileName, aif });
+    return await bridge.sendSynthPatch({ target:'op-1-original', fileName, aif });
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : String(err) };
   }

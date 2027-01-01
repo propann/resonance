@@ -1,0 +1,21 @@
+{
+  "N59": {
+    "before": "/01_ONE_SHOTS/01_DRUMS/01_KICKS",
+    "preview": "/01_Drums/Kicks",
+    "canonical": "/01_ONE_SHOTS/01_DRUMS/01_KICKS",
+    "originalDiskPath": "01_ONE_SHOTS/01_DRUMS/01_KICKS/AZ_Kick_probe.wav",
+    "afterApplyDiskPath": "01_ONE_SHOTS/01_DRUMS/01_KICKS/AZ_Kick_probe.wav",
+    "afterRefreshName": "AZ_Kick_probe.wav",
+    "originalName": "AZ_Kick_probe.wav",
+    "changed": true
+  },
+  "N60": {
+    "error": "Son indisponible : DRUM_KICK_AZ_Kick_probe_24b24ks"
+  },
+  "N61": {
+    "entries": [
+      "f-kicks/DRUM_KICK_AZ_Kick_probe_24b24ks"
+    ],
+    "wavExtension": false
+  }
+}
