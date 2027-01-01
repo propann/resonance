@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { declaredTypeFromName } from './nameTokens';
 import { drumFamilyFor } from './proFolderOrganizer';
-import { keywordTypeFromName } from './audioAnalyzer';
+import { keywordTypeFromName, nameContradiction, sourceTypeFromName } from './audioAnalyzer';
 
 describe('declaredTypeFromName', () => {
   it('reads the type this app writes as the second token', () => {
@@ -51,5 +51,29 @@ describe('the declared type outranks a passing word', () => {
 
   it('still files an app-named percussion with nothing precise in it', () => {
     expect(drumFamilyFor('percussion', 'AZ_Percussion_4471_Dm.wav')).toBe('percs');
+  });
+});
+
+describe('les mots que le fabricant emploie', () => {
+  it.each([
+    ['VDUB1 Percussion 104.wav', 'percussion'], ['Tom_Floor.wav', 'percussion'], ['Shaker_02.wav', 'percussion'],
+    ['HatAmp039.wav', 'hihat'], ['BassDrum_01.wav', 'kick'], ['VEC2_Bass_03.wav', 'bass'], ['Piano18.wav', 'lead'],
+    ['Conga_Loop_120.wav', 'loop'], ['Custom_07.wav', undefined], ['Organic_07.wav', undefined], ['Submarine.wav', undefined],
+  ])('%s → %s', (name, type) => expect(keywordTypeFromName(name)).toBe(type));
+
+  it('un shaker a le même type que son dossier', () => {
+    expect(drumFamilyFor(keywordTypeFromName('Shaker_02.wav'), 'Shaker_02.wav')).toBe('percs');
+  });
+
+  it('repère un ancien classement contredit par le nom d’origine', () => {
+    expect(nameContradiction('AZ_Clap_Electroshock_V_VEH3_Percussion_120.wav')).toEqual({ declared: 'clap', source: 'percussion' });
+    expect(nameContradiction('AZ_Kick_VFOB1_Kick_089.wav')).toBeUndefined();
+    expect(nameContradiction('AZ_808_VEC2_Bass_03.wav')).toBeUndefined();
+    expect(nameContradiction('AZ_Clap_Slice_07_20.wav')).toBeUndefined();
+    expect(nameContradiction('AZ_Kick_Snare_Layer.wav')).toEqual({ declared: 'kick', source: 'snare' });
+  });
+
+  it('se tait quand le nom désigne deux familles', () => {
+    expect(sourceTypeFromName('AZ_Kick_Snare_Clap_Layer.wav')).toBeUndefined();
   });
 });

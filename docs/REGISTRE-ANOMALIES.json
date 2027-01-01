@@ -8,7 +8,7 @@
   "counts": {
     "OUVERT": 1,
     "CORRIGE_CANDIDAT": 150,
-    "PARTIEL": 10,
+    "PARTIEL": 11,
     "A_QUALIFIER": 8,
     "HISTORIQUE": 9,
     "ROADMAP": 3
@@ -847,7 +847,8 @@
         "N45",
         "N46"
       ],
-      "proof": "QUALIFICATION-RECONNAISSANCE-SONS.md"
+      "proof": "QUALIFICATION-RECONNAISSANCE-SONS.md",
+      "note": "2027-01-01 : taux indépendant mesuré sur les noms de fabricant, voir N98. Performance et RAM restent à mesurer."
     },
     {
       "id": "Q05",
@@ -2656,6 +2657,20 @@
       "status": "CORRIGE_CANDIDAT",
       "problem": "(ajouté depuis la contre-recette PR #12)",
       "lot4Note": "Qualification réelle des drumkits couverte par N76+N77: audit lit les packs enregistrés, distingue structure/qualité, mesures sur PCM décodé; aucun verdict pro sur noms/chemins."
+    },
+    {
+      "id": "N98",
+      "priority": "P1",
+      "lot": 6,
+      "status": "PARTIEL",
+      "evidence": "audit lecture seule du catalogue, 32 135 sons nommés par le fabricant",
+      "problem": "Le tri se confirmait lui-même : type AZ_ et dossier pris pour vérité, mots percussion/tom/bass/piano inconnus. 5 399 sons (17 %) rangés ailleurs que ce que dit leur nom d'origine ; tête IA entraînée sur ces dossiers.",
+      "closure": "Correction de la vraie bibliothèque décidée par le propriétaire, puis nouvel audit.",
+      "proof": "BENCH-TRI-IA-2027-01-01.md",
+      "related": [
+        "Q04"
+      ],
+      "note": "Code corrigé : règles de nom, contradiction laissée « À vérifier », audit-rangement, corriger-rangement (annulable), train-tri. Vraie bibliothèque jamais modifiée."
     }
   ],
   "latestAudit": "AUDIT-OP1-ORIGINAL-COMPAT-2027-01-01.md",

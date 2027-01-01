@@ -65,7 +65,7 @@ describe('classifySample keyword stage', () => {
     expect(keywordType('That_Sound.wav')).toBeUndefined();
     expect(keywordType('Chat_Ambience.wav')).toBeUndefined();
     expect(keywordType('Hatchback_Foley.wav')).toBeUndefined();
-    expect(keywordType('Sharp_Stab.wav')).toBeUndefined();
+    expect(keywordType('Sharp_Hit.wav')).toBeUndefined();
     expect(keywordType('Harp_Gliss.wav')).toBeUndefined();
     expect(keywordType('Monkey_Scream.wav')).toBeUndefined();
     expect(keywordType('Launchpad_Rec.wav')).toBeUndefined();

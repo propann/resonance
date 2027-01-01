@@ -2,7 +2,7 @@ import { measureLufs } from './audioLoudnessStandard';
 import { TARGET_LUFS_LOOP, TARGET_LUFS_ONE_SHOT } from './audioTargets';
 import { planOneShots, type OneShotOptions } from './oneShotPlan';
 import { MusicGenre, SampleCategory, SampleType, SliceRegion, SampleItem } from '../types/sample';
-import { declaredTypeFromName, rule, token, word } from './nameTokens';
+import { declaredTypeFromName, rule, token, word, readableName } from './nameTokens';
 
 // Note names
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
@@ -720,8 +720,8 @@ const KEYWORD_RULES: Array<[RegExp, KeywordVerdict]> = [
     { type: 'snare', tags: ['drum', 'crack', 'one-shot'], acousticConfidence: 0 /* N43: un nom n'est pas une mesure */, acousticDetails: 'Keyword: Snare Drum' },
   ],
   [
-    rule(word('hihat', 'hi.?hat', 'shaker', 'tambourine', 'tambour'), token('hh', 'hat')),
-    { type: 'hihat', tags: ['high', 'top', 'metallic', 'crisp'], acousticConfidence: 0 /* N43: un nom n'est pas une mesure */, acousticDetails: 'Keyword: Hi-Hat / Shaker' },
+    rule(word('hihat', 'hi.?hat'), token('hh', 'chh', 'ohh', 'hat')),
+    { type: 'hihat', tags: ['high', 'top', 'metallic', 'crisp'], acousticConfidence: 0 /* N43: un nom n'est pas une mesure */, acousticDetails: 'Keyword: Hi-Hat' },
   ],
   [
     rule(word('handclap', 'hand.?clap', 'fingersnap', 'finger.?snap'), token('clap', 'clp', 'snap')),
@@ -732,7 +732,7 @@ const KEYWORD_RULES: Array<[RegExp, KeywordVerdict]> = [
     { type: 'cymbal', tags: ['bright', 'splash', 'acoustic'], acousticConfidence: 0 /* N43: un nom n'est pas une mesure */, acousticDetails: 'Keyword: Cymbal / Crash' },
   ],
   [
-    rule(word('vocal', 'acapella', 'choir', 'chant'), token('vox', 'vcl')),
+    rule(word('vocal', 'acapella', 'choir', 'chant'), token('vox', 'vcl', 'voc', 'voice', 'shout', 'adlib')),
     { type: 'vocal', tags: ['voice', 'melodic', 'fx'], acousticConfidence: 0 /* N43: un nom n'est pas une mesure */, acousticDetails: 'Keyword: Vocal' },
   ],
   [
@@ -740,7 +740,16 @@ const KEYWORD_RULES: Array<[RegExp, KeywordVerdict]> = [
     { type: 'loop', tags: ['groove', 'rhythm', 'tempo-synced'], acousticConfidence: 0 /* N43: un nom n'est pas une mesure */, acousticDetails: 'Keyword: Loop / Break' },
   ],
   [
-    rule(word('lead', 'synth', 'pluck', 'arpeggio', 'keyboard'), token('arp', 'key')),
+    // Sans cette ligne, « Percussion_104 » ne disait rien et la courbe en faisait un kick.
+    rule(word('percussion', 'conga', 'bongo', 'cowbell', 'timbale', 'djembe', 'darbuka', 'tabla', 'wood.?block', 'shaker', 'tambour', 'cabasa', 'guiro', 'agogo', 'triangle'), token('perc', 'prc', 'tom', 'clave')),
+    { type: 'percussion', tags: ['perc', 'one-shot'], acousticConfidence: 0 /* N43: un nom n'est pas une mesure */, acousticDetails: 'Keyword: Percussion' },
+  ],
+  [
+    rule(word('bass.?line'), token('bass', 'sub', 'reese')),
+    { type: 'bass', tags: ['bass', 'low-end'], acousticConfidence: 0 /* N43: un nom n'est pas une mesure */, acousticDetails: 'Keyword: Bass' },
+  ],
+  [
+    rule(word('lead', 'synth', 'pluck', 'arpeggio', 'keyboard', 'piano', 'guitar', 'rhodes', 'flute', 'violin', 'cello'), token('arp', 'key', 'stab', 'string', 'brass', 'organ', 'sax', 'chord', 'melody')),
     { type: 'lead', tags: ['melodic', 'tonal', 'synth'], acousticConfidence: 0 /* N43: un nom n'est pas une mesure */, acousticDetails: 'Keyword: Synth Lead' },
   ],
   [
@@ -748,10 +757,35 @@ const KEYWORD_RULES: Array<[RegExp, KeywordVerdict]> = [
     { type: 'pad', tags: ['atmospheric', 'sustained', 'lush'], acousticConfidence: 0 /* N43: un nom n'est pas une mesure */, acousticDetails: 'Keyword: Pad / Drone' },
   ],
   [
-    rule(word('riser', 'sweep', 'downlifter', 'transition', 'impact'), token('fx', 'sfx')),
+    rule(word('riser', 'sweep', 'uplifter', 'downlifter', 'transition', 'impact', 'whoosh'), token('fx', 'sfx', 'effect', 'zap', 'laser', 'siren', 'noise')),
     { type: 'fx', tags: ['transition', 'texture', 'cinema'], acousticConfidence: 0 /* N43: un nom n'est pas une mesure */, acousticDetails: 'Keyword: Sound FX' },
   ],
 ];
+
+/**
+ * Le type que dit le fabricant, derrière le `AZ_Type_` posé par l'application :
+ * `AZ_Clap_VEH3_Percussion_120` → percussion. Rien si le nom se tait ou s'il
+ * nomme deux familles. Sert à repérer les anciens classements douteux ; ne
+ * déplace rien à lui seul.
+ */
+export function sourceTypeFromName(name: string): SampleType | undefined {
+  const source = readableName(declaredTypeFromName(name) ? name.replace(/^[^_-]+[_-](?:multi[-_]sound|[^_-]+)[_-]/i, '') : name);
+  const found = new Set(KEYWORD_RULES.filter(([pattern]) => pattern.test(source)).map(([, verdict]) => verdict.type));
+  return found.size === 1 ? [...found][0] : undefined;
+}
+
+/** Familles que l'on ne distingue pas par leur dossier. */
+const SAME_SHELF: Partial<Record<SampleType, string>> = { '808': 'bass', pad: 'lead' };
+const shelf = (type: SampleType): string => SAME_SHELF[type] ?? type;
+
+/** Vrai quand le type écrit par l'application et le mot du fabricant se contredisent. */
+export function nameContradiction(name: string): { declared: SampleType; source: SampleType } | undefined {
+  const declared = declaredTypeFromName(name) as SampleType | undefined;
+  const source = declared && sourceTypeFromName(name);
+  return declared && source && declared !== 'loop' && source !== 'loop' && declared !== 'multi-sound' && shelf(declared) !== shelf(source)
+    ? { declared, source }
+    : undefined;
+}
 
 /**
  * The type the name itself states, or undefined when it names nothing. Used
@@ -767,9 +801,9 @@ export function keywordTypeFromName(name: string): SampleType | undefined {
   // name with something more precise in it overrules that one.
   if (declared && declared !== 'percussion') return declared as SampleType;
 
-  const lower = name.toLowerCase();
+  const readable = readableName(name);
   for (const [pattern, verdict] of KEYWORD_RULES) {
-    if (pattern.test(lower)) return verdict.type;
+    if (pattern.test(readable)) return verdict.type;
   }
   return declared as SampleType | undefined;
 }
@@ -894,7 +928,7 @@ export function classifySample(
   // confident wrong one.
   let keywordVerdict: { type: SampleType; tags: string[]; acousticConfidence: number; acousticDetails: string } | undefined;
   for (const [pattern, verdict] of KEYWORD_RULES) {
-    if (pattern.test(lowerName)) {
+    if (pattern.test(readableName(fileName))) {
       keywordVerdict = verdict;
       break;
     }

@@ -3,6 +3,29 @@
 Branche : `feat/audio-ai-qualification-gpu`. Machine : GAMMA, RTX 4060 Ti 16 Go (voir `docs/QUALIFICATION-GPU-CLAP2-2027-01-01.md`).
 Tout est **lecture seule** : corpus = copie autorisée de la bibliothèque, poids hors Git, aucun rangement automatique.
 
+## 0. Nouvelle référence : la vérité vient du fabricant (1er janvier 2027)
+
+Les mesures des sections suivantes prenaient le **dossier** pour vérité. Or les dossiers viennent de l'ancien tri : sur 32 135 sons dont le fabricant nomme une seule famille, 5 399 (17 %) sont dans un autre dossier. Ces anciens chiffres mesuraient donc en partie le tri contre lui-même.
+
+Nouvel examen (`tools/train-tri.py`) : 5 667 sons, 286 groupes de collections, 865 quasi-doublons retirés, cinq parts. Chaque son est jugé par un modèle qui n'a jamais entendu sa collection.
+
+| | Ancienne tête (v2) | Nouvelle tête (v4) |
+|---|---|---|
+| Réponses justes, sans filtre | 49,7 % | 75,1 % |
+| Sons pour lesquels elle ose répondre | 20 % | 53 % |
+| Justes parmi ceux-là | 72,9 % | 89,2 % |
+
+La colonne v2 a été mesurée sur un premier tirage très proche (6 156 sons, mêmes règles) : l'écart est net, mais les deux colonnes ne portent pas sur les mêmes sons au fichier près.
+
+- **Charleston : abstention totale.** Aucun seuil ne tient 90 % ; l'IA les confond avec cymbales, shakers et percussions.
+- **Percussion : peu de réponses** (94 sur 632), la famille est trop variée.
+- **L'objectif de 98 % n'est pas atteint.** L'IA propose, elle ne range jamais seule.
+- Les seuils visent 90 % de justesse ; la mesure ne vaut que pour des sons qui ressemblent à ces collections.
+
+Second avis sur 784 sons mal rangés, toujours par un modèle qui n'a pas entendu la collection : d'accord avec le fabricant 66 %, avec le dossier actuel 13 %, autre réponse 21 %. Exception : les shakers, qu'elle entend comme des charlestons (25 sur 30). Les ranger en percussions est un choix de la convention, pas une mesure.
+
+Tête : `head-small-resonance-types-v4-fabricant.json`, dans le cache des modèles, hors Git. L'ancienne est conservée.
+
 ## 1. Corpus de référence (contrôlé, v2 après correctif N90/N91)
 
 Construit par `tools/build-qualification-corpus.py` depuis une copie autorisée de `C:\Users\azoth\Music\AZOTHWAVE` (107 125 fichiers, lecture seule) :

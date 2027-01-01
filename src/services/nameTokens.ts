@@ -30,6 +30,9 @@ export const word = (...words: string[]): string => `(?:${words.join('|')})`;
 /** One case-insensitive pattern out of any mix of `word` and `token` groups. */
 export const rule = (...alternatives: string[]): RegExp => new RegExp(alternatives.join('|'), 'i');
 
+/** `HatAmp039` → `hat_amp039` : une majuscule au milieu commence un mot. */
+export const readableName = (name: string): string => name.replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase();
+
 /**
  * Every spelling of a type this app writes into a file name: the type itself,
  * and the three-letter hardware code from the naming convention.

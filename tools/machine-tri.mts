@@ -29,6 +29,7 @@ import {
   calculateAudioMetrics,
   classifyDrumByCurve,
   classifySample,
+  nameContradiction,
   detectBpm,
   detectLoopVsOneShot,
   detectPitchAndKey,
@@ -352,7 +353,11 @@ async function main(): Promise<void> {
     // classé automatiquement — il part en « À vérifier » et reste en place.
     // Le même PCM doit obtenir la même décision quel que soit son nom.
     let reviewReason: string | null = null;
-    if (classification.acousticConfidence <= 0) {
+    // Notre ancien verdict (AZ_Clap_…) ne se confirme pas tout seul : si le mot
+    // du fabricant dit autre chose, c'est à l'opérateur de trancher.
+    const contradiction = nameContradiction(fileName);
+    if (contradiction) reviewReason = `rangé en « ${contradiction.declared} » mais le nom d'origine dit « ${contradiction.source} »`;
+    if (!reviewReason && classification.acousticConfidence <= 0) {
       const loopCorroborated =
         loopInfo.isLoop && (classification.type === 'loop' || classification.type === 'multi-sound');
       if (loopCorroborated) {

@@ -6,13 +6,13 @@ Référence des audits 02–05 : `1a5751e84f2123d6d8f7f2ebe51e75aee1422f79` (PR 
 
 ## 1. Tableau de bord
 
-**181 entrées de suivi**, avec liens et critères de clôture. Ce sont des tickets/constats, et non des bugs tous indépendants : plusieurs symptômes ont la même cause ; les références croisées évitent de compter deux fois une réparation. Les entrées historiques et roadmap sont exclues des anomalies ouvertes.
+**182 entrées de suivi**, avec liens et critères de clôture. Ce sont des tickets/constats, et non des bugs tous indépendants : plusieurs symptômes ont la même cause ; les références croisées évitent de compter deux fois une réparation. Les entrées historiques et roadmap sont exclues des anomalies ouvertes.
 
 | Statut | Nombre | Sens |
 |---|---:|---|
 | OUVERT | 1 | Correction à faire ou dette identifiée ; lire le niveau de preuve. |
 | CORRIGE_CANDIDAT | 150 | Corrigé dans le code et testé sur ordinateur ; pas encore essayé sur le vrai OP-1. |
-| PARTIEL | 10 | Une partie réparée, reste des critères de recette. |
+| PARTIEL | 11 | Une partie réparée, reste des critères de recette. |
 | A_QUALIFIER | 8 | Test/condition de sortie manquant, pas nécessairement un bug. |
 | HISTORIQUE | 9 | Correction/documentation antérieure conservée, ne pas refaire sans régression. |
 | ROADMAP | 3 | Fonction future, pas un défaut de version actuelle. |
@@ -302,6 +302,7 @@ Les ID historiques ne changent pas. N01–N05 reproduits, N06 statique; N07–N2
 | N95 | P1 | CORRIGE_CANDIDAT | Déduplication et API construisent deux fois une matrice N×N et des boucles quadratiques : 84 Gio pour une matrice à 106181 sons. — constat statique calculé | Recherche à mémoire bornée, annulation et mesure de charge, aucune matrice dense. | [source](https://github.com/propann/resonance/blob/e2c2e2d4ca236492e87d93283aa17286ac033104/tools/propose_api.py) · [recette](CONTRE-RECETTE-CLAP2-RECHERCHE-2027-01-01.md) |
 | N96 | P1 | CORRIGE_CANDIDAT | Layout Python diverge sur six touches OG, duplique le même SHA, accepte un multi-son. — contre-recette synthétique exécutée | Un seul plan OG PR21, candidats natifs vérifiés, aucun doublon/ambiguïté ni tranche inventée. | [source](https://github.com/propann/resonance/blob/e2c2e2d4ca236492e87d93283aa17286ac033104/tools/propose_api.py) · [recette](CONTRE-RECETTE-CLAP2-RECHERCHE-2027-01-01.md) |
 | N97 | P1 | CORRIGE_CANDIDAT | Proposition de découpe compte les onsets mais ne livre aucune borne native. — contre-recette synthétique exécutée | Réutiliser la chaîne de découpe commune, régions exactes et refus des ambiguïtés. | [source](https://github.com/propann/resonance/blob/e2c2e2d4ca236492e87d93283aa17286ac033104/tools/propose_api.py) · [recette](CONTRE-RECETTE-CLAP2-RECHERCHE-2027-01-01.md) |
+| N98 | P1 | PARTIEL | Le tri se confirmait lui-même (dossier et type AZ_ pris pour vérité, mots percussion/tom/bass/piano inconnus) : 5 399 sons sur 32 135 rangés ailleurs que ce que dit leur nom d'origine — audit en lecture seule | Code corrigé. Reste la correction de la vraie bibliothèque, décidée par le propriétaire, puis un nouvel audit. | `BENCH-TRI-IA-2027-01-01.md` · liés : Q04 |
 
 ## 3. Protocole de suivi pour chaque agent
 

@@ -150,3 +150,58 @@ describe('reconnaissance et réparation du catalogue (N34, N44, N45, S03)', () =
     expect(plan.entries[0].lufs).toBe(-12);
   });
 });
+
+describe('corriger le rangement', () => {
+  const CLAPS = '01_ONE_SHOTS/01_DRUMS/04_CLAPS', PERCS = '01_ONE_SHOTS/01_DRUMS/06_PERCS';
+  const everything = async () => {
+    const out: Record<string, string> = {};
+    for (const rel of (await fs.readdir(path.join(root, '01_ONE_SHOTS'), { recursive: true, withFileTypes: true })).filter((e) => e.isFile())) {
+      const full = path.join(rel.parentPath, rel.name);
+      out[path.relative(root, full).replace(/\\/g, '/')] = (await fs.readFile(full)).toString('base64');
+    }
+    return out;
+  };
+  const row = (dir: string, name: string, extra = {}) => ({ path: `/${dir}`, fileName: `${name}.wav`, name, type: 'clap', ...extra });
+
+  it('essai à blanc fidèle, sons des kits laissés, annulation complète', async () => {
+    const rows = [
+      row(CLAPS, 'AZ_Clap_VEH3_Percussion_120_Cm', { rating: 5, key: 'Cm' }),
+      row(CLAPS, 'AZ_Clap_VEH3_Percussion_121'),
+      row(CLAPS, 'AZ_Clap_VEH3_Clap_01'),
+    ];
+    for (const [i, r] of rows.entries()) await put(`${CLAPS}/${r.fileName}`, kick(60 + i));
+    await put(`${PERCS}/AZ_Percussion_VEH3_Percussion_120.wav`, kick(90));
+    await put('03_HARDWARE/OP-1_DRUM_PATCHES/K.pack.json', JSON.stringify({ pads: [{ pad: 1, source: `${CLAPS}/${rows[1].fileName}` }] }));
+    await put(SNAPSHOT_REL, JSON.stringify({ samples: rows }));
+    const before = await everything();
+
+    const preview = await tool('corriger-rangement.mts');
+    expect(preview.out).toContain('1 sons à déplacer');
+    expect(preview.out).toContain('1 utilisés par un kit');
+    expect(await everything()).toEqual(before);
+
+    const real = await tool('corriger-rangement.mts', '--apply');
+    expect(real.code, real.out).toBe(0);
+    // Le nom libre déjà pris n'est pas écrasé ; la note musicale d'une frappe disparaît du nom.
+    expect(await list(PERCS)).toEqual(['AZ_Percussion_VEH3_Percussion_120.wav', 'AZ_Percussion_VEH3_Percussion_120_2.wav']);
+    expect(await list(CLAPS)).toEqual(['AZ_Clap_VEH3_Clap_01.wav', 'AZ_Clap_VEH3_Percussion_121.wav']);
+    const moved = (await readManifest(root)).entries.get(`${PERCS}/AZ_Percussion_VEH3_Percussion_120_2.wav`);
+    expect(moved).toMatchObject({ type: 'percussion', rating: 5 });
+    expect(moved).not.toHaveProperty('key');
+
+    const journal = /--annuler (\S+)/.exec(real.out)![1];
+    const back = await tool('corriger-rangement.mts', '--annuler', journal);
+    expect(back.code, back.out).toBe(0);
+    expect(await everything()).toEqual(before);
+    expect((await readManifest(root)).entries.get(`${CLAPS}/${rows[0].fileName}`)).toMatchObject({ rating: 5, key: 'Cm', type: 'clap' });
+  }, 60000);
+
+  it('ne touche à rien si un kit est illisible', async () => {
+    const r = row(CLAPS, 'AZ_Clap_VEH3_Percussion_120');
+    await put(`${CLAPS}/${r.fileName}`, kick());
+    await put(SNAPSHOT_REL, JSON.stringify({ samples: [r] }));
+    await put('03_HARDWARE/K.pack.json', '{');
+    expect((await tool('corriger-rangement.mts', '--apply')).code).toBe(1);
+    expect(await list(CLAPS)).toEqual([r.fileName]);
+  }, 60000);
+});

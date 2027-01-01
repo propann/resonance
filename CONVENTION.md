@@ -58,6 +58,13 @@ Les kits et patchs finis vont dans `03_HARDWARE/OP-1_DRUM_PATCHES` et `03_HARDWA
 
 Le type n'est dit qu'une fois : « Kick Deep » rangé en kick devient `AZ_Kick_Deep`, pas `AZ_Kick_Kick_Deep`.
 
+### Quand le nom d'origine contredit notre classement
+
+`AZ_Clap_VEH3_Percussion_120` : `Clap` est un ancien verdict de l'application, `Percussion` est le mot du fabricant. **Le mot du fabricant l'emporte**, s'il ne nomme qu'une seule famille. Un tom, un conga, un cowbell ou un shaker est une percussion ; un rimshot est une caisse claire.
+
+- `npx tsx tools/audit-rangement.mts <bibliothèque> --out <rapport.json>` liste ces sons, sans rien déplacer.
+- `npx tsx tools/corriger-rangement.mts <bibliothèque>` montre la correction ; `--apply` la fait, `--annuler <journal>` la défait. Toujours avec l'accord du propriétaire.
+
 Les codes à trois lettres (`KCK`, `SNR`…) sont une option du renommage en masse, pas la règle de la bibliothèque.
 
 ## 3. Niveaux

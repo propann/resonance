@@ -6,6 +6,7 @@ Seul le modèle est simulé ; fichiers, index, corpus et découpe sont les vrais
 """
 import contextlib
 import hashlib
+import importlib.util
 import io
 import json
 import math
@@ -209,5 +210,23 @@ for _ in cs.similar_rows(big, 2.0):
 seconds, peak = time.perf_counter() - began, tracemalloc.get_traced_memory()[1]
 check("N95 mémoire bornée : %d Mo pour 20 000 sons, %.1f s" % (peak / 1e6, seconds), peak < 60e6)
 check("N95 arrêt immédiat", not list(cs.similar_rows(big, 0.98, lambda: True)))
+# Apprentissage : aucune fuite entre ce qui est appris et ce qui est examiné
+spec = importlib.util.spec_from_file_location("train_tri", TOOLS / "train-tri.py")
+train = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(train)
+rng = np.random.default_rng(3)
+emb = rng.normal(size=(60, 32)).astype(np.float32)
+coll = np.array(["c%d" % (i // 3) for i in range(60)])
+pcm = np.array(["p%d" % i for i in range(60)])
+pcm[59] = pcm[0]  # même son dans deux collections
+emb[30] = emb[3]  # quasi-doublon d'une autre collection
+group, keep = train.groups_of(emb, coll, pcm)
+check("Tri : collections au son commun réunies", group[59] == group[0] and group[57] == group[1])
+check("Tri : quasi-doublon étranger retiré", not keep[30] and keep[3] and keep.sum() == 59)
+part = train.split(group, np.arange(60) % 3, 3)
+check("Tri : un groupe reste entier", all(len(set(part[group == g])) == 1 for g in set(group)) and len(set(part)) == train.FOLDS)
+check("Tri : famille peu sûre, seuil impossible", train.threshold(np.linspace(0, 1, 50), np.arange(50) % 2 == 0, 0.9) > 1)
+rows = train.choose([{"fichier": "%d.wav" % i, "type": "808", "collection": "X"} for i in range(500)])
+check("Tri : une collection ne domine pas", len(rows) == train.PER_COLLECTION and rows[0][1] == "bass")
 print("Tout est bon." if not failures else "%d contrôle(s) en échec." % len(failures))
 sys.exit(bool(failures))
