@@ -26,7 +26,7 @@ try {
   const name='AZ_FIXTURE_KIT';
   await writeFile(join(root,packDir,name+'.pack.json'),JSON.stringify({name,pads:Array.from({length:24},(_,i)=>({pad:i+1,source:sound}))}));
   await writeFile(join(root,packDir,name+'.convention-pads.json'),JSON.stringify({kits:[{name,distinct:1,rows:{kick:1,snare:4,clap:6,chat:8,ohat:10,tom:12}}]}));
-  const report=join(root,'report.json');
+  const report=join(await mkdtemp(join(tmpdir(),'resonance-kit-audit-report-')),'report.json'); // N86 : le rapport vit HORS du stock audité
   const r=spawnSync(process.execPath,['--import','tsx','tools/audit-kits-zones.mts',root,'--json',report],{encoding:'utf8'});
   // N77 fermé : l'outil refuse (exit 2), verdict invalide, causes nommées.
   assert.notEqual(r.status,0,`N77 régressé : exit ${r.status} — le pack factice est accepté`);

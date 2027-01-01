@@ -105,12 +105,27 @@ export interface QualiPad {
   sourceClip: boolean;
 }
 
+/** Le .aif réellement enregistré à côté du pack (l'export livré, pas la recette). */
+export interface KitAifDelivery {
+  /** Le fichier .aif enregistré existe (confinement réel vérifié par l'appelant). */
+  exists: boolean;
+  /** Chemin relatif contrôlé — null si aucun candidat. */
+  rel: string | null;
+  /** Défauts mesurés sur le fichier livré (format OG, durée, marqueurs, recette). */
+  problems: string[];
+  /** Marqueurs du .aif == fenêtres de la recette matérialisée (true/false), null si non comparable. */
+  matchesRecipe: boolean | null;
+}
+
 export interface KitQualificationInput {
   kit: string;
   /** Erreur de lecture du .pack.json (JSON illisible/corrompu) — sinon null. */
   packReadError: string | null;
   /** Problèmes de schéma (validatePack du contrat commun, en lecture seule). */
   schemaProblems: string[];
+  /** Divergences d'identité (N77) : nom interne ≠ nom du fichier, convention
+   *  d'un autre kit, rôles embarqués ≠ sidecar. Chaque entrée invalide le kit. */
+  identityProblems: string[];
   /** Cibles du pack — le format OG attendu, jamais Field. */
   packFormat: { format?: unknown; version?: unknown; target?: unknown };
   /** Pads relevés (24 en général ; moins si le pack est cassé). */
@@ -123,6 +138,10 @@ export interface KitQualificationInput {
   truncatedPads: number[];
   /** Sources introuvables/indécodables lors de la matérialisation. */
   missingSources: string[];
+  /** Le .aif enregistré (N77) : sans lui, un kit n'est JAMAIS « qualite » —
+   *  on ne prétend pas avoir testé un export absent. Null = non contrôlé
+   *  (l'appelant n'a pas pu relever l'information : bloqué aussi). */
+  aif: KitAifDelivery | null;
 }
 
 export interface DuplicateGroup {
@@ -155,6 +174,7 @@ export interface KitQualificationResult {
   anchors: AnchorCheck[];
   conventionLie: string[];
   cover: { declared: string | null; exists: boolean; validImage: boolean } | null;
+  aif: KitAifDelivery | null;
   levels: { pad: number; peakDbfs: number | null; clip: boolean }[];
   ogFormatOk: boolean;
 }
@@ -231,6 +251,10 @@ export function qualifyKit(input: KitQualificationInput): KitQualificationResult
   // ---- 1. INVALIDE : les données ne sont pas fiables ----------------------
   if (input.packReadError) problems.push(`pack illisible : ${input.packReadError}`);
   problems.push(...input.schemaProblems);
+  // N77 — identité explicite unique : le nom interne, le nom de fichier et la
+  // convention sélectionnée doivent désigner LE MÊME kit. Toute divergence
+  // est un mensonge d'identité, pas un détail cosmétique.
+  problems.push(...(input.identityProblems ?? []));
 
   // Format/version/cible : le contrat commun (validatePack) les vérifie déjà —
   // on n'ajoute le détail OG que s'il n'est pas déjà couvert, pour ne jamais
@@ -267,6 +291,13 @@ export function qualifyKit(input: KitQualificationInput): KitQualificationResult
     if (input.cover.declared && input.cover.exists && !input.cover.validImage) {
       problems.push(`pochette corrompue (octets non image) : ${input.cover.declared}`);
     }
+  }
+
+  // N77 — le .aif ENREGISTRÉ est l'export livré : ses défauts mesurés sont
+  // des défauts d'intégrité du kit tel que livré. Un kit sans .aif n'est pas
+  // « qualite » : la recette est vérifiable en mémoire, l'export ne l'est pas.
+  if (input.aif) {
+    problems.push(...input.aif.problems);
   }
 
   // ---- mesures communes ----------------------------------------------------
@@ -390,6 +421,18 @@ export function qualifyKit(input: KitQualificationInput): KitQualificationResult
     if (input.cover?.exists && !input.cover.validImage) qualityBlockers.push('pochette invalide');
     if (!markersOk) qualityBlockers.push('marqueurs');
 
+    // N77 — « recette matérialisable en mémoire » ≠ « AIF livré qualifié » :
+    // sans export enregistré vérifié, le plafond est materialisable.
+    if (!input.aif) {
+      qualityBlockers.push('AIF enregistré non contrôlé');
+      observations.push('AIF enregistré non contrôlé — verdict plafonné à materialisable');
+    } else if (!input.aif.exists) {
+      qualityBlockers.push('AIF livré absent');
+      observations.push('AIF livré absent — recette vérifiée en mémoire seulement, jamais « qualifié »');
+    } else if (input.aif.matchesRecipe === false) {
+      qualityBlockers.push('marqueurs du AIF ≠ recette');
+    }
+
     if (qualityBlockers.length === 0) verdict = 'qualite';
   }
 
@@ -439,6 +482,7 @@ export function qualifyKit(input: KitQualificationInput): KitQualificationResult
     anchors,
     conventionLie,
     cover: input.cover,
+    aif: input.aif,
     levels,
     ogFormatOk: f.target === 'op-1-drum-24' && f.format === 'resonance-op1-pack',
   };

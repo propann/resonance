@@ -14,12 +14,12 @@
  * modifiée doit être refusée, sans jamais toucher au stock réel.
  */
 import { describe, expect, it } from 'vitest';
-import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, readFile, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 
-import { encodeWav24, type DecodedWav } from '../../tools/wav-node.mts';
+import { encodeWav24, decodeWav, asAudioBuffer, type DecodedWav } from '../../tools/wav-node.mts';
 import {
   findDuplicates,
   normalizedPcmBytes,
@@ -28,6 +28,7 @@ import {
   type KitQualificationInput,
 } from './kitQualification';
 import { measureSound, classifySound, PAD_SUGGESTED_FAMILY, ROLE_PADS } from './op1KitPlacement';
+import { materializePack } from './op1Pack';
 import { greenSounds, silenceMs, dcMs, tone, FIXTURE_RATE } from '../../tools/kit-quali-fixtures.mts';
 
 const RATE = FIXTURE_RATE;
@@ -38,8 +39,51 @@ const COVERS_DIR = `${PACK_DIR}/covers`;
 /** Écrit un WAV 24 bits mono (encodeur partagé, aucun sample tiers). */
 const wavBytes = (pcm: Float32Array): Buffer => encodeWav24([pcm], RATE);
 
-/** Signature JPEG synthétique (le contrôle lit les octets, pas le nom). */
-const jpegBytes = (): Buffer => Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 74, 70, 73, 70, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0]);
+/** CRC-32 (PNG) — table calculée une fois, aucun dépendance externe. */
+const crcTable = (() => {
+  const t = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+const crc32 = (bytes: Uint8Array): number => {
+  let c = 0xffffffff;
+  for (const b of bytes) c = crcTable[(c ^ b) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+};
+
+/** Vraie image PNG 1×1 (structure complète : IHDR + IDAT + IEND, CRC réels). */
+function realPngBytes(width = 1, height = 1): Buffer {
+  const chunk = (type: string, data: Buffer): Buffer => {
+    const len = Buffer.alloc(4);
+    len.writeUInt32BE(data.length, 0);
+    const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(crc32(body), 0);
+    return Buffer.concat([len, body, crc]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8; // profondeur
+  ihdr[9] = 0; // gris
+  // IDAT : flux zlib minimal d'une image 1×1 (ou remplie) — la STRUCTURE est
+  // ce que l'audit vérifie ; les pixels sont secondaires pour une pochette.
+  const idat = Buffer.from([0x78, 0x01, 0x63, 0x60, 0x18, 0x05, 0xa3, 0x60, 0x60, 0x60, 0x00, 0x00, 0x00, 0x04, 0x00, 0x01]);
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk('IHDR', ihdr),
+    chunk('IDAT', idat),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
+/** Faux JPEG de signature (20 octets, pas d'image, pas d'EOI) — le contre-exemple
+ *  de la contre-recette 45a085d : il doit être REFUSÉ, jamais fixture verte. */
+const fakeJpegBytes = (): Buffer => Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 74, 70, 73, 70, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0]);
 
 interface BuildKitOptions {
   sounds?: (Float32Array | null)[];      // null = pad omis
@@ -50,6 +94,40 @@ interface BuildKitOptions {
   conventionDistinct?: number | null;
   gainDb?: number;
   extraTrailers?: Record<number, number>; // pad → octets supplémentaires (tailles différentes)
+  recordedAif?: boolean;                  // défaut true : écrit le .aif livré (recette app)
+  packNameOverride?: string;              // nom interne divergent (contre-exemple N77)
+}
+
+/** Materialise le pack (pipeline commun) et écrit le .aif ENREGISTRÉ —
+ *  l'export livré tel que la fabrique l'écrirait (N77). Best-effort : les
+ *  kits volontairement cassés ne peuvent pas l'être, et c'est attendu. */
+async function writeRecordedAif(root: string, packObj: Record<string, unknown>): Promise<void> {
+  try {
+    const nodeCreateBuffer = (channels: number, length: number, sampleRate: number): AudioBuffer => {
+      const data = Array.from({ length: channels }, () => new Float32Array(length));
+      return {
+        sampleRate,
+        length,
+        get duration() {
+          return this.length / this.sampleRate;
+        },
+        numberOfChannels: channels,
+        getChannelData: (c: number) => data[Math.min(c, channels - 1)],
+      } as unknown as AudioBuffer;
+    };
+    const mat = await materializePack(
+      packObj as never,
+      async (rel: string) => {
+        const wav = decodeWav(await readFile(join(root, rel))) as DecodedWav;
+        return asAudioBuffer({ channels: wav.channels, sampleRate: wav.sampleRate, bitDepth: wav.bitDepth, codec: wav.codec });
+      },
+      nodeCreateBuffer
+    );
+    const bytes = Buffer.from(await mat.aif.arrayBuffer());
+    await writeFile(join(root, PACK_DIR, `${String(packObj.name)}.aif`), bytes);
+  } catch {
+    // kit volontairement cassé : pas d'export possible, l'audit le verra.
+  }
 }
 
 /** Construit une racine fictive complète avec un kit AZ_GREEN_KIT. */
@@ -75,9 +153,10 @@ async function buildKitRoot(opts: BuildKitOptions = {}): Promise<string> {
   await mkdir(join(root, PACK_DIR, 'covers'), { recursive: true });
   await mkdir(join(root, '01_ONE_SHOTS/FIXTURES'), { recursive: true });
 
-  // Pochette par défaut : vraie signature JPEG synthétique. `null` explicite
-  // pour le cas « pochette absente ».
-  const coverData = opts.coverBytes === null ? null : (opts.coverBytes ?? jpegBytes());
+  // Pochette par défaut : VRAIE image PNG 1×1 (structure complète) — la
+  // contre-recette 45a085d refuse les fixtures « vertes » à base de faux
+  // JPEG de signature. `null` explicite pour le cas « pochette absente ».
+  const coverData = opts.coverBytes === null ? null : (opts.coverBytes ?? realPngBytes());
   if (coverData) {
     await writeFile(join(root, COVERS_DIR, 'AZ_GREEN_KIT.jpg'), coverData);
   }
@@ -90,7 +169,7 @@ async function buildKitRoot(opts: BuildKitOptions = {}): Promise<string> {
   const packObj = {
     format: 'resonance-op1-pack',
     version: 2,
-    name: 'AZ_GREEN_KIT',
+    name: opts.packNameOverride ?? 'AZ_GREEN_KIT',
     target: 'op-1-drum-24',
     createdAt: '2027-01-01T00:00:00.000Z',
     loudnessTargetLufs: -18,
@@ -111,6 +190,12 @@ async function buildKitRoot(opts: BuildKitOptions = {}): Promise<string> {
       : opts.packJson;
   await writeFile(join(root, PACK_DIR, 'AZ_GREEN_KIT.pack.json'), packJson);
 
+  // N77 : le kit livré porte son .aif enregistré (export réel, recette de
+  // l'app) SAUF contre-exemple explicite `recordedAif: false`.
+  if (opts.recordedAif !== false && (opts.packJson === undefined || opts.packJson === null)) {
+    await writeRecordedAif(root, packObj);
+  }
+
   const convPath = join(root, PACK_DIR, 'AZ_GREEN_KIT.convention-pads.json');
   await writeFile(
     convPath,
@@ -130,26 +215,53 @@ async function buildKitRoot(opts: BuildKitOptions = {}): Promise<string> {
 interface RunResult {
   status: number | null;
   kits: { kit: string; verdict: string; profile: string; problems: string[]; warnings: string[] }[];
+  report: {
+    kits: {
+      kit: string;
+      verdict: string;
+      profile: string;
+      problems: string[];
+      warnings: string[];
+      observations?: string[];
+      distinctPcm?: number;
+      conventionLie?: string[];
+    }[];
+  } | null;
   stdout: string;
   stderr: string;
 }
 
-/** Lance l'outil réel sur une racine fictive — l'entrée de la recette. */
+/** Lance l'outil réel sur une racine fictive — l'entrée de la recette.
+ *  N86 : le rapport est une SORTIE hors stock — il vit hors de la racine
+ *  auditée, exactement comme l'outil l'exige désormais. */
 async function runTool(root: string, extra: string[] = []): Promise<RunResult> {
-  const report = join(root, 'report.json');
+  const reportDir = await mkdtemp(join(tmpdir(), 'resonance-quali-report-'));
+  const reportFile = join(reportDir, 'report.json');
   const r = spawnSync(
     process.execPath,
-    ['--import', 'tsx', TOOL, root, '--json', report, ...extra],
+    ['--import', 'tsx', TOOL, root, '--json', reportFile, ...extra],
     { encoding: 'utf8', timeout: 120000 }
   );
   let kits: RunResult['kits'] = [];
+  let report: RunResult['report'] = null;
   try {
-    const payload = JSON.parse(await readFile(report, 'utf8'));
+    const payload = JSON.parse(await readFile(reportFile, 'utf8'));
     kits = payload.kits ?? [];
+    report = payload;
   } catch {
     kits = [];
   }
-  return { status: r.status, kits, stdout: r.stdout, stderr: r.stderr };
+  return { status: r.status, kits, report, stdout: r.stdout, stderr: r.stderr };
+}
+
+/** Lance l'outil avec un chemin de rapport IMPOSÉ (contre-exemples N86). */
+function runToolRaw(root: string, reportTarget: string): { status: number | null; stdout: string; stderr: string } {
+  const r = spawnSync(
+    process.execPath,
+    ['--import', 'tsx', TOOL, root, '--json', reportTarget],
+    { encoding: 'utf8', timeout: 120000 }
+  );
+  return { status: r.status, stdout: r.stdout, stderr: r.stderr };
 }
 
 // ------------------------------------------------------------- tests purs
@@ -205,12 +317,14 @@ describe('qualifyKit — verdicts du moteur pur', () => {
     kit: 'AZ_T',
     packReadError: null,
     schemaProblems: [],
+    identityProblems: [],
     packFormat: { format: 'resonance-op1-pack', version: 2, target: 'op-1-drum-24' },
     pads: [],
     conventionDeclared: null,
     cover: null,
     truncatedPads: [],
     missingSources: [],
+    aif: null,
     ...over,
   });
 
@@ -319,7 +433,7 @@ describe('audit-kits-zones — qualification de bout en bout (fixtures)', () => 
     try {
       await mkdir(join(root, PACK_DIR, 'covers'), { recursive: true });
       await mkdir(join(root, '01_ONE_SHOTS/FIXTURES'), { recursive: true });
-      await writeFile(join(root, COVERS_DIR, 'AZ_ALIAS_KIT.jpg'), jpegBytes());
+      await writeFile(join(root, COVERS_DIR, 'AZ_ALIAS_KIT.jpg'), realPngBytes()); // vraie image : le refus doit venir des ALIAS, pas de la pochette
       const sources: string[] = [];
       for (let i = 0; i < 24; i++) {
         const rel = `01_ONE_SHOTS/FIXTURES/autre-nom-${i}-taille-${i * 10}.wav`;
@@ -343,9 +457,8 @@ describe('audit-kits-zones — qualification de bout en bout (fixtures)', () => 
       expect(kit.verdict).not.toBe('qualite');
       expect(kit.profile).toBe('brouillon');
       // la convention déclare 24 distincts, la mesure dit 1 :
-      const report = JSON.parse(await readFile(join(root, 'report.json'), 'utf8'));
-      expect(report.kits[0].distinctPcm).toBe(1);
-      expect(report.kits[0].conventionLie.some((c: string) => c.includes('distinct déclaré 24 ≠ mesuré 1'))).toBe(true);
+      expect(r.report?.kits[0].distinctPcm).toBe(1);
+      expect(r.report?.kits[0].conventionLie?.some((c) => c.includes('distinct déclaré 24 ≠ mesuré 1'))).toBe(true);
     } finally {
       await rm(root, { recursive: true, force: true });
     }
@@ -398,8 +511,7 @@ describe('audit-kits-zones — qualification de bout en bout (fixtures)', () => 
       const r = await runTool(root);
       const kit = r.kits[0];
       expect(kit.verdict).not.toBe('qualite');
-      const report = JSON.parse(await readFile(join(root, 'report.json'), 'utf8'));
-      expect(report.kits[0].conventionLie.some((c: string) => c.includes('kick=3 ≠ contrat 1'))).toBe(true);
+      expect(r.report?.kits[0].conventionLie?.some((c) => c.includes('kick=3 ≠ contrat 1'))).toBe(true);
     } finally {
       await rm(root, { recursive: true, force: true });
     }
@@ -446,10 +558,9 @@ describe('audit-kits-zones — qualification de bout en bout (fixtures)', () => 
       const sameAsPad01 = greenSounds()[0];
       await writeFile(target, wavBytes(sameAsPad01)); // pad 2 devient un doublon du pad 1
       const r = await runTool(root);
-      const report = JSON.parse(await readFile(join(root, 'report.json'), 'utf8'));
-      expect(report.kits[0].distinctPcm).toBe(23); // 24 déclarés, 23 réels
-      expect(report.kits[0].conventionLie.some((c: string) => c.includes('distinct déclaré 24 ≠ mesuré 23'))).toBe(true);
-      expect(report.kits[0].verdict).not.toBe('qualite');
+      expect(r.report?.kits[0].distinctPcm).toBe(23); // 24 déclarés, 23 réels
+      expect(r.report?.kits[0].conventionLie?.some((c) => c.includes('distinct déclaré 24 ≠ mesuré 23'))).toBe(true);
+      expect(r.report?.kits[0].verdict).not.toBe('qualite');
     } finally {
       await rm(root, { recursive: true, force: true });
     }
@@ -489,4 +600,225 @@ describe('audit-kits-zones — qualification de bout en bout (fixtures)', () => 
       await rm(root, { recursive: true, force: true });
     }
   }, 120000);
+});
+
+// ------------------ contre-recette 45a085d : N77 / N86 / N37 -----------------
+describe('audit-kits-zones — contre-recette Vibe 2 (N77, N86, N37)', () => {
+  it('N77 : le faux JPEG de 20 octets (signature sans image, sans EOI) est REFUSÉ', async () => {
+    const root = await buildKitRoot({ coverBytes: fakeJpegBytes() });
+    try {
+      const r = await runTool(root);
+      expect(r.status).toBe(2);
+      expect(r.kits[0].verdict).toBe('invalide');
+      expect(r.kits[0].problems.some((p) => p.includes('pochette corrompue'))).toBe(true);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }, 180000);
+
+  it('N77 : un PNG tronqué (IEND coupé) est REFUSÉ — pas seulement la signature', async () => {
+    const full = realPngBytes(2, 2);
+    const root = await buildKitRoot({ coverBytes: full.subarray(0, full.length - 12) });
+    try {
+      const r = await runTool(root);
+      expect(r.status).toBe(2);
+      expect(r.kits[0].problems.some((p) => p.includes('pochette corrompue'))).toBe(true);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }, 180000);
+
+  it('N77 : identité divergente (nom interne ≠ fichier) → invalide, cause nommée', async () => {
+    const root = await buildKitRoot({ packNameOverride: 'AZ_IMPOSTEUR_KIT' });
+    try {
+      const r = await runTool(root);
+      expect(r.status).toBe(2);
+      expect(r.kits[0].verdict).toBe('invalide');
+      expect(r.kits[0].problems.some((p) => p.includes('identité divergente'))).toBe(true);
+      expect(r.kits[0].problems.some((p) => p.includes('AZ_IMPOSTEUR_KIT') && p.includes('AZ_GREEN_KIT'))).toBe(true);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }, 180000);
+
+  it('N77 : convention d’un AUTRE kit → aucun repli sur le premier kit de la table', async () => {
+    const root = await buildKitRoot();
+    try {
+      const convPath = join(root, PACK_DIR, 'AZ_GREEN_KIT.convention-pads.json');
+      await writeFile(
+        convPath,
+        JSON.stringify({ kits: [{ name: 'AZ_OTHER_KIT', distinct: 24, rows: { kick: 1, snare: 4, clap: 6, chat: 8, ohat: 10, tom: 12 } }] })
+      );
+      const r = await runTool(root);
+      expect(r.status).toBe(2);
+      expect(r.kits[0].problems.some((p) => p.includes('repli sur le premier kit est interdit'))).toBe(true);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }, 180000);
+
+  it('N77 : pads=null → rapport PAR KIT, invalide, et les AUTRES kits restent contrôlés', async () => {
+    // Deux kits : le premier porte pads[0]=null, le second est sain.
+    const root = await buildKitRoot();
+    try {
+      const badPackPath = join(root, PACK_DIR, 'AZ_BROKEN_KIT.pack.json');
+      const good = JSON.parse(await readFile(join(root, PACK_DIR, 'AZ_GREEN_KIT.pack.json'), 'utf8'));
+      const bad = { ...good, name: 'AZ_BROKEN_KIT', pads: good.pads.map((p: { pad: number }, i: number) => (i === 0 ? null : p)) };
+      await writeFile(badPackPath, JSON.stringify(bad));
+      const badConv = { kits: [{ name: 'AZ_BROKEN_KIT', distinct: 24, rows: { kick: 1, snare: 4, clap: 6, chat: 8, ohat: 10, tom: 12 } }] };
+      await writeFile(join(root, PACK_DIR, 'AZ_BROKEN_KIT.convention-pads.json'), JSON.stringify(badConv));
+      const r = await runTool(root);
+      // l'outil ne crashe pas : un rapport complet sort (exit 2, pas 1)
+      expect(r.status).toBe(2);
+      expect(r.kits).toHaveLength(2);
+      const broken = r.kits.find((k) => k.kit === 'AZ_BROKEN_KIT');
+      expect(broken?.verdict).toBe('invalide');
+      expect(broken?.problems.some((p) => p.includes('pad illisible'))).toBe(true);
+      // l'autre kit est toujours qualifié à part
+      const green = r.kits.find((k) => k.kit === 'AZ_GREEN_KIT');
+      expect(green?.verdict).toBe('qualite');
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }, 180000);
+
+  it('N86 : un rapport ne peut JAMAIS écraser le pack (cible = .pack.json)', async () => {
+    const root = await buildKitRoot();
+    try {
+      const packPath = join(root, PACK_DIR, 'AZ_GREEN_KIT.pack.json');
+      const before = await readFile(packPath, 'utf8');
+      const r = runToolRaw(root, packPath);
+      expect(r.status).toBe(1); // refus propre, erreur d'usage
+      expect(r.stderr).toContain('RAPPORT REFUSÉ');
+      const after = await readFile(packPath, 'utf8');
+      expect(after).toBe(before); // le pack est INTACT, octet pour octet
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }, 180000);
+
+  it('N86 : rapport dans le stock audité → refus, même sur un chemin libre', async () => {
+    const root = await buildKitRoot();
+    try {
+      const r = runToolRaw(root, join(root, 'rapport-dans-le-stock.json'));
+      expect(r.status).toBe(1);
+      expect(r.stderr).toContain('DANS le stock audité');
+      // rien n'a été écrit dans le stock
+      const { existsSync } = await import('node:fs');
+      expect(existsSync(join(root, 'rapport-dans-le-stock.json'))).toBe(false);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }, 180000);
+
+  it('N86 : rapport sur un fichier EXISTANT hors stock → refus (aucun écrasement par défaut)', async () => {
+    const root = await buildKitRoot();
+    const outsideDir = await mkdtemp(join(tmpdir(), 'resonance-outside-'));
+    try {
+      const existing = join(outsideDir, 'existant.json');
+      await writeFile(existing, 'NE PAS ÉCRASER');
+      const r = runToolRaw(root, existing);
+      expect(r.status).toBe(1);
+      expect((await readFile(existing, 'utf8')).trim()).toBe('NE PAS ÉCRASER');
+    } finally {
+      await rm(root, { recursive: true, force: true });
+      await rm(outsideDir, { recursive: true, force: true });
+    }
+  }, 180000);
+
+  it('N77 : AIF enregistré ABSENT → materialisable, JAMAIS qualite, cause explicite', async () => {
+    const root = await buildKitRoot({ recordedAif: false });
+    try {
+      const r = await runTool(root);
+      const kit = r.kits[0];
+      expect(kit.verdict).toBe('materialisable');
+      expect(kit.verdict).not.toBe('qualite');
+      expect(kit.problems).toHaveLength(0); // sain : le plafond n'est pas une panne
+      expect(r.report?.kits[0].observations?.some((o: string) => o.includes('AIF livré absent'))).toBe(true);
+      expect(r.status).toBe(3);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }, 180000);
+
+  it('N77 : AIF enregistré CORROMPU (tronqué) → invalide', async () => {
+    const root = await buildKitRoot();
+    try {
+      const aifPath = join(root, PACK_DIR, 'AZ_GREEN_KIT.aif');
+      const full = await readFile(aifPath);
+      await writeFile(aifPath, full.subarray(0, Math.floor(full.length / 2))); // tronqué
+      const r = await runTool(root);
+      expect(r.status).toBe(2);
+      expect(r.kits[0].verdict).toBe('invalide');
+      expect(r.kits[0].problems.some((p) => p.includes('AIF livré'))).toBe(true);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }, 180000);
+
+  it('N77 : AIF conforme mais marqueurs ≠ recette → invalide (l’export ment)', async () => {
+    const root = await buildKitRoot();
+    try {
+      // Le pad 1 s’allonge APRÈS l’enregistrement du .aif : la recette
+      // matérialisée bouge, l’export livré ne bouge pas — l’écart est mesuré.
+      const longer = tone(55, 900, 12, 0.9);
+      await writeFile(join(root, '01_ONE_SHOTS/FIXTURES/pad-01.wav'), wavBytes(Float32Array.from(longer)));
+      const r = await runTool(root);
+      expect(r.status).toBe(2);
+      expect(r.kits[0].problems.some((p) => p.includes('AIF livré : marqueurs ≠ recette'))).toBe(true);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }, 180000);
+
+  it('E06 (contrat PR #15) : pad avec sourceSha256, octets remplacés → missing, JAMAIS substitué', async () => {
+    const root = await buildKitRoot();
+    try {
+      // Le pack déclare l’empreinte du son original au pad 1…
+      const packPath = join(root, PACK_DIR, 'AZ_GREEN_KIT.pack.json');
+      const pack = JSON.parse(await readFile(packPath, 'utf8'));
+      const original = await readFile(join(root, '01_ONE_SHOTS/FIXTURES/pad-01.wav'));
+      const sha = (await import('node:crypto')).createHash('sha256').update(original).digest('hex');
+      pack.pads[0].sourceSha256 = sha;
+      await writeFile(packPath, JSON.stringify(pack));
+      // …puis le fichier est REMPLACÉ par un autre son au même chemin.
+      const imposteur = wavBytes(greenSounds()[7]);
+      await writeFile(join(root, '01_ONE_SHOTS/FIXTURES/pad-01.wav'), imposteur);
+      const r = await runTool(root);
+      expect(r.status).toBe(2);
+      expect(r.kits[0].verdict).toBe('invalide');
+      // le pad imposteur est signalé manquant à la matérialisation — jamais décodé en silence
+      expect(r.report?.kits[0].problems?.some((p: string) => p.includes('source introuvable à la matérialisation : 01_ONE_SHOTS/FIXTURES/pad-01.wav'))).toBe(true);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }, 180000);
+
+  it('N37 : source aliasée hors racine (jonction de dossier) → non confinée, invalide', async () => {
+    // Une jonction Windows ne demande ni mode développeur ni admin : le
+    // contre-exemple « lien vers l’extérieur » est testable ici.
+    const root = await buildKitRoot();
+    let linkedRoot = '';
+    try {
+      linkedRoot = await mkdtemp(join(tmpdir(), 'resonance-hors-racine-'));
+      const externalDir = join(linkedRoot, 'pochette-externe');
+      await mkdir(externalDir, { recursive: true });
+      // Le dossier FIXTURES devient une jonction vers l’extérieur.
+      await rm(join(root, '01_ONE_SHOTS/FIXTURES'), { recursive: true, force: true });
+      try {
+        await symlink(externalDir, join(root, '01_ONE_SHOTS/FIXTURES'), 'junction');
+      } catch (e) {
+        // Plateforme sans jonctions : le cas est couvert par la contre-recette
+        // officielle (lien symbolique) sur un OS qui les permet.
+        if ((e as NodeJS.ErrnoException).code !== 'EPERM') throw e;
+        return;
+      }
+      const r = await runTool(root);
+      expect(r.status).toBe(2);
+      expect(r.kits[0].problems.some((p) => p.includes('non confinée'))).toBe(true);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+      if (linkedRoot) await rm(linkedRoot, { recursive: true, force: true });
+    }
+  }, 180000);
 });
