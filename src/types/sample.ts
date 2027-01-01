@@ -88,6 +88,8 @@ export interface SampleItem {
   ep133Slot?: number; // 1 - 999
   /** Relative file path inside the connected working folder, when loaded from manifest. */
   diskPath?: string;
+  /** Session derivative provenance: exact exclusive source frame interval, no disk write. */
+  sliceOrigin?: { sourceId:string; sourceName:string; startFrame:number; endFrameExclusive:number; sampleRate:number };
 }
 
 export interface FolderItem {
