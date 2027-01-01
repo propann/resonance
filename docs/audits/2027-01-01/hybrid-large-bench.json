@@ -1,0 +1,586 @@
+{
+ "model": {
+  "name": "large",
+  "revision": "38a427312cb449e7e07ded2f79c3ccbec3d5c727",
+  "sha256": "a4d87ec550268146248d37ffdfc13ecf069afab4e16da7f652a7873f62aed09e",
+  "snapshot": "C:\\Users\\azoth\\Models\\clap2-cache\\models--laion--clap2-large-audioxl-s1B\\snapshots\\38a427312cb449e7e07ded2f79c3ccbec3d5c727"
+ },
+ "head_sha256": "55d8788d8e1c48988107c0391a838e243aa631b5652c2b9d73679d852be2b252",
+ "head_provenance": {
+  "model": "large",
+  "revision": "38a427312cb449e7e07ded2f79c3ccbec3d5c727",
+  "model_sha256": "a4d87ec550268146248d37ffdfc13ecf069afab4e16da7f652a7873f62aed09e",
+  "taxonomy": "resonance-types-v2",
+  "train_rows": 712,
+  "calibration_rows": 372,
+  "dsp_feature_keys": [
+   "duration_s",
+   "peak",
+   "rms",
+   "clip_ratio",
+   "silence_ratio",
+   "zcr",
+   "centroid_hz",
+   "spread_hz",
+   "rolloff85_hz",
+   "flatness",
+   "low_ratio",
+   "high_ratio",
+   "onset_count",
+   "loop_score",
+   "decay_s"
+  ]
+ },
+ "per_family_thresholds": {
+  "808": 0.51,
+  "bass": 0.535,
+  "clap": 0.5,
+  "cymbal": 0.95,
+  "fx": 0.545,
+  "hihat": 0.85,
+  "kick": 0.87,
+  "lead": 0.555,
+  "other": 0.5,
+  "pad": 0.68,
+  "percussion": 0.5,
+  "snare": 0.5,
+  "vocal": 0.83
+ },
+ "per_family_calibration": {
+  "808": {
+   "threshold": 0.51,
+   "precision": 0.42857142857142855,
+   "coverage": 0.6363636363636364,
+   "mode": "max-f1 (target unreachable on calibration)",
+   "f1": 0.5121951219512195
+  },
+  "bass": {
+   "threshold": 0.535,
+   "precision": 0.25,
+   "coverage": 0.4444444444444444,
+   "mode": "max-f1 (target unreachable on calibration)",
+   "f1": 0.32
+  },
+  "clap": {
+   "threshold": 0.5,
+   "precision": 0.0,
+   "coverage": 0.5,
+   "mode": "max-f1 (target unreachable on calibration)",
+   "f1": 0.0
+  },
+  "cymbal": {
+   "threshold": 0.95,
+   "precision": 1.0,
+   "coverage": 0.5833333333333334,
+   "mode": "target>=0.98"
+  },
+  "fx": {
+   "threshold": 0.545,
+   "precision": 1.0,
+   "coverage": 0.25,
+   "mode": "target>=0.98"
+  },
+  "hihat": {
+   "threshold": 0.85,
+   "precision": 1.0,
+   "coverage": 0.3076923076923077,
+   "mode": "target>=0.98"
+  },
+  "kick": {
+   "threshold": 0.87,
+   "precision": 1.0,
+   "coverage": 0.058823529411764705,
+   "mode": "target>=0.98"
+  },
+  "lead": {
+   "threshold": 0.555,
+   "precision": 1.0,
+   "coverage": 0.08,
+   "mode": "target>=0.98"
+  },
+  "other": {
+   "threshold": 0.5,
+   "precision": 0.0,
+   "coverage": 0.15384615384615385,
+   "mode": "max-f1 (target unreachable on calibration)",
+   "f1": 0.0
+  },
+  "pad": {
+   "threshold": 0.68,
+   "precision": 0.3333333333333333,
+   "coverage": 0.75,
+   "mode": "max-f1 (target unreachable on calibration)",
+   "f1": 0.46153846153846156
+  },
+  "percussion": {
+   "threshold": 0.5,
+   "precision": 0.0,
+   "coverage": 0.011363636363636364,
+   "mode": "max-f1 (target unreachable on calibration)",
+   "f1": 0.0
+  },
+  "snare": {
+   "threshold": 0.5,
+   "precision": 0.42857142857142855,
+   "coverage": 0.28,
+   "mode": "max-f1 (target unreachable on calibration)",
+   "f1": 0.3387096774193548
+  },
+  "vocal": {
+   "threshold": 0.83,
+   "precision": 1.0,
+   "coverage": 0.2727272727272727,
+   "mode": "target>=0.98"
+  }
+ },
+ "test": {
+  "family": {
+   "n": 396,
+   "coverage": 0.2904040404040404,
+   "precision_accepted": 0.4434782608695652,
+   "proposed_family_precision": 0.4336283185840708,
+   "unsafe_accepted_reject": 0,
+   "matrix": {
+    "kick": {
+     "abstain": 19,
+     "lead": 1,
+     "kick": 1,
+     "clap": 1
+    },
+    "snare": {
+     "abstain": 28,
+     "snare": 6,
+     "clap": 6
+    },
+    "hihat": {
+     "hihat": 4,
+     "abstain": 14,
+     "clap": 1
+    },
+    "clap": {
+     "abstain": 77,
+     "clap": 2,
+     "hihat": 5,
+     "snare": 9,
+     "other": 1
+    },
+    "cymbal": {
+     "fx": 1,
+     "abstain": 6,
+     "cymbal": 1
+    },
+    "percussion": {
+     "abstain": 12,
+     "snare": 1
+    },
+    "808": {
+     "abstain": 6,
+     "808": 1
+    },
+    "bass": {
+     "abstain": 5,
+     "bass": 1
+    },
+    "pad": {
+     "pad": 14,
+     "abstain": 15,
+     "fx": 30
+    },
+    "lead": {
+     "abstain": 7
+    },
+    "vocal": {
+     "fx": 3,
+     "abstain": 50,
+     "lead": 3,
+     "vocal": 4
+    },
+    "other": {
+     "abstain": 13,
+     "other": 6
+    },
+    "fx": {
+     "abstain": 29,
+     "hihat": 1,
+     "fx": 9,
+     "snare": 1
+    },
+    "reject": {
+     "reject": 2
+    }
+   },
+   "per_class": {
+    "808": {
+     "support": 7,
+     "predicted": 1,
+     "precision": 1.0,
+     "recall": 0.14285714285714285
+    },
+    "bass": {
+     "support": 6,
+     "predicted": 1,
+     "precision": 1.0,
+     "recall": 0.16666666666666666
+    },
+    "clap": {
+     "support": 94,
+     "predicted": 10,
+     "precision": 0.2,
+     "recall": 0.02127659574468085
+    },
+    "cymbal": {
+     "support": 8,
+     "predicted": 1,
+     "precision": 1.0,
+     "recall": 0.125
+    },
+    "fx": {
+     "support": 40,
+     "predicted": 43,
+     "precision": 0.20930232558139536,
+     "recall": 0.225
+    },
+    "hihat": {
+     "support": 19,
+     "predicted": 10,
+     "precision": 0.4,
+     "recall": 0.21052631578947367
+    },
+    "kick": {
+     "support": 22,
+     "predicted": 1,
+     "precision": 1.0,
+     "recall": 0.045454545454545456
+    },
+    "lead": {
+     "support": 7,
+     "predicted": 4,
+     "precision": 0.0,
+     "recall": 0.0
+    },
+    "other": {
+     "support": 19,
+     "predicted": 7,
+     "precision": 0.8571428571428571,
+     "recall": 0.3157894736842105
+    },
+    "pad": {
+     "support": 59,
+     "predicted": 14,
+     "precision": 1.0,
+     "recall": 0.23728813559322035
+    },
+    "percussion": {
+     "support": 13,
+     "predicted": 0,
+     "precision": null,
+     "recall": 0.0
+    },
+    "reject": {
+     "support": 2,
+     "predicted": 2,
+     "precision": 1.0,
+     "recall": 1.0
+    },
+    "snare": {
+     "support": 40,
+     "predicted": 17,
+     "precision": 0.35294117647058826,
+     "recall": 0.15
+    },
+    "vocal": {
+     "support": 60,
+     "predicted": 4,
+     "precision": 1.0,
+     "recall": 0.06666666666666667
+    }
+   }
+  },
+  "structure": {
+   "n": 431,
+   "coverage": 0.974477958236659,
+   "precision_accepted": 0.8976190476190476,
+   "proposed_family_precision": 0.8976190476190476,
+   "unsafe_accepted_reject": 0,
+   "matrix": {
+    "one-shot": {
+     "one-shot": 346,
+     "loop": 33,
+     "multi-sound": 7,
+     "abstain": 8
+    },
+    "multi-sound": {
+     "multi-sound": 10
+    },
+    "loop": {
+     "loop": 21,
+     "multi-sound": 1,
+     "one-shot": 2,
+     "abstain": 3
+    }
+   },
+   "per_class": {
+    "loop": {
+     "support": 27,
+     "predicted": 54,
+     "precision": 0.3888888888888889,
+     "recall": 0.7777777777777778
+    },
+    "multi-sound": {
+     "support": 10,
+     "predicted": 18,
+     "precision": 0.5555555555555556,
+     "recall": 1.0
+    },
+    "one-shot": {
+     "support": 394,
+     "predicted": 348,
+     "precision": 0.9942528735632183,
+     "recall": 0.8781725888324873
+    }
+   }
+  },
+  "proposed_family": {
+   "n_accepted": 113,
+   "precision": 0.4336283185840708,
+   "coverage_of_valid": 0.2868020304568528,
+   "abstention_rate_valid": 0.7131979695431472
+  },
+  "zero_shot_only_family": {
+   "n": 394,
+   "coverage": 0.0,
+   "precision_accepted": null,
+   "proposed_family_precision": null,
+   "unsafe_accepted_reject": 0,
+   "matrix": {
+    "kick": {
+     "abstain": 22
+    },
+    "snare": {
+     "abstain": 40
+    },
+    "hihat": {
+     "abstain": 19
+    },
+    "clap": {
+     "abstain": 94
+    },
+    "cymbal": {
+     "abstain": 8
+    },
+    "percussion": {
+     "abstain": 13
+    },
+    "808": {
+     "abstain": 7
+    },
+    "bass": {
+     "abstain": 6
+    },
+    "pad": {
+     "abstain": 59
+    },
+    "lead": {
+     "abstain": 7
+    },
+    "vocal": {
+     "abstain": 60
+    },
+    "other": {
+     "abstain": 19
+    },
+    "fx": {
+     "abstain": 40
+    }
+   },
+   "per_class": {
+    "808": {
+     "support": 7,
+     "predicted": 0,
+     "precision": null,
+     "recall": 0.0
+    },
+    "bass": {
+     "support": 6,
+     "predicted": 0,
+     "precision": null,
+     "recall": 0.0
+    },
+    "clap": {
+     "support": 94,
+     "predicted": 0,
+     "precision": null,
+     "recall": 0.0
+    },
+    "cymbal": {
+     "support": 8,
+     "predicted": 0,
+     "precision": null,
+     "recall": 0.0
+    },
+    "fx": {
+     "support": 40,
+     "predicted": 0,
+     "precision": null,
+     "recall": 0.0
+    },
+    "hihat": {
+     "support": 19,
+     "predicted": 0,
+     "precision": null,
+     "recall": 0.0
+    },
+    "kick": {
+     "support": 22,
+     "predicted": 0,
+     "precision": null,
+     "recall": 0.0
+    },
+    "lead": {
+     "support": 7,
+     "predicted": 0,
+     "precision": null,
+     "recall": 0.0
+    },
+    "other": {
+     "support": 19,
+     "predicted": 0,
+     "precision": null,
+     "recall": 0.0
+    },
+    "pad": {
+     "support": 59,
+     "predicted": 0,
+     "precision": null,
+     "recall": 0.0
+    },
+    "percussion": {
+     "support": 13,
+     "predicted": 0,
+     "precision": null,
+     "recall": 0.0
+    },
+    "snare": {
+     "support": 40,
+     "predicted": 0,
+     "precision": null,
+     "recall": 0.0
+    },
+    "vocal": {
+     "support": 60,
+     "predicted": 0,
+     "precision": null,
+     "recall": 0.0
+    }
+   }
+  },
+  "files_per_second": 37.06,
+  "inference_seconds": 11.69,
+  "peak_cuda_allocated_bytes": 3398005760,
+  "est_seconds_for_106181_files": 2865.5
+ },
+ "calibration": {
+  "family": {
+   "808": {
+    "support": 73,
+    "predicted": 28,
+    "precision": 0.7142857142857143,
+    "recall": 0.273972602739726
+   },
+   "bass": {
+    "support": 74,
+    "predicted": 47,
+    "precision": 0.8085106382978723,
+    "recall": 0.5135135135135135
+   },
+   "clap": {
+    "support": 26,
+    "predicted": 13,
+    "precision": 0.5384615384615384,
+    "recall": 0.2692307692307692
+   },
+   "cymbal": {
+    "support": 92,
+    "predicted": 41,
+    "precision": 1.0,
+    "recall": 0.44565217391304346
+   },
+   "fx": {
+    "support": 60,
+    "predicted": 29,
+    "precision": 0.8620689655172413,
+    "recall": 0.4166666666666667
+   },
+   "hihat": {
+    "support": 101,
+    "predicted": 22,
+    "precision": 0.9545454545454546,
+    "recall": 0.2079207920792079
+   },
+   "kick": {
+    "support": 98,
+    "predicted": 5,
+    "precision": 1.0,
+    "recall": 0.05102040816326531
+   },
+   "lead": {
+    "support": 113,
+    "predicted": 13,
+    "precision": 0.9230769230769231,
+    "recall": 0.10619469026548672
+   },
+   "other": {
+    "support": 61,
+    "predicted": 12,
+    "precision": 0.6666666666666666,
+    "recall": 0.13114754098360656
+   },
+   "pad": {
+    "support": 21,
+    "predicted": 18,
+    "precision": 0.7777777777777778,
+    "recall": 0.6666666666666666
+   },
+   "percussion": {
+    "support": 107,
+    "predicted": 4,
+    "precision": 0.5,
+    "recall": 0.018691588785046728
+   },
+   "reject": {
+    "support": 5,
+    "predicted": 5,
+    "precision": 1.0,
+    "recall": 1.0
+   },
+   "snare": {
+    "support": 80,
+    "predicted": 22,
+    "precision": 0.6818181818181818,
+    "recall": 0.1875
+   },
+   "vocal": {
+    "support": 60,
+    "predicted": 3,
+    "precision": 1.0,
+    "recall": 0.05
+   }
+  }
+ },
+ "cold_cache": {
+  "wall_seconds": 28.23,
+  "files_per_second": 15.35
+ },
+ "warm_cache": {
+  "wall_seconds": 11.69,
+  "files_per_second": 37.12
+ },
+ "cpu_gpu_decision_mismatches": 0,
+ "cpu_fallback": {
+  "files": 60,
+  "seconds": 6.11,
+  "files_per_second": 9.82,
+  "est_seconds_for_106181_files": 10812.4
+ },
+ "wall_seconds": 67.2
+}
