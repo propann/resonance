@@ -2638,6 +2638,13 @@
       "sha": "099b1b28b19e043f7d6e0583cea59a9f4e2e3197",
       "tested": "448/448, 64 fichiers; découpe vers proposition et refus mono antiphase; tsc/lint/build OK",
       "report": "https://github.com/propann/resonance/blob/099b1b28b19e043f7d6e0583cea59a9f4e2e3197/docs/CONVERGENCE-ASSISTANT-AUDIO-2027-01-01.md"
+    },
+    "studioReview": {
+      "pr": 21,
+      "sha": "7193b6d264dcde07e31860b3edd6b3cf72d81ddf",
+      "report": "https://github.com/propann/resonance/blob/7193b6d264dcde07e31860b3edd6b3cf72d81ddf/docs/ASSISTANT-KIT-REVUE-STUDIO-2027-01-01.md",
+      "tested": "452/452, 65 fichiers; tsc/lint/build OK; vrai handler simulé, studio pont simulé",
+      "status": "écoute avec source SHA + empreinte mono native versionnée; sauvegarde/export/envoi suspendus pour proposition; moteur réel non intégré"
     }
   }
 }
