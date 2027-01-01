@@ -1,8 +1,9 @@
 const { app, BrowserWindow, Menu, dialog, ipcMain } = require('electron');
 const path = require('node:path');
-const { makeResolveInRoot, makeResolveInDevice } = require('./fsJail.cjs');
+const { makeResolveInRoot, makeResolveInDevice, assertExpectedRoot, verifyAndRemoveFile } = require('./fsJail.cjs');
 const fs = require('node:fs/promises');
 const fsSync = require('node:fs');
+const { randomUUID } = require('node:crypto');
 
 // A clean product name (used for the window title, the process name and the
 // per-user data folder). The app carries its own in-page menu bar, so the
@@ -13,6 +14,7 @@ Menu.setApplicationMenu(null);
 let mainWindow = null;
 let currentRoot = null;
 let watcher = null;
+let mutationLock = null;
 
 const CONFIG_PATH = () => path.join(app.getPath('userData'), 'resonance-config.json');
 
@@ -115,25 +117,63 @@ function createWindow() {
 // ---- filesystem IPC (all paths jailed to currentRoot) -----------------------
 
 ipcMain.handle('fs:pickRoot', async () => {
+  if (mutationLock) throw new Error('Rangement en cours : attendez la fin avant de changer de bibliothèque.');
   const result = await dialog.showOpenDialog(mainWindow, { properties: ['openDirectory', 'createDirectory'] });
   if (result.canceled || result.filePaths.length === 0) return null;
+  if (mutationLock) throw new Error('Rangement en cours : attendez la fin avant de changer de bibliothèque.');
   currentRoot = result.filePaths[0];
   await writeConfig({ libraryRoot: currentRoot });
   return currentRoot;
 });
 
 ipcMain.handle('fs:setRoot', async (_e, absPath) => {
+  if (mutationLock) assertExpectedRoot(currentRoot, absPath);
   if (typeof absPath !== 'string' || !fsSync.existsSync(absPath)) return null;
   currentRoot = path.resolve(absPath);
   await writeConfig({ libraryRoot: currentRoot });
   return currentRoot;
 });
 
-ipcMain.handle('fs:stat', async (_e, rel) => {
+/** Same exclusive lock as machine-tri.mts. It protects a renderer batch
+ * against a second process. A stale lock after a crash is deliberately not
+ * removed automatically: the operator must first establish that nobody owns it. */
+ipcMain.handle('fs:lockLibraryMutation', async (_e, expectedRoot) => {
+  const root = currentRoot;
+  assertExpectedRoot(root, expectedRoot);
+  if (mutationLock) throw new Error('Un rangement ou une écriture est déjà en cours.');
+  const lockPath = resolveInRoot('_MANIFEST/.machine-tri.lock');
+  await fs.mkdir(path.dirname(lockPath), { recursive: true });
+  assertExpectedRoot(currentRoot, root);
+  let handle;
+  try { handle = await fs.open(lockPath, 'wx'); }
+  catch (error) { if (error?.code === 'EEXIST') throw new Error('Bibliothèque verrouillée : vérifier machine-tri avant de réessayer.'); throw error; }
+  try {
+    assertExpectedRoot(currentRoot, root);
+    const token = randomUUID();
+    mutationLock = { token, root, lockPath, handle };
+    return token;
+  } catch (error) { await handle.close(); await fs.unlink(lockPath).catch(() => undefined); throw error; }
+});
+ipcMain.handle('fs:unlockLibraryMutation', async (_e, token) => {
+  if (!mutationLock || token !== mutationLock.token) throw new Error('Verrou bibliothèque non détenu.');
+  const { handle, lockPath } = mutationLock;
+  // Hold the in-process lock until its file really is removed.
+  await handle.close();
+  await fs.unlink(lockPath);
+  mutationLock = null;
+  return true;
+});
+
+ipcMain.handle('fs:stat', async (_e, rel, expectedRoot) => {
+  assertExpectedRoot(currentRoot, expectedRoot);
   try {
     const st = await fs.stat(resolveInRoot(rel));
+    assertExpectedRoot(currentRoot, expectedRoot);
     return { exists: true, isDir: st.isDirectory(), isFile: st.isFile(), size: st.size, mtimeMs: st.mtimeMs };
-  } catch {
+  } catch (error) {
+    // Strict readers must distinguish a genuinely absent file from an I/O
+    // failure or a different active root; otherwise a manifest can be erased.
+    if (expectedRoot !== undefined && error?.code !== 'ENOENT') throw error;
     return { exists: false, isDir: false, isFile: false, size: 0, mtimeMs: 0 };
   }
 });
@@ -181,8 +221,10 @@ ipcMain.handle('fs:isDirEmpty', async (_e, rel) => {
   }
 });
 
-ipcMain.handle('fs:readFile', async (_e, rel) => {
+ipcMain.handle('fs:readFile', async (_e, rel, expectedRoot) => {
+  assertExpectedRoot(currentRoot, expectedRoot);
   const buf = await fs.readFile(resolveInRoot(rel));
+  assertExpectedRoot(currentRoot, expectedRoot);
   return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
 });
 
@@ -202,22 +244,70 @@ ipcMain.handle('fs:readFilePart', async (_e, rel, offset, length) => {
   }
 });
 
-ipcMain.handle('fs:writeFile', async (_e, rel, data) => {
+ipcMain.handle('fs:writeFile', async (_e, rel, data, expectedRoot) => {
+  const root = currentRoot;
+  assertExpectedRoot(root, expectedRoot);
   const abs = resolveInRoot(rel);
   await fs.mkdir(path.dirname(abs), { recursive: true });
+  assertExpectedRoot(currentRoot, root);
   await fs.writeFile(abs, Buffer.from(data));
   return true;
 });
 
-/** Append bytes to a file, creating it if needed. */
-ipcMain.handle('fs:appendFile', async (_e, rel, data) => {
+/** Reserve and write a NEW audio file exclusively: a stale name reservation
+ * can never overwrite an existing sample. Keep the source if the write fails. */
+ipcMain.handle('fs:writeFileExclusive', async (_e, rel, data, expectedRoot) => {
+  const root = currentRoot;
+  assertExpectedRoot(root, expectedRoot);
   const abs = resolveInRoot(rel);
   await fs.mkdir(path.dirname(abs), { recursive: true });
-  await fs.appendFile(abs, Buffer.from(data));
+  assertExpectedRoot(currentRoot, root);
+  const handle = await fs.open(abs, 'wx');
+  try { await handle.writeFile(Buffer.from(data)); await handle.sync(); }
+  catch (error) { await handle.close(); await fs.unlink(abs).catch(() => undefined); throw error; }
+  await handle.close();
   return true;
 });
 
-ipcMain.handle('fs:mkdirp', async (_e, rel) => {
+/** Publish a new manifest snapshot in one rename, never truncate the old file
+ * if the new snapshot cannot be fully written. */
+ipcMain.handle('fs:writeFileAtomic', async (_e, rel, data, expectedRoot) => {
+  const root = currentRoot;
+  assertExpectedRoot(root, expectedRoot);
+  const abs = resolveInRoot(rel);
+  const dir = path.dirname(abs);
+  await fs.mkdir(dir, { recursive: true });
+  assertExpectedRoot(currentRoot, root);
+  const temp = path.join(dir, `.${path.basename(abs)}.${randomUUID()}.part`);
+  let created = false;
+  try {
+    const handle = await fs.open(temp, 'wx');
+    created = true;
+    try { await handle.writeFile(Buffer.from(data)); await handle.sync(); } finally { await handle.close(); }
+    assertExpectedRoot(currentRoot, root);
+    await fs.rename(temp, abs);
+    // Best-effort directory sync; Windows may not support directory handles.
+    if (process.platform !== 'win32') {
+      try { const dh = await fs.open(dir, 'r'); try { await dh.sync(); } finally { await dh.close(); } } catch { /* platform dependent */ }
+    }
+    return true;
+  } finally { if (created) await fs.unlink(temp).catch(() => undefined); }
+});
+
+/** Append and flush bytes before callers may remove original reception files. */
+ipcMain.handle('fs:appendFile', async (_e, rel, data, expectedRoot) => {
+  const root = currentRoot;
+  assertExpectedRoot(root, expectedRoot);
+  const abs = resolveInRoot(rel);
+  await fs.mkdir(path.dirname(abs), { recursive: true });
+  assertExpectedRoot(currentRoot, root);
+  const handle = await fs.open(abs, 'a');
+  try { await handle.writeFile(Buffer.from(data)); await handle.sync(); } finally { await handle.close(); }
+  return true;
+});
+
+ipcMain.handle('fs:mkdirp', async (_e, rel, expectedRoot) => {
+  assertExpectedRoot(currentRoot, expectedRoot);
   await fs.mkdir(resolveInRoot(rel), { recursive: true });
   return true;
 });
@@ -249,15 +339,48 @@ ipcMain.handle('fs:importAsset', async (_e, relDir, baseName) => {
   }
 });
 
-ipcMain.handle('fs:remove', async (_e, rel) => {
+ipcMain.handle('fs:remove', async (_e, rel, expectedRoot) => {
+  assertExpectedRoot(currentRoot, expectedRoot);
   await fs.rm(resolveInRoot(rel), { recursive: true, force: true });
   return true;
 });
 
-ipcMain.handle('fs:rename', async (_e, relFrom, relTo) => {
+/** Empty cleanup must never use recursive rm after a stale emptiness check. */
+ipcMain.handle('fs:removeFileIfSha256', async (_e, rel, sha, expectedRoot) => {
+  const root = currentRoot;
+  assertExpectedRoot(root, expectedRoot);
+  return verifyAndRemoveFile(resolveInRoot(rel), sha, () => assertExpectedRoot(currentRoot, root));
+});
+
+ipcMain.handle('fs:removeEmptyDir', async (_e, rel, expectedRoot) => {
+  assertExpectedRoot(currentRoot, expectedRoot);
+  try { await fs.rmdir(resolveInRoot(rel)); return true; }
+  catch (error) { if (['ENOTEMPTY','EEXIST','ENOENT'].includes(error?.code)) return false; throw error; }
+});
+
+/** No-clobber move for normal files. Hardlink publication is atomic; if the
+ * filesystem does not support it, leave the original instead of risking it. */
+ipcMain.handle('fs:moveFileExclusive', async (_e, relFrom, relTo, expectedRoot) => {
+  const root = currentRoot;
+  assertExpectedRoot(root, expectedRoot);
+  const from = resolveInRoot(relFrom), to = resolveInRoot(relTo);
+  await fs.mkdir(path.dirname(to), { recursive: true });
+  assertExpectedRoot(currentRoot, root);
+  await fs.link(from, to);
+  // On failure or root change the new link is an extra copy, not lost data.
+  assertExpectedRoot(currentRoot, root);
+  await fs.unlink(from);
+  return true;
+});
+
+ipcMain.handle('fs:rename', async (_e, relFrom, relTo, expectedRoot) => {
+  const root = currentRoot;
+  assertExpectedRoot(root, expectedRoot);
+  const from = resolveInRoot(relFrom);
   const to = resolveInRoot(relTo);
   await fs.mkdir(path.dirname(to), { recursive: true });
-  await fs.rename(resolveInRoot(relFrom), to);
+  assertExpectedRoot(currentRoot, root);
+  await fs.rename(from, to);
   return true;
 });
 
@@ -454,6 +577,7 @@ function coversDriveDir() {
   if (process.env.RESONANCE_COVERS_DRIVE) return process.env.RESONANCE_COVERS_DRIVE;
   const os = require('node:os');
   const fsSync = require('node:fs');
+const { randomUUID } = require('node:crypto');
   const candidates = [];
   for (const d of ['G:', 'H:', 'I:']) candidates.push(path.join(d, 'Mon Drive', 'OP-1_DRUM_PATCHES_COVERS'));
   candidates.push(path.join(os.homedir(), 'Google Drive', 'Mon Drive', 'OP-1_DRUM_PATCHES_COVERS'));

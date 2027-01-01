@@ -88,3 +88,18 @@ export function hydrateManifestEntries(entries: Array<Record<string, unknown>>):
     };
   });
 }
+
+/** Disk manifest is authoritative for disk entries. Preserve unsaved sounds
+ * and user-only favorite/rating/slice edits for surviving paths in the same
+ * root, but never keep stale rows after a file was moved or a root changed. */
+export function reconcileManifestSamples(previous: SampleItem[], hydrated: SampleItem[], rootChanged: boolean): SampleItem[] {
+  const old = rootChanged ? new Map<string, SampleItem>() : new Map(previous.map(s => [s.id, s]));
+  const next = new Map(previous.filter(s => !s.diskPath).map(s => [s.id, s]));
+  for (const sample of hydrated) {
+    const prior = old.get(sample.id);
+    next.set(sample.id, prior && prior.diskPath === sample.diskPath
+      ? { ...sample, favorite: prior.favorite, rating: prior.rating, slices: prior.slices }
+      : sample);
+  }
+  return [...next.values()];
+}

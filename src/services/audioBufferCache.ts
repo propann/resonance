@@ -13,6 +13,9 @@
 /** Roughly how much decoded audio to keep. 48 kHz stereo float is 384 kB/s. */
 const MAX_SECONDS = 600;
 
+/** A relative source name is only unique inside its authorized library. */
+export const libraryAudioCacheKey = (root: string, relativePath: string): string => JSON.stringify([root, relativePath]);
+
 interface Entry {
   buffer: AudioBuffer;
   /** Bumped on every hit, so the least recently wanted goes first. */

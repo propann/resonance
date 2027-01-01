@@ -25,22 +25,30 @@ export interface DesktopFS {
   pickRoot(): Promise<string | null>;
   /** Re-adopt a previously chosen root by absolute path. */
   setRoot(absPath: string): Promise<string | null>;
-  stat(rel: string): Promise<FsStat>;
+  lockLibraryMutation?(expectedRoot: string): Promise<string>;
+  unlockLibraryMutation?(token: string): Promise<boolean>;
+  stat(rel: string, expectedRoot?: string): Promise<FsStat>;
   /** `stats: false` returns names only — far cheaper on huge folders. */
   readDir(rel: string, options?: { stats?: boolean }): Promise<FsEntry[]>;
   /** True when the folder holds nothing; reads a single entry. */
   isDirEmpty?(rel: string): Promise<boolean>;
-  readFile(rel: string): Promise<ArrayBuffer>;
+  /** Reject if the authorized root changed when an expected root is supplied. */
+  readFile(rel: string, expectedRoot?: string): Promise<ArrayBuffer>;
   /** Read `length` bytes from `offset`; cheaper than reading a whole sample. */
   readFilePart?(rel: string, offset: number, length: number): Promise<ArrayBuffer>;
-  writeFile(rel: string, data: ArrayBuffer | Uint8Array): Promise<boolean>;
+  writeFile(rel: string, data: ArrayBuffer | Uint8Array, expectedRoot?: string): Promise<boolean>;
+  writeFileAtomic?(rel: string, data: ArrayBuffer | Uint8Array, expectedRoot: string): Promise<boolean>;
+  writeFileExclusive?(rel: string, data: ArrayBuffer | Uint8Array, expectedRoot?: string): Promise<boolean>;
   /** Append to a file — the manifest journal is written this way. */
-  appendFile?(rel: string, data: ArrayBuffer | Uint8Array): Promise<boolean>;
-  mkdirp(rel: string): Promise<boolean>;
-  remove(rel: string): Promise<boolean>;
+  appendFile?(rel: string, data: ArrayBuffer | Uint8Array, expectedRoot?: string): Promise<boolean>;
+  mkdirp(rel: string, expectedRoot?: string): Promise<boolean>;
+  remove(rel: string, expectedRoot?: string): Promise<boolean>;
+  removeEmptyDir?(rel: string, expectedRoot?: string): Promise<boolean>;
+  removeFileIfSha256?(rel: string, sha: string, expectedRoot: string): Promise<boolean>;
+  moveFileExclusive?(relFrom: string, relTo: string, expectedRoot?: string): Promise<boolean>;
   /** Importe une image depuis le PC dans le dossier de travail (pochette de kit). */
   importAsset(relDir: string, baseName: string): Promise<{ ok: boolean; rel?: string; bytes?: number; error?: string }>;
-  rename(relFrom: string, relTo: string): Promise<boolean>;
+  rename(relFrom: string, relTo: string, expectedRoot?: string): Promise<boolean>;
   watchStart(): Promise<boolean>;
   watchStop(): Promise<boolean>;
   /** Subscribe to coalesced change events. Returns an unsubscribe fn. */

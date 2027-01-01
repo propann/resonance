@@ -15,6 +15,9 @@
  * so hand-filing survives the pass.
  */
 import {
+  acquireLibraryMutation,
+  releaseLibraryMutation,
+  type LibraryMutationLease,
   listManagedLibraryFiles,
   moveLibraryFileInto,
   readLibraryManifest,
@@ -101,10 +104,13 @@ const manifestKeyOf = (entry: Record<string, unknown>) =>
  * File every sound in the library where the current rules place it. Safe to
  * run again: a tidy library moves nothing.
  */
-export async function sortLibrary(
-  root: LibraryRoot,
-  options: LibrarySortOptions = {}
-): Promise<LibrarySortResult> {
+export async function sortLibrary(root: LibraryRoot, options: LibrarySortOptions = {}): Promise<LibrarySortResult> {
+  const lease = options.dryRun ? undefined : await acquireLibraryMutation(root);
+  try { return await sortLibraryUnlocked(root, options, lease); }
+  finally { if (lease) await releaseLibraryMutation(lease); }
+}
+
+async function sortLibraryUnlocked(root: LibraryRoot, options: LibrarySortOptions, lease?: LibraryMutationLease): Promise<LibrarySortResult> {
   const files = (await listManagedLibraryFiles(root)).filter(
     (file) => !UNTOUCHED_ROOTS.some((top) => file.relPath.startsWith(`${top}/`))
   );
@@ -149,7 +155,7 @@ export async function sortLibrary(
     }
 
     try {
-      const target = await moveLibraryFileInto(file.relPath, to, file.name);
+      const target = await moveLibraryFileInto(file.relPath, to, file.name, root);
       const name = target.slice(target.lastIndexOf('/') + 1);
       if (name !== file.name) result.renamed++;
       moves.set(file.relPath, { path: target, name });
@@ -172,7 +178,7 @@ export async function sortLibrary(
         fileName: move.name,
       };
     });
-    await replaceLibraryManifest(root, updated);
+    await replaceLibraryManifest(root, updated, lease);
   }
 
   return result;

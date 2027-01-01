@@ -1,5 +1,5 @@
 import type { SampleItem } from '../types/sample';
-import { cacheBlobUrl, cacheBuffer, getCachedBlobUrl, getCachedBuffer } from './audioBufferCache';
+import { cacheBlobUrl, cacheBuffer, getCachedBlobUrl, getCachedBuffer, libraryAudioCacheKey } from './audioBufferCache';
 import { audioEngine } from './audioEngine';
 import { readLibraryAudioFile, type DirectoryHandle } from './localLibrary';
 
@@ -20,24 +20,29 @@ export function createSampleAudioResolver(root: DirectoryHandle | null, isCurren
     if (sample.audioBuffer) return requireLoadedSample(sample);
     if (!root || !sample.diskPath) throw new Error(`Source non connectée : ${sample.name}`);
     const path = sample.diskPath;
+    const cacheKey = libraryAudioCacheKey(root, path);
     const attach = (buffer: AudioBuffer): ResolvedSample => {
-      const blob = getCachedBlobUrl(path);
+      const blob = getCachedBlobUrl(cacheKey);
       return { ...sample, audioBuffer: buffer, size: blob?.size ?? sample.size,
         blobUrl: blob?.url ?? sample.blobUrl, duration: buffer.duration,
         sampleRate: buffer.sampleRate, channels: buffer.numberOfChannels };
     };
-    const cached = getCachedBuffer(path);
+    const cached = getCachedBuffer(cacheKey);
     if (cached) return attach(cached);
     const existing = pending.get(path);
-    if (existing) return attach((await existing).audioBuffer);
+    if (existing) {
+      const loaded = await existing;
+      if (!isCurrent()) throw new Error('Dossier de bibliothèque changé.');
+      return attach(loaded.audioBuffer);
+    }
     const request = (async () => {
       const file = await readLibraryAudioFile(root, path);
       if (!isCurrent()) throw new Error('Dossier de bibliothèque changé.');
       const buffer = await audioEngine.decodeAudioData(await file.arrayBuffer());
       if (!isCurrent()) throw new Error('Dossier de bibliothèque changé.');
       if (!buffer.length) throw new Error(`Son vide : ${sample.name}`);
-      cacheBuffer(path, buffer);
-      cacheBlobUrl(path, URL.createObjectURL(file), file.size);
+      cacheBuffer(cacheKey, buffer);
+      cacheBlobUrl(cacheKey, URL.createObjectURL(file), file.size);
       return attach(buffer);
     })();
     pending.set(path, request);
