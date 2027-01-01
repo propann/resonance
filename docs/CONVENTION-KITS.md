@@ -75,9 +75,10 @@ zone par zone, 24/24 pads remplis). `fabrique --check` revérifie la structure.
   kit : 24 pads remplis, sources existantes, zone de chaque pad, rôles
   == pads documentés, pochette. L'ancien « 50/50 conformes » ne contrôlait que la
   structure. Contrôle du son, 01/01/2027, 54 kits lus sans modification :
-  **0 pro, 46 brouillons, 8 invalides** ; 13 kits ont 24 sons différents.
-  Causes principales : fichier final absent, niveaux trop hauts, doublons,
-  repères de rythme non confirmés par la mesure.
+  **0 pro, 10 compacts, 36 brouillons, 8 invalides** ; 13 kits ont 24 sons
+  différents, 19 ont leurs six repères confirmés. Causes principales : fichier
+  final absent (48 kits), doublons, charleston ouvert qui est en fait un son grave
+  (15 kits).
 
 ## Évolution professionnelle (01/01/2027)
 

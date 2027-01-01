@@ -1,3 +1,4 @@
+import { gainToTarget } from '../services/audioTargets';
 import type { AssistantKitProposal } from '../services/assistantKitProposal';
 import { createVerifiedPackReader, saveVerifiedReviewPack } from '../services/verifiedPackReview';
 import { MAX_ASSISTANT_MANIFEST, verifyAssistantReview, emptyReviewPad, assistantPadOptions, isCurrentAssistantCandidate, replaceAssistantPad } from '../services/assistantKitReview';
@@ -673,7 +674,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
         const classification = classifySample(buffer, cleanName, metrics, slices.length);
         const genre = classifyGenre(cleanName, bpm, loopAnalysis.isLoop, classification.type);
 
-        const loudnessGainDb = Math.max(-12, Math.min(12, -14.0 - metrics.lufs));
+        const loudnessGainDb = gainToTarget(metrics.lufs, loopAnalysis.isLoop);
 
         importedSampleItems.push({
           id: `imp-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 6)}`,

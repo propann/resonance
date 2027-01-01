@@ -9,6 +9,7 @@
  * See memory: resonance-refonte.
  */
 
+import { TARGET_LUFS_LOOP, TARGET_LUFS_ONE_SHOT } from '../audioTargets';
 import type { SampleItem } from '../../types/sample';
 
 export const EP133_SAMPLE_RATE = 44100 as const;
@@ -16,8 +17,8 @@ export const EP133_BIT_DEPTH = 16 as const;
 /** Sum L+R — halves the flash footprint, and the EP-133 pads are mono anyway. */
 export const EP133_MONO = true;
 
-export const EP133_TARGET_LUFS_LOOP = -14;
-export const EP133_TARGET_LUFS_ONESHOT = -18;
+export const EP133_TARGET_LUFS_LOOP = TARGET_LUFS_LOOP;
+export const EP133_TARGET_LUFS_ONESHOT = TARGET_LUFS_ONE_SHOT;
 export const EP133_TARGET_PEAK_DB = -0.1;
 
 export const EP133_MIN_SLOT = 1;

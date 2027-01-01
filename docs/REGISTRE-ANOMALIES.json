@@ -6,60 +6,14 @@
   "auditSha": "eb2ed9a4400988bd1f1ca4d0a39eae545a681858",
   "mainObserved": "5f1e39c20283d1be1efba538e9c950d24809c2ef",
   "counts": {
-    "OUVERT": 105,
-    "CORRIGE_CANDIDAT": 47,
-    "PARTIEL": 9,
+    "OUVERT": 6,
+    "CORRIGE_CANDIDAT": 149,
+    "PARTIEL": 6,
     "A_QUALIFIER": 8,
     "HISTORIQUE": 9,
     "ROADMAP": 3
   },
-  "openP0": [
-    "E01",
-    "E06",
-    "E07",
-    "E08",
-    "E09",
-    "E10",
-    "E14",
-    "E16",
-    "S01",
-    "S02",
-    "S05",
-    "N06",
-    "N13",
-    "N14",
-    "N15",
-    "N19",
-    "N20",
-    "N28",
-    "N30",
-    "N31",
-    "N32",
-    "N37",
-    "N38",
-    "N40",
-    "N41",
-    "N46",
-    "N48",
-    "N49",
-    "N50",
-    "N52",
-    "N54",
-    "N55",
-    "N56",
-    "N58",
-    "N69",
-    "N74",
-    "N77",
-    "N79",
-    "N81",
-    "N82",
-    "N86",
-    "N88",
-    "N89",
-    "N90",
-    "N91"
-  ],
+  "openP0": [],
   "lots": {
     "0": "Historique et roadmap",
     "1": "Conservation et sûreté des mutations",
@@ -73,56 +27,61 @@
       "id": "E01",
       "priority": "P0",
       "lot": 3,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "reproduction sur fixture",
       "problem": "`audioConverter.ts`: impulsion présente seulement à droite, 400 frames, pic .5 ; trim mono produit 1 frame nulle.",
       "closure": "Calculer le seuil sur la décision de mixage effective ou sur le maximum des canaux; tester droite seule, gauche seule, stéréo, opposition de phase et silence. Aucun export silencieux inattendu.",
       "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
-      "related": []
+      "related": [],
+      "note": "Lot C, d697292, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "E02",
       "priority": "P1",
       "lot": 3,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "reproduction sur fixture",
       "problem": "même encodeur: 1 frame mono 24 bits → fichier 47 octets, data 3, sans pad RIFF.",
       "closure": "Pad octet nul, taille RIFF incluse, data inchangée ; tests 1/3/441 frames, PCM16/24/float et relecture codec indépendant.",
       "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
-      "related": []
+      "related": [],
+      "note": "Lot C, d697292, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "E03",
       "priority": "P1",
       "lot": 4,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "reproduction sur fixture",
       "problem": "`exportEp133ProjectPack`: startingSlot=500 ignoré; snare `001` sous 100–199, hat `002` sous 200–299.",
       "closure": "Allocation unique contrôlée par mode (par catégories OU séquentiel explicite), respect plage/capacité, conflit = refus avant ZIP, UI et README cohérents.",
       "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
-      "related": []
+      "related": [],
+      "note": "Lot C, d697292, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "E04",
       "priority": "P1",
       "lot": 2,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "reproduction sur fixture",
       "problem": "`rackPatches.ts`: `Promise.all(save A, save B)` garde seulement B.",
       "closure": "Sérialiser la transaction lecture-modification-écriture, tester création/rename/delete concurrents et réouverture.",
       "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
-      "related": []
+      "related": [],
+      "note": "Lot D, d697292, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "E05",
       "priority": "P1",
       "lot": 2,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "reproduction sur fixture",
       "problem": "`validatePack` accepte un objet sans `convention` sans erreur.",
       "closure": "Schéma exhaustif (convention, punch, valeurs, version, bornes); validation distincte draft vs prêt; erreur lisible.",
       "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
-      "related": []
+      "related": [],
+      "note": "Lot D, d697292, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "E06",
@@ -203,23 +162,25 @@
       "id": "E12",
       "priority": "P1",
       "lot": 3,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "reproduction sur fixture",
       "problem": "rééchantillonnage linéaire sans anti-repliement, signal 30 kHz/96 kHz → 44,1 kHz, RMS de sortie **0,25949** (la fréquence dépasse Nyquist de sortie).",
       "closure": "Rééchantillonneur filtré et commun aux exporteurs; rejeter les configurations invalides; mesurer atténuation hors bande, durée, gain, impulsions, continuité et fréquence.",
       "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
-      "related": []
+      "related": [],
+      "note": "Lot C, d697292, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "E13",
       "priority": "P1",
       "lot": 2,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "handler IPC simulé",
       "problem": "`cfg:set` vrai handler, configDir inexistant: renvoie `true`, aucun fichier, log erreur.",
       "closure": "Propager erreurs d'écriture jusqu'à UI, dernière sauvegarde valide préservée; tests refus/retour de permission, espace plein, lecture après redémarrage.",
       "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
-      "related": []
+      "related": [],
+      "note": "Lot A, b276583, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "E14",
@@ -237,35 +198,38 @@
       "id": "E15",
       "priority": "P1",
       "lot": 4,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "configuration vérifiée",
       "problem": "`package.json` build.files inclut dist et 3 cjs, aucun `tools/`; `tsx` seulement devDependency, alors que le menu outils exécute `tools/*.mts` via `--import tsx`.",
       "closure": "Produire outils Node compilés avec dépendances runtime embarquées; packager et exécuter chaque action non destructive dans une application installée, indépendante du checkout et de PATH développeur. Constat configuration, pas test installateur.",
       "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
-      "related": []
+      "related": [],
+      "note": "Lot E, 83b488e, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "E16",
       "priority": "P0",
       "lot": 3,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Chromium réel",
       "problem": "Chromium réel : WAV 96 kHz → `audioEngine.decodeAudioData` 44,1 kHz (horloge context) → export 44,1 kHz sans rate explicite. Le curateur construit par ailleurs des noms/cibles 48 kHz mais n'envoie pas ce taux à l'encodeur. 0 pageerror.",
       "closure": "Conserver master et caractéristiques réelles avant traitement, convertir uniquement copie dérivée selon cible explicite, vérifier en-tête, durée et empreinte AVANT publication. Aucune suppression de la source de meilleure qualité; distinguer format source/playback/export.",
       "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
-      "related": []
+      "related": [],
+      "note": "Lot C, d697292, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "S01",
       "priority": "P0",
       "lot": 1,
-      "status": "PARTIEL",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "lecture de code, test à écrire",
       "problem": "`tools/sort-library.mts`, `audit-boucles.mts`, `decoupe-loops.mts`, `reception-downloads.mts`, `sync-pochettes.cjs` : Ces anciennes voies n'utilisent pas systématiquement le verrou commun de machine-tri. Le tri historique accepte une ligne journal invalide et ne journalise qu'après les déplacements ; audit-boucles copie/compare taille/supprime puis journalise; découpe-loop écrit un nom existant. Unifier moteurs, supprimer les voies de mutation divergentes, tester crash aux limites de chaque opération.",
       "closure": "Reproduire sur copie isolée puis satisfaire la correction décrite. Voir audit intégral §3.",
       "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
       "related": [],
-      "lot1Note": "Verrou commun seulement côté nouveau code (safe-fs); les anciennes voies (sort-library, audit-boucles, decoupe-loops, sync-pochettes) restent à migrer."
+      "lot1Note": "Verrou commun seulement côté nouveau code (safe-fs); les anciennes voies (sort-library, audit-boucles, decoupe-loops, sync-pochettes) restent à migrer.",
+      "note": "Lot B, b276583, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "S02",
@@ -283,12 +247,13 @@
       "id": "S03",
       "priority": "P1",
       "lot": 2,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "lecture de code, test à écrire",
       "problem": "`manifestRebuilder.ts` : Fusion ajoute les fichiers mais garde les anciennes entrées absentes; journal corrompu refusé par `readLibraryManifest`, donc bouton « reconstruire » n'est pas une procédure complète de récupération. Prévisualiser manquants/orphelins; ne jamais inventer l'analyse; réindexer et sauvegarder le journal avant réparation.",
       "closure": "Reproduire sur copie isolée puis satisfaire la correction décrite. Voir audit intégral §3.",
       "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
-      "related": []
+      "related": [],
+      "note": "Lot B, b276583, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "S04",
@@ -307,46 +272,50 @@
       "id": "S05",
       "priority": "P0",
       "lot": 1,
-      "status": "PARTIEL",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "lecture de code, test à écrire",
       "problem": "`op1PackTransfer.ts`, `Op1KitBuilderModal`, covers : Lecture/écriture des packs et import pochette sans garde de racine capturée, sans transaction de paire pack + convention, écrasement homonyme possible. `packCoverUrl` cherche le JPG conventionnel indépendamment du champ cover ; PNG/WebP personnalisés peuvent ne pas être affichés. Tester changements de racine, panne entre deux écritures, miniatures, conservation master.",
       "closure": "Reproduire sur copie isolée puis satisfaire la correction décrite. Voir audit intégral §3.",
       "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
       "related": [],
-      "lot1Note": "Validation AIF + empreinte côté transfert; la transaction paire pack+convention et le garde de racine covers restent à faire."
+      "lot1Note": "Validation AIF + empreinte côté transfert; la transaction paire pack+convention et le garde de racine covers restent à faire.",
+      "note": "Lot B, b276583, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "S06",
       "priority": "P1",
       "lot": 1,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "lecture de code, test à écrire",
       "problem": "`main.cjs` configuration et outils : En cas de config principale illisible, la copie `.bak` saine peut être remplacée par la principale corrompue; écriture sur place de secours ; `tools:stop` vide le registre avant que le processus soit effectivement arrêté. Pas de verrou général entre tous les outils et le curateur. Tester défauts I/O et redémarrage, attendre fermeture de l'enfant.",
       "closure": "Reproduire sur copie isolée puis satisfaire la correction décrite. Voir audit intégral §3.",
       "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
-      "related": []
+      "related": [],
+      "note": "Lot A, b276583, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "S07",
       "priority": "P1",
       "lot": 2,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "lecture de code, test à écrire",
       "problem": "`App.tsx`, `useWorkFolder`, bibliothèque : Favori est une mutation en mémoire, non écrite dans manifeste par handler; vérifier note, tags, découpe, rating et favoris sur fermeture/reprise, pas seulement durant refresh. Les états d'erreur doivent garder sélection et données tant que suppression non confirmée.",
       "closure": "Reproduire sur copie isolée puis satisfaire la correction décrite. Voir audit intégral §3.",
       "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
-      "related": []
+      "related": [],
+      "note": "Lot B, b276583, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "S08",
       "priority": "P1",
       "lot": 3,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "lecture de code, test à écrire",
       "problem": "`audioLoudnessStandard.ts`, `audioAnalyzer.ts`, `audioConverter.ts` : LUFS approché par filtre de différence, RMS cible, true peak par interpolation Catmull-Rom. Ce ne sont pas des preuves d'une mesure certifiée BS.1770/EBU R128. Séparer mesure indicative de conformité; étalon indépendant avec vecteurs publics ou mesures synthétiques autorisées, pas de label « Pro » automatique.",
       "closure": "Reproduire sur copie isolée puis satisfaire la correction décrite. Voir audit intégral §3.",
       "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
-      "related": []
+      "related": [],
+      "note": "Lot F, a9b9503, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1. Volume mesuré selon BS.1770 et vérifié sur des signaux EBU calculés ; les sons réglés avant gardent leur ancien niveau."
     },
     {
       "id": "S09",
@@ -357,18 +326,20 @@
       "problem": "Moteurs/rack/onde : Tests existants de courbes, enveloppes, DSP et rack live, mais pas de qualification audio physique, de stress MIDI ou de recette complète WaveformCanvas (zoom, trim, undo, export égal à aperçu, annulation). Une sortie master protégée en temps réel ne protège pas automatiquement un rendu hors ligne. Tester stabilités, blocages, clips, non-finis et ressources libérées.",
       "closure": "Reproduire sur copie isolée puis satisfaire la correction décrite. Voir audit intégral §3.",
       "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
-      "related": []
+      "related": [],
+      "note": "Demande une écoute et un vrai clavier MIDI."
     },
     {
       "id": "S10",
       "priority": "P2",
       "lot": 4,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "lecture de code, test à écrire",
       "problem": "`tools/sync-pochettes.cjs` : JPG resize 1500 carré imposé même sur une source plus petite, q70 peut encore dépasser 300 ko; PNG >5 Mo signalé mais écrit. Le stock réel de pochettes et le respect de leur source ne sont pas contrôlés ici. Refuser déformation/écrasement, respecter résolution et ratio et expliquer rejet plutôt que faux succès.",
       "closure": "Reproduire sur copie isolée puis satisfaire la correction décrite. Voir audit intégral §3.",
       "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
-      "related": []
+      "related": [],
+      "note": "Lot B, b276583, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "UI-A01",
@@ -438,12 +409,13 @@
       "id": "UI-A06",
       "priority": "P1",
       "lot": 5,
-      "status": "PARTIEL",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "rapport UI + candidat PR #4 selon statut",
       "problem": "Focus derrière modale, aucun nom accessible",
       "closure": "Recette candidat focus et nom OK; ordre empilé de fermeture, lecteur d'écran, retour déclencheur et vues non modales à qualifier.",
       "source": "https://github.com/propann/resonance/blob/485b98a51a62e8f7ab638590fce7a1160488891f/docs/AUDIT-INTERFACE-SIGNAL-LAB-2027-01-01.md",
-      "related": []
+      "related": [],
+      "note": "Lot F, a9b9503, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "UI-A07",
@@ -515,7 +487,7 @@
       "id": "UI-A12",
       "priority": "P2",
       "lot": 5,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "rapport UI + candidat PR #4 selon statut",
       "problem": "Attente, source indisponible, erreur, vide, lecture pas partout distingués",
       "closure": "États explicites et action de reprise pour chaque outil; aucune annonce de succès sur échec.",
@@ -523,7 +495,8 @@
       "related": [
         "E13",
         "E10"
-      ]
+      ],
+      "note": "Lot F, a9b9503, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "DK-01",
@@ -583,7 +556,7 @@
       "id": "DK-05",
       "priority": "P1",
       "lot": 4,
-      "status": "PARTIEL",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "reproduction Node, correctifs PR #4 selon statut",
       "problem": "Une source copiée sur 24 pads, six rôles non couverts",
       "closure": "Seuil technique 6 références distinctes; Pro exige 24 sources/variantes réellement différentes et rôles validés.",
@@ -591,7 +564,8 @@
       "related": [
         "Q01",
         "Q02"
-      ]
+      ],
+      "note": "Lot F, a9b9503, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "TRI-01",
@@ -756,13 +730,14 @@
       "id": "N03",
       "priority": "P1",
       "lot": 5,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Reproduction sur frontières factices : Éviction du PCM A, blob URL A encore présente.",
       "problem": "Cache audio : éviction du buffer limitée à 600 secondes, blobUrls reste une Map séparée non bornée ; tout son lu garde une URL jusqu'au changement de racine. Le budget secondes ignore fréquence/canaux.",
       "closure": "Budget bytes pour PCM et blobs, révoquer URL au bon moment, test 10k entrées et réouverture; pas de croissance monotone ni lecture cassée.",
       "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/services/audioBufferCache.ts#L50-L100",
       "related": [],
-      "proof": "AUDIT-LECTURE-EDITION-MIDI-2027-01-01.md"
+      "proof": "AUDIT-LECTURE-EDITION-MIDI-2027-01-01.md",
+      "note": "Lot D, d697292, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N04",
@@ -783,7 +758,7 @@
       "id": "N05",
       "priority": "P1",
       "lot": 2,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Reproduction sur frontières factices : Faux disque octet 1→2, résolveur lit une fois puis rend 1.",
       "problem": "Résolveur cache sur racine + chemin sans empreinte/mtime; remplacement externe du même chemin peut servir l'ancien PCM sans relire.",
       "closure": "Même chemin A→B modifié sous racine inchangée, invalider seulement l'entrée concernée atomiquement, revalider pack et props.",
@@ -792,7 +767,8 @@
         "E06",
         "TRI-10"
       ],
-      "proof": "AUDIT-LECTURE-EDITION-MIDI-2027-01-01.md"
+      "proof": "AUDIT-LECTURE-EDITION-MIDI-2027-01-01.md",
+      "note": "Lot D, d697292, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N06",
@@ -821,7 +797,8 @@
       "source": "https://github.com/propann/resonance/blob/5423e7cb5dcace2d5a22664c8f827ff1763582cc/docs/CONVENTION-KITS-PRO-2027-01-01.md",
       "related": [
         "DK-05"
-      ]
+      ],
+      "note": "Mesuré le 01/01/2027 en lecture seule sur 54 kits : 0 pro, 10 compacts, 36 brouillons, 8 invalides. Voir CONVENTION-KITS.md."
     },
     {
       "id": "Q02",
@@ -935,7 +912,8 @@
       "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/docs/ROADMAP.md",
       "related": [
         "Q05"
-      ]
+      ],
+      "note": "Grande réécriture sans effet visible : à faire à part."
     },
     {
       "id": "D02",
@@ -948,7 +926,8 @@
       "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/docs/ROADMAP.md",
       "related": [
         "S01"
-      ]
+      ],
+      "note": "À faire à part : toucher au rangement demande sa propre recette."
     },
     {
       "id": "D03",
@@ -962,26 +941,28 @@
       "related": [
         "E05",
         "DK-03"
-      ]
+      ],
+      "note": "À faire à part, avec des essais de chargement et d'export."
     },
     {
       "id": "D04",
       "priority": "P2",
       "lot": 5,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "dette documentée (roadmap, pas nouvelle reproduction)",
       "problem": "Redimensionnement colonnes dupliqué, architecture UI à simplifier",
       "closure": "Hook commun validé sur fenêtres courantes et stockage des largeurs.",
       "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/docs/ROADMAP.md",
       "related": [
         "UI-A09"
-      ]
+      ],
+      "note": "Lot F, a9b9503, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "D05",
       "priority": "P2",
       "lot": 4,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "dette documentée (roadmap, pas nouvelle reproduction)",
       "problem": "Conventions JSON/chemins hardware et arborescence test dupliqués; rescan/listPacks typés malgré IPC absent",
       "closure": "Constantes et contrat bridge uniques, test compatibilité et génération de table commune.",
@@ -989,7 +970,8 @@
       "related": [
         "S04",
         "E15"
-      ]
+      ],
+      "note": "Lot F, a9b9503, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "D06",
@@ -1002,7 +984,8 @@
       "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/docs/ROADMAP.md",
       "related": [
         "S09"
-      ]
+      ],
+      "note": "Sources du moteur absentes du dépôt : rien à corriger ici."
     },
     {
       "id": "D07",
@@ -1015,7 +998,8 @@
       "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/docs/ROADMAP.md",
       "related": [
         "Q04"
-      ]
+      ],
+      "note": "0 erreur de style ; la taille du programme reste à réduire."
     },
     {
       "id": "H01",
@@ -1153,7 +1137,7 @@
       "id": "N07",
       "priority": "P1",
       "lot": 3,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Reproduction services réels avec horloge/driver factice (audit 03)",
       "problem": "Fin naturelle : engine isPlaying=false, dernier abonné=true.",
       "closure": "Notifier arrêt naturel, UI transport et curseur corrects.",
@@ -1161,13 +1145,14 @@
       "proof": "AUDIT-LECTURE-EDITION-MIDI-2027-01-01.md",
       "related": [
         "UI-A12"
-      ]
+      ],
+      "note": "Lot C, d697292, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N08",
       "priority": "P1",
       "lot": 3,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Reproduction services réels avec horloge/driver factice (audit 03)",
       "problem": "Pitch +12 : taux effectif 2, position .2 au lieu .4.",
       "closure": "Calcul de position sur taux réel, séparer temps mur et source.",
@@ -1176,13 +1161,14 @@
       "related": [
         "N09",
         "N11"
-      ]
+      ],
+      "note": "Lot C, d697292, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N09",
       "priority": "P1",
       "lot": 3,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Reproduction services réels avec horloge/driver factice (audit 03)",
       "problem": "Seek : rate 2→1, gain -6 dB→0 dB.",
       "closure": "Préserver tous paramètres session, repère et bornes.",
@@ -1192,13 +1178,14 @@
         "N08",
         "N10",
         "N25"
-      ]
+      ],
+      "note": "Lot C, d697292, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N10",
       "priority": "P1",
       "lot": 3,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Reproduction services réels avec horloge/driver factice (audit 03)",
       "problem": "Reverse off conserve buffer reversed (premier PCM -0.25 au lieu +0.5).",
       "closure": "Source immuable, inverse deux fois = original, y compris scrub.",
@@ -1206,13 +1193,14 @@
       "proof": "AUDIT-LECTURE-EDITION-MIDI-2027-01-01.md",
       "related": [
         "N09"
-      ]
+      ],
+      "note": "Lot C, d697292, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N11",
       "priority": "P1",
       "lot": 3,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Reproduction services réels avec horloge/driver factice (audit 03)",
       "problem": "Pause dans boucle .25–.5 : .45 devient .7 hors boucle.",
       "closure": "Modulo identique suivi/pause/reprise et borne valide.",
@@ -1221,13 +1209,14 @@
       "related": [
         "N08",
         "N25"
-      ]
+      ],
+      "note": "Lot C, d697292, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N12",
       "priority": "P1",
       "lot": 3,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Reproduction services réels avec horloge/driver factice (audit 03)",
       "problem": "Carrier rack 96k/3s sur contexte 44.1k : RangeError; 24k produit 7.35s au lieu 4.",
       "closure": "Allocation au taux source ou resampling correct, durée et contenu testés.",
@@ -1235,13 +1224,14 @@
       "proof": "AUDIT-LECTURE-EDITION-MIDI-2027-01-01.md",
       "related": [
         "E16"
-      ]
+      ],
+      "note": "Lot D, d697292, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N13",
       "priority": "P0",
       "lot": 4,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Reproduction services réels avec horloge/driver factice (audit 03)",
       "problem": "Encodage AIFF direct d'une source 48k/.1s : header 44.1k/.1088435s, conforme annoncé.",
       "closure": "Refus taux invalide ou vrai resampling, réouverture durée/pitch, toutes voies d'export.",
@@ -1251,13 +1241,14 @@
         "E12",
         "E16",
         "N14"
-      ]
+      ],
+      "note": "Lot C, d697292, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N14",
       "priority": "P0",
       "lot": 4,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Reproduction services réels avec horloge/driver factice (audit 03)",
       "problem": "AIFF SSND tronqué, erreur reconnue mais conforms=true.",
       "closure": "Valider totalité FORM/COMM/APPL/SSND, JSON, PCM et marqueurs avant conformité; sur erreur refus.",
@@ -1266,13 +1257,14 @@
       "related": [
         "E14",
         "N13"
-      ]
+      ],
+      "note": "Lot C, d697292, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N15",
       "priority": "P0",
       "lot": 4,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Reproduction services réels avec horloge/driver factice (audit 03)",
       "problem": "Quick-kit une source silencieuse → AIF 12s conforme, pic 0; voie moteur sauvegarde.",
       "closure": "Porte commune de vérification, distinguer brouillon intentionnel et sortie prête.",
@@ -1282,13 +1274,14 @@
         "UI-A01",
         "DK-04",
         "N24"
-      ]
+      ],
+      "note": "Lot C, d697292, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N16",
       "priority": "P1",
       "lot": 3,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Reproduction services réels avec horloge/driver factice (audit 03)",
       "problem": "Région inversée/hors plage rend 1 frame nulle.",
       "closure": "Refus bornes/longueur/canaux non valides; pas de phantom sample.",
@@ -1297,13 +1290,14 @@
       "related": [
         "E01",
         "Q05"
-      ]
+      ],
+      "note": "Lot C, d697292, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N17",
       "priority": "P1",
       "lot": 3,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Reproduction services réels avec horloge/driver factice (audit 03)",
       "problem": "Port MIDI raccordé après bind non enregistré ni annoncé.",
       "closure": "Hotplug statechange, ajout/retrait, statut exact et release.",
@@ -1312,13 +1306,14 @@
       "related": [
         "N18",
         "Q05"
-      ]
+      ],
+      "note": "Lot fusions et reprise, ea2c9d9, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N18",
       "priority": "P1",
       "lot": 3,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Reproduction services réels avec horloge/driver factice (audit 03)",
       "problem": "MIDI désactivé sans release; MIDI→PC heldNotes vide mais rack noteOff absent.",
       "closure": "Note ownership, panic des deux moteurs, test déconnexion et changements d'entrée.",
@@ -1327,13 +1322,14 @@
       "related": [
         "N17",
         "N26"
-      ]
+      ],
+      "note": "Lot fusions et reprise, ea2c9d9, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N19",
       "priority": "P0",
       "lot": 3,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Reproduction services réels avec horloge/driver factice (audit 03)",
       "problem": "Micro factice acquis puis constructeur MediaRecorder échoue : track.stop absent.",
       "closure": "Finally de toutes pistes/nœuds/timers, erreur visible, test chaque exception.",
@@ -1342,13 +1338,14 @@
       "related": [
         "Q08",
         "N20"
-      ]
+      ],
+      "note": "Lot fusions et reprise, ea2c9d9, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N20",
       "priority": "P0",
       "lot": 3,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Reproduction services réels avec horloge/driver factice (audit 03)",
       "problem": "Autorisation micro fictive résolue après fermeture : capture démarre, piste non arrêtée.",
       "closure": "Session d'acquisition annulable, aucun démarrage tardif, arrêt tracks et minuteurs.",
@@ -1357,13 +1354,14 @@
       "related": [
         "N19",
         "Q08"
-      ]
+      ],
+      "note": "Lot fusions et reprise, ea2c9d9, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N21",
       "priority": "P1",
       "lot": 3,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Reproduction services réels avec horloge/driver factice (audit 03)",
       "problem": "Rack setState resolve malgré module activé en échec; moduleCount 0.",
       "closure": "État module dégradé explicite; refus export strict ou bypass validé.",
@@ -1372,13 +1370,14 @@
       "related": [
         "S09",
         "N23"
-      ]
+      ],
+      "note": "Lot D, d697292, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N22",
       "priority": "P1",
       "lot": 3,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Reproduction services réels avec horloge/driver factice (audit 03)",
       "problem": "dispose pendant création async : moduleCount 1 ensuite, nouveau node non disposé.",
       "closure": "Invalider génération avant destruction, libérer créations tardives.",
@@ -1386,13 +1385,14 @@
       "proof": "AUDIT-LECTURE-EDITION-MIDI-2027-01-01.md",
       "related": [
         "N21"
-      ]
+      ],
+      "note": "Lot D, d697292, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N23",
       "priority": "P1",
       "lot": 3,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Reproduction services réels avec horloge/driver factice (audit 03)",
       "problem": "ensureWorklet rejet mis en cache, deuxième tentative ne relance pas addModule.",
       "closure": "Évincer échecs, délai/retry et coalescence des seuls chargements valides.",
@@ -1400,13 +1400,14 @@
       "proof": "AUDIT-LECTURE-EDITION-MIDI-2027-01-01.md",
       "related": [
         "N21"
-      ]
+      ],
+      "note": "Lot D, d697292, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N24",
       "priority": "P1",
       "lot": 4,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Nouvelle lecture statique (audit 03), reproduction à écrire",
       "problem": "Moteurs buildKit annonce succès sans attendre sauvegardes; App intercepte erreur disque.",
       "closure": "Un seul reçu asynchrone vérifié, succès seulement après les deux écritures, disque plein/déconnecté.",
@@ -1416,13 +1417,14 @@
         "E13",
         "S05",
         "N15"
-      ]
+      ],
+      "note": "Lot D, d697292, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N25",
       "priority": "P1",
       "lot": 3,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Nouvelle lecture statique (audit 03), reproduction à écrire",
       "problem": "Waveform joue buffer zone avec offset, finishScrub transmet temps absolu au buffer local.",
       "closure": "Repères absolu/local cohérents, zone 2–3 s et scrub 2.5 = .5, pause/reprise.",
@@ -1431,13 +1433,14 @@
       "related": [
         "N09",
         "N11"
-      ]
+      ],
+      "note": "Lot D, d697292, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N26",
       "priority": "P1",
       "lot": 3,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Nouvelle lecture statique (audit 03), reproduction à écrire",
       "problem": "Moteurs noteOn puis await render, noteOff non en finally si rejet.",
       "closure": "Libérer la note à toute issue, annulation changement moteur, retry après erreur.",
@@ -1446,13 +1449,14 @@
       "related": [
         "N18",
         "N21"
-      ]
+      ],
+      "note": "Lot D, d697292, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N27",
       "priority": "P1",
       "lot": 2,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Reproduction CLI/codec/lecture sur fixture (audit 04)",
       "problem": "Hydratation efface canaux/mesures/favori/évaluation pourtant fournis; 48k/24b/stéréo inventés si inconnus.",
       "closure": "Champs validés et provenance conservés, inconnues null, réouverture des métadonnées et UI.",
@@ -1461,7 +1465,8 @@
       "related": [
         "UI-A08",
         "S07"
-      ]
+      ],
+      "note": "Lot B, b276583, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N28",
@@ -1483,7 +1488,7 @@
       "id": "N29",
       "priority": "P1",
       "lot": 1,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Reproduction CLI/codec/lecture sur fixture (audit 04)",
       "problem": "WAV invalide dans dossier canonique AZ ignoré, apply exit0.",
       "closure": "Séparer déjà rangé de contenu vérifié, rapport des ignorés et recette d'intégrité.",
@@ -1492,7 +1497,8 @@
       "related": [
         "TRI-01",
         "N38"
-      ]
+      ],
+      "note": "Lot B, b276583, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N30",
@@ -1533,7 +1539,7 @@
       "id": "N32",
       "priority": "P0",
       "lot": 1,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Reproduction CLI/codec/lecture sur fixture (audit 04)",
       "problem": "WAV LIST/INFO/INAM perdu à la normalisation, source originale retirée.",
       "closure": "Master immutable avec chunks natifs, dérivé explicite et SHA, aucune suppression du master.",
@@ -1542,7 +1548,8 @@
       "related": [
         "E16",
         "S02"
-      ]
+      ],
+      "note": "Lot B, b276583, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N33",
@@ -1564,7 +1571,7 @@
       "id": "N34",
       "priority": "P1",
       "lot": 3,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Reproduction CLI/codec/lecture sur fixture (audit 04)",
       "problem": "system_alert et breakfast_hit .12s reconnus boucle 1 mesure sans BPM.",
       "closure": "Tokenisation et preuve structure, mesures inconnues si pas de tempo.",
@@ -1573,7 +1580,8 @@
       "related": [
         "N44",
         "N45"
-      ]
+      ],
+      "note": "Lot B, b276583, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N35",
@@ -1644,7 +1652,7 @@
       "id": "N39",
       "priority": "P1",
       "lot": 1,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Reproduction CLI/codec/lecture sur fixture (audit 04)",
       "problem": "Simulation propose deux cibles identiques, application met un suffixe à la seconde.",
       "closure": "Même plan et réserve de noms entre simulation/application, liste exhaustive.",
@@ -1652,7 +1660,8 @@
       "proof": "AUDIT-TRI-INTEGRITE-2027-01-01.md",
       "related": [
         "TRI-04"
-      ]
+      ],
+      "note": "Lot B, b276583, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N40",
@@ -1674,7 +1683,7 @@
       "id": "N41",
       "priority": "P0",
       "lot": 2,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Reproduction CLI/codec/lecture sur fixture (audit 04)",
       "problem": "Arrêt après remplacement snapshot avant retrait journal : lecteur app ressuscite une entrée absente.",
       "closure": "Checkpoint journal dans snapshot, séquences idempotentes, crash à chaque étape.",
@@ -1684,13 +1693,14 @@
         "S03",
         "N30",
         "N40"
-      ]
+      ],
+      "note": "Lot B, b276583, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N42",
       "priority": "P1",
       "lot": 3,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Reproduction CLI/codec/lecture sur fixture (audit 04)",
       "problem": "Sous-gain 1/1 sans plafond atteint mais vérificateur exit0.",
       "closure": "Verdicts séparés intégrité/niveau et exception explicitée, pas de vert global faux.",
@@ -1699,7 +1709,8 @@
       "related": [
         "S08",
         "N38"
-      ]
+      ],
+      "note": "Lot B, b276583, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N43",
@@ -1724,7 +1735,7 @@
       "id": "N44",
       "priority": "P1",
       "lot": 2,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Reproduction CLI/codec/lecture sur fixture (audit 04)",
       "problem": "Rebuild: prise n°99 devient BPM 99; MP3 déclaré WAV.",
       "closure": "Grammaire non ambiguë, étiquette déclarée/non mesurée, codec réellement lu.",
@@ -1734,13 +1745,14 @@
         "S03",
         "N27",
         "N34"
-      ]
+      ],
+      "note": "Lot B, b276583, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N45",
       "priority": "P1",
       "lot": 3,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Reproduction CLI/codec/lecture sur fixture (audit 04)",
       "problem": "Writer kick loop avec VocalPack → dossier vocals, propre vérificateur refuse.",
       "closure": "Un seul moteur destination/contrôle, type et structure prioritaires sur token vendeur.",
@@ -1749,7 +1761,8 @@
       "related": [
         "N43",
         "N34"
-      ]
+      ],
+      "note": "Lot B, b276583, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N46",
@@ -1774,7 +1787,7 @@
       "id": "N47",
       "priority": "P1",
       "lot": 2,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Vrais handlers IPC en VM avec frontières factices (audit 05)",
       "problem": "fs:setRoot accepte un fichier ordinaire en tant que racine.",
       "closure": "Autoriser uniquement répertoire réel sélectionné, non système, refus explicite et configuration intacte.",
@@ -1783,13 +1796,14 @@
       "related": [
         "N55",
         "N56"
-      ]
+      ],
+      "note": "Lot A, b276583, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N48",
       "priority": "P0",
       "lot": 1,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Vrais handlers IPC en VM avec frontières factices (audit 05)",
       "problem": "fs:remove retire récursivement une cible devenue répertoire avec fichier non lié.",
       "closure": "Suppression fichier ordinaire, type+empreinte/identité, aucun retrait récursif; test cible remplacée.",
@@ -1798,13 +1812,14 @@
       "related": [
         "E09",
         "N56"
-      ]
+      ],
+      "note": "Lot A, b276583, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N49",
       "priority": "P0",
       "lot": 1,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Vrais handlers IPC en VM avec frontières factices (audit 05)",
       "problem": "Écriture IPC sans token réussit malgré lease détenu.",
       "closure": "Lease exigé pour chaque mutation et processus, refus sans token, cohérence UI/CLI.",
@@ -1814,13 +1829,14 @@
         "S01",
         "N06",
         "N51"
-      ]
+      ],
+      "note": "Lot A, b276583, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N50",
       "priority": "P0",
       "lot": 2,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Vrais handlers IPC en VM avec frontières factices (audit 05)",
       "problem": "Config principale corrompue et backup valide, échec écriture temporaire: backup écrasé et succès annoncé.",
       "closure": "Réserve dernière version valide, transaction, erreurs propagées, récupération avant patch.",
@@ -1829,13 +1845,14 @@
       "related": [
         "E13",
         "S06"
-      ]
+      ],
+      "note": "Lot A, b276583, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N51",
       "priority": "P1",
       "lot": 1,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Vrais handlers IPC en VM avec frontières factices (audit 05)",
       "problem": "Verrou actif vide (0 octet), propriétaire indéterminable à partir du fichier.",
       "closure": "ID lot et propriétaire/PID/identité durable; reprise contrôlée, jamais retrait automatique.",
@@ -1845,13 +1862,14 @@
         "N40",
         "N49",
         "N57"
-      ]
+      ],
+      "note": "Lot A, b276583, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N52",
       "priority": "P0",
       "lot": 2,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Vrais handlers IPC en VM avec frontières factices (audit 05)",
       "problem": "Lecture partielle attendue racine A après changement B retourne contenu B.",
       "closure": "Garde racine/ID obligatoire pour scans et lectures partielles, annuler changement en lot.",
@@ -1860,13 +1878,14 @@
       "related": [
         "E09",
         "N05"
-      ]
+      ],
+      "note": "Lot A, b276583, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N53",
       "priority": "P1",
       "lot": 4,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Vrais handlers IPC en VM avec frontières factices (audit 05)",
       "problem": "Détection OP-1 racine obsolète, stockage annonce aucune racine.",
       "closure": "Redétection de structure/identité avant tout transfert, statut cohérent et déconnexion.",
@@ -1875,13 +1894,14 @@
       "related": [
         "E14",
         "Q03"
-      ]
+      ],
+      "note": "Lot fusions et reprise, ea2c9d9, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N54",
       "priority": "P0",
       "lot": 1,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Vrais handlers IPC en VM avec frontières factices (audit 05)",
       "problem": "Stop d'un outil libère registre avant vrai close; arrivée nouvelle session, ancien close efface son statut.",
       "closure": "Run ID unique, attendre fermeture, état et verrou conservés jusqu'à fin, aucun recouvrement.",
@@ -1890,13 +1910,14 @@
       "related": [
         "S06",
         "N49"
-      ]
+      ],
+      "note": "Lot A, b276583, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N55",
       "priority": "P0",
       "lot": 1,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Vrais handlers IPC en VM avec frontières factices (audit 05)",
       "problem": "Écriture à travers un lien suspendu crée fichier dans un frère fictif hors racine.",
       "closure": "Refuser liens/jonctions non résolus et erreurs realpath, vérifier composants, test Windows/Linux isolé.",
@@ -1906,13 +1927,14 @@
         "N37",
         "N47",
         "N56"
-      ]
+      ],
+      "note": "Lot A, b276583, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N56",
       "priority": "P0",
       "lot": 1,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Vrais handlers IPC en VM avec frontières factices (audit 05)",
       "problem": "Suppression récursive accepte la racine elle-même et l'efface (temp fixture).",
       "closure": "Racine/dossiers gérés protégés, supprimer fichiers uniquement sous plan, test aucune perte.",
@@ -1921,13 +1943,14 @@
       "related": [
         "N48",
         "N55"
-      ]
+      ],
+      "note": "Lot A, b276583, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N57",
       "priority": "P1",
       "lot": 1,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Vrais handlers IPC en VM avec frontières factices (audit 05)",
       "problem": "Unlock échoue, l'ancien verrou mémoire reste bloquant après retrait contrôlé du verrou de fixture.",
       "closure": "État erreur et récupération déterministe; ne pas libérer verrou tiers.",
@@ -1936,13 +1959,14 @@
       "related": [
         "N51",
         "S06"
-      ]
+      ],
+      "note": "Lot A, b276583, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N58",
       "priority": "P0",
       "lot": 2,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Vrais handlers IPC en VM avec frontières factices (audit 05)",
       "problem": "Choix de pochette commencé A, changement B pendant dialogue, opération écrit B et annonce succès.",
       "closure": "Capturer racine au lancement, revalider ou annuler après choix; paire pack/pochette durable.",
@@ -1951,13 +1975,14 @@
       "related": [
         "S05",
         "N52"
-      ]
+      ],
+      "note": "Lot A, b276583, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N59",
       "priority": "P1",
       "lot": 2,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Services nommage/export sur fixtures (audit 05)",
       "problem": "Nommer/ranger par lot propose ancien dossier, diskPath inchangé et renommage perdu au refresh.",
       "closure": "Plan canonique unique, ID stable, transaction réelle ou aperçu explicite; test après reprise.",
@@ -1966,13 +1991,14 @@
       "related": [
         "E06",
         "S07"
-      ]
+      ],
+      "note": "Lot D, d697292, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N60",
       "priority": "P1",
       "lot": 4,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Services nommage/export sur fixtures (audit 05)",
       "problem": "Export ZIP du nommage sur métadonnées non chargées échoue Son indisponible.",
       "closure": "Passer résolveur partagé, bilan clair, relecture des WAV.",
@@ -1980,13 +2006,14 @@
       "proof": "AUDIT-DESKTOP-IPC-SECURITE-2027-01-01.md",
       "related": [
         "UI-A02"
-      ]
+      ],
+      "note": "Lot D, d697292, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N61",
       "priority": "P1",
       "lot": 4,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Services nommage/export sur fixtures (audit 05)",
       "problem": "ZIP du nommage contient ID UI f-kicks et nom sans .wav.",
       "closure": "Chemins canoniques normalisés, extension/format validés et collisions refusées.",
@@ -1995,13 +2022,14 @@
       "related": [
         "N59",
         "N60"
-      ]
+      ],
+      "note": "Lot D, d697292, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N62",
       "priority": "P1",
       "lot": 4,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "npm audit daté 01/01/2027 (lock candidat, pas test exploit)",
       "problem": "Audit npm lock : 32 entrées signalées (4 critical/11 high/17 moderate); omit=dev 0 ne qualifie pas runtime/bundle.",
       "closure": "Trier avis et exposition réelle, versions compatibles, SBOM distribution, recette installée; pas de force update.",
@@ -2010,13 +2038,14 @@
       "related": [
         "E15",
         "N67"
-      ]
+      ],
+      "note": "Lot F, a9b9503, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N63",
       "priority": "P1",
       "lot": 4,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Constat configuration/code (audit 05)",
       "problem": "Lanceur annonce Node18+, chokidar5 verrouillé exige >=20.19; npm install et pas de test version.",
       "closure": "Déclarer LTS supportée, npm ci, recette installateur/offline et vérification version.",
@@ -2025,13 +2054,14 @@
       "related": [
         "E15",
         "N67"
-      ]
+      ],
+      "note": "Lot E, 83b488e, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N64",
       "priority": "P1",
       "lot": 4,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Constat configuration/code (audit 05)",
       "problem": "Vite dev écoute 0.0.0.0 malgré application local-first.",
       "closure": "Loopback par défaut, opt-in réseau, tests exposition uniquement environnement isolé.",
@@ -2040,13 +2070,14 @@
       "related": [
         "N62",
         "N65"
-      ]
+      ],
+      "note": "Lot E, 83b488e, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N65",
       "priority": "P1",
       "lot": 4,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Constat configuration/code (audit 05)",
       "problem": "IPC ne valide pas sender/frame, pas de limites navigation/window-open ni liste autorisée URL dev.",
       "closure": "Validation sender/origine et frame principale, navigation/capacités limitées; test Electron installé.",
@@ -2056,25 +2087,27 @@
         "N47",
         "N55",
         "N64"
-      ]
+      ],
+      "note": "Lot A, b276583, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N66",
       "priority": "P2",
       "lot": 5,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Constat configuration/code (audit 05)",
       "problem": ".env.example et commentaire Vite AI Studio/Gemini obsolètes, besoin API non établi.",
       "closure": "Corriger doc local-first, variables réellement utilisées, aucune clé inventée ni demande inutile.",
       "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/.env.example",
       "proof": "AUDIT-DESKTOP-IPC-SECURITE-2027-01-01.md",
-      "related": []
+      "related": [],
+      "note": "Lot E, 83b488e, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N67",
       "priority": "P1",
       "lot": 4,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Constat configuration/code (audit 05)",
       "problem": "Aucune workflow GitHub dans arbre; preuve installateur/runtime non automatisée alors que build web seul est vert.",
       "closure": "Porte locale reproductible (sans CI payante imposée), versions figées, installateurs/hashes et rapport SHA.",
@@ -2084,25 +2117,27 @@
         "E15",
         "N62",
         "Q03"
-      ]
+      ],
+      "note": "Lot E, 83b488e, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "U13",
       "priority": "P1",
       "lot": 5,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "captures + code",
       "problem": "Explorateurs distincts ; 100/100/80 fichiers affichés dans les studios, pas de navigation de dossiers commune.",
       "closure": "Composant et filtre canonique communs, pagination/virtualisation, même sélection et drag/écoute; 105 sources et 2 niveaux.",
       "source": "https://github.com/propann/resonance/blob/5f1e39c20283d1be1efba538e9c950d24809c2ef/src/components/Op1KitBuilderModal.tsx",
       "proof": "AUDIT-NAVIGATION-SYNTH-2027-01-01.md",
-      "related": []
+      "related": [],
+      "note": "Lot fusions et reprise, ea2c9d9, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "U14",
       "priority": "P1",
       "lot": 5,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "captures + code",
       "problem": "Catalogue kits/patches plat, sans style ni clic d'édition; profondeur limitée.",
       "closure": "Arbre par type/style confirmé/chemin, clic charge le projet, aperçu séparé, réglages préservés, pas d'écrasement.",
@@ -2111,13 +2146,14 @@
       "related": [
         "U13",
         "N74"
-      ]
+      ],
+      "note": "Lot fusions et reprise, ea2c9d9, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "U15",
       "priority": "P1",
       "lot": 5,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "captures + décision opérateur",
       "problem": "Carte 2D vide sur captures (0 mesuré); compteurs stock/index ambigus, navigation 3D demandée.",
       "closure": "3D orbitable, pan/zoom, axes mesurés, filtres, sélection/écoute et état vide utile, aucun point inventé.",
@@ -2125,13 +2161,14 @@
       "proof": "AUDIT-NAVIGATION-SYNTH-2027-01-01.md",
       "related": [
         "U13"
-      ]
+      ],
+      "note": "Lot fusions et reprise, ea2c9d9, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N68",
       "priority": "P1",
       "lot": 2,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "reproduction fixture",
       "problem": "ID kicks périmé et chemin percs donnent deux feuilles.",
       "closure": "Chemin connu prioritaire, ID secours si chemin absent; test d'exclusion.",
@@ -2141,13 +2178,14 @@
         "N27",
         "N30",
         "U13"
-      ]
+      ],
+      "note": "Lot fusions et reprise, ea2c9d9, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N69",
       "priority": "P0",
       "lot": 4,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "reproduction fixture",
       "problem": "AIFC tronqué 1152 octets (1 frame) accepté et décodé en 264596 frames.",
       "closure": "Refus taille/chunks/PCM incohérents; pas de lecture ou export trompeur.",
@@ -2156,13 +2194,14 @@
       "related": [
         "N14",
         "N74"
-      ]
+      ],
+      "note": "Lot C, d697292, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N70",
       "priority": "P1",
       "lot": 4,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "reproduction fixture",
       "problem": "Codec fl32 accepté comme PCM16.",
       "closure": "Refus des codecs non pris en charge, bits/canaux/taux bornés.",
@@ -2170,13 +2209,14 @@
       "proof": "AUDIT-NAVIGATION-SYNTH-2027-01-01.md",
       "related": [
         "N69"
-      ]
+      ],
+      "note": "Lot C, d697292, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N71",
       "priority": "P1",
       "lot": 4,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "reproduction fixture",
       "problem": "Patch avec fréquence négative, ADSR vide, version 99 et knob négatif encodé/relu.",
       "closure": "Schéma strict + préserver réglages valides à la réouverture.",
@@ -2184,13 +2224,14 @@
       "proof": "AUDIT-NAVIGATION-SYNTH-2027-01-01.md",
       "related": [
         "N74"
-      ]
+      ],
+      "note": "Lot C, d697292, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N72",
       "priority": "P1",
       "lot": 4,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "reproduction fixture",
       "problem": "SSND offset=4 incohérent ignoré.",
       "closure": "Refuser offset/contenu non conforme ou interpréter un offset valide.",
@@ -2198,13 +2239,14 @@
       "proof": "AUDIT-NAVIGATION-SYNTH-2027-01-01.md",
       "related": [
         "N69"
-      ]
+      ],
+      "note": "Lot C, d697292, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N73",
       "priority": "P1",
       "lot": 3,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "reproduction fixture",
       "problem": "30 kHz/96 kHz donne RMS alias 0,519 à 44,1 kHz dans fitSynthFrames.",
       "closure": "Rééchantillonnage anti-repliement, seuil mesuré et tests.",
@@ -2212,13 +2254,14 @@
       "proof": "AUDIT-NAVIGATION-SYNTH-2027-01-01.md",
       "related": [
         "E12"
-      ]
+      ],
+      "note": "Lot C, d697292, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N74",
       "priority": "P0",
       "lot": 4,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "constat statique + décision opérateur",
       "problem": "Studio Field stéréo alors que l'utilisateur n'a que l'OP-1 OG; IPC .aif arbitraire, écrase puis contrôle taille.",
       "closure": "Cible OG uniquement, encodeur OG mono 6s, validation IPC, no-overwrite et intégrité, qualification réelle ultérieure.",
@@ -2227,19 +2270,21 @@
       "related": [
         "E14",
         "E07"
-      ]
+      ],
+      "note": "Lot fusions et reprise, ea2c9d9, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N75",
       "priority": "P1",
       "lot": 5,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "constat statique",
       "problem": "chooseSample asynchrone sans génération, résultat tardif peut écraser nouveau projet.",
       "closure": "Test A/B résolutions inversées, annulation à fermeture.",
       "source": "https://github.com/propann/resonance/blob/5f1e39c20283d1be1efba538e9c950d24809c2ef/src/components/SynthKitBuilderModal.tsx",
       "proof": "AUDIT-NAVIGATION-SYNTH-2027-01-01.md",
-      "related": []
+      "related": [],
+      "note": "Lot fusions et reprise, ea2c9d9, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N76",
@@ -2278,7 +2323,7 @@
       "id": "N78",
       "priority": "P1",
       "lot": 4,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "reproduction fixture",
       "problem": "Garde IPC OG accepte 4410 frames nulles.",
       "closure": "Contrôle de signal AC/validité, avertissement et confirmation si silence volontaire.",
@@ -2287,13 +2332,14 @@
       "related": [
         "N15",
         "N74"
-      ]
+      ],
+      "note": "Lot A, b276583, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N79",
       "priority": "P0",
       "lot": 4,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "reproduction store simulé",
       "problem": "Refresh tardif A remplace B, stockage B associé aux packs A.",
       "closure": "Annuler résultats obsolètes et lier détection/stockage/session.",
@@ -2302,13 +2348,14 @@
       "related": [
         "N53",
         "N81"
-      ]
+      ],
+      "note": "Lot fusions et reprise, ea2c9d9, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N80",
       "priority": "P1",
       "lot": 3,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "reproduction numérique + chemin App statique",
       "problem": "Enregistreur génère preview WAV pic 0,977 mais App sauvegarde PCM non normalisé pic 0,05, métadonnées -0,2dBFS.",
       "closure": "Même PCM écouté, mesuré, sauvé; source préservée; traitement optionnel.",
@@ -2317,13 +2364,14 @@
       "related": [
         "E16",
         "N27"
-      ]
+      ],
+      "note": "Lot D, d697292, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N81",
       "priority": "P0",
       "lot": 4,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "reproduction IPC simulé",
       "problem": "Deux dossiers ressemblant à OP-1 : choisit automatiquement premier, copie ordinaire, aucune identité/modèle.",
       "closure": "Choix explicite du volume, profil attesté, refuser ambiguïté et changement.",
@@ -2333,13 +2381,14 @@
         "N53",
         "N74",
         "N79"
-      ]
+      ],
+      "note": "Lot fusions et reprise, ea2c9d9, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N82",
       "priority": "P0",
       "lot": 4,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "reproduction IPC simulé",
       "problem": "Stockage compte 34 drum directs, ignore sous-dossiers/synth; capacité firmware non exposée.",
       "closure": "Inventaire par famille et profil firmware confirmé, vérifier octets et slots avant transfert.",
@@ -2348,13 +2397,14 @@
       "related": [
         "E07",
         "N81"
-      ]
+      ],
+      "note": "Lot fusions et reprise, ea2c9d9, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N83",
       "priority": "P1",
       "lot": 5,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "constat statique",
       "problem": "Header et aide annoncent synth Field stéréo, marqueurs drum 0..4095 obsolètes.",
       "closure": "Harmoniser OG original et aide ; format Field archivé hors parcours OG.",
@@ -2362,13 +2412,14 @@
       "proof": "AUDIT-OP1-ORIGINAL-COMPAT-2027-01-01.md",
       "related": [
         "N74"
-      ]
+      ],
+      "note": "Lot F, a9b9503, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N84",
       "priority": "P1",
       "lot": 4,
-      "status": "OUVERT",
+      "status": "PARTIEL",
       "evidence": "constat statique",
       "problem": "Canal MIDI non sélectionnable, plage 24–47 fixée, vélocité drum/synth ignorée; sortie/clock/CC non implémentés.",
       "closure": "Canal et plage calibrable, vélocité et diagnostic; distinguer fonctions futures et tests matériels.",
@@ -2377,13 +2428,14 @@
       "related": [
         "N17",
         "N18"
-      ]
+      ],
+      "note": "Première note MIDI réglable (d697292). Restent la recette avec l'appareil, la sortie, l'horloge et les CC."
     },
     {
       "id": "N85",
       "priority": "P1",
       "lot": 3,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "constat statique",
       "problem": "Aperçu drum impose loop:false et note-off ignoré, 2 modes logiciels vs 3 physiques.",
       "closure": "Prévisualisation et représentation des modes réels OG, tests de lecture et export.",
@@ -2392,13 +2444,14 @@
       "related": [
         "N09",
         "N74"
-      ]
+      ],
+      "note": "Lot D, d697292, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N86",
       "priority": "P0",
       "lot": 1,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "reproduction CLI sur fixture synthétique",
       "problem": "Audit kits PR #14 : option --json sur un .pack.json existant écrase le pack par le rapport, exit 0.",
       "closure": "Sortie rapport distincte et confinée; refus écrasement et liens/alias; écriture exclusive, test --json et --md; stock intact.",
@@ -2408,7 +2461,8 @@
         "N77",
         "N37",
         "N06"
-      ]
+      ],
+      "note": "Lot fusions et reprise, ea2c9d9, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N87",
@@ -2428,7 +2482,7 @@
       "id": "N88",
       "priority": "P0",
       "lot": 6,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "contre-recette synthétique exécutée",
       "problem": "Le CLI proposition --out écrase le WAV source, annonce no_file_was_modified; le .tmp du cache suit un lien vers un original.",
       "closure": "Refus sortie/cache dans stock et chemins existants non attestés, écriture exclusive, temporaire unique et verrou, tests SHA intacts.",
@@ -2440,13 +2494,14 @@
         "E09"
       ],
       "proofV2": "CONTRE-RECETTE-IA-AUDIO-V2-2027-01-01.md",
-      "counterRecipeV2": "Ancien écrasement refusé ; cache créé dans le stock (CLI exit 0)."
+      "counterRecipeV2": "Ancien écrasement refusé ; cache créé dans le stock (CLI exit 0).",
+      "note": "Lot E, 83b488e, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N89",
       "priority": "P0",
       "lot": 6,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "contre-recette synthétique exécutée",
       "problem": "Mode --dir lit un WAV symbolique externe; read_bytes puis découpe n’est pas une lecture bornée.",
       "closure": "Réutiliser lecture confinée et bornée; refuser lien/reparse et surtaille avant lecture.",
@@ -2457,13 +2512,14 @@
         "N38"
       ],
       "proofV2": "CONTRE-RECETTE-IA-AUDIO-V2-2027-01-01.md",
-      "counterRecipeV2": "--dir refuse les liens ; le constructeur de corpus copie un WAV externe via lien."
+      "counterRecipeV2": "--dir refuse les liens ; le constructeur de corpus copie un WAV externe via lien.",
+      "note": "Lot E, 83b488e, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N90",
       "priority": "P0",
       "lot": 6,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "contre-recette synthétique exécutée",
       "problem": "Constructeur corpus deux sources même nom : destination écrasée, manifeste SHA divergent, exit 0.",
       "closure": "Noms uniques; aucun overwrite; valider fichiers, chemin unique et SHA avant publication.",
@@ -2474,13 +2530,14 @@
         "E06"
       ],
       "proofV2": "CONTRE-RECETTE-IA-AUDIO-V2-2027-01-01.md",
-      "counterRecipeV2": "Noms uniques et SHA corrects ; labels.json via lien écrase le WAV source, exit 0."
+      "counterRecipeV2": "Noms uniques et SHA corrects ; labels.json via lien écrase le WAV source, exit 0.",
+      "note": "Lot E, 83b488e, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N91",
       "priority": "P0",
       "lot": 6,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "contre-recette synthétique exécutée",
       "problem": "WAV conteneurs distincts mais PCM identique présents dans les deux splits; SHA fichier ne prouve pas l’indépendance.",
       "closure": "Dédup PCM canonique et groupement variantes, séparation train/calibration/test, validation avant benchmark.",
@@ -2491,13 +2548,14 @@
         "N43"
       ],
       "proofV2": "CONTRE-RECETTE-IA-AUDIO-V2-2027-01-01.md",
-      "counterRecipeV2": "Dédup PCM de la fixture réussie ; validateur accepte un groupe partagé train/calibration."
+      "counterRecipeV2": "Dédup PCM de la fixture réussie ; validateur accepte un groupe partagé train/calibration.",
+      "note": "Lot E, 83b488e, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N92",
       "priority": "P1",
       "lot": 6,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "constat statique",
       "problem": "Secours CPU évalué sans tête supervisée entraînée, et tête chargée sans provenance stricte; seuil ajusté sur train.",
       "closure": "Même tête épinglée et validée CPU/GPU, trois splits indépendants, cache froid/chaud et scores par famille.",
@@ -2508,13 +2566,14 @@
         "N43"
       ],
       "proofV2": "CONTRE-RECETTE-IA-AUDIO-V2-2027-01-01.md",
-      "counterRecipeV2": "Tête partagée dans le bench ; CLI accepte une tête checksummée mais provenance incompatible."
+      "counterRecipeV2": "Tête partagée dans le bench ; CLI accepte une tête checksummée mais provenance incompatible.",
+      "note": "Lot E, 83b488e, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N93",
       "priority": "P1",
       "lot": 6,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "contre-recette synthétique exécutée",
       "problem": "Index étranger ou périmé : l’API attribue le cosinus de l’ancien SHA au contenu nouveau.",
       "closure": "Valider scope complet, schéma et SHA actuel avant résultat, réindexer les périmés.",
@@ -2524,13 +2583,14 @@
         "N89",
         "N92",
         "E06"
-      ]
+      ],
+      "note": "Lot E, 83b488e, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N94",
       "priority": "P1",
       "lot": 6,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "contre-recette synthétique exécutée",
       "problem": "Les indices des embeddings absents décalent les unions de clusters : deux groupes attendus, un obtenu.",
       "closure": "Identités stables et uniques des lignes, séparation exact/voisins, fixture clairsemée verte.",
@@ -2538,13 +2598,14 @@
       "proof": "CONTRE-RECETTE-CLAP2-RECHERCHE-2027-01-01.md",
       "related": [
         "N91"
-      ]
+      ],
+      "note": "Lot E, 83b488e, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N95",
       "priority": "P1",
       "lot": 6,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "constat statique calculé",
       "problem": "Déduplication et API construisent deux fois une matrice N×N et des boucles quadratiques : 84 Gio pour une matrice à 106181 sons.",
       "closure": "Recherche à mémoire bornée, annulation et mesure de charge, aucune matrice dense.",
@@ -2552,13 +2613,14 @@
       "proof": "CONTRE-RECETTE-CLAP2-RECHERCHE-2027-01-01.md",
       "related": [
         "N94"
-      ]
+      ],
+      "note": "Lot E, 83b488e, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N96",
       "priority": "P1",
       "lot": 6,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "contre-recette synthétique exécutée",
       "problem": "Layout Python diverge sur six touches OG, duplique le même SHA, accepte un multi-son.",
       "closure": "Un seul plan OG PR21, candidats natifs vérifiés, aucun doublon/ambiguïté ni tranche inventée.",
@@ -2568,13 +2630,14 @@
         "N15",
         "N91",
         "N93"
-      ]
+      ],
+      "note": "Lot E, 83b488e, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "N97",
       "priority": "P1",
       "lot": 6,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "contre-recette synthétique exécutée",
       "problem": "Proposition de découpe compte les onsets mais ne livre aucune borne native.",
       "closure": "Réutiliser la chaîne de découpe commune, régions exactes et refus des ambiguïtés.",
@@ -2582,7 +2645,8 @@
       "proof": "CONTRE-RECETTE-CLAP2-RECHERCHE-2027-01-01.md",
       "related": [
         "N96"
-      ]
+      ],
+      "note": "Lot E, 83b488e, branche fix/interface-intuitive-2027-01-01 : corrigé et couvert par les contrôles locaux ; pas de recette sur le vrai OP-1."
     },
     {
       "id": "DK05",
@@ -2833,5 +2897,11 @@
   "lot4": {
     "branch": "fix/qualite-conservation",
     "note": "Contre-recette LOT02 (4 contre-exemples) + N76/N77/DK05. Tests: lot02b 7/7, lot04 3/3, vitest 394/394."
+  },
+  "lotInterface": {
+    "branch": "fix/interface-intuitive-2027-01-01",
+    "sha": "a9b9503",
+    "tests": "646/646 Vitest, 0 vulnérabilité npm connue",
+    "note": "Lots A à F. Application construite essayée sur une bibliothèque fabriquée, jamais sur la vraie."
   }
 }

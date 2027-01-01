@@ -1,3 +1,5 @@
+import { calculateTruePeakDb, measureLufs } from './audioLoudnessStandard';
+import { LIBRARY_TRUE_PEAK_DB, TARGET_LUFS_LOOP } from './audioTargets';
 import JSZip from 'jszip';
 import { ONE_SHOT_PLAN_VERSION, validatedFrameRegions, type OneShotOptions } from './oneShotPlan';
 import { BatchConvertSettings, SampleItem, SliceRegion } from '../types/sample';
@@ -85,7 +87,6 @@ export function audioBufferToWavBlob(
 
   // Remove DC offset & calculate metrics
   let maxPeak = 0;
-  let sumSquares = 0;
   for (let c = 0; c < numChannels; c++) {
     const data = channels[c];
     if (removeDc) {
@@ -97,19 +98,17 @@ export function audioBufferToWavBlob(
     for (let i = 0; i < length; i++) {
       const absVal = Math.abs(data[i]);
       if (absVal > maxPeak) maxPeak = absVal;
-      sumSquares += data[i] * data[i];
     }
   }
 
   // Calculate Gain Factor
   let gain = 1.0;
   if (loudnessMatch && length > 100) {
-    const rms = Math.sqrt(sumSquares / (length * numChannels)) || 0.0001;
-    const currentRmsDb = 20 * Math.log10(rms);
-    const targetRmsDb = options?.targetLufs ? options.targetLufs - 3 : -14;
-    const desiredGain = Math.pow(10, (targetRmsDb - currentRmsDb) / 20);
-    const maxSafeGain = maxPeak > 0 ? (Math.pow(10, -0.2 / 20) / maxPeak) : 1.0;
-    gain = Math.min(desiredGain, maxSafeGain);
+    // Même mesure et même plafond que le tri de la bibliothèque (CONVENTION.md §3).
+    const work = { length, sampleRate: srcSampleRate, numberOfChannels: numChannels, getChannelData: (c: number) => channels[c] } as unknown as AudioBuffer;
+    const lufs = measureLufs(work);
+    const wanted = lufs > -70 ? (options?.targetLufs ?? TARGET_LUFS_LOOP) - lufs : 0;
+    gain = Math.pow(10, Math.min(wanted, LIBRARY_TRUE_PEAK_DB - 0.1 - calculateTruePeakDb(work)) / 20);
   } else if (normalize && maxPeak > 0.0001) {
     const targetAmp = Math.pow(10, targetPeakDb / 20);
     gain = targetAmp / maxPeak;

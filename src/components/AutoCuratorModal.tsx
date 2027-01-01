@@ -1,3 +1,4 @@
+import { TARGET_LUFS_LOOP, TARGET_LUFS_ONE_SHOT } from '../services/audioTargets';
 import React, { useState, useRef, useEffect } from 'react';
 import { toast } from '../stores/toastStore';
 import {
@@ -152,7 +153,7 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
 
   // Settings
   const [targetFormat, setTargetFormat] = useState<'24b48k' | '16b44k'>('24b48k');
-  const [targetLufs, setTargetLufs] = useState<number>(-14);
+  const [targetLufs, setTargetLufs] = useState<number>(TARGET_LUFS_LOOP);
   const [autoNormalizeLufs, setAutoNormalizeLufs] = useState<boolean>(true);
   const [trimSilence, setTrimSilence] = useState<boolean>(true);
   const [namingPreset, setNamingPreset] = useState<NamingConventionPreset>('splice_pro');
@@ -544,7 +545,7 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
           sampleRate: targetSampleRate,
           normalize: true,
           loudnessMatch: autoNormalizeLufs,
-          targetLufs: loopAnalysis.isLoop ? targetLufs : -18,
+          targetLufs: loopAnalysis.isLoop ? targetLufs : TARGET_LUFS_ONE_SHOT,
           trimSilence,
         });
 
@@ -974,7 +975,7 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
                 onChange={(e) => setNamingPreset(e.target.value as any)}
                 className="w-full bg-(--rail) border border-(--line) rounded px-2 py-0.5 text-xs text-(--ink) focus:outline-none focus:border-(--focus)"
               >
-                <option value="splice_pro">Splice Pro (AZ_Kick_Punchy_F#m_140)</option>
+                <option value="splice_pro">Resonance (AZ_Kick_Punchy)</option>
                 <option value="industry_pro">Industry Pro (DRUM_KCK_F#m_140BPM)</option>
                 <option value="teenage_eng">Teenage Eng. (001_KCK_Punchy)</option>
                 <option value="daw_clean">DAW Clean (Kick Punchy F#m 140bpm)</option>
@@ -992,16 +993,17 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
 
             {/* Target Loudness */}
             <div className="bg-(--panel) p-2 rounded-lg border border-(--line) space-y-1">
-              <span className="text-[10px] text-(--text-2) block">Normalisation LUFS :</span>
+              <span className="text-[10px] text-(--text-2) block">Volume des boucles :</span>
               <select
                 value={targetLufs}
+                title={`Les sons seuls restent à ${TARGET_LUFS_ONE_SHOT} LUFS`}
                 onChange={(e) => setTargetLufs(Number(e.target.value))}
                 className="w-full bg-(--rail) border border-(--line) rounded px-2 py-0.5 text-xs text-(--ink) focus:outline-none focus:border-(--focus)"
               >
-                <option value={-14}>-14 LUFS (Standard Universel)</option>
-                <option value={-12}>-12 LUFS (Club & Hard Hits)</option>
-                <option value={-16}>-16 LUFS (Acoustique & Dynamique)</option>
-                <option value={-18}>-18 LUFS (Headroom Max)</option>
+                <option value={-14}>-14 LUFS (notre réglage)</option>
+                <option value={-12}>-12 LUFS (plus fort)</option>
+                <option value={-16}>-16 LUFS (plus doux)</option>
+                <option value={-18}>-18 LUFS (très doux)</option>
               </select>
             </div>
 

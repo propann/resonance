@@ -24,7 +24,7 @@ export interface NamingConventionConfig {
 }
 
 export const DEFAULT_NAMING_CONFIG: NamingConventionConfig = {
-  preset: 'industry_pro',
+  preset: 'splice_pro', // le modèle de CONVENTION.md §2
   prefix: 'AZ',
   customPattern: '{category}_{type}_{key}_{bpm}_{name}_{specs}',
   includeKey: true,
@@ -213,6 +213,9 @@ export function formatSafeKey(key?: string): string {
     .replace(/\s+/g, '');
 }
 
+/** Sons sans hauteur : une « note » lue dans leur bruit serait fausse. */
+export const UNPITCHED_TYPES: ReadonlySet<SampleType> = new Set<SampleType>(['kick', 'snare', 'hihat', 'clap', 'cymbal', 'percussion']);
+
 /**
  * Generates standardized professional filename for a sample based on the convention
  */
@@ -225,8 +228,10 @@ export function generateStandardSampleName(
   const typeCode = (TYPE_3LETTER_CODES[sample.type] || 'SMP').toUpperCase();
   const typeName = sample.type.charAt(0).toUpperCase() + sample.type.slice(1);
   const category = CATEGORY_LABELS[sample.type] || (sample.isLoop ? 'LOOP' : 'DRUM');
-  const safeKey = formatSafeKey(sample.key);
-  const bpmStr = sample.bpm ? `${sample.bpm}BPM` : '';
+  // CONVENTION.md §2 : pas de note pour une frappe, pas de tempo hors boucle.
+  const safeKey = UNPITCHED_TYPES.has(sample.type) ? '' : formatSafeKey(sample.key);
+  const bpm = sample.isLoop || sample.category === 'loop' ? sample.bpm : undefined;
+  const bpmStr = bpm ? `${bpm}BPM` : '';
   const specs = getSpecsString(sample);
   const slotStr = String(sample.ep133Slot || index).padStart(3, '0');
   const prefix = config.prefix.trim();
@@ -255,7 +260,7 @@ export function generateStandardSampleName(
       parts.push(typeName);
       parts.push(cleanName);
       if (config.includeKey && safeKey) parts.push(safeKey);
-      if (config.includeBpm && sample.bpm) parts.push(String(sample.bpm));
+      if (config.includeBpm && bpm) parts.push(String(bpm));
       result = parts.join(sep);
       break;
     }
@@ -276,7 +281,7 @@ export function generateStandardSampleName(
       parts.push(typeName);
       parts.push(cleanName);
       if (config.includeKey && safeKey) parts.push(safeKey);
-      if (config.includeBpm && sample.bpm) parts.push(`${sample.bpm}bpm`);
+      if (config.includeBpm && bpm) parts.push(`${bpm}bpm`);
       result = parts.join(' ');
       break;
     }
@@ -295,7 +300,7 @@ export function generateStandardSampleName(
       custom = custom.replace(/\{type_code\}/g, typeCode);
       custom = custom.replace(/\{name\}/g, cleanName);
       custom = custom.replace(/\{key\}/g, safeKey);
-      custom = custom.replace(/\{bpm\}/g, sample.bpm ? String(sample.bpm) : '');
+      custom = custom.replace(/\{bpm\}/g, bpm ? String(bpm) : '');
       custom = custom.replace(/\{specs\}/g, specs);
       custom = custom.replace(/\{slot\}/g, slotStr);
       custom = custom.replace(/\{genre\}/g, sample.genre?.replace(/[^\w]/g, '') || 'Universal');

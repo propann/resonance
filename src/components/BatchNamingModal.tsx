@@ -109,8 +109,8 @@ export const BatchNamingModal: React.FC<BatchNamingModalProps> = ({
 
             <div className="flex flex-wrap gap-1.5 text-xs font-mono">
               {[
-                { id: 'industry_pro', label: 'Industry Pro (Master)', example: 'DRUM_KICK_F#m_140BPM_Punchy_24b44ks' },
-                { id: 'splice_pro', label: 'Splice / Commercial Pro', example: 'AZ_Kick_Punchy_F#m_140' },
+                { id: 'splice_pro', label: 'Resonance (convention)', example: 'AZ_Bass_Punchy_F#m' },
+                { id: 'industry_pro', label: 'Industry Pro (Master)', example: 'BASS_BASS_F#m_Punchy_24b44ks' },
                 { id: 'teenage_eng', label: 'Teenage Eng. (Hardware)', example: '001_KCK_Punchy' },
                 { id: 'daw_clean', label: 'DAW Clean', example: 'Kick Punchy F#m 140bpm' },
                 { id: 'minimal_type', label: 'Minimaliste (KCK_Nom)', example: 'KCK_Punchy' },

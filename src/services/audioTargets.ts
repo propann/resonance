@@ -7,3 +7,7 @@ export const LIBRARY_TRUE_PEAK_DB = -0.5;
 export const KIT_PEAK_DBFS = -1;
 /** Plus grand gain automatique, en plus ou en moins. */
 export const MAX_GAIN_DB = 12;
+
+/** Gain à appliquer pour amener un son mesuré au niveau visé. */
+export const gainToTarget = (lufs: number, isLoop: boolean): number =>
+  Math.max(-MAX_GAIN_DB, Math.min(MAX_GAIN_DB, (isLoop ? TARGET_LUFS_LOOP : TARGET_LUFS_ONE_SHOT) - lufs));

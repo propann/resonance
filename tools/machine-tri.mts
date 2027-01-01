@@ -402,8 +402,7 @@ async function main(): Promise<void> {
     // Key detection only for pitched sounds: the convention omits the key
     // segment for unpitched percussive sounds, and a "key" read out of a
     // hi-hat's noise is a lie (CONVENTION.md §2).
-    const UNPITCHED: SampleType[] = ['kick', 'snare', 'hihat', 'clap', 'cymbal', 'percussion'];
-    const pitched = !UNPITCHED.includes(filedType) && ['808','bass','lead','pad'].includes(filedType);
+    const pitched = ['808','bass','lead','pad'].includes(filedType);
     const candidatePitch = pitched ? detectPitchAndKey(analysis) : null;
     const pitch = candidatePitch?.pitchHz ? candidatePitch : {};
 

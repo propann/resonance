@@ -1,3 +1,4 @@
+import { gainToTarget } from '../services/audioTargets';
 import React, { useState, useRef, useEffect } from 'react';
 import { Mic, Square, Play, Pause, Check } from 'lucide-react';
 import { AudioDeviceControls } from './AudioDeviceControls';
@@ -228,8 +229,7 @@ export const AudioRecorderModal: React.FC<AudioRecorderModalProps> = ({
     const genre = classifyGenre(sampleName, bpm, loopAnalysis.isLoop, classification.type);
     const ep133Slot = assignEp133Slot(classification.type, loopAnalysis.isLoop, Math.floor(Math.random() * 80) + 1);
 
-    const targetLufs = -14.0;
-    const loudnessGainDb = Math.max(-12, Math.min(12, targetLufs - metrics.lufs));
+    const loudnessGainDb = gainToTarget(metrics.lufs, loopAnalysis.isLoop);
 
     // La prise telle quelle : ce qui est écouté, mesuré et enregistré est le même son (N80).
     const wavBlob = audioBufferToWavBlob(recordedBuffer, { bitDepth: 24, normalize: false, removeDc: false });

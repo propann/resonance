@@ -6,18 +6,18 @@ Référence des audits 02–05 : `1a5751e84f2123d6d8f7f2ebe51e75aee1422f79` (PR 
 
 ## 1. Tableau de bord
 
-**180 entrées de suivi**, avec liens et critères de clôture. Ce sont des tickets/constats, et non des bugs tous indépendants : plusieurs symptômes ont la même cause ; les références croisées évitent de compter deux fois une réparation. Les entrées historiques et roadmap sont exclues des anomalies ouvertes.
+**181 entrées de suivi**, avec liens et critères de clôture. Ce sont des tickets/constats, et non des bugs tous indépendants : plusieurs symptômes ont la même cause ; les références croisées évitent de compter deux fois une réparation. Les entrées historiques et roadmap sont exclues des anomalies ouvertes.
 
 | Statut | Nombre | Sens |
 |---|---:|---|
-| OUVERT | 133 | Correction à faire ou dette identifiée ; lire le niveau de preuve. |
-| CORRIGE_CANDIDAT | 20 | Correctifs PR #4/#5 intégrés et N87 sur candidat #12 ; clôtures non déduites de la fusion, qualification physique distincte. |
-| PARTIEL | 7 | Une partie réparée, reste des critères de recette. |
+| OUVERT | 6 | Correction à faire ou dette identifiée ; lire le niveau de preuve. |
+| CORRIGE_CANDIDAT | 149 | Corrigé dans le code et testé sur ordinateur ; pas encore essayé sur le vrai OP-1. |
+| PARTIEL | 6 | Une partie réparée, reste des critères de recette. |
 | A_QUALIFIER | 8 | Test/condition de sortie manquant, pas nécessairement un bug. |
 | HISTORIQUE | 9 | Correction/documentation antérieure conservée, ne pas refaire sans régression. |
 | ROADMAP | 3 | Fonction future, pas un défaut de version actuelle. |
 
-**45 entrées P0 ouvertes** (40 reproduites/mesurées, 5 constats statiques de sûreté). Ne pas les confondre avec des incidents réellement survenus sur la bibliothèque de l'opérateur. P0 : blocage de la chaîne concernée; P1 : fonctionnement/qualité/fiabilité; P2 : dette/ergonomie. Une P0 à qualifier, Q03, impose aussi le contrôle matériel avant transfert réel.
+**Aucune entrée P0 ouverte dans le code** après les lots A à F (branche `fix/interface-intuitive-2027-01-01`, SHA `a9b9503`, pas encore fusionnée). Ce qui reste ouvert : trois gros fichiers à découper (D01 à D03), un moteur dont les sources manquent (D06), la taille du programme (D07), et tout ce qui demande une écoute ou le vrai matériel. **Le statut à jour de chaque entrée est dans `REGISTRE-ANOMALIES.json`** ; les textes plus bas racontent l'historique.
 
 ### Ordre de traitement impératif
 
