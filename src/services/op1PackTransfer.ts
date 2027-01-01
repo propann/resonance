@@ -136,6 +136,7 @@ export async function sendPackFileToMachine(rel: string): Promise<{
 
   const conventionJson = packConventionTable(machinePack, mat.convention);
   const result = await bridge.sendPack({
+      target: 'op-1-original', expectedRoot: status.root,
     fileName: `${machinePack.name}.aif`,
     aif: aifBytes.buffer as ArrayBuffer,
     conventionName: `${machinePack.name}.convention-pads.json`,

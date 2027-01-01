@@ -538,38 +538,79 @@ function safeDeviceFileName(name) {
  * table into conventions/. Both paths go through the device jail, and the
  * written file is re-read and size-checked before answering.
  */
+const { validateOriginalSampler, publishNewSampler, validateOriginalDrum, validateDrumConvention, publishNewDrumPair } = require('./op1OriginalGuard.cjs');
+let drumTransferBusy = false;
 ipcMain.handle('op1:sendPack', async (_e, payload) => {
-  if (!op1Root || !looksLikeOp1(op1Root)) {
-    return { ok: false, error: 'Aucune OP-1 détectée (mode disque : SHIFT+COM puis DISK).' };
-  }
-  const aifName = safeDeviceFileName(payload && payload.fileName);
-  const jsonName = safeDeviceFileName(payload && payload.conventionName);
-  if (!aifName || !/\.aif$/i.test(aifName)) return { ok: false, error: 'nom de fichier .aif invalide' };
-  if (!jsonName || !/\.json$/i.test(jsonName)) return { ok: false, error: 'nom de fichier .json invalide' };
+  const root = op1Root;
+  if (drumTransferBusy) return { ok:false, error:'Un transfert batterie est déjà en cours.' };
+  drumTransferBusy = true;
   try {
-    const aifRel = path.join('drum', 'user', aifName).split(path.sep).join('/');
-    const jsonRel = path.join('conventions', jsonName).split(path.sep).join('/');
-    const aifAbs = resolveInOp1(aifRel);
-    const jsonAbs = resolveInOp1(jsonRel);
-    await fs.mkdir(path.dirname(aifAbs), { recursive: true });
-    await fs.mkdir(path.dirname(jsonAbs), { recursive: true });
-    const aifBuf = Buffer.from(payload.aif);
-    const jsonBuf = Buffer.from(String(payload.conventionJson ?? ''), 'utf8');
-    await fs.writeFile(aifAbs, aifBuf);
-    await fs.writeFile(jsonAbs, jsonBuf);
-    const reread = await fs.stat(aifAbs);
-    if (reread.size !== aifBuf.length) throw new Error('taille relue différente après écriture');
-    return { ok: true, aif: aifRel, convention: jsonRel, bytes: aifBuf.length, packs: await op1PacksOnDevice() };
+    if (!root || !looksLikeOp1(root)) throw new Error('Aucune OP-1 détectée (mode disque : SHIFT+COM puis DISK).');
+    if (typeof payload?.expectedRoot !== 'string' || !payload.expectedRoot) throw new Error('Confirmer le volume OP-1 original.');
+    assertExpectedRoot(root,payload.expectedRoot);
+    // The disk shape is not hardware identification. Refuse ambiguous detection;
+    // a person must confirm the displayed volume and OG model for this transfer.
+    const candidates = op1CandidateRoots().filter(looksLikeOp1);
+    if (candidates.length !== 1) throw new Error('Volume OP-1 ambigu ou absent : ne conserver qu’un volume détecté.');
+    assertExpectedRoot(root,candidates[0]);
+    const aifName = safeDeviceFileName(payload.fileName);
+    const jsonName = safeDeviceFileName(payload.conventionName);
+    if (!aifName || aifName !== payload.fileName || !/^[A-Za-z0-9_-]+\.aif$/i.test(aifName)) throw new Error('Nom de fichier .aif invalide.');
+    if (!jsonName || jsonName !== payload.conventionName ||
+        jsonName !== aifName.replace(/\.aif$/i,'.convention-pads.json')) throw new Error('Nom de convention non lié au kit.');
+    const aifBuf = validateOriginalDrum(payload);
+    const jsonBuf = validateDrumConvention(payload,aifName);
+    // Resolve from the full root (keep the separator of a Windows drive root).
+    const base = await fs.realpath(root);
+    const rootStat = await fs.stat(base);
+    const aifRel = path.join('drum','user',aifName).split(path.sep).join('/');
+    const jsonRel = path.join('conventions',jsonName).split(path.sep).join('/');
+    const aifAbs = path.join(base,aifRel), jsonAbs = path.join(base,jsonRel);
+    const recheck = async () => {
+      assertExpectedRoot(op1Root,root);
+      if (!looksLikeOp1(root) || await fs.realpath(root) !== base) throw new Error('Machine changée ou déconnectée.');
+      const now = await fs.stat(base);
+      if (now.dev !== rootStat.dev || now.ino !== rootStat.ino) throw new Error('Volume OP-1 changé.');
+      const visible = op1CandidateRoots().filter(looksLikeOp1);
+      if (visible.length !== 1) throw new Error('Volume OP-1 ambigu ou absent.');
+      assertExpectedRoot(root,visible[0]);
+      // Reject links/reparse-like symbolic links in every destination ancestor.
+      for (const dir of ['drum','drum/user','conventions']) {
+        const abs = path.join(base,dir);
+        let st;
+        try { st = await fs.lstat(abs); } catch (err) {
+          if (dir==='conventions' && err?.code==='ENOENT') continue;
+          throw err;
+        }
+        const relative = path.relative(base,await fs.realpath(abs));
+        if (!st.isDirectory() || st.isSymbolicLink() || relative==='..' || relative.startsWith('..'+path.sep) || path.isAbsolute(relative)) {
+          throw new Error('Dossier OP-1 invalide ou lien sortant.');
+        }
+      }
+    };
+    await recheck();
+    const message = {
+      type:'question', buttons:['Annuler','Envoyer sur cet OP-1 original'], defaultId:0, cancelId:0,
+      title:'Confirmer le transfert OP-1 original',
+      message:'Confirmer le volume et le modèle de l’instrument',
+      detail:root+'\n'+aifName+'\nDeux nouveaux fichiers, aucun écrasement. Vérifiez le volume et le modèle original (pas Field).'
+    };
+    const decision = mainWindow ? await dialog.showMessageBox(mainWindow,message) : await dialog.showMessageBox(message);
+    if (decision.response !== 1) throw new Error('Transfert annulé.');
+    await recheck();
+    await fs.mkdir(path.dirname(jsonAbs),{recursive:true});
+    await recheck();
+    await publishNewDrumPair(aifAbs,aifBuf,jsonAbs,jsonBuf,recheck);
+    return {ok:true,aif:aifRel,convention:jsonRel,bytes:aifBuf.length,packs:await op1PacksOnDevice()};
   } catch (err) {
-    return { ok: false, error: err && err.message ? err.message : String(err) };
-  }
+    return {ok:false,error:err?.message || String(err)};
+  } finally { drumTransferBusy=false; }
 });
 
 /**
  * Copy one synth patch onto the machine: the .aif goes into synth/ —
  * the sampler slots. Same device jail and re-read check as sendPack.
  */
-const { validateOriginalSampler, publishNewSampler } = require('./op1OriginalGuard.cjs');
 ipcMain.handle('op1:sendSynthPatch', async (_e, payload) => {
   const root = op1Root;
   if (!root || !looksLikeOp1(root)) {

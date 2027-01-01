@@ -879,6 +879,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
     }
     const blob = encodeOp1AiffPatch(exportBuffer, slices, safeKitName());
     const result = await bridge.sendPack({
+      target: 'op-1-original', expectedRoot: status.root,
       fileName: `${safeKitName()}.aif`,
       aif: await blob.arrayBuffer(),
       conventionName: `${safeKitName()}.convention-pads.json`,

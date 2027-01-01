@@ -46,6 +46,8 @@ export interface Op1Bridge {
   rescan(): Promise<Op1Detection>;
   listPacks(): Promise<Op1Detection>;
   sendPack(payload: {
+    target: 'op-1-original';
+    expectedRoot: string;
     fileName: string;
     aif: ArrayBuffer;
     conventionName: string;
