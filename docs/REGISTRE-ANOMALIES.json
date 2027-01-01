@@ -6,8 +6,8 @@
   "auditSha": "eb2ed9a4400988bd1f1ca4d0a39eae545a681858",
   "mainObserved": "8cf0b6adbbf824281a2df94cc21a2e706ab15cef",
   "counts": {
-    "OUVERT": 80,
-    "CORRIGE_CANDIDAT": 19,
+    "OUVERT": 70,
+    "CORRIGE_CANDIDAT": 27,
     "PARTIEL": 7,
     "A_QUALIFIER": 8,
     "HISTORIQUE": 9,
@@ -120,23 +120,25 @@
       "id": "E07",
       "priority": "P0",
       "lot": 1,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "reproduction sur fixture",
       "problem": "CLI fabrique, fausse machine avec sentinelle `user-original.aif`, stock vide: purge efface sentinelle AVANT génération, puis exit 1 faute de sources.",
       "closure": "Refuser toute purge par défaut; préflight exhaustif avant mutation, sauvegarde relue + plan explicite, publier et vérifier les nouveaux avant tout retrait validé. Ne jamais purger les kits personnels sur leur seul nom. Test zéro retrait si 1 kit échoue.",
       "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
-      "related": []
+      "related": [],
+      "lot1Note": "Préflight fabrique avant purge (test: machine factice + kit en échec → sentinelle intacte, exit 1, aucune purge)."
     },
     {
       "id": "E08",
       "priority": "P0",
       "lot": 1,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "reproduction sur fixture",
       "problem": "`reception-downloads --clean-only` supprime un FLAC non converti, exit 0.",
       "closure": "Nettoyage conditionné à un reçu vérifié à l'empreinte; conserver les originaux/erreurs en quarantaine; bannir le critère « non WAV = supprimable ».",
       "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
-      "related": []
+      "related": [],
+      "lot1Note": "clean() ne supprime plus les audio non convertis : quarantaine .quarantaine/ + empreinte; test lot01-safety."
     },
     {
       "id": "E09",
@@ -153,12 +155,13 @@
       "id": "E10",
       "priority": "P0",
       "lot": 1,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "reproduction sur fixture",
       "problem": "Simulation extracteur contrôlé échouant après un fichier partiel: première exécution exit 0, non marqué; seconde exit 0 avec « déjà reçu », nom marqué `done` malgré extraction jamais terminée.",
       "closure": "Extraction dans staging neuf, code retour et inventaire vérifiés, publication atomique, journal par hash archive plutôt que nom, aucun marqueur de succès sur partiel, état et code retour non ambigus.",
       "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
-      "related": []
+      "related": [],
+      "lot1Note": "Extraction en staging neuf, code retour + inventaire vérifiés, publication atomique, done seulement après succès (tests lot01-safety)."
     },
     {
       "id": "E11",
@@ -197,12 +200,13 @@
       "id": "E14",
       "priority": "P0",
       "lot": 1,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "handler IPC simulé",
       "problem": "`op1:sendPack` vrai handler dans VM, disque fictif : kit existant `ORIGINAL` remplacé par `JUNK`, JSON invalide, `ok:true`.",
       "closure": "Valider AIFF/APPL + manifeste + capacité côté processus principal; destination et identité attendues, refus sans consentement au remplacement; écrire/flush/relire empreintes, version précédente intacte jusqu'à validation des deux fichiers.",
       "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
-      "related": []
+      "related": [],
+      "lot1Note": "op1:sendPack valide l'AIF (FORM/COMM/APPL op-1+JSON+24 marqueurs/SSND) avant écriture, refuse l'écrasement sans allowOverwrite, écrit en tmp+rename+relecture SHA."
     },
     {
       "id": "E15",
@@ -230,23 +234,25 @@
       "id": "S01",
       "priority": "P0",
       "lot": 1,
-      "status": "OUVERT",
+      "status": "PARTIEL",
       "evidence": "lecture de code, test à écrire",
       "problem": "`tools/sort-library.mts`, `audit-boucles.mts`, `decoupe-loops.mts`, `reception-downloads.mts`, `sync-pochettes.cjs` : Ces anciennes voies n'utilisent pas systématiquement le verrou commun de machine-tri. Le tri historique accepte une ligne journal invalide et ne journalise qu'après les déplacements ; audit-boucles copie/compare taille/supprime puis journalise; découpe-loop écrit un nom existant. Unifier moteurs, supprimer les voies de mutation divergentes, tester crash aux limites de chaque opération.",
       "closure": "Reproduire sur copie isolée puis satisfaire la correction décrite. Voir audit intégral §3.",
       "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
-      "related": []
+      "related": [],
+      "lot1Note": "Verrou commun seulement côté nouveau code (safe-fs); les anciennes voies (sort-library, audit-boucles, decoupe-loops, sync-pochettes) restent à migrer."
     },
     {
       "id": "S02",
       "priority": "P0",
       "lot": 1,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "lecture de code, test à écrire",
       "problem": "`reception-downloads`: `repairWavs`, `convertAudio`, `clean` : `rm(src)` avant `rename(tmp,src)` ; `ffmpeg -y` et sortie >44 seule ; archive « done » par nom puis écriture sur destination potentiellement déjà existante. Exiger sortie exclusive, contrôle de décodage et hash, aucun `rm` avant publication. Conserver source dans le stock des masters. Valider aussi archives volumineuses et chemins d'extraction.",
       "closure": "Reproduire sur copie isolée puis satisfaire la correction décrite. Voir audit intégral §3.",
       "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
-      "related": []
+      "related": [],
+      "lot1Note": "replaceVerified (tmp vérifié + relecture + SHA avant retrait de l'original) dans repairWavs/convertAudio."
     },
     {
       "id": "S03",
@@ -274,12 +280,13 @@
       "id": "S05",
       "priority": "P0",
       "lot": 1,
-      "status": "OUVERT",
+      "status": "PARTIEL",
       "evidence": "lecture de code, test à écrire",
       "problem": "`op1PackTransfer.ts`, `Op1KitBuilderModal`, covers : Lecture/écriture des packs et import pochette sans garde de racine capturée, sans transaction de paire pack + convention, écrasement homonyme possible. `packCoverUrl` cherche le JPG conventionnel indépendamment du champ cover ; PNG/WebP personnalisés peuvent ne pas être affichés. Tester changements de racine, panne entre deux écritures, miniatures, conservation master.",
       "closure": "Reproduire sur copie isolée puis satisfaire la correction décrite. Voir audit intégral §3.",
       "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
-      "related": []
+      "related": [],
+      "lot1Note": "Validation AIF + empreinte côté transfert; la transaction paire pack+convention et le garde de racine covers restent à faire."
     },
     {
       "id": "S06",
@@ -761,7 +768,7 @@
       "id": "N06",
       "priority": "P0",
       "lot": 1,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "nouvelle inspection statique",
       "problem": "ToolsMenu Lancer appelle bridge.run directement; le main branche tri --apply, nettoyage --clean-only, remplacement --purge-machine sans prévisualisation séparée dans ce menu.",
       "closure": "Mode simulation par défaut, séparateur actions destructives, reçu/plan et confirmation opérateur après contrôle; désactiver purge avant fix E07.",
@@ -770,7 +777,8 @@
         "E07",
         "E08",
         "S01"
-      ]
+      ],
+      "lot1Note": "TOOLS destructive:true + tools:run exige opts.confirm; ToolsMenu: case de confirmation obligatoire."
     },
     {
       "id": "Q01",
@@ -1565,7 +1573,7 @@
       "id": "N37",
       "priority": "P0",
       "lot": 1,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Reproduction CLI/codec/lecture sur fixture (audit 04)",
       "problem": "Vérificateur suit un lien intermédiaire hors racine sélectionnée (sibling fictif) et exit0.",
       "closure": "Confinement réel de tous composants, test jonctions/liens et périmètre.",
@@ -1573,7 +1581,8 @@
       "proof": "AUDIT-TRI-INTEGRITE-2027-01-01.md",
       "related": [
         "TRI-07"
-      ]
+      ],
+      "lot1Note": "assertInside/assertNoSymlinkComponents (safe-fs.mts) + verifier-tri refuse les liens fichiers et dossiers; tests lot01-safety."
     },
     {
       "id": "N38",
@@ -1701,7 +1710,7 @@
       "id": "N46",
       "priority": "P0",
       "lot": 1,
-      "status": "OUVERT",
+      "status": "CORRIGE_CANDIDAT",
       "evidence": "Reproduction CLI/codec/lecture sur fixture (audit 04)",
       "problem": "DC seul constant .1 → kick amplifié .398107 sans énergie AC; source retirée, verifier exit0.",
       "closure": "Garde AC/validité avant transformation, rejet/quarantaine, conserver master et reçu.",
@@ -1711,8 +1720,14 @@
         "N35",
         "E01",
         "N32"
-      ]
+      ],
+      "lot1Note": "machine-tri refuse le DC seul (acPeak < 1/32768 après retrait du DC) avant transformation; test lot01-safety."
     }
   ],
-  "latestAudit": "AUDIT-TRI-INTEGRITE-2027-01-01.md"
+  "latestAudit": "AUDIT-TRI-INTEGRITE-2027-01-01.md",
+  "lot1": {
+    "branch": "fix/qualite-conservation",
+    "at": "2027-01-01T09:19:23.115Z",
+    "note": "LOT 01 sécurité des données : E07,E08,E10,S02,E14,N06,N37,N46 corrigés (tests+preuves), S01/S05 partiels."
+  }
 }

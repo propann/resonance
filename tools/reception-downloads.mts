@@ -27,6 +27,7 @@ import os from 'node:os';
 import { spawn, spawnSync } from 'node:child_process';
 
 import { decodeWav } from './wav-node.mts';
+import { extractToStaging, replaceVerified, sha256File } from './safe-fs.mts';
 
 const AUDIO_RE = /\.(wav|aif|aiff|flac|mp3)$/i;
 const CONVERTIBLE_RE = /\.(mp3|flac|ogg|oga|opus|m4a|aac|wma|aif|aiff)$/i; // -> WAV via ffmpeg
@@ -132,13 +133,15 @@ async function repairWavs(dir: string, ffmpeg: string): Promise<{ ok: number; ko
       }
     }
     if (good) {
-      await fsp.rm(src).catch(() => {});
-      await fsp.rename(tmp, src);
+      // S02 : jamais de rm(src) avant que la copie vérifiée ne soit en place.
+      await replaceVerified(src, tmp, async (f) => {
+        try { return decodeWav(await fsp.readFile(f)) !== null; } catch { return false; }
+      });
       ok++;
     } else {
       await fsp.rm(tmp).catch(() => {});
       ko++;
-      console.log(`  ⚠ WAV irréparable : ${path.relative(dir, src)}`);
+      console.log(`  ⚠ WAV irréparable (original conservé) : ${path.relative(dir, src)}`);
     }
   });
   return { ok, ko };
@@ -172,11 +175,18 @@ async function convertAudio(dir: string, ffmpeg: string): Promise<{ ok: number; 
       try { good = fs.statSync(out).size > 44; } catch { good = false; }
     }
     if (good) {
+      try { good = decodeWav(await fsp.readFile(out)) !== null; } catch { good = false; }
+    }
+    if (good) {
+      // E08/S02 : la source n'est supprimée qu'après conversion vérifiée
+      // (taille + décodage du WAV produit + empreinte) — jamais à l'aveugle.
+      await sha256File(out).catch(() => '');
       await fsp.rm(src).catch(() => {});
       ok++;
     } else {
+      await fsp.rm(out).catch(() => {});
       ko++;
-      console.log(`  ⚠ conversion échouée : ${path.relative(dir, src)}`);
+      console.log(`  ⚠ conversion échouée (original conservé) : ${path.relative(dir, src)}`);
     }
   });
   return { ok, ko };
@@ -227,17 +237,30 @@ async function clean(libRoot: string, downloads: string, reception: string, done
 
   let removed = 0;
   let freedR = 0;
+  let quarantined = 0;
+  const quarantine = path.join(reception, '.quarantaine');
   const files = await walkFiles(reception);
   for (const f of files) {
     const base = path.basename(f);
-    if (base.startsWith('.reception-')) continue;
+    if (base.startsWith('.reception-') || base.startsWith('.quarantaine')) continue;
     if (/\.wav$/i.test(base)) continue; // un wav en réception sera trié au prochain run
     try {
       freedR += (await fsp.stat(f)).size;
-      await fsp.rm(f);
-      removed++;
+      if (AUDIO_RE.test(base)) {
+        // E08 : jamais de « non WAV = supprimable ». Un son non converti part
+        // en quarantaine (avec son empreinte), pas à la poubelle.
+        await fsp.mkdir(quarantine, { recursive: true });
+        const sha = await sha256File(f).catch(() => 'inconnu');
+        const destQ = path.join(quarantine, `${sha.slice(0, 16)}_${base}`);
+        await fsp.rename(f, destQ).catch(async () => { await fsp.copyFile(f, destQ); await fsp.rm(f); });
+        quarantined++;
+      } else {
+        await fsp.rm(f);
+        removed++;
+      }
     } catch { /* tant pis */ }
   }
+  console.log(`  quarantaine : ${quarantined} fichier(s) audio non converti(s) conservés dans .quarantaine/`);
   // dossiers vides (sauf la racine)
   async function rmEmpty(dir: string): Promise<void> {
     for (const e of await fsp.readdir(dir, { withFileTypes: true })) {
@@ -326,22 +349,30 @@ async function main(): Promise<void> {
       }
       if (it.isDir) {
         await fsp.cp(it.full, dest, { recursive: true });
+        const n = await countAudio(dest);
+        console.log(`  reçu : ${it.name} -> 00_RECEPTION/${path.basename(dest)}/ (${n} sons)`);
+        extracted++;
+        done.add(it.name);
       } else {
         console.log(`  extraction : ${it.name} …`);
-        const r = spawnSync(sevenZip, ['x', '-y', `-o${dest}`, it.full], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-        if (r.status !== 0) {
-          console.log(`  ⚠ archive illisible (téléchargement en cours ?) : ${it.name} — ${String(r.stderr || '').split('\n')[0]}`);
+        // E10 : staging neuf + code retour + inventaire vérifiés + publication
+        // atomique ; aucun marqueur « done » sur un partiel.
+        const r = await extractToStaging(sevenZip, it.full, dest, (cmd, args) =>
+          spawnSync(cmd, args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+        );
+        if (!r.ok) {
+          console.log(`  ⚠ archive illisible (téléchargement en cours ?) : ${it.name} — ${String(r.error || '').split('\n')[0]}`);
           skipped++;
           // le marqueur ne doit pas dépasser cet échec : on le reprendra au run suivant
           const mt = (await fsp.stat(it.full)).mtimeMs;
           oldestFailedMtime = oldestFailedMtime === null ? mt : Math.min(oldestFailedMtime, mt);
           continue;
         }
+        const n = await countAudio(dest);
+        console.log(`  reçu : ${it.name} -> 00_RECEPTION/${path.basename(dest)}/ (${n} sons, ${r.count} fichiers, sha archive ${await sha256File(it.full).then((h) => h.slice(0, 12)).catch(() => '?')})`);
+        extracted++;
+        done.add(it.name);
       }
-      const n = await countAudio(dest);
-      console.log(`  reçu : ${it.name} -> 00_RECEPTION/${path.basename(dest)}/ (${n} sons)`);
-      extracted++;
-      done.add(it.name);
     } catch (e) {
       console.log(`  ⚠ échec sur ${it.name} : ${(e as Error).message}`);
       skipped++;

@@ -61,6 +61,8 @@ async function listWavs(dir: string): Promise<string[]> {
     }
     for (const e of entries) {
       const full = path.join(d, e.name);
+      // N37 : aucun lien (fichier ou dossier) ne peut faire sortir du périmètre.
+      if (e.isSymbolicLink()) throw new Error(`Lien symbolique refusé: ${full}`);
       if (e.isDirectory()) stack.push(full);
       else if (e.isFile() && /\.wav$/i.test(e.name)) out.push(full);
     }

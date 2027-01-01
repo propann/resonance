@@ -211,3 +211,17 @@ Les ID historiques ne changent pas. N01–N05 reproduits, N06 statique; N07–N2
 - [Interface PR #2](https://github.com/propann/resonance/pull/2), [convention et 50 kits PR #3](https://github.com/propann/resonance/pull/3), [audit visuel](AUDIT-OUTIL-CONTRASTE-2027-01-01.md), [audit historique](AUDIT-2026-12-31.md), [roadmap](ROADMAP.md).
 
 **Résultat d'une livraison = preuve + intégrité + test.** Aucun déploiement, aucune fusion, aucun changement des fichiers audio dans ce lot documentaire.
+
+## LOT 01 — sécurité des données (branche fix/qualite-conservation, 2027-01-01)
+
+Corrigés et prouvés (tests `tools/lot01-safety.test.mjs` + preuves CLI) :
+E07 (préflight avant purge, machine factice testée), E08 (quarantaine au lieu de
+suppression des non-convertis), E10 (staging + publication atomique + done après
+succès), S02 (replaceVerified, SHA avant retrait), E14 (validation AIF/APPL côté
+processus principal, refus d'écrasement, tmp+rename+relecture), N06 (actions
+destructives exigent une confirmation opérateur), N37 (confinement + liens
+refusés), N46 (DC seul refusé).
+Partiels : S01 (verrou commun uniquement sur le nouveau code), S05 (transaction
+paire pack+convention et garde de racine covers à finaliser).
+Restent ouverts : E09, N28, N30, N31, N32, N38, N40, N41 (lots suivants).
+Rapport de lot : docs/RAPPORT-LOT01-SECURITE-2027-01-01.md.

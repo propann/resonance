@@ -538,6 +538,40 @@ function safeDeviceFileName(name) {
  * table into conventions/. Both paths go through the device jail, and the
  * written file is re-read and size-checked before answering.
  */
+// E14 : validation structurelle d'un .aif OP-1 (FORM/AIFC, COMM, APPL « op-1 »
+// + JSON + 24 marqueurs, SSND présent et cohérent avec FORM). Refuse avant écriture.
+function validateOp1Aif(buf) {
+  const u8 = new Uint8Array(buf);
+  const tag = (o) => String.fromCharCode(u8[o], u8[o + 1], u8[o + 2], u8[o + 3]);
+  const be32 = (o) => (u8[o] * 2 ** 24 + u8[o + 1] * 2 ** 16 + u8[o + 2] * 2 ** 8 + u8[o + 3]) >>> 0;
+  if (u8.length < 12 || tag(0) !== 'FORM') throw new Error('pas un AIFF (FORM absent)');
+  const formSize = be32(4);
+  if (formSize + 8 > u8.length) throw new Error(`FORM tronquée : ${formSize + 8} > ${u8.length}`);
+  const type = tag(8);
+  if (type !== 'AIFC' && type !== 'AIFF') throw new Error(`FORM type ${type} non supporté`);
+  let o = 12;
+  let hasComm = false, hasAppl = false, hasSsnd = false, applJson = null;
+  while (o + 8 <= u8.length) {
+    const id = tag(o);
+    const size = be32(o + 4);
+    const body = o + 8;
+    if (body + size > u8.length) throw new Error(`chunk ${id} tronqué`);
+    if (id === 'COMM') hasComm = true;
+    if (id === 'APPL') {
+      hasAppl = true;
+      if (String.fromCharCode(u8[body], u8[body + 1], u8[body + 2], u8[body + 3]) !== 'op-1') throw new Error('APPL sans signature op-1');
+      try { applJson = JSON.parse(Buffer.from(u8.subarray(body + 4, body + size)).toString('utf8').replace(/ +$/, '')); }
+      catch { throw new Error('APPL op-1 : JSON illisible'); }
+    }
+    if (id === 'SSND') hasSsnd = true;
+    o = body + size + (size % 2);
+  }
+  if (!hasComm || !hasAppl || !hasSsnd) throw new Error(`chunks manquants (COMM=${hasComm} APPL=${hasAppl} SSND=${hasSsnd})`);
+  if (!applJson || !Array.isArray(applJson.start) || !Array.isArray(applJson.end) || applJson.start.length !== 24 || applJson.end.length !== 24) {
+    throw new Error('APPL op-1 : 24 marqueurs start/end requis');
+  }
+}
+
 ipcMain.handle('op1:sendPack', async (_e, payload) => {
   if (!op1Root || !looksLikeOp1(op1Root)) {
     return { ok: false, error: 'Aucune OP-1 détectée (mode disque : SHIFT+COM puis DISK).' };
@@ -555,11 +589,33 @@ ipcMain.handle('op1:sendPack', async (_e, payload) => {
     await fs.mkdir(path.dirname(jsonAbs), { recursive: true });
     const aifBuf = Buffer.from(payload.aif);
     const jsonBuf = Buffer.from(String(payload.conventionJson ?? ''), 'utf8');
-    await fs.writeFile(aifAbs, aifBuf);
-    await fs.writeFile(jsonAbs, jsonBuf);
-    const reread = await fs.stat(aifAbs);
-    if (reread.size !== aifBuf.length) throw new Error('taille relue différente après écriture');
-    return { ok: true, aif: aifRel, convention: jsonRel, bytes: aifBuf.length, packs: await op1PacksOnDevice() };
+    // E14 : validation côté processus principal AVANT toute écriture —
+    // structure AIFF/AIFC complète, chunk APPL « op-1 » avec JSON valide et
+    // 24 marqueurs, convention JSON lisible. Refus sans consentement au
+    // remplacement d'un kit existant différent.
+    validateOp1Aif(aifBuf);
+    try { JSON.parse(jsonBuf.toString('utf8')); } catch { throw new Error('convention-pads.json illisible'); }
+    if (fs.existsSync(aifAbs) && !payload.allowOverwrite) {
+      const existing = await fs.readFile(aifAbs);
+      if (!existing.equals(aifBuf)) throw new Error('un kit existe déjà à cette destination avec un contenu différent : remplacement refusé sans allowOverwrite');
+    }
+    // Écriture exclusive : tmp + renommage + relecture + empreinte SHA-256.
+    const tmpAif = aifAbs + '.tmp-' + randomUUID();
+    const tmpJson = jsonAbs + '.tmp-' + randomUUID();
+    await fs.writeFile(tmpAif, aifBuf);
+    await fs.writeFile(tmpJson, jsonBuf);
+    const crypto = require('node:crypto');
+    const reread = await fs.readFile(tmpAif);
+    const sha = crypto.createHash('sha256').update(reread).digest('hex');
+    if (reread.length !== aifBuf.length || sha !== crypto.createHash('sha256').update(aifBuf).digest('hex')) {
+      await fs.rm(tmpAif, { force: true }); await fs.rm(tmpJson, { force: true });
+      throw new Error('empreinte relue différente après écriture — rien n\'a été publié');
+    }
+    await fs.rename(tmpAif, aifAbs);
+    await fs.rename(tmpJson, jsonAbs);
+    const finalSha = crypto.createHash('sha256').update(await fs.readFile(aifAbs)).digest('hex');
+    if (finalSha !== sha) throw new Error('empreinte finale différente — abandon');
+    return { ok: true, aif: aifRel, convention: jsonRel, bytes: aifBuf.length, sha256: sha, packs: await op1PacksOnDevice() };
   } catch (err) {
     return { ok: false, error: err && err.message ? err.message : String(err) };
   }
@@ -589,7 +645,8 @@ const TOOLS = {
   tri: {
     label: 'Trier la bibliothèque (hors-ligne)',
     script: 'tools/machine-tri.mts',
-    args: (root) => [root, '--apply'],
+    args: (root, opts) => (opts && opts.dryRun ? [root] : [root, '--apply']),
+    destructive: true, // N06 : --apply déplace/renomme des fichiers
   },
   pochettes: {
     label: 'Synchroniser les pochettes (Drive → bibliothèque)',
@@ -606,6 +663,7 @@ const TOOLS = {
     label: 'Nettoyer (archives reçues → D:, vider la réception)',
     script: 'tools/reception-downloads.mts',
     args: (root) => [root, '--clean-only'],
+    destructive: true, // N06/E08 : supprime/déplace des fichiers téléchargés
   },
   decoupe: {
     label: 'Découper les loops batterie en one-shots (00_RECEPTION/LOOP_SLICES)',
@@ -636,15 +694,22 @@ const TOOLS = {
     label: 'Remplacer les kits de la machine (purge anciens + envoi AZ)',
     script: 'tools/fabrique-pack-batterie.mts',
     args: (root) => [root, '--machine', op1Root || 'F:', '--purge-machine'],
+    destructive: true, // N06/E07 : purge physique côté machine — préflight obligatoire côté outil
   },
 };
 const runningTools = new Map(); // id -> child
 
-ipcMain.handle('tools:list', () => Object.entries(TOOLS).map(([id, t]) => ({ id, label: t.label })));
+ipcMain.handle('tools:list', () => Object.entries(TOOLS).map(([id, t]) => ({ id, label: t.label, destructive: !!t.destructive })));
 
-ipcMain.handle('tools:run', (_e, id) => {
+ipcMain.handle('tools:run', (_e, id, opts) => {
   const t = TOOLS[id];
   if (!t) return { ok: false, error: 'outil inconnu' };
+  // N06 : toute action destructive exige une confirmation explicite de
+  // l'opérateur (case cochée dans l'UI → { confirm: true }). Sans confirmation,
+  // un outil destructif ne fait que son essai à blanc / simulation.
+  if (t.destructive && !(opts && opts.confirm)) {
+    return { ok: false, error: `« ${t.label} » est une action destructive : cochez la case de confirmation pour l'exécuter réellement.` };
+  }
   if (runningTools.size > 0) return { ok: false, error: `« ${TOOLS[runningTools.keys().next().value].label} » tourne déjà — un seul outil à la fois.` };
   const root = currentRoot;
   if (!root) return { ok: false, error: 'pas de dossier de travail choisi' };
@@ -654,10 +719,10 @@ ipcMain.handle('tools:run', (_e, id) => {
   // Les outils marqués `electron` (ex. sync-pochettes.cjs) ont besoin de
   // nativeImage : on les lance comme vrai process main electron, sans le flag.
   const child = t.electron
-    ? spawn(process.execPath, [path.join(repoRoot, t.script), ...t.args(root)], { cwd: repoRoot, env: process.env })
+    ? spawn(process.execPath, [path.join(repoRoot, t.script), ...t.args(root, opts || {})], { cwd: repoRoot, env: process.env })
     : spawn(
         process.execPath,
-        ['--import', 'tsx', path.join(repoRoot, t.script), ...t.args(root)],
+        ['--import', 'tsx', path.join(repoRoot, t.script), ...t.args(root, opts || {})],
         { cwd: repoRoot, env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' } }
       );
   runningTools.set(id, child);

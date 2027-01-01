@@ -273,6 +273,11 @@ async function main(): Promise<void> {
 
     const peak = wav.channels.reduce((max, ch) => ch.reduce((p, value) => Math.max(p, Math.abs(value)), max), 0);
     if (!wav.channels[0].length || !Number.isFinite(peak) || peak < 1 / 32768) throw new Error('Signal silencieux, vide ou non fini : source conservée.');
+    // N46 : un DC constant seul (offset fixe, aucune énergie AC) n'est pas un
+    // son utilisable — on refuse avant toute transformation.
+    const { acPeak } = await import('./safe-fs.mts');
+    const ac = wav.channels.reduce((m, ch) => Math.max(m, acPeak(ch)), 0);
+    if (!Number.isFinite(ac) || ac < 1 / 32768) throw new Error('DC seul, aucune énergie AC : source conservée (quarantaine « à vérifier »).');
     const buffer = asAudioBuffer(wav);
     // Metadata analysis uses the strongest-energy channel, not an arbitrary
     // silent left channel. Output always retains every source channel.

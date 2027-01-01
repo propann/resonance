@@ -46,7 +46,7 @@ contextBridge.exposeInMainWorld('resonanceOP1', {
 
 contextBridge.exposeInMainWorld('resonanceTools', {
   list: () => ipcRenderer.invoke('tools:list'),
-  run: (id) => ipcRenderer.invoke('tools:run', id),
+  run: (id, opts) => ipcRenderer.invoke('tools:run', id, opts),
   stop: () => ipcRenderer.invoke('tools:stop'),
   status: () => ipcRenderer.invoke('tools:status'),
   onOutput: (cb) => ipcRenderer.on('tools:output', (_e, p) => cb(p)),

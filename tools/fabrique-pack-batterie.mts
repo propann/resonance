@@ -691,8 +691,32 @@ async function main(): Promise<void> {
   }
 
   const PURGE = args.includes('--purge-machine');
-  if (PURGE && MACHINE) await purgeMachine(MACHINE);
-  else if (PURGE) console.log('--purge-machine ignoré sans --machine');
+  if (PURGE && MACHINE) {
+    // E07 : préflight exhaustif AVANT toute mutation de la machine — on
+    // génère et vérifie tous les kits en mémoire ; si un seul échoue, AUCUNE
+    // purge n'a lieu et la machine reste intacte.
+    console.log('préflight (E07) : génération + vérification de tous les kits avant purge…');
+    let preFail = 0;
+    for (const def of defs) {
+      try {
+        const { pack } = await buildPack(root, def);
+        const mat = await materializePack(pack, (rel) => loadSource(root, rel), nodeCreateBuffer);
+        const aif = Buffer.from(await mat.aif.arrayBuffer());
+        const check = verifyMaterialized(aif, packConventionTable(pack, mat.convention, distinctOf(aif)));
+        const bad = validatePack(pack).length || !check.ok || mat.missing.length > 0 || !mat.quality.ready;
+        if (bad) { preFail++; console.log(`  ✘ préflight ${def.name}`); }
+      } catch (err) {
+        preFail++;
+        console.log(`  ✘ préflight ${def.name} : ${err instanceof Error ? err.message : String(err)}`);
+      }
+    }
+    if (preFail > 0) {
+      console.error(`Préflight échoué (${preFail}/${defs.length} kit(s)) : aucune purge effectuée, machine intacte.`);
+      process.exit(1);
+    }
+    console.log(`  préflight OK (${defs.length}/${defs.length}) — purge autorisée.`);
+    await purgeMachine(MACHINE);
+  } else if (PURGE) console.log('--purge-machine ignoré sans --machine');
 
   console.log(`fabrique de packs batterie (données) — ${APPLY ? 'APPLY' : CHECK ? 'VÉRIFICATION' : 'ESSAI À BLANC'} sur ${root}`);
   console.log(`packs écrits dans: ${outDir}${MACHINE ? ` · machine: ${MACHINE}` : ''}\n`);
