@@ -7,7 +7,7 @@
   "mainObserved": "5f1e39c20283d1be1efba538e9c950d24809c2ef",
   "counts": {
     "OUVERT": 123,
-    "CORRIGE_CANDIDAT": 19,
+    "CORRIGE_CANDIDAT": 20,
     "PARTIEL": 7,
     "A_QUALIFIER": 8,
     "HISTORIQUE": 9,
@@ -2371,6 +2371,20 @@
         "N37",
         "N06"
       ]
+    },
+    {
+      "id": "N87",
+      "priority": "P1",
+      "lot": 3,
+      "status": "CORRIGE_CANDIDAT",
+      "evidence": "Vitest rouge puis vert, notifications simulées",
+      "problem": "Inventaire des sorties audio résolu tardivement ou rejet ancien écrase le statut de la sortie actuelle.",
+      "closure": "Deux tests normatifs sur notifications obsolètes; confirmation matérielle distincte après intégration.",
+      "source": "https://github.com/propann/resonance/blob/4d1170afe636da241d8ba1740bc23f84c58dbc70/src/services/audioRouting.ts",
+      "proof": "CONTRE-RECETTE-PR12-PR15-2027-01-01.md",
+      "related": [
+        "N79"
+      ]
     }
   ],
   "latestAudit": "AUDIT-OP1-ORIGINAL-COMPAT-2027-01-01.md",
@@ -2401,6 +2415,23 @@
       "N41",
       "N77",
       "N86"
+    ]
+  },
+  "latestCounterRecipe3": {
+    "report": "CONTRE-RECETTE-PR12-PR15-2027-01-01.md",
+    "shaVibe2": "4b07c02b1e2e88d0f57133526ca521b224982da3",
+    "shaConservation": "bf9dbb872190901f907a0f5474f8c482d0c77bf7",
+    "shaCandidate": "4d1170afe636da241d8ba1740bc23f84c58dbc70",
+    "confirmedOpen": [
+      "N30",
+      "N31",
+      "E06",
+      "E09",
+      "N77",
+      "N86"
+    ],
+    "newCandidate": [
+      "N87"
     ]
   }
 }

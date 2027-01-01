@@ -1,0 +1,30 @@
+{
+  "N30": {
+    "oldCount": 1,
+    "newCount": 2,
+    "ratings": [
+      5,
+      5
+    ]
+  },
+  "N31": {
+    "windowsErrors": [],
+    "aliasErrors": []
+  },
+  "E06": {
+    "sequence": [
+      "decode replaced bytes",
+      "hash different read: original bytes"
+    ],
+    "missing": 0,
+    "acceptedWrongBuffer": true
+  },
+  "E09": {
+    "aborted": null,
+    "removed": 1,
+    "referencedFileRetained": false,
+    "attempted": [
+      "01_ONE_SHOTS/copy.wav"
+    ]
+  }
+}

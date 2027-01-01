@@ -6,12 +6,12 @@ Référence des audits 02–05 : `1a5751e84f2123d6d8f7f2ebe51e75aee1422f79` (PR 
 
 ## 1. Tableau de bord
 
-**169 entrées de suivi**, avec liens et critères de clôture. Ce sont des tickets/constats, et non 147 bugs indépendants : plusieurs symptômes ont la même cause ; les références croisées évitent de compter deux fois une réparation. Les entrées historiques et roadmap sont exclues des anomalies ouvertes.
+**170 entrées de suivi**, avec liens et critères de clôture. Ce sont des tickets/constats, et non 147 bugs indépendants : plusieurs symptômes ont la même cause ; les références croisées évitent de compter deux fois une réparation. Les entrées historiques et roadmap sont exclues des anomalies ouvertes.
 
 | Statut | Nombre | Sens |
 |---|---:|---|
 | OUVERT | 123 | Correction à faire ou dette identifiée ; lire le niveau de preuve. |
-| CORRIGE_CANDIDAT | 19 | Correctif sur PR #4 (y compris partie #5), intégrés depuis, clôtures non déduites de la fusion ; qualification physique manquante. |
+| CORRIGE_CANDIDAT | 20 | Correctifs PR #4/#5 intégrés et N87 sur candidat #12 ; clôtures non déduites de la fusion, qualification physique distincte. |
 | PARTIEL | 7 | Une partie réparée, reste des critères de recette. |
 | A_QUALIFIER | 8 | Test/condition de sortie manquant, pas nécessairement un bug. |
 | HISTORIQUE | 9 | Correction/documentation antérieure conservée, ne pas refaire sans régression. |
@@ -38,6 +38,8 @@ Audit 05 : 15 nouveaux défauts reproduits et 6 constats supplémentaires; S04 a
 Contre-recette Vibe lots 03–04 sur `bae9617` : [rapport](CONTRE-RECETTE-VIBE-LOTS03-04-2027-01-01.md). **N30/N31/E06/E09/N43/N77 restent ouverts** malgré les progrès ciblés (12/12 Vitest, 1/3 Node sur Linux). Aucun changement des compteurs : mêmes ID, nouvelles preuves. Le registre maître reste la référence.
 
 Contre-recette PR #14 et reprise PR #7 : [rapport](CONTRE-RECETTE-VIBE2-REPRISE-2027-01-01.md). N86 ajouté (rapport écrasant un pack) ; N28/N37/N38/N40/N41/N77 restent ouverts.
+
+Recette inter-agents [PR #12/#14/#15](CONTRE-RECETTE-PR12-PR15-2027-01-01.md) : N87 corrigé candidat ; N30/N31/E06/E09 restent ouverts sur nouveaux cas malgré 21/21 tests PR #15.
 
 ## 2. Registre détaillé
 
@@ -254,6 +256,7 @@ Les ID historiques ne changent pas. N01–N05 reproduits, N06 statique; N07–N2
 | ID | Priorité | Statut | Problème et preuve | Critère de clôture | Référence |
 |---|---|---|---|---|---|
 | N86 | P0 | OUVERT | Audit PR #14 : --json sur un pack existant remplace son contenu, exit 0. — reproduction CLI sur fixture | Sorties rapport confinées et distinctes, aucun écrasement, écriture exclusive; tester --json/--md. | [contre-recette](CONTRE-RECETTE-VIBE2-REPRISE-2027-01-01.md) |
+| N87 | P1 | CORRIGE_CANDIDAT | Notification de sortie audio tardive écrase le dernier statut. — 2 tests rouge/vert | Qualification candidate #12, intégration et contrôle matériel distinct. | [rapport](CONTRE-RECETTE-PR12-PR15-2027-01-01.md) |
 
 ## 3. Protocole de suivi pour chaque agent
 
