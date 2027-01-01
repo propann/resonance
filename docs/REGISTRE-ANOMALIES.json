@@ -6,7 +6,7 @@
   "auditSha": "eb2ed9a4400988bd1f1ca4d0a39eae545a681858",
   "mainObserved": "8cf0b6adbbf824281a2df94cc21a2e706ab15cef",
   "counts": {
-    "OUVERT": 80,
+    "OUVERT": 101,
     "CORRIGE_CANDIDAT": 19,
     "PARTIEL": 7,
     "A_QUALIFIER": 8,
@@ -39,7 +39,15 @@
     "N38",
     "N40",
     "N41",
-    "N46"
+    "N46",
+    "N48",
+    "N49",
+    "N50",
+    "N52",
+    "N54",
+    "N55",
+    "N56",
+    "N58"
   ],
   "lots": {
     "0": "Historique et roadmap",
@@ -264,11 +272,12 @@
       "priority": "P1",
       "lot": 5,
       "status": "OUVERT",
-      "evidence": "lecture de code, test à écrire",
+      "evidence": "Vrai preload simulé : l'option stats:false est perdue lors de invoke.",
       "problem": "`desktop/preload.cjs` : `readDir(rel, options)` est déclaré côté TS/main, mais preload ne forwarde que rel. Le mode noms seuls est perdu : impact potentiel sur stocks à centaines de milliers d'entrées. Benchmark 1k/10k/250k synthétiques, temps, mémoire et taille IPC.",
       "closure": "Reproduire sur copie isolée puis satisfaire la correction décrite. Voir audit intégral §3.",
       "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
-      "related": []
+      "related": [],
+      "proof": "AUDIT-DESKTOP-IPC-SECURITE-2027-01-01.md"
     },
     {
       "id": "S05",
@@ -1712,7 +1721,324 @@
         "E01",
         "N32"
       ]
+    },
+    {
+      "id": "N47",
+      "priority": "P1",
+      "lot": 2,
+      "status": "OUVERT",
+      "evidence": "Vrais handlers IPC en VM avec frontières factices (audit 05)",
+      "problem": "fs:setRoot accepte un fichier ordinaire en tant que racine.",
+      "closure": "Autoriser uniquement répertoire réel sélectionné, non système, refus explicite et configuration intacte.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/desktop/main.cjs",
+      "proof": "AUDIT-DESKTOP-IPC-SECURITE-2027-01-01.md",
+      "related": [
+        "N55",
+        "N56"
+      ]
+    },
+    {
+      "id": "N48",
+      "priority": "P0",
+      "lot": 1,
+      "status": "OUVERT",
+      "evidence": "Vrais handlers IPC en VM avec frontières factices (audit 05)",
+      "problem": "fs:remove retire récursivement une cible devenue répertoire avec fichier non lié.",
+      "closure": "Suppression fichier ordinaire, type+empreinte/identité, aucun retrait récursif; test cible remplacée.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/desktop/main.cjs",
+      "proof": "AUDIT-DESKTOP-IPC-SECURITE-2027-01-01.md",
+      "related": [
+        "E09",
+        "N56"
+      ]
+    },
+    {
+      "id": "N49",
+      "priority": "P0",
+      "lot": 1,
+      "status": "OUVERT",
+      "evidence": "Vrais handlers IPC en VM avec frontières factices (audit 05)",
+      "problem": "Écriture IPC sans token réussit malgré lease détenu.",
+      "closure": "Lease exigé pour chaque mutation et processus, refus sans token, cohérence UI/CLI.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/desktop/main.cjs",
+      "proof": "AUDIT-DESKTOP-IPC-SECURITE-2027-01-01.md",
+      "related": [
+        "S01",
+        "N06",
+        "N51"
+      ]
+    },
+    {
+      "id": "N50",
+      "priority": "P0",
+      "lot": 2,
+      "status": "OUVERT",
+      "evidence": "Vrais handlers IPC en VM avec frontières factices (audit 05)",
+      "problem": "Config principale corrompue et backup valide, échec écriture temporaire: backup écrasé et succès annoncé.",
+      "closure": "Réserve dernière version valide, transaction, erreurs propagées, récupération avant patch.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/desktop/main.cjs",
+      "proof": "AUDIT-DESKTOP-IPC-SECURITE-2027-01-01.md",
+      "related": [
+        "E13",
+        "S06"
+      ]
+    },
+    {
+      "id": "N51",
+      "priority": "P1",
+      "lot": 1,
+      "status": "OUVERT",
+      "evidence": "Vrais handlers IPC en VM avec frontières factices (audit 05)",
+      "problem": "Verrou actif vide (0 octet), propriétaire indéterminable à partir du fichier.",
+      "closure": "ID lot et propriétaire/PID/identité durable; reprise contrôlée, jamais retrait automatique.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/desktop/main.cjs",
+      "proof": "AUDIT-DESKTOP-IPC-SECURITE-2027-01-01.md",
+      "related": [
+        "N40",
+        "N49",
+        "N57"
+      ]
+    },
+    {
+      "id": "N52",
+      "priority": "P0",
+      "lot": 2,
+      "status": "OUVERT",
+      "evidence": "Vrais handlers IPC en VM avec frontières factices (audit 05)",
+      "problem": "Lecture partielle attendue racine A après changement B retourne contenu B.",
+      "closure": "Garde racine/ID obligatoire pour scans et lectures partielles, annuler changement en lot.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/desktop/main.cjs",
+      "proof": "AUDIT-DESKTOP-IPC-SECURITE-2027-01-01.md",
+      "related": [
+        "E09",
+        "N05"
+      ]
+    },
+    {
+      "id": "N53",
+      "priority": "P1",
+      "lot": 4,
+      "status": "OUVERT",
+      "evidence": "Vrais handlers IPC en VM avec frontières factices (audit 05)",
+      "problem": "Détection OP-1 racine obsolète, stockage annonce aucune racine.",
+      "closure": "Redétection de structure/identité avant tout transfert, statut cohérent et déconnexion.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/desktop/main.cjs",
+      "proof": "AUDIT-DESKTOP-IPC-SECURITE-2027-01-01.md",
+      "related": [
+        "E14",
+        "Q03"
+      ]
+    },
+    {
+      "id": "N54",
+      "priority": "P0",
+      "lot": 1,
+      "status": "OUVERT",
+      "evidence": "Vrais handlers IPC en VM avec frontières factices (audit 05)",
+      "problem": "Stop d'un outil libère registre avant vrai close; arrivée nouvelle session, ancien close efface son statut.",
+      "closure": "Run ID unique, attendre fermeture, état et verrou conservés jusqu'à fin, aucun recouvrement.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/desktop/main.cjs",
+      "proof": "AUDIT-DESKTOP-IPC-SECURITE-2027-01-01.md",
+      "related": [
+        "S06",
+        "N49"
+      ]
+    },
+    {
+      "id": "N55",
+      "priority": "P0",
+      "lot": 1,
+      "status": "OUVERT",
+      "evidence": "Vrais handlers IPC en VM avec frontières factices (audit 05)",
+      "problem": "Écriture à travers un lien suspendu crée fichier dans un frère fictif hors racine.",
+      "closure": "Refuser liens/jonctions non résolus et erreurs realpath, vérifier composants, test Windows/Linux isolé.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/desktop/fsJail.cjs",
+      "proof": "AUDIT-DESKTOP-IPC-SECURITE-2027-01-01.md",
+      "related": [
+        "N37",
+        "N47",
+        "N56"
+      ]
+    },
+    {
+      "id": "N56",
+      "priority": "P0",
+      "lot": 1,
+      "status": "OUVERT",
+      "evidence": "Vrais handlers IPC en VM avec frontières factices (audit 05)",
+      "problem": "Suppression récursive accepte la racine elle-même et l'efface (temp fixture).",
+      "closure": "Racine/dossiers gérés protégés, supprimer fichiers uniquement sous plan, test aucune perte.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/desktop/main.cjs",
+      "proof": "AUDIT-DESKTOP-IPC-SECURITE-2027-01-01.md",
+      "related": [
+        "N48",
+        "N55"
+      ]
+    },
+    {
+      "id": "N57",
+      "priority": "P1",
+      "lot": 1,
+      "status": "OUVERT",
+      "evidence": "Vrais handlers IPC en VM avec frontières factices (audit 05)",
+      "problem": "Unlock échoue, l'ancien verrou mémoire reste bloquant après retrait contrôlé du verrou de fixture.",
+      "closure": "État erreur et récupération déterministe; ne pas libérer verrou tiers.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/desktop/main.cjs",
+      "proof": "AUDIT-DESKTOP-IPC-SECURITE-2027-01-01.md",
+      "related": [
+        "N51",
+        "S06"
+      ]
+    },
+    {
+      "id": "N58",
+      "priority": "P0",
+      "lot": 2,
+      "status": "OUVERT",
+      "evidence": "Vrais handlers IPC en VM avec frontières factices (audit 05)",
+      "problem": "Choix de pochette commencé A, changement B pendant dialogue, opération écrit B et annonce succès.",
+      "closure": "Capturer racine au lancement, revalider ou annuler après choix; paire pack/pochette durable.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/desktop/main.cjs",
+      "proof": "AUDIT-DESKTOP-IPC-SECURITE-2027-01-01.md",
+      "related": [
+        "S05",
+        "N52"
+      ]
+    },
+    {
+      "id": "N59",
+      "priority": "P1",
+      "lot": 2,
+      "status": "OUVERT",
+      "evidence": "Services nommage/export sur fixtures (audit 05)",
+      "problem": "Nommer/ranger par lot propose ancien dossier, diskPath inchangé et renommage perdu au refresh.",
+      "closure": "Plan canonique unique, ID stable, transaction réelle ou aperçu explicite; test après reprise.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/services/sampleNamingConvention.ts",
+      "proof": "AUDIT-DESKTOP-IPC-SECURITE-2027-01-01.md",
+      "related": [
+        "E06",
+        "S07"
+      ]
+    },
+    {
+      "id": "N60",
+      "priority": "P1",
+      "lot": 4,
+      "status": "OUVERT",
+      "evidence": "Services nommage/export sur fixtures (audit 05)",
+      "problem": "Export ZIP du nommage sur métadonnées non chargées échoue Son indisponible.",
+      "closure": "Passer résolveur partagé, bilan clair, relecture des WAV.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/components/BatchNamingModal.tsx",
+      "proof": "AUDIT-DESKTOP-IPC-SECURITE-2027-01-01.md",
+      "related": [
+        "UI-A02"
+      ]
+    },
+    {
+      "id": "N61",
+      "priority": "P1",
+      "lot": 4,
+      "status": "OUVERT",
+      "evidence": "Services nommage/export sur fixtures (audit 05)",
+      "problem": "ZIP du nommage contient ID UI f-kicks et nom sans .wav.",
+      "closure": "Chemins canoniques normalisés, extension/format validés et collisions refusées.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/components/BatchNamingModal.tsx",
+      "proof": "AUDIT-DESKTOP-IPC-SECURITE-2027-01-01.md",
+      "related": [
+        "N59",
+        "N60"
+      ]
+    },
+    {
+      "id": "N62",
+      "priority": "P1",
+      "lot": 4,
+      "status": "OUVERT",
+      "evidence": "npm audit daté 01/01/2027 (lock candidat, pas test exploit)",
+      "problem": "Audit npm lock : 32 entrées signalées (4 critical/11 high/17 moderate); omit=dev 0 ne qualifie pas runtime/bundle.",
+      "closure": "Trier avis et exposition réelle, versions compatibles, SBOM distribution, recette installée; pas de force update.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/package-lock.json",
+      "proof": "AUDIT-DESKTOP-IPC-SECURITE-2027-01-01.md",
+      "related": [
+        "E15",
+        "N67"
+      ]
+    },
+    {
+      "id": "N63",
+      "priority": "P1",
+      "lot": 4,
+      "status": "OUVERT",
+      "evidence": "Constat configuration/code (audit 05)",
+      "problem": "Lanceur annonce Node18+, chokidar5 verrouillé exige >=20.19; npm install et pas de test version.",
+      "closure": "Déclarer LTS supportée, npm ci, recette installateur/offline et vérification version.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/Resonance-Launcher.sh",
+      "proof": "AUDIT-DESKTOP-IPC-SECURITE-2027-01-01.md",
+      "related": [
+        "E15",
+        "N67"
+      ]
+    },
+    {
+      "id": "N64",
+      "priority": "P1",
+      "lot": 4,
+      "status": "OUVERT",
+      "evidence": "Constat configuration/code (audit 05)",
+      "problem": "Vite dev écoute 0.0.0.0 malgré application local-first.",
+      "closure": "Loopback par défaut, opt-in réseau, tests exposition uniquement environnement isolé.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/package.json",
+      "proof": "AUDIT-DESKTOP-IPC-SECURITE-2027-01-01.md",
+      "related": [
+        "N62",
+        "N65"
+      ]
+    },
+    {
+      "id": "N65",
+      "priority": "P1",
+      "lot": 4,
+      "status": "OUVERT",
+      "evidence": "Constat configuration/code (audit 05)",
+      "problem": "IPC ne valide pas sender/frame, pas de limites navigation/window-open ni liste autorisée URL dev.",
+      "closure": "Validation sender/origine et frame principale, navigation/capacités limitées; test Electron installé.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/desktop/main.cjs",
+      "proof": "AUDIT-DESKTOP-IPC-SECURITE-2027-01-01.md",
+      "related": [
+        "N47",
+        "N55",
+        "N64"
+      ]
+    },
+    {
+      "id": "N66",
+      "priority": "P2",
+      "lot": 5,
+      "status": "OUVERT",
+      "evidence": "Constat configuration/code (audit 05)",
+      "problem": ".env.example et commentaire Vite AI Studio/Gemini obsolètes, besoin API non établi.",
+      "closure": "Corriger doc local-first, variables réellement utilisées, aucune clé inventée ni demande inutile.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/.env.example",
+      "proof": "AUDIT-DESKTOP-IPC-SECURITE-2027-01-01.md",
+      "related": []
+    },
+    {
+      "id": "N67",
+      "priority": "P1",
+      "lot": 4,
+      "status": "OUVERT",
+      "evidence": "Constat configuration/code (audit 05)",
+      "problem": "Aucune workflow GitHub dans arbre; preuve installateur/runtime non automatisée alors que build web seul est vert.",
+      "closure": "Porte locale reproductible (sans CI payante imposée), versions figées, installateurs/hashes et rapport SHA.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/package.json",
+      "proof": "AUDIT-DESKTOP-IPC-SECURITE-2027-01-01.md",
+      "related": [
+        "E15",
+        "N62",
+        "Q03"
+      ]
     }
   ],
-  "latestAudit": "AUDIT-TRI-INTEGRITE-2027-01-01.md"
+  "latestAudit": "AUDIT-DESKTOP-IPC-SECURITE-2027-01-01.md",
+  "mission": "MISSION-AGENT-QUALITE-2027-01-01.md"
 }
