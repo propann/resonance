@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -39,23 +40,6 @@ def snapshot_dir(cache_dir: Path, model: str) -> Path:
     if not p.is_dir():
         raise SystemExit(f"snapshot missing for {model}: {p}")
     return p
-
-
-def load_head_file(path: Path):
-    raw = json.loads(path.read_text())
-    import hashlib
-    blob = json.dumps({k: v for k, v in raw.items() if k != "head_sha256"}, sort_keys=True)
-    assert hashlib.sha256(blob.encode()).hexdigest() == raw["head_sha256"], "head SHA mismatch"
-    def to_head(hh):
-        hh = dict(hh)
-        hh["W"] = np.array(hh["W"], dtype=np.float32)
-        hh["b"] = np.array(hh["b"], dtype=np.float32)
-        for k in ("dsp_mean", "dsp_std"):
-            if hh.get(k) is not None:
-                hh[k] = np.array(hh[k], dtype=np.float64)
-        return hh
-    return {"zs_margin": raw.get("zs_margin", 0.05), "head_sha256": raw["head_sha256"],
-            "family": to_head(raw["family"]), "structure": to_head(raw["structure"])}
 
 
 def main():
@@ -84,12 +68,12 @@ def main():
     for model in [m.strip() for m in args.models.split(",") if m.strip()]:
         snap = snapshot_dir(cache_dir, model)
         # COLD pass: fresh cache file, test split only (embeddings computed)
-        cold_cache = h.EmbeddingCache(cache_dir / f"embeddings-{model}-cold.json")
+        fresh = tempfile.TemporaryDirectory(prefix="resonance-bench-")  # a kept cache would not be cold
+        cold_cache = h.EmbeddingCache(Path(fresh.name) / "cold.json")
         cold_engine = h.HybridEngine(str(snap), model, args.device, cold_cache)
         t0 = time.perf_counter()
         cold = h.evaluate_corpus(cold_engine, root, "labels.json", "test", args.margin)
         cold_wall = time.perf_counter() - t0
-        cold_cache.save()
 
         # MAIN pass: shared cache, train heads (train partition), calibrate per-family
         # thresholds (calibration partition), evaluate test + calibration
@@ -99,7 +83,7 @@ def main():
         head = h.train_heads(engine, root, "labels.json", args.margin)
         cache.save()
         test = h.evaluate_corpus(engine, root, "labels.json", "test", args.margin)
-        calib = h.evaluate_corpus(engine, root, "labels.json", "calibration", args.margin)
+        calib = h.evaluate_corpus(engine, root, "labels.json", "calibration", args.margin, partition="calibration")
         cache.save()
         head_file = cache_dir / f"head-{model}-{h.TAXONOMY_VERSION}.json"
 
@@ -111,23 +95,26 @@ def main():
         # N92: CPU engine, SAME head file + SAME cache -> decisions must match GPU 1:1
         cpu_cache = h.EmbeddingCache(cache_dir / f"embeddings-{model}.json")  # shared read
         cpu_engine = h.HybridEngine(str(snap), model, "cpu", cpu_cache)
-        cpu_engine.set_head(load_head_file(head_file))
+        cpu_engine.set_head(h.load_head(head_file, cpu_engine))
         cpu_test = h.evaluate_corpus(cpu_engine, root, "labels.json", "test", args.margin)
         gpu_dec = {d["id"]: (d["family"], d["structure"]) for d in test["decisions"]}
         cpu_dec = {d["id"]: (d["family"], d["structure"]) for d in cpu_test["decisions"]}
         mismatches = [i for i in gpu_dec if gpu_dec[i] != cpu_dec.get(i)]
         # CPU timing on a bounded subset with its own cache (cold CPU embeddings)
-        cpu_cold_cache = h.EmbeddingCache(cache_dir / f"embeddings-{model}-cpu-cold.json")
+        cpu_cold_cache = h.EmbeddingCache(Path(fresh.name) / "cpu-cold.json")
         cpu_cold = h.HybridEngine(str(snap), model, "cpu", cpu_cold_cache)
-        cpu_cold.set_head(load_head_file(head_file))
+        cpu_cold.set_head(h.load_head(head_file, cpu_cold))
         rows = h.pilot.validate(json.loads(h.pilot.bounded_read(root, "labels.json", 5 * 1024 * 1024)))
         subset = [r for r in rows if r["split"] == "test"][: args.cpu_subset]
+        cold_mismatches = []  # embeddings recomputed on CPU, same head
         tc0 = time.perf_counter()
         for r in subset:
             data = h.pilot.bounded_read(root, r["file"], h.MAX_BYTES)
-            cpu_cold.analyze_bytes(data, args.margin)
+            d = cpu_cold.analyze_bytes(data, args.margin)
+            if (d["family"], d["structure"]) != gpu_dec[r["id"]]:
+                cold_mismatches.append(r["id"])
         cpu_elapsed = time.perf_counter() - tc0
-        cpu_cold_cache.save()
+        fresh.cleanup()
 
         f = test["family"]
         entry = {"model": {"name": model, "revision": engine.rev, "sha256": engine.model_sha, "snapshot": str(snap)},
@@ -142,6 +129,7 @@ def main():
                  "cold_cache": {"wall_seconds": round(cold_wall, 2), "files_per_second": cold["files_per_second"]},
                  "warm_cache": {"wall_seconds": round(warm_wall, 2), "files_per_second": warm["files_per_second"]},
                  "cpu_gpu_decision_mismatches": len(mismatches),
+                 "cpu_cold_decision_mismatches": len(cold_mismatches),
                  "cpu_fallback": {"files": len(subset), "seconds": round(cpu_elapsed, 2),
                                   "files_per_second": round(len(subset) / max(cpu_elapsed, 1e-9), 2),
                                   "est_seconds_for_%d_files" % h.LIBRARY_ESTIMATE:
@@ -160,7 +148,10 @@ def main():
             aggregate["baseline"][key] = {k: b[k] for k in ("rows", "groups", "named", "blind", "guarded",
                                                             "categoryBlindCorrect", "categoryLabeled")}
     (out_dir / "ia-bench-2027-01-01.json").write_text(json.dumps(aggregate, ensure_ascii=False, indent=1, allow_nan=False))
-    print(json.dumps({"done": True, "out": str(out_dir / "ia-bench-2027-01-01.json")}, indent=1))
+    differing = [m for m, e in aggregate["models"].items() if e["cpu_gpu_decision_mismatches"]]
+    print(json.dumps({"done": not differing, "cpu_gpu_differ": differing, "out": str(out_dir / "ia-bench-2027-01-01.json")}, indent=1))
+    if differing:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

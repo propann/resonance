@@ -86,8 +86,10 @@ def validate(data):
                 and isinstance(r.get("sha256"), str) and re.fullmatch(r"[a-f0-9]{64}", r["sha256"])
                 and (r.get("category") is None or r["category"] in STRUCTURE), "invalid reference row")
         require(r["id"] not in ids and r["sha256"] not in hashes, "duplicate ID or SHA")
-        require(groups.get(r["group"], r["split"]) == r["split"], "group leakage")
-        ids.add(r["id"]); hashes.add(r["sha256"]); groups[r["group"]] = r["split"]
+        # Un même groupe reste dans une seule partie : test, entraînement ou réglage.
+        part = (r["split"], r.get("partition"))
+        require(groups.get(r["group"], part) == part, "group leakage")
+        ids.add(r["id"]); hashes.add(r["sha256"]); groups[r["group"]] = part
     return data["entries"]
 
 def choose(scores, min_margin):

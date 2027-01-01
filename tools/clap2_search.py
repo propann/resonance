@@ -40,19 +40,7 @@ sys.path.insert(0, str(TOOLS))
 import hybrid_tri as h
 import clap2_model_spec as model_spec
 
-INDEX_SCHEMA = 2
-
-
-def pcm_sha(data: bytes) -> str | None:
-    import io
-    import soundfile as sf
-    try:
-        w, r = sf.read(io.BytesIO(data), dtype="float32", always_2d=True)
-    except Exception:
-        return None
-    if w.size == 0 or not np.isfinite(w).all():
-        return None
-    return hashlib.sha256(str(r).encode() + b"\0" + w.mean(axis=1).astype("<f4").tobytes()).hexdigest()
+INDEX_SCHEMA = 3  # v3: fingerprint on every channel
 
 
 def normalize64(v: np.ndarray) -> np.ndarray:
@@ -92,6 +80,7 @@ def build_index(root: Path, model: str, model_dir: str, cache_dir: Path, device:
                 index_out: Path, progress=None) -> dict:
     """Build a versioned embedding index over a folder, reusing the SHA-keyed
     embedding cache (cold entries are computed once, then cached)."""
+    h.protected_cache_root(cache_dir, root)
     cache = h.EmbeddingCache(cache_dir / f"embeddings-{model}.json")
     engine = h.HybridEngine(model_dir, model, device, cache)
     files = sorted(h.iter_corpus_files(root))
@@ -109,13 +98,13 @@ def build_index(root: Path, model: str, model_dir: str, cache_dir: Path, device:
             emb_b64 = None
         else:
             emb_b64 = rec["emb"]
-        entries.append({"file": rel, "sha256": sha, "pcm_sha256": pcm_sha(data), "emb": emb_b64})
+        entries.append({"file": rel, "sha256": sha, "pcm_sha256": h.pcm_sha(data), "emb": emb_b64})
         if progress and (i + 1) % 100 == 0:
             progress(i + 1, len(files))
     cache.save()
     index = {"schemaVersion": INDEX_SCHEMA, "kind": "clap2-audio-index",
              "taxonomy": h.TAXONOMY_VERSION, "model": model, "revision": engine.rev,
-             "model_sha256": engine.model_sha, "dim": int(len(h.emb_from_b64(entries[0]["emb"]))) if entries and entries[0]["emb"] else None,
+             "model_sha256": engine.model_sha, "dim": next((len(h.emb_from_b64(e["emb"])) for e in entries if e["emb"]), None),
              "created": time.strftime("%Y-%m-%dT%H:%M:%S"), "root": str(root),
              "entries": entries, "build_seconds": round(time.perf_counter() - t0, 2), "n": len(entries)}
     index["index_sha256"] = hashlib.sha256(json.dumps({k: v for k, v in index.items() if k != "index_sha256"}, sort_keys=True).encode()).hexdigest()
@@ -128,16 +117,26 @@ def build_index(root: Path, model: str, model_dir: str, cache_dir: Path, device:
 def load_index(path: Path) -> dict:
     if path.is_symlink() or not path.is_file():
         raise ValueError("index must be a regular file (link refused)")
-    idx = json.loads(path.read_text())
+    idx = json.loads(path.read_text(encoding="utf-8"))
     assert idx.get("schemaVersion") == INDEX_SCHEMA and idx.get("kind") == "clap2-audio-index", "bad index schema"
     blob = json.dumps({k: v for k, v in idx.items() if k != "index_sha256"}, sort_keys=True)
     assert hashlib.sha256(blob.encode()).hexdigest() == idx["index_sha256"], "index SHA mismatch"
     return idx
 
 
+def check_scope(idx: dict, model: str, root: Path | None = None):
+    """N93: an index only answers for the model, labels and folder it was built on."""
+    expected = {"taxonomy": h.TAXONOMY_VERSION, "model": model, "revision": model_spec.MODELS[model][1],
+                "model_sha256": model_spec.MODEL_INTEGRITY[model][1]}
+    wrong = [k for k, v in expected.items() if idx.get(k) != v]
+    if root is not None and os.path.normcase(str(idx.get("root"))) != os.path.normcase(str(root)):
+        wrong.append("root")
+    if wrong:
+        raise ValueError("index built for something else (%s): rebuild it (N93)" % ", ".join(wrong))
+
+
 def index_matrix(idx: dict) -> tuple[list[dict], np.ndarray]:
-    entries = idx["entries"]
-    rows = [e for e in entries if e.get("emb")]
+    rows = [e for e in idx["entries"] if e.get("emb")]
     M = np.stack([normalize64(h.emb_from_b64(e["emb"])) for e in rows]) if rows else np.zeros((0, 0))
     return rows, M
 
@@ -154,51 +153,87 @@ def search(idx: dict, query_emb: np.ndarray, top_k: int) -> list[dict]:
     return [{"file": rows[i]["file"], "sha256": rows[i]["sha256"], "cosine": round(float(cos[i]), 6)} for i in order]
 
 
-class _UF:
-    def __init__(self):
-        self.p = {}
-
-    def find(self, x):
-        self.p.setdefault(x, x)
-        while self.p[x] != x:
-            self.p[x] = self.p[self.p[x]]
-            x = self.p[x]
-        return x
-
-    def union(self, a, b):
-        self.p[self.find(a)] = self.find(b)
+BLOCK = 2048  # similarities are computed 2048 x 2048 at a time: 16 MB, never N x N
 
 
-def dedup_report(idx: dict, cos_threshold: float) -> dict:
-    """Exact PCM groups + near-duplicate clusters (cosine >= threshold).
-    REPORT ONLY: nothing is deleted, moved or renamed."""
-    entries = idx["entries"]
-    uf = _UF()
+class Clusters:
+    """Groups of row numbers. Rows keep the same number everywhere (N94)."""
+
+    def __init__(self, n: int):
+        self.root = np.arange(n)
+
+    def join(self, a: np.ndarray, b: np.ndarray):
+        while True:
+            ra, rb = self.root[a], self.root[b]
+            different = ra != rb
+            if not different.any():
+                return
+            low, high = np.minimum(ra, rb)[different], np.maximum(ra, rb)[different]
+            np.minimum.at(self.root, high, low)
+            while True:  # every row points straight at its group
+                flat = self.root[self.root]
+                if (flat == self.root).all():
+                    break
+                self.root = flat
+
+
+def similar_rows(vectors: np.ndarray, threshold: float, should_stop=None):
+    """Yield (a, b, cosine) for pairs a < b at or above the threshold, block by block."""
+    n = len(vectors)
+    for i in range(0, n, BLOCK):
+        for j in range(i, n, BLOCK):
+            if should_stop and should_stop():
+                return
+            scores = vectors[i:i + BLOCK] @ vectors[j:j + BLOCK].T
+            hit = scores >= threshold - 1e-6  # float32 rounding
+            if i == j:
+                hit = np.triu(hit, 1)
+            a, b = np.nonzero(hit)
+            if a.size:
+                yield a + i, b + j, scores[a, b]
+
+
+def find_duplicates(entries: list[dict], cos_threshold: float, should_stop=None) -> dict:
+    """Exact groups (same sound) and near neighbours, kept apart. The second one
+    only compares one file per exact group. `group_of` covers both."""
     by_pcm: dict[str, list[int]] = {}
     for i, e in enumerate(entries):
         if e.get("pcm_sha256"):
             by_pcm.setdefault(e["pcm_sha256"], []).append(i)
-    for group in by_pcm.values():
-        for j in group[1:]:
-            uf.union(group[0], j)
-    exact = [{"pcm_sha256": k[:16], "files": [entries[i]["file"] for i in v]} for k, v in by_pcm.items() if len(v) > 1]
-    rows, M = index_matrix(idx)
-    near = []
-    if M.size:
-        S = M @ M.T
-        for a in range(len(rows)):
-            for b in range(a + 1, len(rows)):
-                if S[a, b] >= cos_threshold:
-                    uf.union(a, b + len(entries) - len(rows))  # keep namespaces separate from pcm ids
-                    near.append((rows[a]["file"], rows[b]["file"], round(float(S[a, b]), 6)))
-    # clusters from union-find over (pcm groups) + (near pairs), mapped back to files
-    clusters = {}
-    for i, e in enumerate(entries):
-        clusters.setdefault(uf.find(i), []).append(e["file"])
-    near_clusters = [{"members": v} for v in clusters.values() if len(v) > 1]
-    return {"n": len(entries), "exact_pcm_groups": len(exact), "exact_pcm_entries": sum(len(g["files"]) for g in exact),
-            "near_dup_pairs": len(near), "clusters": len(near_clusters),
-            "exact": exact[:50], "near_sample": near[:50],
+    clusters = Clusters(len(entries))
+    exact = {k: v for k, v in by_pcm.items() if len(v) > 1}
+    copies = set()
+    for rows in exact.values():
+        clusters.join(np.full(len(rows) - 1, rows[0]), np.array(rows[1:]))
+        copies.update(rows[1:])
+    rows = np.array([i for i, e in enumerate(entries) if e.get("emb") and i not in copies], dtype=np.int64)
+    near_count, near_sample, stopped = 0, [], [False]
+    if rows.size:
+        vectors = np.stack([normalize64(h.emb_from_b64(entries[i]["emb"])).astype(np.float32) for i in rows])
+
+        def stop():
+            stopped[0] = stopped[0] or bool(should_stop and should_stop())
+            return stopped[0]
+        for a, b, cos in similar_rows(vectors, cos_threshold, stop):
+            near_count += len(a)
+            for x, y, c in zip(a[:50 - len(near_sample)], b, cos):
+                near_sample.append((entries[rows[x]]["file"], entries[rows[y]]["file"], round(float(c), 6)))
+            clusters.join(rows[a], rows[b])
+    return {"exact": exact, "near_pairs": near_count, "near_sample": near_sample,
+            "group_of": clusters.root, "complete": not stopped[0]}
+
+
+def dedup_report(idx: dict, cos_threshold: float, should_stop=None, found: dict | None = None) -> dict:
+    """Exact PCM groups + near-duplicate clusters (cosine >= threshold).
+    REPORT ONLY: nothing is deleted, moved or renamed."""
+    entries = idx["entries"]
+    found = found or find_duplicates(entries, cos_threshold, should_stop)
+    exact = [{"pcm_sha256": k[:16], "files": [entries[i]["file"] for i in v]} for k, v in found["exact"].items()]
+    sizes = np.bincount(found["group_of"]) if entries else np.zeros(0)
+    return {"n": len(entries), "complete": found["complete"],
+            "exact_pcm_groups": len(exact), "exact_pcm_entries": sum(len(g["files"]) for g in exact),
+            "near_dup_pairs": found["near_pairs"], "clusters": int((sizes > 1).sum()),
+            "exact": exact[:50], "near_sample": found["near_sample"],
             "note": "report only - no file is deleted, moved or renamed"}
 
 
@@ -239,11 +274,12 @@ def cmd_selftest():
            "model": "small", "revision": "x", "model_sha256": "y", "dim": 3,
            "entries": [
                {"file": "a.wav", "sha256": "a" * 64, "pcm_sha256": "p" * 64, "emb": b64(emb1)},
-               {"file": "b.wav", "sha256": "b" * 64, "pcm_sha256": "p" * 64, "emb": b64(emb2)},
-               {"file": "c.wav", "sha256": "c" * 64, "pcm_sha256": "q" * 64, "emb": b64(emb3)}]}
+               {"file": "b.wav", "sha256": "b" * 64, "pcm_sha256": "r" * 64, "emb": b64(emb2)},
+               {"file": "c.wav", "sha256": "c" * 64, "pcm_sha256": "q" * 64, "emb": b64(emb3)},
+               {"file": "copy.wav", "sha256": "d" * 64, "pcm_sha256": "q" * 64, "emb": None}]}
     idx["index_sha256"] = hashlib.sha256(json.dumps({k: v for k, v in idx.items() if k != "index_sha256"}, sort_keys=True).encode()).hexdigest()
     rep = dedup_report(idx, 0.98)
-    assert rep["exact_pcm_groups"] == 1 and rep["near_dup_pairs"] >= 1 and rep["n"] == 3
+    assert rep["exact_pcm_groups"] == 1 and rep["near_dup_pairs"] == 1 and rep["clusters"] == 2 and rep["n"] == 4
     assert "no file is deleted" in rep["note"]
     rows, M = index_matrix(idx)
     res = search(idx, emb1, 2)
@@ -297,6 +333,7 @@ def main():
         return
     if args.search:
         idx = load_index(Path(args.index).resolve(strict=True))
+        check_scope(idx, args.model)
         te = TextEncoder(args.model_dir, args.model)
         emb = te.encode([args.query])[0]
         res = search(idx, emb, args.top_k)

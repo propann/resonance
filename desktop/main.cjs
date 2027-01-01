@@ -745,6 +745,7 @@ function toolCommand(tool, args) {
   const env = tool.electron ? process.env : { ...process.env, ELECTRON_RUN_AS_NODE: '1' };
   if (app.isPackaged) {
     const dir = path.join(process.resourcesPath, 'outils');
+    if (tool.electron) return { command: [`--outil=${path.basename(tool.script, '.cjs')}`, ...args], cwd: dir, env };
     return { command: [path.join(dir, path.basename(tool.script).replace(/\.mts$/, '.mjs')), ...args], cwd: dir, env };
   }
   const cwd = path.join(__dirname, '..');

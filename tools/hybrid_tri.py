@@ -221,27 +221,58 @@ class EmbeddingCache:
         self.data["entries"][sha] = record
 
     def save(self):
-        import tempfile
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        if self.path.exists() or self.path.is_symlink():
-            st = os.lstat(self.path)
-            if _is_link_or_reparse(st):
-                raise ValueError("cache file is a link/reparse point: refused")
-        # unique, exclusive, unpredictable temporary name; never follows links
-        fd, tmp = tempfile.mkstemp(dir=str(self.path.parent), prefix=".embcache-", suffix=".tmp")
+        atomic_write(self.path, json.dumps(self.data))
+
+
+def atomic_write(path: Path, text: str):
+    """Replace a file WE own. A link is refused; the temporary name is unique and
+    exclusive, so nothing is ever written through a pre-existing path."""
+    import tempfile
+    if (path.exists() or path.is_symlink()) and _is_link_or_reparse(os.lstat(path)):
+        raise ValueError("destination is a link/reparse point: refused")
+    fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix=".resonance-", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(text)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, path)
+    except BaseException:
         try:
-            with os.fdopen(fd, "w") as f:
-                f.write(json.dumps(self.data))
-                f.flush()
-                os.fsync(f.fileno())
-            os.chmod(tmp, 0o600)
-            os.replace(tmp, self.path)  # replaces the directory entry itself, never writes through a link
-        except BaseException:
-            try:
-                os.unlink(tmp)
-            except OSError:
-                pass
-            raise
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
+def is_inside(path, base) -> bool:
+    """True when path is base or lives under it (links resolved, Windows case ignored)."""
+    p, b = (os.path.normcase(str(Path(x).resolve(strict=False))) for x in (path, base))
+    return p == b or p.startswith(b.rstrip(os.sep) + os.sep)
+
+
+def protected_cache_root(cache_dir, analyzed_root) -> Path:
+    """N88: analysing a folder writes nothing in it, the cache included."""
+    if is_inside(cache_dir, analyzed_root):
+        raise ValueError("cache directory inside the analyzed folder: refused (N88)")
+    return Path(cache_dir).resolve(strict=False)
+
+
+def pcm_sha(data: bytes) -> str | None:
+    """Fingerprint of the decoded sound: same audio in another container gives the
+    same value. Identical channels count as mono; real stereo keeps every channel,
+    so two sounds that merely share their mono mix are NOT duplicates."""
+    import soundfile as sf
+    try:
+        w, r = sf.read(io.BytesIO(data), dtype="float32", always_2d=True)
+    except Exception:
+        return None
+    if w.size == 0 or not np.isfinite(w).all():
+        return None
+    if (w == w[:, :1]).all():
+        w = w[:, :1]
+    return hashlib.sha256(b"%d/%d\0" % (r, w.shape[1]) + w.astype("<f4").tobytes()).hexdigest()
 
 
 def confined_read(root: Path, rel: str, max_bytes: int = MAX_BYTES) -> bytes:
@@ -271,8 +302,7 @@ def safe_report_path(out_arg: str, forbidden_roots) -> Path:
         raise ValueError("output file already exists: refusing to overwrite (N88)")
     real_parent = p.parent.resolve(strict=False)
     for base in forbidden_roots:
-        rb = Path(base).resolve(strict=False)
-        if str(real_parent) == str(rb) or str(real_parent).startswith(str(rb) + os.sep):
+        if is_inside(real_parent, base):
             raise ValueError("output file inside a protected root: refused (N88)")
     # no symlinked parent component
     cur = p.parent
@@ -287,7 +317,7 @@ def write_report_exclusive(path: Path, payload: str):
     """Create the report with O_CREAT|O_EXCL: never overwrites, never follows
     a pre-existing link at that path."""
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    with os.fdopen(fd, "w") as f:
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
         f.write(payload)
         f.flush()
         os.fsync(f.fileno())
@@ -517,8 +547,8 @@ class HybridEngine:
             family = "abstain"
             reasons.append("abstain: zero-shot margin %.3f < %.3f" % (zs_family["margin"], zs_margin))
         if family not in ("abstain", "reject") and dsp_contradiction(family, f):
-            family = "abstain"
             reasons.append("dsp contradiction with %s -> a verifier" % family)
+            family = "abstain"
         return {"sha256": sha, "family": family, "structure": structure, "status": "ok",
                 "features": f, "zero_shot_family": zs_family, "zero_shot_structure": zs_struct,
                 "supervised": sup, "structure_head": sh, "reasons": reasons, "input_policy": policy}
@@ -540,6 +570,34 @@ class HybridEngine:
         return out, time.perf_counter() - t0
 
 
+def load_head(path: Path, engine) -> dict:
+    """The ONE way to load a trained head (N92). Its checksum and its provenance
+    must match the engine: weights trained for another model are refused."""
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    provenance = raw.get("provenance")
+    if raw.get("schemaVersion") != 2 or not raw.get("head_sha256") or not provenance:
+        raise ValueError("head without version, checksum or provenance: refused (N92)")
+    blob = json.dumps({k: v for k, v in raw.items() if k != "head_sha256"}, sort_keys=True)
+    if hashlib.sha256(blob.encode()).hexdigest() != raw["head_sha256"]:
+        raise ValueError("head SHA mismatch: refused (N92)")
+    expected = {"model": engine.model_name, "revision": engine.rev, "model_sha256": engine.model_sha,
+                "taxonomy": TAXONOMY_VERSION, "dsp_feature_keys": FEATURE_KEYS}
+    wrong = [k for k, v in expected.items() if provenance.get(k) != v]
+    if wrong:
+        raise ValueError("head trained for something else (%s): refused (N92)" % ", ".join(wrong))
+
+    def to_head(h):
+        h = dict(h)
+        for k, kind in (("W", np.float32), ("b", np.float32), ("dsp_mean", np.float64), ("dsp_std", np.float64)):
+            if h.get(k) is not None:
+                h[k] = np.array(h[k], dtype=kind)
+        if h["W"].shape[0] != len(h["classes"]) or h["b"].shape != (len(h["classes"]),):
+            raise ValueError("head shape mismatch: refused (N92)")
+        return h
+    return {"zs_margin": raw.get("zs_margin", 0.05), "head_sha256": raw["head_sha256"],
+            "family": to_head(raw["family"]), "structure": to_head(raw["structure"])}
+
+
 # ---------------------------------------------------------------- metrics
 def bench_metrics(pairs, structure_pairs):
     fam = pilot.metrics(pairs)
@@ -550,10 +608,10 @@ def bench_metrics(pairs, structure_pairs):
             "abstention_rate": abst / len(pairs) if pairs else None}
 
 
-def evaluate_corpus(engine: HybridEngine, root: Path, labels_rel: str, split: str, margin: float):
+def evaluate_corpus(engine: HybridEngine, root: Path, labels_rel: str, split: str, margin: float, partition: str | None = None):
     rows = pilot.validate(json.loads(pilot.bounded_read(root, labels_rel, 5 * 1024 * 1024)))
-    chosen = [r for r in rows if r["split"] == split]
-    results, elapsed = engine.embed_all(root, labels_rel, split, margin)
+    chosen = [r for r in rows if r["split"] == split and (partition is None or r.get("partition") == partition)]
+    results, elapsed = engine.embed_all(root, labels_rel, split, margin, rows_filter=chosen)
     zs_margin = (engine.head or {}).get("zs_margin", margin)
     pairs, spairs, decisions = [], [], []
     for r, d in results:
@@ -735,24 +793,17 @@ def main():
     if args.selftest:
         print(json.dumps(cmd_selftest(), indent=1))
         return
+    if not (args.corpus or args.dir):
+        ap.error("choose --corpus or --dir")
+    try:
+        protected_cache_root(args.cache_dir, args.corpus or args.dir)
+    except ValueError as e:
+        print(json.dumps({"error_type": "Refused", "detail": str(e)}))
+        raise SystemExit(2)
     cache = EmbeddingCache(Path(args.cache_dir) / f"embeddings-{args.model}.json")
     engine = HybridEngine(args.model_dir, args.model, args.device, cache)
     if args.head:
-        raw = json.loads(Path(args.head).read_text())
-        assert raw.get("schemaVersion") == 2 and raw.get("head_sha256") and raw.get("provenance"), \
-            "head v2 with provenance+sha refused otherwise (N92)"
-        blob = json.dumps({k: v for k, v in raw.items() if k != "head_sha256"}, sort_keys=True)
-        assert hashlib.sha256(blob.encode()).hexdigest() == raw["head_sha256"], "head SHA mismatch: refused"
-        def to_head(h):
-            h = dict(h)
-            h["W"] = np.array(h["W"], dtype=np.float32)
-            h["b"] = np.array(h["b"], dtype=np.float32)
-            for k in ("dsp_mean", "dsp_std"):
-                if h.get(k) is not None:
-                    h[k] = np.array(h[k], dtype=np.float64)
-            return h
-        engine.set_head({"zs_margin": raw.get("zs_margin", 0.05), "head_sha256": raw["head_sha256"],
-                         "family": to_head(raw["family"]), "structure": to_head(raw["structure"])})
+        engine.set_head(load_head(Path(args.head), engine))
 
     if args.corpus:
         root = Path(args.corpus).resolve(strict=True)
@@ -808,7 +859,6 @@ def main():
             write_report_exclusive(out_path, json.dumps(result, ensure_ascii=False, indent=1))
         print(json.dumps({k: v for k, v in result.items() if k != "items"}, indent=1))
         return
-    ap.error("choose --corpus or --dir")
 
 
 def train_heads(engine: HybridEngine, root: Path, labels_rel: str, margin: float):
@@ -816,16 +866,15 @@ def train_heads(engine: HybridEngine, root: Path, labels_rel: str, margin: float
     - partition 'train'        -> fit the softmax weights (W, b) and DSP stats
     - partition 'calibration'  -> calibrate PER-FAMILY thresholds (never test)
     - split 'test'              -> frozen, evaluation only
-    Legacy labels without 'partition' fall back to fitting AND calibrating on the
-    calibration split (documented, weaker). The head file records full
+    Labels without the three partitions are refused: thresholds tuned on the
+    training sounds would look better than they are. The head file records full
     provenance (model sha/revision, taxonomy, train/val sizes, head SHA-256) so
     the SAME file is loaded on CPU and GPU."""
     rows = pilot.validate(json.loads(pilot.bounded_read(root, labels_rel, 5 * 1024 * 1024)))
-    has_partition = any(r.get("partition") for r in rows)
     train_rows = [r for r in rows if r["split"] == "calibration" and r.get("partition") == "train"]
-    calib_rows = [r for r in rows if r["split"] == "calibration" and r.get("partition", "calibration") == "calibration"]
-    if not has_partition:
-        train_rows = calib_rows = [r for r in rows if r["split"] == "calibration"]
+    calib_rows = [r for r in rows if r["split"] == "calibration" and r.get("partition") == "calibration"]
+    if not train_rows or not calib_rows:
+        raise ValueError("labels without separate train/calibration partitions: rebuild the corpus (N92)")
     fit_results, _ = engine.embed_all(root, labels_rel, None, margin, rows_filter=train_rows)
     cal_results, _ = engine.embed_all(root, labels_rel, None, margin, rows_filter=calib_rows)
     fam_classes = sorted(pilot.FAMILY)
@@ -899,7 +948,8 @@ def train_heads(engine: HybridEngine, root: Path, labels_rel: str, margin: float
     head["head_sha256"] = hashlib.sha256(blob.encode()).hexdigest()
     serial["head_sha256"] = head["head_sha256"]
     hp = Path(engine.cache.path).parent / f"head-{engine.model_name}-{TAXONOMY_VERSION}.json"
-    write_report_exclusive(hp, json.dumps(serial)) if not hp.exists() else hp.write_text(json.dumps(serial))
+    hp.parent.mkdir(parents=True, exist_ok=True)
+    atomic_write(hp, json.dumps(serial))
     engine.set_head(head)
     return head
 

@@ -4,25 +4,31 @@
   "description": "Station professionnelle de gestion de samples, découpe de transitoires, kits OP-1/EP-133 et analyse DSP acoustique",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=20.19.0"
+  },
   "scripts": {
-    "dev": "vite --port=3000 --host=0.0.0.0",
-    "desktop:dev": "cross-env RESONANCE_DEV_URL=http://localhost:3000 electron desktop/main.cjs",
+    "dev": "vite --port=3000 --host=127.0.0.1",
+    "dev:reseau": "vite --port=3000 --host=0.0.0.0",
+    "desktop:dev": "cross-env RESONANCE_DEV_URL=http://127.0.0.1:3000 electron desktop/main.cjs",
     "desktop:start": "electron desktop/main.cjs",
     "build": "vite build",
+    "outils": "node tools/build-outils.mjs",
     "preview": "vite preview",
-    "clean": "rm -rf dist server.js",
+    "clean": "node -e \"for (const d of ['dist','build']) require('node:fs').rmSync(d,{recursive:true,force:true})\"",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
+    "qualite": "node tools/porte-qualite.mjs",
     "test:watch": "vitest",
     "test:desktop": "electron desktop/fs-selftest.cjs",
-    "pack": "npm run build && electron-builder --dir",
-    "dist": "npm run build && electron-builder",
-    "dist:win": "npm run build && electron-builder --win",
-    "dist:linux": "npm run build && electron-builder --linux",
-    "dist:mac": "npm run build && electron-builder --mac",
+    "pack": "npm run build && npm run outils && electron-builder --dir",
+    "dist": "npm run build && npm run outils && electron-builder",
+    "dist:win": "npm run build && npm run outils && electron-builder --win",
+    "dist:linux": "npm run build && npm run outils && electron-builder --linux",
+    "dist:mac": "npm run build && npm run outils && electron-builder --mac",
     "icon": "electron tools/make-icon.cjs"
   },
   "dependencies": {
@@ -38,6 +44,7 @@
     "cross-env": "^7.0.3",
     "electron": "^37.10.3",
     "electron-builder": "^26.15.3",
+    "esbuild": "^0.25.12",
     "eslint": "^9.39.5",
     "eslint-config-prettier": "^9.1.2",
     "eslint-plugin-react-hooks": "^5.2.0",
@@ -64,7 +71,7 @@
     "esbuild@0.25.12": true,
     "esbuild@0.28.2": true
   },
-  "main": "desktop/main.cjs",
+  "main": "desktop/start.cjs",
   "author": "propann",
   "build": {
     "appId": "engineering.resonance.studio",
@@ -76,10 +83,8 @@
     },
     "files": [
       "dist/**/*",
-      "desktop/main.cjs",
-      "desktop/preload.cjs",
-      "desktop/fsJail.cjs",
-      "desktop/op1OriginalGuard.cjs"
+      "desktop/*.cjs",
+      "!desktop/fs-selftest.cjs"
     ],
     "win": {
       "target": [
@@ -122,6 +127,12 @@
     },
     "dmg": {
       "title": "Resonance ${version}"
-    }
+    },
+    "extraResources": [
+      {
+        "from": "build/outils",
+        "to": "outils"
+      }
+    ]
   }
 }

@@ -4,22 +4,32 @@ Set-Location $PSScriptRoot
 Write-Host 'Resonance Studio - demarrage...' -ForegroundColor Cyan
 
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
-  throw 'Node.js 18+ est requis (https://nodejs.org).'
+  throw 'Node.js 20.19 ou plus recent est requis (https://nodejs.org).'
+}
+$nodeVersion = [version]((node --version).TrimStart('v'))
+if ($nodeVersion -lt [version]'20.19') {
+  throw "Node.js $nodeVersion est trop ancien : il faut 20.19 ou plus recent (https://nodejs.org)."
+}
+
+# Une commande ratee arrete tout : jamais d'ancienne version lancee en silence.
+function Invoke-Npm {
+  & npm @args
+  if ($LASTEXITCODE -ne 0) { throw "Echec de : npm $args" }
 }
 
 if (-not (Test-Path 'node_modules')) {
   Write-Host 'Installation des dependances (premiere fois)...' -ForegroundColor Yellow
-  npm install
+  Invoke-Npm ci
 }
 
 if (-not (Test-Path 'node_modules/electron/dist/electron.exe')) {
   Write-Host 'Preparation d''Electron...' -ForegroundColor Yellow
-  npm rebuild electron
+  Invoke-Npm rebuild electron
 }
 
 # Always rebuild so the launched app reflects the current code.
 Write-Host 'Compilation de l''interface...' -ForegroundColor Yellow
-npm run build
+Invoke-Npm run build
 
 Write-Host 'Lancement de Resonance.' -ForegroundColor Green
-& npm run desktop:start
+Invoke-Npm run desktop:start

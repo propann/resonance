@@ -34,11 +34,14 @@ import math
 import os
 import random
 import re
-import stat
+import sys
 from pathlib import Path
 
 import numpy as np
 import soundfile as sf
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from hybrid_tri import confined_read, is_inside, iter_corpus_files, pcm_sha, write_report_exclusive
 
 SOURCES = [
     "01_ONE_SHOTS/01_DRUMS/01_KICKS",
@@ -64,23 +67,6 @@ MAX_BYTES = 16 * 1024 * 1024
 
 def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
-
-
-def pcm_sha(data: bytes) -> str | None:
-    """Canonical PCM fingerprint: decoded mono float32 at native rate.
-    Container differences (extra chunks, bit depth) with identical audio
-    produce the same fingerprint."""
-    try:
-        w, r = sf.read(io.BytesIO(data), dtype="float32", always_2d=True)
-    except Exception:
-        return None
-    if w.size == 0 or not np.isfinite(w).all():
-        return None
-    return sha256(struct_pack(rate=r, raw=w.mean(axis=1).astype("<f4").tobytes()))
-
-
-def struct_pack(rate: int, raw: bytes) -> bytes:
-    return hashlib.sha256(str(rate).encode() + b"\0" + raw).digest()
 
 
 def classify_name(rel_dir: str, stem: str) -> tuple[str, str]:
@@ -245,10 +231,12 @@ def main():
 
     lib = Path(args.library).resolve(strict=True)
     out = Path(args.out).absolute()
+    if is_inside(out, lib) or is_inside(lib, out):
+        raise SystemExit("output corpus must live outside the library")
+    if out.is_symlink() or (out.exists() and any(out.iterdir())):
+        raise SystemExit("output corpus must be a new or empty folder (N90)")
     out.mkdir(parents=True, exist_ok=True)
     out = out.resolve()
-    if lib == out or str(out).startswith(str(lib) + "/") or str(lib).startswith(str(out) + "/"):
-        raise SystemExit("output corpus must live outside the library")
     rng = random.Random(args.seed)
     targets = {t: (args.per_family if args.per_family != 120 else v) for t, v in TARGETS.items()}
 
@@ -288,9 +276,11 @@ def main():
         src = lib / rel_dir
         if not src.is_dir():
             continue
-        files = [p for p in src.rglob("*") if p.is_file() and p.suffix.lower() == ".wav"]
+        files = sorted(iter_corpus_files(src))  # links skipped
         rng.shuffle(files)
-        for p in files:
+        for name in files:
+            rel = f"{rel_dir}/{name}"
+            p = lib / rel
             stem = p.stem
             ctype, subtype = classify_name(rel_dir, stem)
             if per_type.get(ctype, 0) >= targets.get(ctype, args.per_family):
@@ -298,7 +288,7 @@ def main():
             if p.stat().st_size > args.max_bytes:
                 report["too_big_skipped"] += 1
                 continue
-            data = p.read_bytes()
+            data = confined_read(lib, rel, args.max_bytes)
             h0 = sha256(data)
             if h0 in seen_file_sha:
                 report["duplicates_skipped"] += 1
@@ -376,11 +366,11 @@ def main():
         if e["category"] is not None:
             row["category"] = e["category"]
         label_entries.append(row)
-    (out / "labels.json").write_text(json.dumps({"schemaVersion": 1, "entries": label_entries}, ensure_ascii=False, indent=1))
+    write_report_exclusive(out / "labels.json", json.dumps({"schemaVersion": 1, "entries": label_entries}, ensure_ascii=False, indent=1))
     report["total_entries"] = len(entries)
     report["partitions"] = {p: sum(1 for e in entries if e["partition"] == p) for p in ("train", "calibration", "test")}
     report["pcm_dedup_groups"] = len(pcm_splits)
-    (out / "corpus-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=1))
+    write_report_exclusive(out / "corpus-report.json", json.dumps(report, ensure_ascii=False, indent=1))
     print(json.dumps({"out": str(out), "total": len(entries), **report["partitions"],
                       "types": len(report["families"]), "dsp_conflicts": len(report["dsp_conflicts"]),
                       "validation": "paths-unique+sha-ok+pcm-no-split-leak+groups-no-split-leak"}, indent=1))
