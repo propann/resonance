@@ -132,8 +132,11 @@ export interface KitQualificationInput {
   pads: QualiPad[];
   /** Convention DÉCLARÉE (pack.convention et/ou convention-pads.json). */
   conventionDeclared: { roles: Record<string, number>; distinct: number | null } | null;
-  /** Pochette : déclarée dans le pack (ou défaut), existence et validité. */
-  cover: { declared: string | null; exists: boolean; validImage: boolean } | null;
+  /** Pochette : déclarée dans le pack (ou défaut), existence et validité.
+   *  `undecidable` : le décodeur d'image est indisponible — la pochette
+   *  n'est ni prouvée saine ni prouvée corrompue. Elle part « à vérifier »,
+   *  JAMAIS en qualite (contre-recette 60adf13). */
+  cover: { declared: string | null; exists: boolean; validImage: boolean; undecidable?: boolean; reason?: string } | null;
   /** Pads tronqués par le budget 12 s (queues coupées), relevés du composite. */
   truncatedPads: number[];
   /** Sources introuvables/indécodables lors de la matérialisation. */
@@ -173,7 +176,7 @@ export interface KitQualificationResult {
   duplicates: DuplicateGroup[];
   anchors: AnchorCheck[];
   conventionLie: string[];
-  cover: { declared: string | null; exists: boolean; validImage: boolean } | null;
+  cover: { declared: string | null; exists: boolean; validImage: boolean; undecidable?: boolean; reason?: string } | null;
   aif: KitAifDelivery | null;
   levels: { pad: number; peakDbfs: number | null; clip: boolean }[];
   ogFormatOk: boolean;
@@ -287,9 +290,17 @@ export function qualifyKit(input: KitQualificationInput): KitQualificationResult
   }
 
   // Pochette déclarée corrompue = intégrité données (comme un JSON cassé).
+  // Décodeur indisponible = ni saine ni corrompue : « à vérifier », jamais
+  // invalide sur une preuve impossible (contre-recette 60adf13).
+  const coverUndecidable = !!input.cover?.exists && !input.cover.validImage && !!input.cover.undecidable;
   if (input.cover) {
-    if (input.cover.declared && input.cover.exists && !input.cover.validImage) {
-      problems.push(`pochette corrompue (octets non image) : ${input.cover.declared}`);
+    if (input.cover.declared && input.cover.exists && !input.cover.validImage && !coverUndecidable) {
+      problems.push(`pochette corrompue (${input.cover.reason ?? 'octets non image'}) : ${input.cover.declared}`);
+    }
+    if (coverUndecidable) {
+      warnings.push(
+        `pochette à vérifier : décodeur d'image indisponible${input.cover.reason ? ` (${input.cover.reason})` : ''} — jamais « qualite » sans preuve de décodage`
+      );
     }
   }
 
@@ -418,7 +429,7 @@ export function qualifyKit(input: KitQualificationInput): KitQualificationResult
     if (conventionLie.length) qualityBlockers.push('convention déclarée ≠ mesures');
     if (distinctPcm < COMPACT_MIN_DISTINCT) qualityBlockers.push(`${distinctPcm} sources PCM distinctes (< ${COMPACT_MIN_DISTINCT})`);
     if (!input.cover?.exists) qualityBlockers.push('pochette absente');
-    if (input.cover?.exists && !input.cover.validImage) qualityBlockers.push('pochette invalide');
+    if (input.cover?.exists && !input.cover.validImage) qualityBlockers.push(coverUndecidable ? 'pochette à vérifier (décodeur indisponible)' : 'pochette invalide');
     if (!markersOk) qualityBlockers.push('marqueurs');
 
     // N77 — « recette matérialisable en mémoire » ≠ « AIF livré qualifié » :

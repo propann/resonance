@@ -967,3 +967,67 @@ describe('audit-kits-zones — l’export enregistré est comparé à la recette
     }
   }, 180000);
 });
+
+// -------- contre-recette 60adf13 : décodage réel des trois formats ----------
+describe('audit-kits-zones — les pochettes sont DÉCODÉES, pas devinées (N77)', () => {
+  it('WebP VP8X seul (30 octets, aucun flux image) → invalide', async () => {
+    const fakeWebp = Buffer.alloc(30);
+    fakeWebp.write('RIFF', 0);
+    fakeWebp.writeUInt32LE(22, 4);
+    fakeWebp.write('WEBPVP8X', 8);
+    fakeWebp.writeUInt32LE(10, 16);
+    const root = await buildKitRoot({ coverBytes: fakeWebp });
+    try {
+      const r = await runTool(root);
+      expect(r.status).toBe(2);
+      expect(r.kits[0].verdict).toBe('invalide');
+      expect(r.kits[0].problems.some((p) => p.includes('pochette corrompue'))).toBe(true);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }, 180000);
+
+  it('JPEG SOI/SOF/SOS + un octet de scan + EOI (flux inexploitable) → invalide', async () => {
+    const fakeJpeg = Buffer.from('ffd8ffc0000b080001000101011100ffda0008010100003f0000ffd9', 'hex');
+    const root = await buildKitRoot({ coverBytes: fakeJpeg });
+    try {
+      const r = await runTool(root);
+      expect(r.status).toBe(2);
+      expect(r.kits[0].verdict).toBe('invalide');
+      expect(r.kits[0].problems.some((p) => p.includes('pochette corrompue'))).toBe(true);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }, 180000);
+
+  it('PNG au CRC d’IHDR altéré (pixels intacts) → invalide', async () => {
+    const invalidCrc = Buffer.from(realPngBytes(2, 2));
+    invalidCrc[29] ^= 0xff; // CRC du chunk IHDR
+    const root = await buildKitRoot({ coverBytes: invalidCrc });
+    try {
+      const r = await runTool(root);
+      expect(r.status).toBe(2);
+      expect(r.kits[0].verdict).toBe('invalide');
+      expect(r.kits[0].problems.some((p) => p.includes('pochette corrompue') && p.includes('CRC'))).toBe(true);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }, 180000);
+
+  it('vraie image JPEG encodée (dépends du décodeur maintenu) → pochette acceptée', async () => {
+    // Une vraie miniature JPEG produite par le décodeur de référence
+    // (sharp lui-même) : l'aller-retour encode→décode prouve la chaîne.
+    const { default: sharp } = await import('sharp');
+    const jpeg = await sharp({
+      create: { width: 3, height: 3, channels: 3, background: { r: 90, g: 40, b: 20 } },
+    }).jpeg().toBuffer();
+    const root = await buildKitRoot({ coverBytes: jpeg });
+    try {
+      const r = await runTool(root);
+      expect(r.kits[0].verdict).toBe('qualite');
+      expect(r.status).toBe(0);
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  }, 180000);
+});

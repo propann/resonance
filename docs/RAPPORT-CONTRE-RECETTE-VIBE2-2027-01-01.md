@@ -1,7 +1,8 @@
 # RAPPORT CONTRE-RECETTE VIBE 2 — N77 · N86 · N37 (fix/qualification-kits-vibe2)
 
-> **Tour 2 (contre-recette b4d88e6, AIF/PCM)** : les trois faux verdicts
-> restants sont fermés — voir la section « Tour 2 » en fin de rapport.
+> **Tour 3 (contre-recette 60adf13, décodage pochettes)** : les trois faux
+> verts pochettes sont fermés par un décodeur maintenu — voir « Tour 3 » en
+> fin de rapport. Le bilan 54 kits est rejoué en lecture seule.
 
 Reprise de la branche Vibe 2 (PR #14, tête 4b07c02) sur ordre opérateur.
 Contre-recettes lues et rejouées : **45a085d** (`CONTRE-RECETTE-VIBE2-REPRISE-2027-01-01.md`,
@@ -232,3 +233,66 @@ le garde reste la référence de forme.
 - `tsc --noEmit` : 0 erreur ; eslint : 0 erreur (71 warnings) ; build OK ;
 - Aucune écriture dans un stock réel, aucune régénération de l'export livré
   pendant l'audit, aucun transfert, aucun Field.
+
+---
+
+# Tour 3 — contre-recette 60adf13 : décodage réel des pochettes
+
+Contre-recette `docs/CONTRE-RECETTE-VIBE2-POCKET-DECODE-2027-01-01.md` (SHA
+60adf13, décodeur de référence indépendant Pillow 13.0.0). Trois faux verts
+mesurés sur ad12bed — WebP VP8X seul (30 octets, aucun flux image), JPEG
+SOI/SOF/SOS + 1 octet de scan + EOI, PNG au CRC d'IHDR altéré — tous
+reproduits, tous corrigés.
+
+## Correctif : décodeur maintenu, pas de parseur artisanal
+
+- **sharp 0.35 (libvips)** ajouté en devDependency : la pochette est
+  DÉCODÉE en entier (`.raw()`), pixels produits et comptés exactement
+  (`w×h×c`), limites strictes : 8 Mo compressés, 16 M pixels, 64 Mo de
+  pixels décodés, `failOn: 'warning'` — JPEG et WebP sont jugés par la
+  bibliothèque (libjpeg/libwebp), **aucun parseur artisanal de compression** ;
+- **conteneur PNG** vérifié séparément (ce que libvips ne garantit pas
+  seul — il tolère une fin tronquée) : CRC de CHAQUE chunk (via
+  `zlib.crc32`, maintenu), IHDR en tête et de 13 octets, IDAT contigus,
+  IEND finale exacte, aucun octet après IEND ;
+- **décodeur indisponible** (sharp absent) → pochette « à vérifier » :
+  avertissement + plafond materialisable, JAMAIS invalide sur une preuve
+  impossible, JAMAIS qualite sans preuve de décodage ;
+- la raison exacte du refus (CRC invalide, flux indécodable, taille
+  incohérente…) est portée dans le problème nommé du kit.
+
+## Preuves (tour 3)
+
+- Harnais `tools/audit-vibe2-cover-decode.mts` (60adf13, recopié verbatim,
+  Python/Pillow requis) : **accord parfait avec le décodeur de référence** —
+  baseline sain accepté par les deux (exit 0 / Pillow 0), les trois faux
+  verts refusés par les deux (exit 2, coverValid=false / Pillow 1).
+- Tests normatifs : **46/46** (42 + 4 nouveaux : WebP VP8X seul, JPEG au
+  flux inexploitable, PNG au CRC altéré, vraie image JPEG encodée par le
+  décodeur lui-même).
+- Non-régression tours 1 et 2 : `audit-vibe2-counter-preuve.mts` et
+  `audit-vibe2-aif-pcm-preuve.mts` restent `ALL_DEFECT_ASSERTIONS_BROKEN=true` ;
+  `audit-kit-verdict.mts` vert.
+- Le garde OG et le contrôle PCM ne sont **pas touchés** (SHA du garde
+  identique à la PR #16, confirmé par la contre-recette).
+
+## Bilan 54 kits rejoué (lecture seule, stock `AZOTHWAVE`)
+
+`tools/audit-kits-zones.mts` sur le stock réel, rapports écrits HORS stock.
+Nouveau verdict : **54 kits — 0 qualite, 46 materialisable, 8 invalide**
+(précédemment 0/51/3 à 4b07c02) :
+
+- **48/54 kits sans .aif enregistré** → plafonnés materialisable :
+  l'export livré est désormais exigé pour prétendre à qualite ;
+- **8 invalides, défauts authentiques** : AZ_808_KIT et AZ_BASS_KIT
+  (AIF livré cassé : pad sans signal alternatif, table `end` invalide, PCM
+  livré plus court que déclaré), AZ_MIX_KIT (export périmé : PCM ≠ recette
+  et marqueurs ≠ recette — le pack a changé après enregistrement),
+  AZ_CYCDH/GLITCH/GOSPEL/VDX1/VENGE (rôles embarqués ≠ sidecar — mensonge
+  d'identité) ;
+- **50/54 pochettes réellement décodées** ; les 4 restantes sont absentes
+  ou corrompues et le disent.
+
+Rapports : `RAPPORT-QUALIFICATION-KITS-VIBE2.md` / `.json` (régénérés —
+l'ancienne version reste dans l'historique Git à ad12bed). Aucune mutation
+du stock, aucun transfert matériel, aucune fusion.

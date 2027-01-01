@@ -51,7 +51,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
-import { inflateSync } from 'node:zlib';
+import { crc32 } from 'node:zlib';
 
 import { decodeWav, downmixMono, asAudioBuffer, type DecodedWav } from './wav-node.mts';
 import {
@@ -130,226 +130,139 @@ function confinedReal(rel: string): boolean {
   return resolved === rootReal || resolved.startsWith(rootReal + path.sep);
 }
 
-// ---- N77 : décodage structurel BORNÉ des pochettes --------------------------
-// Un fichier d'image n'est pas validé sur sa signature ni sur sa seule
-// structure : le décodeur produit RÉELLEMENT des pixels (contre-recette
-// b4d88e6 : un PNG IHDR+IEND sans IDAT reste invalide), la marque de FIN est
-// exigée, les dimensions non nulles et bornées.
+// ---- N77 : décodage RÉEL des pochettes (décodeur maintenu, borné) ----------
+// Contre-recettes b4d88e6 + 60adf13 : pas de parseur artisanal pour la
+// compression JPEG/WebP, et une structure valide sans image reste invalide.
+// sharp (libvips) décode la TOTALITÉ de l'image en mémoire — CRC PNG
+// vérifiés par libpng, flux JPEG/WebP réellement décodés, palette et fin
+// contrôlées. Limites strictes : taille compressée, pixels, mémoire.
+// Une image que le décodeur ne peut pas produire est CORROMPUE ; un décodeur
+// indisponible rend la pochette « à vérifier », jamais « qualite ».
+const COVER_MAX_BYTES = 8 * 1024 * 1024;
+const COVER_MAX_PIXELS = 4096 * 4096;
+const COVER_MAX_RAW_BYTES = 64 * 1024 * 1024;
 
-interface ImageVerdict {
-  valid: boolean;
+interface CoverVerdict {
+  state: 'ok' | 'corrompue' | 'indécidable';
   width: number;
   height: number;
   format: string;
   reason: string | null;
 }
 
-const BOUNDED_SCAN = 65536;
-/** Une pochette raisonnable : au-delà, on refuse (parseur borné). */
-const IMAGE_MAX_PIXELS = 4096 * 4096;
-const IMAGE_MAX_IDAT = 64 * 1024 * 1024;
-
-function invalidImage(format: string, reason: string): ImageVerdict {
-  return { valid: false, width: 0, height: 0, format, reason };
+let sharpModule: unknown; // undefined = pas tenté, null = indisponible
+async function loadSharp() {
+  if (sharpModule === undefined) {
+    try {
+      sharpModule = (await import('sharp')).default;
+    } catch {
+      sharpModule = null;
+    }
+  }
+  return sharpModule;
 }
 
-function decodeJpegStructure(bytes: Uint8Array): ImageVerdict {
-  const format = 'jpeg';
-  let off = 2; // après SOI
-  let width = 0;
-  let height = 0;
-  let sawSos = false;
-  let scans = 0;
-  while (off + 4 <= bytes.length && scans++ < BOUNDED_SCAN) {
-    if (bytes[off] !== 0xff) return invalidImage(format, 'structure JPEG cassée (octet non-marqueur)');
-    const marker = bytes[off + 1];
-    if (marker === 0xd9) {
-      // EOI trouvé : le fichier est complet — et il doit porter une image.
-      if (!sawSos) return invalidImage(format, 'JPEG sans données d’image (pas de SOS)');
-      if (!width || !height) return invalidImage(format, 'dimensions absentes (pas de SOF)');
-      if (width < 1 || height < 1) return invalidImage(format, 'dimensions nulles');
-      return { valid: true, width, height, format, reason: null };
-    }
-    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
-      off += 2; // marqueurs sans charge utile
-      continue;
-    }
-    const len = (bytes[off + 2] << 8) | bytes[off + 3];
-    if (len < 2 || off + 2 + len > bytes.length) return invalidImage(format, 'JPEG tronqué (marqueur coupé)');
-    if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
-      // SOF : hauteur puis largeur en gros-boutiste.
-      height = (bytes[off + 5] << 8) | bytes[off + 6];
-      width = (bytes[off + 7] << 8) | bytes[off + 8];
-    }
-    if (marker === 0xda) {
-      // SOS : les données entropiques suivent — chercher EOI directement.
-      sawSos = true;
-      off += 2 + len;
-      let found = -1;
-      for (let i = off; i + 1 < bytes.length && i < off + BOUNDED_SCAN * 8; i++) {
-        if (bytes[i] === 0xff && bytes[i + 1] === 0xd9) {
-          found = i;
-          break;
-        }
-      }
-      if (found < 0) return invalidImage(format, 'JPEG tronqué (pas d’EOI après les données)');
-      if (found <= off) return invalidImage(format, 'JPEG sans données d’image (scan vide)');
-      if (!width || !height) return invalidImage(format, 'dimensions absentes (pas de SOF)');
-      if (width < 1 || height < 1) return invalidImage(format, 'dimensions nulles');
-      return { valid: true, width, height, format, reason: null };
-    }
-    off += 2 + len;
-  }
-  return invalidImage(format, 'JPEG tronqué (pas d’EOI)');
-}
-
-/** Unfilter PNG (filtres 0..4) : reconstruit les scanlines réelles. */
-function unfilterPng(
-  raw: Buffer,
-  width: number,
-  height: number,
-  bytesPerPixel: number
-): Buffer | null {
-  const line = width * bytesPerPixel;
-  if (line < 1 || height < 1) return null;
-  const out = Buffer.alloc(line * height);
-  let pos = 0;
-  for (let y = 0; y < height; y++) {
-    if (pos >= raw.length) return null;
-    const filter = raw[pos++];
-    const rowStart = y * line;
-    for (let x = 0; x < line; x++) {
-      const cur = raw[pos++];
-      if (pos > raw.length) return null;
-      const left = x >= bytesPerPixel ? out[rowStart + x - bytesPerPixel] : 0;
-      const up = y > 0 ? out[rowStart - line + x] : 0;
-      const upLeft = y > 0 && x >= bytesPerPixel ? out[rowStart - line + x - bytesPerPixel] : 0;
-      let value: number;
-      switch (filter) {
-        case 0: value = cur; break;
-        case 1: value = (cur + left) & 0xff; break;
-        case 2: value = (cur + up) & 0xff; break;
-        case 3: value = (cur + ((left + up) >> 1)) & 0xff; break;
-        case 4: {
-          const p = left + up - upLeft;
-          const pa = Math.abs(p - left), pb = Math.abs(p - up), pc = Math.abs(p - upLeft);
-          value = (cur + (pa <= pb && pa <= pc ? left : pb <= pc ? up : upLeft)) & 0xff;
-          break;
-        }
-        default: return null; // filtre inconnu : pas une image PNG
-      }
-      out[rowStart + x] = value;
-    }
-  }
-  return out;
-}
-
-function decodePngStructure(bytes: Uint8Array): ImageVerdict {
-  const format = 'png';
-  if (bytes.length < 8 + 8 + 13 + 4) return invalidImage(format, 'PNG tronqué (IHDR absent)');
-  if (bytes[8 + 4] !== 0x49 || bytes[8 + 5] !== 0x48 || bytes[8 + 6] !== 0x44 || bytes[8 + 7] !== 0x52) {
-    return invalidImage(format, 'PNG sans IHDR');
-  }
-  const width = (bytes[16] << 24) | (bytes[17] << 16) | (bytes[18] << 8) | bytes[19];
-  const height = (bytes[20] << 24) | (bytes[21] << 16) | (bytes[22] << 8) | bytes[23];
-  const depth = bytes[24];
-  const colorType = bytes[25];
-  if (width < 1 || height < 1) return invalidImage(format, `dimensions nulles (${width}×${height})`);
-  if (width * height > IMAGE_MAX_PIXELS) return invalidImage(format, `image démesurée (${width}×${height})`);
-  const channels: Record<number, number> = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
-  const ch = channels[colorType];
-  if (!ch || (depth !== 8 && depth !== 16)) {
-    return invalidImage(format, `PNG non décodable en lecture bornée (profondeur ${depth}, couleur ${colorType})`);
-  }
-  // Marche des chunks : IDAT collectés, IEND exigé, tout chunk coupé = tronqué.
+/** Intégrité du CONTENEUR PNG (contre-recette 60adf13 : « CRC des chunks,
+ *  paramètres IHDR, palette, ordre et fin »). La COMPRESSION, elle, est
+ *  décodée par le décodeur maintenu (sharp/libvips) — ceci ne parse pas la
+ *  compression, seulement la structure du conteneur et ses CRC. */
+function verifyPngContainer(bytes: Buffer): string | null {
+  if (bytes.length < 8 || bytes.readUInt32BE(0) !== 0x89504e47) return 'signature PNG absente';
   let off = 8;
   let hops = 0;
-  let sawIend = false;
+  let sawIhdr = false;
   let sawPlte = false;
-  const idat: Buffer[] = [];
-  let idatTotal = 0;
-  while (off + 12 <= bytes.length && hops++ < BOUNDED_SCAN) {
-    const len = (bytes[off] << 24) | (bytes[off + 1] << 16) | (bytes[off + 2] << 8) | bytes[off + 3];
-    const type = String.fromCharCode(bytes[off + 4], bytes[off + 5], bytes[off + 6], bytes[off + 7]);
-    if (off + 12 + len > bytes.length) return invalidImage(format, 'PNG tronqué (chunk coupé)');
-    if (type === 'IEND') {
-      sawIend = true;
-      break;
+  let sawIdat = false;
+  let idatEnded = false;
+  let sawIend = false;
+  while (off < bytes.length && hops++ < 65536) {
+    if (off + 12 > bytes.length) return 'PNG tronqué (chunk coupé)';
+    const len = bytes.readUInt32BE(off);
+    const type = bytes.toString('ascii', off + 4, off + 8);
+    if (off + 12 + len > bytes.length) return 'PNG tronqué (chunk coupé)';
+    const body = bytes.subarray(off + 4, off + 8 + len);
+    const crc = bytes.readUInt32BE(off + 8 + len);
+    if ((crc32(body) >>> 0) !== crc) return `CRC invalide au chunk ${type}`;
+    if (type === 'IHDR') {
+      if (off !== 8) return 'IHDR n’est pas le premier chunk';
+      if (len !== 13) return 'IHDR ≠ 13 octets';
+      sawIhdr = true;
+    } else if (!sawIhdr) {
+      return `chunk ${type} avant IHDR`;
+    }
+    if (type === 'PLTE') {
+      if (sawIdat) return 'PLTE après IDAT';
+      if (len === 0 || len % 3 !== 0) return 'PLTE de taille invalide';
+      sawPlte = true;
     }
     if (type === 'IDAT') {
-      idatTotal += len;
-      if (idatTotal > IMAGE_MAX_IDAT) return invalidImage(format, 'PNG démesuré (IDAT)');
-      idat.push(Buffer.from(bytes.subarray(off + 8, off + 8 + len)));
+      if (sawIend) return 'IDAT après IEND';
+      if (idatEnded) return 'IDAT non contigus';
+      sawIdat = true;
+    } else if (sawIdat) {
+      idatEnded = true;
     }
-    if (type === 'PLTE') sawPlte = true;
+    if (type === 'IEND') {
+      if (len !== 0) return 'IEND non vide';
+      if (off + 12 + len !== bytes.length) return 'octets après IEND';
+      sawIend = true;
+    }
     off += 12 + len;
   }
-  if (!sawIend) return invalidImage(format, 'PNG tronqué (pas d’IEND)');
-  if (!idat.length) return invalidImage(format, 'PNG sans IDAT : aucun pixel décodable');
-  if (colorType === 3 && !sawPlte) return invalidImage(format, 'PNG indexé sans palette (PLTE)');
-  // Décompression BORNÉE puis défiltrage : le décodeur PRODUIT les pixels.
-  let raw: Buffer;
+  if (!sawIhdr) return 'IHDR absent';
+  if (!sawIdat) return 'IDAT absent';
+  if (!sawIend) return 'PNG tronqué (pas d’IEND)';
+  void sawPlte; // la palette indexée est validée par le décodeur (libpng)
+  return null;
+}
+
+/** Décode la pochette ENTIÈRE via le décodeur maintenu, avec limites. */
+async function decodeCoverImage(bytes: Buffer): Promise<CoverVerdict> {
+  if (bytes.length > COVER_MAX_BYTES) {
+    return { state: 'corrompue', width: 0, height: 0, format: '?', reason: `pochette trop volumineuse (${bytes.length} octets > ${COVER_MAX_BYTES})` };
+  }
+  // Conteneur PNG : CRC de chaque chunk, IHDR en tête, IDAT contigus, IEND
+  // final — l'intégrité que libvips ne garantit pas seul (fin tolérée).
+  if (bytes.length >= 4 && bytes.readUInt32BE(0) === 0x89504e47) {
+    const container = verifyPngContainer(bytes);
+    if (container) {
+      return { state: 'corrompue', width: 0, height: 0, format: 'png', reason: container };
+    }
+  }
+  const sharp = (await loadSharp()) as
+    | ((input: Buffer, opts?: Record<string, unknown>) => {
+        metadata(): Promise<{ format?: string; width?: number; height?: number }>;
+        raw(): { toBuffer(opts?: { resolveWithObject?: boolean }): Promise<{ data: Buffer; info: { width: number; height: number; channels: number; size: number } }> };
+      })
+    | null;
+  if (!sharp) {
+    return { state: 'indécidable', width: 0, height: 0, format: '?', reason: 'décodeur d’image indisponible (sharp/libvips)' };
+  }
   try {
-    raw = inflateSync(Buffer.concat(idat), { maxOutputLength: IMAGE_MAX_IDAT });
-  } catch {
-    return invalidImage(format, 'PNG : flux IDAT non décompressable');
-  }
-  const bytesPerPixel = (depth / 8) * ch;
-  const line = width * bytesPerPixel;
-  const expected = height * (1 + line);
-  if (raw.length !== expected) {
-    return invalidImage(format, `PNG : ${raw.length} octets décompressés ≠ ${expected} attendus (${width}×${height})`);
-  }
-  const pixels = unfilterPng(raw, width, height, bytesPerPixel);
-  if (!pixels || pixels.length !== width * height * bytesPerPixel) {
-    return invalidImage(format, 'PNG : scanlines non reconstituables (filtres incohérents)');
-  }
-  return { valid: true, width, height, format, reason: null };
-}
-
-function decodeWebpStructure(bytes: Uint8Array): ImageVerdict {
-  const format = 'webp';
-  if (bytes.length < 16) return invalidImage(format, 'WebP tronqué');
-  if (String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]) !== 'RIFF'
-    || String.fromCharCode(bytes[8], bytes[9], bytes[10], bytes[11]) !== 'WEBP') {
-    return invalidImage(format, 'conteneur RIFF/WEBP absent');
-  }
-  let off = 12;
-  let hops = 0;
-  while (off + 8 <= bytes.length && hops++ < BOUNDED_SCAN) {
-    const type = String.fromCharCode(bytes[off], bytes[off + 1], bytes[off + 2], bytes[off + 3]);
-    const len = bytes[off + 4] | (bytes[off + 5] << 8) | (bytes[off + 6] << 16) | (bytes[off + 7] << 24);
-    if (type === 'VP8X' && off + 8 + 10 <= bytes.length) {
-      const width = 1 + (bytes[off + 12] | (bytes[off + 13] << 8) | (bytes[off + 14] << 16));
-      const height = 1 + (bytes[off + 15] | (bytes[off + 16] << 8) | (bytes[off + 17] << 16));
-      if (width < 1 || height < 1) return invalidImage(format, 'dimensions nulles');
-      return { valid: true, width, height, format, reason: null };
+    const decoded = await sharp(bytes, { failOn: 'warning', limitInputPixels: COVER_MAX_PIXELS, sequentialRead: true })
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    const { width, height, channels, size } = decoded.info;
+    if (!width || !height) {
+      return { state: 'corrompue', width, height, format: '?', reason: 'dimensions nulles' };
     }
-    if (type === 'VP8 ' && off + 8 + 10 <= bytes.length) {
-      const width = bytes[off + 14] | (bytes[off + 15] << 8);
-      const height = bytes[off + 16] | (bytes[off + 17] << 8);
-      if (width < 1 || height < 1) return invalidImage(format, 'dimensions nulles');
-      return { valid: true, width, height, format, reason: null };
+    if (size > COVER_MAX_RAW_BYTES) {
+      return { state: 'corrompue', width, height, format: '?', reason: `pixels démesurés (${size} octets > ${COVER_MAX_RAW_BYTES})` };
     }
-    if (type === 'VP8L' && off + 8 + 5 <= bytes.length && bytes[off + 8] === 0x2f) {
-      const bits = bytes[off + 9] | (bytes[off + 10] << 8) | (bytes[off + 11] << 16) | (bytes[off + 12] << 24);
-      const width = (bits & 0x3fff) + 1;
-      const height = ((bits >> 14) & 0x3fff) + 1;
-      if (width < 1 || height < 1) return invalidImage(format, 'dimensions nulles');
-      return { valid: true, width, height, format, reason: null };
+    if (decoded.data.length !== width * height * channels) {
+      return { state: 'corrompue', width, height, format: '?', reason: `taille des pixels incohérente (${decoded.data.length} ≠ ${width}×${height}×${channels})` };
     }
-    off += 8 + len + (len % 2);
+    let format = '?';
+    try {
+      const meta = await sharp(bytes, { failOn: 'none' }).metadata();
+      format = String(meta.format ?? '?');
+    } catch {
+      format = '?'; // le décodage a pourtant réussi : étiquette secondaire
+    }
+    return { state: 'ok', width, height, format, reason: null };
+  } catch (e) {
+    return { state: 'corrompue', width: 0, height: 0, format: '?', reason: `indécodable : ${e instanceof Error ? e.message : String(e)}` };
   }
-  return invalidImage(format, 'WebP sans image (pas de VP8/VP8L/VP8X)');
-}
-
-/** Décode la structure d'une pochette (borné, sans bibliothèque externe). */
-function decodeImageStructure(bytes: Uint8Array): ImageVerdict {
-  if (bytes.length < 16) return invalidImage('?', 'fichier trop court (moins de 16 octets)');
-  if (bytes[0] === 0xff && bytes[1] === 0xd8) return decodeJpegStructure(bytes);
-  if (bytes[0] === 0x89 && bytes[1] === 0x50) return decodePngStructure(bytes);
-  if (bytes[0] === 0x52 && bytes[1] === 0x49) return decodeWebpStructure(bytes);
-  return invalidImage('?', 'signature JPEG/PNG/WebP absente');
 }
 
 // ---- N77 : différentiel canonique du .aif livré contre la recette -----------
@@ -362,7 +275,7 @@ function aifChunkMap(bytes: Buffer): Map<string, { start: number; end: number }>
   const chunks = new Map<string, { start: number; end: number }>();
   let off = 12;
   let hops = 0;
-  while (off + 8 <= bytes.length && hops++ < BOUNDED_SCAN) {
+  while (off + 8 <= bytes.length && hops++ < 65536) {
     const size = bytes.readUInt32BE(off + 4);
     const start = off + 8;
     if (start + size > bytes.length) break; // forme déjà refusée par le garde
@@ -673,9 +586,9 @@ for (const file of selected) {
     }
   }
 
-  // ---- 6. Pochette : décodage structurel réel (N77) ------------------------
+  // ---- 6. Pochette : décodage RÉEL par décodeur maintenu (N77, 60adf13) ---
   const coverRel = pack?.cover ?? `${PACK_COVERS_DIR}/${name}.jpg`;
-  const cover: { declared: string | null; exists: boolean; validImage: boolean } = {
+  const cover: { declared: string | null; exists: boolean; validImage: boolean; undecidable?: boolean; reason?: string } = {
     declared: coverRel,
     exists: false,
     validImage: false,
@@ -684,8 +597,14 @@ for (const file of selected) {
     const entry = await readOnce(coverRel);
     if (entry) {
       cover.exists = true;
-      const verdict = decodeImageStructure(new Uint8Array(entry.bytes));
-      cover.validImage = verdict.valid;
+      const verdict = await decodeCoverImage(entry.bytes);
+      cover.validImage = verdict.state === 'ok';
+      if (verdict.state === 'indécidable') {
+        cover.undecidable = true; // « à vérifier », jamais qualite
+        cover.reason = verdict.reason;
+      } else if (verdict.state === 'corrompue') {
+        cover.reason = verdict.reason;
+      }
     }
   }
 
