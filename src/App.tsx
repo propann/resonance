@@ -818,11 +818,22 @@ export default function App() {
               />
             </>
           ) : (
-            /* 2D Timbre Galaxy View */
+            /* Timbre exploration */
             <TimbreMap
               samples={filteredSamples}
               selectedSampleId={selectedSampleId}
               onSelectSample={(s) => setSelectedSampleId(s.id)}
+              onPlaySample={(s) => void playResolved(s)}
+              onBackToLibrary={() => setActiveView('library')}
+              onAnalyzeSample={async (sample) => {
+                const loaded = await resolveAudio(sample);
+                if (rootRef.current !== libraryRoot || !useLibraryStore.getState().samples.includes(sample)) throw new Error('Sample ou dossier changé. Réessayez.');
+                const metrics = calculateAudioMetrics(loaded.audioBuffer);
+                setSamples(previous => previous.map(s => s === sample
+                  ? { ...s, ...metrics, duration: loaded.duration, measurementsAvailable: true }
+                  : s));
+                setSelectedSampleId(sample.id);
+              }}
             />
           )}
         </main>
