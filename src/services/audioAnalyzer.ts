@@ -204,16 +204,24 @@ export function calculateAudioMetrics(buffer: AudioBuffer): {
   spectralCentroid: number;
   zeroCrossingRate: number;
   sustainFactor: number;
+  /** E11 : pic par canal (dBFS) + pic du downmix mono + opposition de phase détectée. */
+  peakDbByChannel?: number[];
+  monoPeakDb?: number;
+  phaseCancellation?: boolean;
 } {
   // E11 : niveaux mesurés sur TOUS les canaux (un signal présent seulement à
-  // droite ne doit pas passer pour un silence), pas seulement le canal 0.
+  // droite ne doit pas passer pour un silence), PLUS le pic du downmix mono
+  // réellement exporté — un stéréo en opposition de phase a des canaux pleins
+  // mais un mono nul : on le détecte explicitement.
   const channels: Float32Array[] = [];
   for (let c = 0; c < buffer.numberOfChannels; c++) channels.push(buffer.getChannelData(c));
   const data = channels[0];
   const length = data.length;
   let peak = 0;
+  let monoPeak = 0;
   let sumSquares = 0;
   let zeroCrossings = 0;
+  const peakByChannel: number[] = channels.map(() => 0);
 
   // Energy in first quarter vs last half (for sustain / decay analysis)
   let energyFirstQuarter = 0;
@@ -225,20 +233,26 @@ export function calculateAudioMetrics(buffer: AudioBuffer): {
   let kSumSquares = 0;
   let prevSample = 0;
 
+  // N36 : le ZCR est calculé sur le downmix mono (même grandeur comparée des
+  // deux côtés du passage à zéro), jamais sur un canal arbitraire.
+  const mono: Float32Array = new Float32Array(length);
   for (let i = 0; i < length; i++) {
     let s = 0;
     for (let c = 0; c < channels.length; c++) {
       peak = Math.max(peak, Math.abs(channels[c][i]));
+      peakByChannel[c] = Math.max(peakByChannel[c], Math.abs(channels[c][i]));
       s += channels[c][i];
     }
     s /= channels.length;
+    mono[i] = s;
+    monoPeak = Math.max(monoPeak, Math.abs(s));
     sumSquares += s * s;
 
     if (i < q1) energyFirstQuarter += s * s;
     if (i >= h2) energyLastHalf += s * s;
 
-    // Zero crossing
-    if (i > 0 && ((s >= 0 && data[i - 1] < 0) || (s < 0 && data[i - 1] >= 0))) {
+    // Zero crossing sur le mono
+    if (i > 0 && ((mono[i] >= 0 && mono[i - 1] < 0) || (mono[i] < 0 && mono[i - 1] >= 0))) {
       zeroCrossings++;
     }
 
@@ -270,12 +284,12 @@ export function calculateAudioMetrics(buffer: AudioBuffer): {
 
   const sustainFactor = energyFirstQuarter > 0 ? (energyLastHalf / (length - h2)) / (energyFirstQuarter / q1) : 0;
 
-  // N36 : le centroïde spectral est une fréquence RÉELLE en Hz, invariante au
-  // taux d'échantillonnage : pour un sinus, f ≈ zcr × fs / 2 (zcr est
-  // exprimé par échantillon). Les anciens multiplicateurs fixes (14000/8000/
-  // 2000) dépendaient du taux et faussaient la fréquence d'un facteur fs/44100.
-  const centroid = Math.max(20, Math.min(20000, Math.round(zcr * buffer.sampleRate * 0.5)));
+  // N36 : centroïde spectral RÉEL en Hz, mesuré par FFT sur le downmix mono
+  // (fenêtre radix-2 bornée à 8192 échantillons) — invariant au taux
+  // d'échantillonnage, contrairement à l'ancienne approximation par ZCR.
+  const centroid = spectralCentroidHz(mono, buffer.sampleRate);
 
+  const monoPeakDb = monoPeak > 0 ? Math.round(20 * Math.log10(monoPeak) * 10) / 10 : -96;
   return {
     peakDb,
     rmsDb,
@@ -285,7 +299,51 @@ export function calculateAudioMetrics(buffer: AudioBuffer): {
     spectralCentroid: centroid,
     zeroCrossingRate: zcr,
     sustainFactor: Math.min(2.0, Math.max(0, sustainFactor)),
+    // E11 : détail par canal + downmix réel + détection d'opposition de phase.
+    peakDbByChannel: peakByChannel.map((p) => (p > 0 ? Math.round(20 * Math.log10(p) * 10) / 10 : -96)),
+    monoPeakDb,
+    phaseCancellation: peak > 0 && monoPeak < peak / 8,
   };
+}
+
+/** Centroïde spectral mesuré (FFT radix-2 sur fenêtre ≤ 8192 éch. du mono), en Hz. */
+function spectralCentroidHz(mono: Float32Array, sampleRate: number): number {
+  const n = Math.min(8192, 1 << Math.floor(Math.log2(Math.max(2, mono.length))));
+  if (n < 4 || !mono.length) return 0;
+  const re = new Float64Array(n);
+  const im = new Float64Array(n);
+  // fenêtre de Hann
+  for (let i = 0; i < n; i++) re[i] = mono[i] * (0.5 - 0.5 * Math.cos((2 * Math.PI * i) / (n - 1)));
+  // FFT itérative
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    for (; j & bit; bit >>= 1) j ^= bit;
+    j ^= bit;
+    if (i < j) { const tr = re[i]; re[i] = re[j]; re[j] = tr; const ti = im[i]; im[i] = im[j]; im[j] = ti; }
+  }
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = (-2 * Math.PI) / len;
+    const wr = Math.cos(ang), wi = Math.sin(ang);
+    for (let i = 0; i < n; i += len) {
+      let cwr = 1, cwi = 0;
+      for (let k = 0; k < len / 2; k++) {
+        const ur = re[i + k], ui = im[i + k];
+        const vr = re[i + k + len / 2] * cwr - im[i + k + len / 2] * cwi;
+        const vi = re[i + k + len / 2] * cwi + im[i + k + len / 2] * cwr;
+        re[i + k] = ur + vr; im[i + k] = ui + vi;
+        re[i + k + len / 2] = ur - vr; im[i + k + len / 2] = ui - vi;
+        const nwr = cwr * wr - cwi * wi; cwi = cwr * wi + cwi * wr; cwr = nwr;
+      }
+    }
+  }
+  let sum = 0, wsum = 0;
+  for (let k = 1; k < n / 2; k++) {
+    const mag = re[k] * re[k] + im[k] * im[k];
+    const freq = (k * sampleRate) / n;
+    sum += freq * mag;
+    wsum += mag;
+  }
+  return wsum > 0 ? Math.round(sum / wsum) : 0;
 }
 
 /**
@@ -655,47 +713,47 @@ type KeywordVerdict = { type: SampleType; tags: string[]; acousticConfidence: nu
 const KEYWORD_RULES: Array<[RegExp, KeywordVerdict]> = [
   [
     rule(word('kick', 'bassdrum', 'bass.?drum'), token('bd', 'kik', 'kck')),
-    { type: 'kick', tags: ['punch', 'low-end', 'drum', 'one-shot'], acousticConfidence: 0.98, acousticDetails: 'Keyword: Kick Drum' },
+    { type: 'kick', tags: ['punch', 'low-end', 'drum', 'one-shot'], acousticConfidence: 0 /* N43: un nom n'est pas une mesure */, acousticDetails: 'Keyword: Kick Drum' },
   ],
   [
     rule(word('808', 'subbass', 'sub.?bass')),
-    { type: '808', tags: ['sub', 'trap', 'bass', 'saturated'], acousticConfidence: 0.98, acousticDetails: 'Keyword: 808 Sub' },
+    { type: '808', tags: ['sub', 'trap', 'bass', 'saturated'], acousticConfidence: 0 /* N43: un nom n'est pas une mesure */, acousticDetails: 'Keyword: 808 Sub' },
   ],
   [
     rule(word('snare', 'rimshot', 'rim.?shot', 'sidestick', 'side.?stick'), token('sd', 'snr', 'rim')),
-    { type: 'snare', tags: ['drum', 'crack', 'one-shot'], acousticConfidence: 0.98, acousticDetails: 'Keyword: Snare Drum' },
+    { type: 'snare', tags: ['drum', 'crack', 'one-shot'], acousticConfidence: 0 /* N43: un nom n'est pas une mesure */, acousticDetails: 'Keyword: Snare Drum' },
   ],
   [
     rule(word('hihat', 'hi.?hat', 'shaker', 'tambourine', 'tambour'), token('hh', 'hat')),
-    { type: 'hihat', tags: ['high', 'top', 'metallic', 'crisp'], acousticConfidence: 0.98, acousticDetails: 'Keyword: Hi-Hat / Shaker' },
+    { type: 'hihat', tags: ['high', 'top', 'metallic', 'crisp'], acousticConfidence: 0 /* N43: un nom n'est pas une mesure */, acousticDetails: 'Keyword: Hi-Hat / Shaker' },
   ],
   [
     rule(word('handclap', 'hand.?clap', 'fingersnap', 'finger.?snap'), token('clap', 'clp', 'snap')),
-    { type: 'clap', tags: ['layered', 'percussion', 'stereo'], acousticConfidence: 0.98, acousticDetails: 'Keyword: Handclap' },
+    { type: 'clap', tags: ['layered', 'percussion', 'stereo'], acousticConfidence: 0 /* N43: un nom n'est pas une mesure */, acousticDetails: 'Keyword: Handclap' },
   ],
   [
     rule(word('cymbal', 'crash', 'splash', 'china'), token('ride', 'cym')),
-    { type: 'cymbal', tags: ['bright', 'splash', 'acoustic'], acousticConfidence: 0.98, acousticDetails: 'Keyword: Cymbal / Crash' },
+    { type: 'cymbal', tags: ['bright', 'splash', 'acoustic'], acousticConfidence: 0 /* N43: un nom n'est pas une mesure */, acousticDetails: 'Keyword: Cymbal / Crash' },
   ],
   [
     rule(word('vocal', 'acapella', 'choir', 'chant'), token('vox', 'vcl')),
-    { type: 'vocal', tags: ['voice', 'melodic', 'fx'], acousticConfidence: 0.95, acousticDetails: 'Keyword: Vocal' },
+    { type: 'vocal', tags: ['voice', 'melodic', 'fx'], acousticConfidence: 0 /* N43: un nom n'est pas une mesure */, acousticDetails: 'Keyword: Vocal' },
   ],
   [
     rule(word('loop', 'breakbeat', 'groove', 'toploop', 'top.?loop'), token('break', 'bpm')),
-    { type: 'loop', tags: ['groove', 'rhythm', 'tempo-synced'], acousticConfidence: 0.96, acousticDetails: 'Keyword: Loop / Break' },
+    { type: 'loop', tags: ['groove', 'rhythm', 'tempo-synced'], acousticConfidence: 0 /* N43: un nom n'est pas une mesure */, acousticDetails: 'Keyword: Loop / Break' },
   ],
   [
     rule(word('lead', 'synth', 'pluck', 'arpeggio', 'keyboard'), token('arp', 'key')),
-    { type: 'lead', tags: ['melodic', 'tonal', 'synth'], acousticConfidence: 0.95, acousticDetails: 'Keyword: Synth Lead' },
+    { type: 'lead', tags: ['melodic', 'tonal', 'synth'], acousticConfidence: 0 /* N43: un nom n'est pas une mesure */, acousticDetails: 'Keyword: Synth Lead' },
   ],
   [
     rule(word('drone', 'ambient', 'atmos', 'texture'), token('pad')),
-    { type: 'pad', tags: ['atmospheric', 'sustained', 'lush'], acousticConfidence: 0.95, acousticDetails: 'Keyword: Pad / Drone' },
+    { type: 'pad', tags: ['atmospheric', 'sustained', 'lush'], acousticConfidence: 0 /* N43: un nom n'est pas une mesure */, acousticDetails: 'Keyword: Pad / Drone' },
   ],
   [
     rule(word('riser', 'sweep', 'downlifter', 'transition', 'impact'), token('fx', 'sfx')),
-    { type: 'fx', tags: ['transition', 'texture', 'cinema'], acousticConfidence: 0.95, acousticDetails: 'Keyword: Sound FX' },
+    { type: 'fx', tags: ['transition', 'texture', 'cinema'], acousticConfidence: 0 /* N43: un nom n'est pas une mesure */, acousticDetails: 'Keyword: Sound FX' },
   ],
 ];
 
@@ -787,20 +845,30 @@ export function classifySample(
   const centroid = metrics.spectralCentroid;
   const zcr = metrics.zeroCrossingRate;
 
-  // 0. Validité du signal AVANT toute classification (N35/N46) : un silence ou
-  // un DC seul ne reçoit aucun type ni aucune confiance acoustique.
-  let signalPeak = 0;
+  // 0. Validité du signal AVANT toute classification (N35/N46) : on mesure
+  // l'énergie AC par canal (DC retiré) — un silence, un DC constant, un NaN ou
+  // une valeur hors plage ne reçoivent aucun type ni aucune confiance.
+  let acPeakMax = 0;
+  let invalid = false;
   for (let c = 0; c < buffer.numberOfChannels; c++) {
     const d = buffer.getChannelData(c);
-    for (let i = 0; i < d.length; i++) signalPeak = Math.max(signalPeak, Math.abs(d[i]));
+    let mean = 0;
+    for (let i = 0; i < d.length; i++) {
+      if (!Number.isFinite(d[i]) || Math.abs(d[i]) > 1.5) invalid = true;
+      mean += d[i];
+    }
+    mean /= d.length || 1;
+    let ac = 0;
+    for (let i = 0; i < d.length; i++) ac = Math.max(ac, Math.abs(d[i] - mean));
+    acPeakMax = Math.max(acPeakMax, ac);
   }
-  if (!Number.isFinite(signalPeak) || signalPeak < 1 / 32768) {
+  if (invalid || !Number.isFinite(acPeakMax) || acPeakMax < 1 / 32768) {
     return {
       type: 'other',
       tags: ['invalide', 'silence-ou-dc'],
       isMultiSound: false,
       acousticConfidence: 0,
-      acousticDetails: 'signal sous le seuil de validité (silence/DC) — aucune classification',
+      acousticDetails: 'signal sans énergie AC valide (silence/DC/NaN/hors plage) — aucune classification',
     };
   }
 

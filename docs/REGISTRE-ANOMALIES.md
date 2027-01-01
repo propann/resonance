@@ -249,3 +249,16 @@ idempotente par SHA depuis l'historique), E06 (sourceSha256 dans les packs + rep
 par hash à la matérialisation), E09 (dedupe protège 03_HARDWARE et sources de packs).
 Restent ouverts : N32 (chunks natifs WAV au master), N41 (checkpoint snapshot).
 Rapport : docs/RAPPORT-LOT03-PERSISTANCE-2027-01-01.md.
+
+## LOT 04 — contre-recette LOT 02 + qualification drumkits (fix/qualite-conservation)
+
+Contre-exemples acoustiques corrigés (tests src/services/lot02b-contre-recette.test.ts, 7/7) :
+N35/N46 (gate sur énergie AC par canal : DC 0,4, NaN, hors plage = invalide, confiance 0),
+E11 (peak par canal + monoPeakDb + phaseCancellation : opposition de phase détectée),
+N36 (ZCR sur le downmix mono ; centroïde = FFT réelle en Hz, invariante au taux),
+N43 (toutes les règles keyword, AZ ou non, passent à acousticConfidence 0 — un nom n'est
+pas une mesure ; la provenance reste dans le détail).
+N76 : fabrique --check ne régénère plus (lit les packs enregistrés). N77/DK05 :
+audit-kits-zones durci (schéma, pack illisible refusé, WAV décodé requis, PCM distincts
+≥ 6, pochette avec vrai magic JPEG/PNG) — tests tools/lot04-audit-kits.test.mjs 3/3.
+Rapport : docs/RAPPORT-LOT04-CONTRE-RECETTE-2027-01-01.md.

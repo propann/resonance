@@ -7,7 +7,7 @@
   "mainObserved": "8cf0b6adbbf824281a2df94cc21a2e706ab15cef",
   "counts": {
     "OUVERT": 58,
-    "CORRIGE_CANDIDAT": 39,
+    "CORRIGE_CANDIDAT": 42,
     "PARTIEL": 7,
     "A_QUALIFIER": 8,
     "HISTORIQUE": 9,
@@ -175,7 +175,8 @@
       "closure": "Mesures niveau et énergie multicanaux et champ de provenance; classifier séparément, ne pas qualifier cette mesure comme EBU conforme.",
       "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
       "related": [],
-      "lot2Note": "calculateAudioMetrics mesure pic/énergie sur tous les canaux (test canal droit seul ~ -6 dBFS)."
+      "lot2Note": "calculateAudioMetrics mesure pic/énergie sur tous les canaux (test canal droit seul ~ -6 dBFS).",
+      "lot4Note": "Métriques: peak par canal + monoPeakDb + phaseCancellation (opposition de phase détectée). Tests lot02b."
     },
     {
       "id": "E12",
@@ -1560,7 +1561,8 @@
         "TRI-01",
         "N46"
       ],
-      "lot2Note": "Garde de validité dans classifySample : silence/DC → type other, confiance 0 (test lot02-acoustic)."
+      "lot2Note": "Garde de validité dans classifySample : silence/DC → type other, confiance 0 (test lot02-acoustic).",
+      "lot4Note": "Contre-recette: gate classifySample sur énergie AC par canal (DC 0,4 -> invalide, confiance 0) + NaN/hors-plage. Tests lot02b 7/7."
     },
     {
       "id": "N36",
@@ -1576,7 +1578,8 @@
         "S08",
         "Q04"
       ],
-      "lot2Note": "Centroïde = zcr × fs / 2 → Hz réels, invariants au taux (test 44,1k vs 96k ±10 %)."
+      "lot2Note": "Centroïde = zcr × fs / 2 → Hz réels, invariants au taux (test 44,1k vs 96k ±10 %).",
+      "lot4Note": "ZCR sur le downmix mono; centroïde = FFT réelle en Hz (fenêtre 8192, Hann), invariant au taux. Tests 44,1k vs 96k."
     },
     {
       "id": "N37",
@@ -1685,7 +1688,8 @@
         "N36",
         "N45"
       ],
-      "lot2Note": "Nom déclaré conservé mais confiance acoustique 0 + détail « non mesuré » (test lot02-acoustic)."
+      "lot2Note": "Nom déclaré conservé mais confiance acoustique 0 + détail « non mesuré » (test lot02-acoustic).",
+      "lot4Note": "Toutes les règles keyword (AZ et non-AZ) -> acousticConfidence 0, détail conserve la provenance (Keyword:). Tests lot02b."
     },
     {
       "id": "N44",
@@ -1734,7 +1738,32 @@
         "N32"
       ],
       "lot1Note": "machine-tri refuse le DC seul (acPeak < 1/32768 après retrait du DC) avant transformation; test lot01-safety.",
-      "lot2Note": "LOT 01 : refus DC seul dans machine-tri (acPeak) + garde classifySample."
+      "lot2Note": "LOT 01 : refus DC seul dans machine-tri (acPeak) + garde classifySample.",
+      "lot4Note": "Même gate AC dans classifySample + acPeak dans machine-tri (LOT 01)."
+    },
+    {
+      "id": "N76",
+      "priority": "P0",
+      "lot": 4,
+      "status": "CORRIGE_CANDIDAT",
+      "problem": "(ajouté depuis la contre-recette PR #12)",
+      "lot4Note": "fabrique --check seul ne lance plus buildPack : lecture des packs enregistrés uniquement (test lot04)."
+    },
+    {
+      "id": "N77",
+      "priority": "P0",
+      "lot": 4,
+      "status": "CORRIGE_CANDIDAT",
+      "problem": "(ajouté depuis la contre-recette PR #12)",
+      "lot4Note": "audit-kits-zones durci: schéma, pack illisible refusé, WAV décodé requis, PCM distincts >=6, pochette avec vrai magic JPEG/PNG (tests lot04 3/3)."
+    },
+    {
+      "id": "DK05",
+      "priority": "P0",
+      "lot": 4,
+      "status": "CORRIGE_CANDIDAT",
+      "problem": "(ajouté depuis la contre-recette PR #12)",
+      "lot4Note": "Qualification réelle des drumkits couverte par N76+N77: audit lit les packs enregistrés, distingue structure/qualité, mesures sur PCM décodé; aucun verdict pro sur noms/chemins."
     }
   ],
   "latestAudit": "AUDIT-TRI-INTEGRITE-2027-01-01.md",
@@ -1750,5 +1779,9 @@
   "lot3": {
     "branch": "fix/qualite-conservation",
     "note": "LOT 03 persistance/identité : N28,N30,N31,N38,N40,E06,E09 corrigés (tests lot03 5/5 + intégration)."
+  },
+  "lot4": {
+    "branch": "fix/qualite-conservation",
+    "note": "Contre-recette LOT02 (4 contre-exemples) + N76/N77/DK05. Tests: lot02b 7/7, lot04 3/3, vitest 394/394."
   }
 }

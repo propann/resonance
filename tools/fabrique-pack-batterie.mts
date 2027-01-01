@@ -761,7 +761,12 @@ async function main(): Promise<void> {
   let failures = 0;
   const t0 = Date.now();
 
-  for (const def of defs) {
+  // N76 : --check seul ne REGÉNÈRE rien — il lit les packs réellement enregistrés
+  // sur disque (section « vérification » en fin de run). La boucle de build ne
+  // tourne que si on applique ou pousse sur la machine.
+  const buildLoop = APPLY || !!MACHINE;
+
+  for (const def of buildLoop ? defs : []) {
     process.stdout.write(`  ${def.name} … `);
     try {
       const { pack, sounds } = await buildPack(root, def);
