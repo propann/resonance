@@ -32,6 +32,10 @@ import { detectPitchAndKey, frequencyToNote } from '../services/audioAnalyzer';
 import { toast } from '../stores/toastStore';
 import { useOp1Store } from '../stores/op1Store';
 import { desktopFS, isDesktop } from '../services/desktopBridge';
+import { useMidiInput } from '../hooks/useMidiInput';
+import { PlayInputControls } from './PlayInputControls';
+import { EngineKeyboard } from './EngineKeyboard';
+import { DEFAULT_OCTAVE } from '../services/playableKeys';
 import { triggerFileDownload } from '../services/audioConverter';
 import {
   fitSynthFrames,
@@ -56,6 +60,9 @@ interface SynthKitBuilderModalProps {
 }
 
 const budgetSeconds = OP1_MAX_SAMPLER_SEC;
+
+/** Numéro MIDI d'une fréquence (la note mesurée, en notation machine). */
+const midiOfFreq = (freq: number): number => 69 + 12 * Math.log2(freq / 440);
 
 /** Nom de fichier sûr pour la machine : ascii, tirets. */
 const patchFileName = (name: string): string =>
@@ -87,6 +94,10 @@ export const SynthKitBuilderModal: React.FC<SynthKitBuilderModalProps> = ({
   const [measuring, setMeasuring] = useState(false);
   const [fitStatus, setFitStatus] = useState<'idle' | 'tronque' | 'complet' | 'exact'>('idle');
   const fittedRef = useRef<{ left: Float32Array; right: Float32Array } | null>(null);
+  const patchBufferRef = useRef<AudioBuffer | null>(null);
+  const owners = useRef(new Map<number,number>());
+  const [heldNotes,setHeldNotes] = useState<ReadonlySet<number>>(new Set());
+  const [octave,setOctave] = useState(DEFAULT_OCTAVE);
   const [building, setBuilding] = useState(false);
   const [saving, setSaving] = useState(false);
   const [sendingFile, setSendingFile] = useState<string | null>(null);
@@ -131,6 +142,7 @@ export const SynthKitBuilderModal: React.FC<SynthKitBuilderModalProps> = ({
       setBaseFreq(null);
       setFitStatus('idle');
       fittedRef.current = null;
+      patchBufferRef.current = null;
       setMeasuring(true);
       try {
         const resolved = await resolveAudio(sample);
@@ -147,6 +159,9 @@ export const SynthKitBuilderModal: React.FC<SynthKitBuilderModalProps> = ({
         const mono=Float32Array.from(fitted.left.subarray(0,frames),(v,i)=>(v+fitted.right[i])/2);
         if(!mono.some(v=>Math.abs(v)>1/32768))throw new Error('Signal mono silencieux');
         fittedRef.current={left:mono,right:mono};
+        const patchBuffer = audioEngine.getAudioContext().createBuffer(1, mono.length, OP1_SAMPLE_RATE);
+        patchBuffer.copyToChannel(mono,0);
+        patchBufferRef.current=patchBuffer;
         const srcSeconds = resolved.audioBuffer.length / resolved.audioBuffer.sampleRate;
         setFitStatus(srcSeconds > budgetSeconds + 0.01 ? 'tronque' : 'exact');
       } catch {
@@ -160,12 +175,8 @@ export const SynthKitBuilderModal: React.FC<SynthKitBuilderModalProps> = ({
 
   /** Écoute le patch tel qu'il sera fabriqué (6 s mono 44,1 kHz). */
   const previewPatch = useCallback(() => {
-    if (!fittedRef.current) return;
-    const ctx = audioEngine.getAudioContext();
-    const buffer = ctx.createBuffer(1, fittedRef.current.left.length, 44100);
-    buffer.copyToChannel(fittedRef.current.left, 0);
-
-    audioEngine.play(buffer, 'synth-patch-preview');
+    if (!patchBufferRef.current) return;
+    audioEngine.play(patchBufferRef.current, 'synth-patch-preview', {loop:false,reverse:false,pitchSemitones:0,loudnessGainDb:0});
     setAuditioningId('patch-preview');
   }, []);
 
@@ -275,12 +286,43 @@ export const SynthKitBuilderModal: React.FC<SynthKitBuilderModalProps> = ({
       const meta=header.json!;
       if(request!==loadRequest.current)return;
       audioEngine.stop();setPreviewingPatch(null);originalMeta.current=meta;
+      const patchBuffer=audioEngine.getAudioContext().createBuffer(1,audio.left.length,OP1_SAMPLE_RATE);
+      patchBuffer.copyToChannel(audio.left,0);patchBufferRef.current=patchBuffer;
       fittedRef.current={left:audio.left,right:audio.left};setPatchName(String(meta.name??synthPatchNameOf(rel)));setBaseFreq(Number(meta.base_freq));setFitStatus('exact');setLoadedRel(rel);setSelected({id:`patch:${rel}`,name:synthPatchNameOf(rel)} as SampleItem);setDirty(false);
     } catch(error){if(request===loadRequest.current)toast.error(`Chargement refusé : ${error instanceof Error?error.message:String(error)}`);}
     finally{if(request===loadRequest.current)setMeasuring(false);}
   };
 
   const noteInfo = baseFreq ? frequencyToNote(baseFreq) : null;
+
+  // PC, souris et MIDI partagent le même sampler mono et les mêmes
+  // contrôles ; au dernier relâchement le son correspondant est arrêté.
+  const pressNote = (note:number) => {
+    const buffer=patchBufferRef.current;
+    if(!buffer||!baseFreq||measuring)return;
+    const count=owners.current.get(note)??0;
+    owners.current.set(note,count+1);
+    setHeldNotes(new Set(owners.current.keys()));
+    if(count) return;
+    const pitchSemitones=note-midiOfFreq(baseFreq);
+    audioEngine.play(buffer,`synth-midi:${note}`,{pitchSemitones,loop:false,reverse:false,loudnessGainDb:0});
+  };
+  const releaseNote = (note:number) => {
+    const count=owners.current.get(note)??0;
+    if(count>1){owners.current.set(note,count-1);return;}
+    owners.current.delete(note);
+    setHeldNotes(new Set(owners.current.keys()));
+    if(audioEngine.getState().sampleId===`synth-midi:${note}`)audioEngine.stop();
+  };
+  const midiStatus=useMidiInput(isOpen,pressNote,releaseNote);
+  useEffect(()=>{
+    if(!isOpen)return;
+    return ()=>{
+      owners.current.clear();
+      if(audioEngine.getState?.().sampleId?.startsWith('synth-midi:'))audioEngine.stop();
+      setHeldNotes(new Set());
+    };
+  },[isOpen]);
 
   return (
     <Modal
@@ -388,6 +430,12 @@ export const SynthKitBuilderModal: React.FC<SynthKitBuilderModalProps> = ({
                     Écouter le patch
                   </button>
                 </div>
+                <PlayInputControls midi={midiStatus}/>
+                {!measuring && baseFreq && patchBufferRef.current && (
+                  <EngineKeyboard heldNotes={heldNotes} onPress={pressNote} onRelease={releaseNote}
+                    octave={octave} onOctaveChange={setOctave} midiStatus={midiStatus.status}/>
+                )}
+                <p className="font-mono text-[10px] text-(--text-2)">Aperçu sampler mono : transposition par rapport à la fréquence de référence, une voix à la fois.</p>
               </div>
 
               {/* Actions */}

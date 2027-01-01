@@ -7,6 +7,8 @@ import { writeOp1Aiff } from '../services/hardware/op1og';
 import { Op1KitBuilderModal } from './Op1KitBuilderModal';
 import { useUiStore } from '../stores/uiStore';
 import { SynthKitBuilderModal } from './SynthKitBuilderModal';
+import { audioEngine } from '../services/audioEngine';
+import { usePlayInputStore } from '../stores/playInputStore';
 import type { DesktopFS } from '../services/desktopBridge';
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 vi.mock('../services/audioEngine', () => {
@@ -21,10 +23,12 @@ vi.mock('../services/audioEngine', () => {
       copyToChannel: (data: Float32Array, ch: number) => channels[ch].set(data),
     };
   };
+  let sampleId: string|null=null;
   return {
     audioEngine: {
-      stop: vi.fn(),
-      play: vi.fn(),
+      stop: vi.fn(()=>{sampleId=null;}),
+      play: vi.fn((_buffer: AudioBuffer,id:string)=>{sampleId=id;}),
+      getState: ()=>({sampleId}),
       getAudioContext: () => ({ createBuffer: buffer }),
       decodeAudioData: async () => {
         const b = buffer(1, 4410, 44100);
@@ -51,6 +55,9 @@ afterEach(() => {
 });
 it('real synth studio loads OG into center and refusal keeps editor untouched', async () => {
   vi.stubGlobal('Blob', NodeBlob);
+  const oldMidi=Object.getOwnPropertyDescriptor(navigator,'requestMIDIAccess');
+  const port={id:'fixture-og',name:'OP-1 OG simulé',state:'connected',onmidimessage:null as null|((e:{data:Uint8Array})=>void)};
+  Object.defineProperty(navigator,'requestMIDIAccess',{configurable:true,value:async()=>({inputs:new Map([[port.id,port]]),onstatechange:null})});
   const og = await writeOp1Aiff(new Float32Array([0, 0.2, -0.2, 0]), {
     type: 'sampler',
     synth_version: 1,
@@ -95,6 +102,22 @@ it('real synth studio loads OG into center and refusal keeps editor untouched', 
     (document.querySelector('[aria-label="Fréquence de référence (Hz)"]') as HTMLInputElement).value
   ).toBe('442');
   expect(read).toHaveBeenCalledWith('03_HARDWARE/OP-1_SYNTH_PATCHES/original.aif', 'fixture');
+  // The actual OG patch plays with the shared MIDI controls, not Field PCM.
+  act(()=>usePlayInputStore.getState().setPcEnabled(false));
+  vi.mocked(audioEngine.play).mockClear();vi.mocked(audioEngine.stop).mockClear();
+  act(()=>window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyQ',bubbles:true})));
+  expect(audioEngine.play).not.toHaveBeenCalled();
+  act(()=>port.onmidimessage?.({data:new Uint8Array([0x90,69,100])}));
+  const call=vi.mocked(audioEngine.play).mock.calls.at(-1)!;
+  expect(call[0].numberOfChannels).toBe(1);
+  expect(call[1]).toBe('synth-midi:69');
+  expect((call[2] as {pitchSemitones:number}).pitchSemitones).toBeCloseTo(-12*Math.log2(442/440),5);
+  act(()=>port.onmidimessage?.({data:new Uint8Array([0x80,69,0])}));
+  expect(audioEngine.stop).toHaveBeenCalled();
+  act(()=>usePlayInputStore.getState().setPcEnabled(true));
+  if(oldMidi)Object.defineProperty(navigator,'requestMIDIAccess',oldMidi);
+  else delete (navigator as unknown as {requestMIDIAccess?:unknown}).requestMIDIAccess;
+
   await act(async () => find('field').click());
   expect((document.querySelector('input[placeholder="mon patch"]') as HTMLInputElement).value).toBe(
     'Original loaded'

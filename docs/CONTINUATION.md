@@ -1498,3 +1498,9 @@ d'espaces à exactement 1 024 octets. Mesuré sur 25/25 fichiers.
   localStorage persistant).
 - Portes : vitest 389/389 · tsc 0 · eslint 0 erreur · installée sur la
   machine. Doc intégrée : bloc OP-1 SYNTH PATCH BUILDER dans l'AIDE.
+
+(Complément) MIDI dans le Studio Synth : le clavier de la machine joue le
+patch à la hauteur — la note pressée transpose le son depuis sa note
+mesurée (base D3 vérifié en direct, OP-1 connectée). Le buffer du patch
+est mis en cache à la sélection : écoute et MIDI instantanés. Ligne
+d'état visible dans l'éditeur, même esprit que le Studio Kits.
