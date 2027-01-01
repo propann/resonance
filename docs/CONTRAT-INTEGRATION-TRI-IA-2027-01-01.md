@@ -34,6 +34,10 @@ python tools/hybrid_tri.py --dir <dossier> --out suggestions.json \
 
 Champs de décision : `family` (kick/snare/hihat/clap/cymbal/percussion/bass/808/lead/pad/vocal/fx/other/loop/multi-sound/reject/abstain), `structure` (one-shot/loop/multi-sound/abstain), `status` (ok/reject/long), `reasons` (explicabilité : quelle branche a décidé, marges, seuils).
 
+## API de proposition unique (UI + découpe + kits)
+
+`tools/propose_api.py` est le **point d'entrée unique** pour l'UI : un appel `--dir` + `--index` + `--head` (+ `--query` optionnel) produit un document de proposition lecture seule : décisions hybrides par fichier, top-k recherche texte (cosinus explicite), groupes de doublons PCM/quasi-doublons, layout kit 24 pads (convention `PAD_SUGGESTED_FAMILY`, slots incertains = `a-verifier`) et propositions de découpe (onsets mesurés + BPM mesuré sur les boucles). Sortie exclusive hors racines protégées, progression JSONL, annulation propre. Voir `docs/RECHERCHE-TEXTE-CLAP2-2027-01-01.md`.
+
 ## Contrat UI (un seul bouton, états explicites)
 
 - Bouton **« Analyser / proposer le rangement »** sur la sélection ou le dossier courant.

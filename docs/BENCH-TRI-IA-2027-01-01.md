@@ -40,6 +40,10 @@ Run v1 (seuil global, corpus v1 691 test) : small/medium 0,9545 à couverture 0,
 | guarded (porte illustrative) | 0,778 | 0,214 | 0 |
 | catégorie loop/one-shot (blind) | 339/377 = 0,898 | — | — |
 
+## 3b. Run v3 (corpus v3 après correction union-find des groupes, test gelé n=433)
+
+Propositions famille (hors rejets) : small 0,412 / medium 0,439 / large 0,434 de précision, couverture 0,246–0,287, **unsafe 0**, **0 mismatch de décisions CPU/GPU** sur les 3 modèles. Baseline même corpus v3 : named 0,924, blind 0,406, guarded 0,771 (cov 0,081). Le regroupement corrigé rend le test plus honnête (moins de variantes fuitées), d'où la baisse vs v2. Preuves : docs/audits/2027-01-01/ia-bench-2027-01-01.json (écrasé par le run v3).
+
 ## 4. Conclusion honnête
 
 - **L'objectif ≥98 % de précision auto-rangée N'EST PAS atteint** (v2 : 0,75–0,79 à ~28 % de couverture ; v1 seuil global : 0,9545 à 7,2 %). Aucun score de 98 % n'est revendiqué.

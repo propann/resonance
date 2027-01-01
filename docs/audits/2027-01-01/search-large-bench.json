@@ -1,0 +1,198 @@
+{
+ "model": {
+  "name": "large",
+  "revision": "38a427312cb449e7e07ded2f79c3ccbec3d5c727",
+  "sha256": "a4d87ec550268146248d37ffdfc13ecf069afab4e16da7f652a7873f62aed09e"
+ },
+ "index": {
+  "schemaVersion": 2,
+  "taxonomy": "resonance-types-v2",
+  "model": "large",
+  "revision": "38a427312cb449e7e07ded2f79c3ccbec3d5c727",
+  "model_sha256": "a4d87ec550268146248d37ffdfc13ecf069afab4e16da7f652a7873f62aed09e",
+  "n": 1517,
+  "build_seconds": 40.08,
+  "index_sha256": "3df01b2cdcb3dd258c29c212b3834b2e69230b121a6d99e04a2837f2b802a369"
+ },
+ "index_build_seconds": 53.9,
+ "search": {
+  "per_query": {
+   "kick/fr": {
+    "p@5": 0.0,
+    "p@10": 0.0,
+    "n_test_retrieved": 1
+   },
+   "kick/en": {
+    "p@5": 0.5,
+    "p@10": 0.5,
+    "n_test_retrieved": 2
+   },
+   "snare/fr": {
+    "p@5": 0.0,
+    "p@10": 0.0,
+    "n_test_retrieved": 6
+   },
+   "snare/en": {
+    "p@5": 0.0,
+    "p@10": 0.0,
+    "n_test_retrieved": 3
+   },
+   "hihat/fr": {
+    "p@5": 0.0,
+    "p@10": 0.0,
+    "n_test_retrieved": 3
+   },
+   "hihat/en": {
+    "p@5": 0.2,
+    "p@10": 0.1111,
+    "n_test_retrieved": 9
+   },
+   "clap/fr": {
+    "p@5": 0.0,
+    "p@10": 0.0,
+    "n_test_retrieved": 4
+   },
+   "clap/en": {
+    "p@5": 0.25,
+    "p@10": 0.25,
+    "n_test_retrieved": 4
+   },
+   "cymbal/fr": {
+    "p@5": 0.0,
+    "p@10": 0.0,
+    "n_test_retrieved": 3
+   },
+   "cymbal/en": {
+    "p@5": 0.5,
+    "p@10": 0.5,
+    "n_test_retrieved": 2
+   },
+   "percussion/fr": {
+    "p@5": 0.0,
+    "p@10": 0.0,
+    "n_test_retrieved": 2
+   },
+   "percussion/en": {
+    "p@5": 0.0,
+    "p@10": 0.0,
+    "n_test_retrieved": 4
+   },
+   "bass/fr": {
+    "p@5": 0.0,
+    "p@10": 0.0,
+    "n_test_retrieved": 3
+   },
+   "bass/en": {
+    "p@5": null,
+    "p@10": null,
+    "n_test_retrieved": 0
+   },
+   "808/fr": {
+    "p@5": 0.0,
+    "p@10": 0.0,
+    "n_test_retrieved": 4
+   },
+   "808/en": {
+    "p@5": 0.3333,
+    "p@10": 0.3333,
+    "n_test_retrieved": 3
+   },
+   "lead/fr": {
+    "p@5": 0.0,
+    "p@10": 0.0,
+    "n_test_retrieved": 3
+   },
+   "lead/en": {
+    "p@5": 0.0,
+    "p@10": 0.0,
+    "n_test_retrieved": 4
+   },
+   "pad/fr": {
+    "p@5": 0.3333,
+    "p@10": 0.3333,
+    "n_test_retrieved": 3
+   },
+   "pad/en": {
+    "p@5": 0.8,
+    "p@10": 0.8333,
+    "n_test_retrieved": 6
+   },
+   "vocal/fr": {
+    "p@5": 0.0,
+    "p@10": 0.0,
+    "n_test_retrieved": 7
+   },
+   "vocal/en": {
+    "p@5": 0.2,
+    "p@10": 0.1667,
+    "n_test_retrieved": 6
+   },
+   "fx/fr": {
+    "p@5": 0.25,
+    "p@10": 0.25,
+    "n_test_retrieved": 4
+   },
+   "fx/en": {
+    "p@5": 0.5,
+    "p@10": 0.5,
+    "n_test_retrieved": 2
+   },
+   "loop/fr": {
+    "p@5": 0.5,
+    "p@10": 0.5,
+    "n_test_retrieved": 2
+   },
+   "loop/en": {
+    "p@5": 0.5,
+    "p@10": 0.5,
+    "n_test_retrieved": 2
+   },
+   "multi-sound/fr": {
+    "p@5": 0.0,
+    "p@10": 0.0,
+    "n_test_retrieved": 2
+   },
+   "multi-sound/en": {
+    "p@5": null,
+    "p@10": null,
+    "n_test_retrieved": 0
+   },
+   "other/fr": {
+    "p@5": 0.0,
+    "p@10": 0.0,
+    "n_test_retrieved": 3
+   },
+   "other/en": {
+    "p@5": 0.0,
+    "p@10": 0.0,
+    "n_test_retrieved": 3
+   }
+  },
+  "macro": {
+   "fr": {
+    "p@5_macro": 0.0722,
+    "p@10_macro": 0.0722
+   },
+   "en": {
+    "p@5_macro": 0.291,
+    "p@10_macro": 0.2842
+   }
+  },
+  "search_wall_seconds": 6.75,
+  "deterministic": true,
+  "metric": "cosine (explicit); text encoded on CPU float64 -> device-independent"
+ },
+ "near_dup": {
+  "threshold_calibrated": 0.914,
+  "calibration_mode": "f1",
+  "train_pos_pairs": 3000,
+  "train_neg_pairs": 2936,
+  "test_pos_pairs": 1500,
+  "test_neg_pairs": 1481,
+  "test_precision": 0.81,
+  "test_recall": 0.986,
+  "test_f1": 0.8894,
+  "exact_pcm_groups": 0,
+  "near_dup_pairs_at_0.98": 14365
+ }
+}

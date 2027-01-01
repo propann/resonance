@@ -339,9 +339,13 @@ def calibrate_per_class(probs: np.ndarray, ys: list[int], classes: list[str], ta
         if best_target is not None:
             thresholds[c] = best_target[0]
             stats[c] = {"threshold": best_target[0], "precision": best_target[2], "coverage": best_target[1], "mode": "target>=%.2f" % target}
-        else:
+        elif best_f1 is not None:
             thresholds[c] = best_f1[0]
             stats[c] = {"threshold": best_f1[0], "precision": best_f1[2], "coverage": best_f1[1], "mode": "max-f1 (target unreachable on calibration)", "f1": best_f1[3]}
+        else:
+            # no prediction ever accepted above 0.50 for this class: refuse all
+            thresholds[c] = 0.999
+            stats[c] = {"threshold": 0.999, "precision": None, "coverage": 0.0, "mode": "never accepted on calibration -> always abstain"}
     return thresholds, stats
 
 

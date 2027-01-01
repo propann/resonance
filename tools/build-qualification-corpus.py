@@ -279,7 +279,7 @@ def main():
         exclusive_write(dst, data)
         ng = name_group(rel_dir, stem)
         uf.union("name|" + ng, "pcm|" + (pcm or h))  # N91: PCM twins share a group
-        e = {"file": rel_out, "sha256": h, "pcm_sha256": pcm, "group_key": uf.find("name|" + ng),
+        e = {"file": rel_out, "sha256": h, "pcm_sha256": pcm, "name_group": ng,
              "type": ctype, "subtype": subtype, "category": category, "conflict": conflict}
         entries.append(e)
         per_type[ctype] = per_type.get(ctype, 0) + 1
@@ -321,6 +321,9 @@ def main():
             continue
         add_entry(fx["data"], "synthetic", f"synth_{fx['name']}", ctype, "synthetic", fx["category"], False, "synthetic")
 
+    # recompute FINAL union-find roots now that all unions are done
+    for e in entries:
+        e["group_key"] = uf.find("name|" + e["name_group"])
     # three partitions by FINAL union-find group: 25% test, then 2/3 train + 1/3 calibration
     groups: dict[str, list[dict]] = {}
     for e in entries:
