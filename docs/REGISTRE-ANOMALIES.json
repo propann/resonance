@@ -2501,5 +2501,15 @@
       "N86",
       "N37 audit kits"
     ]
+  },
+  "latestOp1InventoryCandidate": {
+    "pr": 16,
+    "sha": "38a6ca96c2894ac3426eb5d774191266331f5c10",
+    "report": "https://github.com/propann/resonance/blob/38a6ca96c2894ac3426eb5d774191266331f5c10/docs/MEMOIRE-OP1-ORIGINAL-RESERVE.md",
+    "tested": "428/428 Node24 + Node26, typecheck lint build; compte et octets par famille, cache invalidé après envoi, liens et profondeur bornés",
+    "affected": [
+      "N82"
+    ],
+    "status": "inventaire USB visible seulement, quotas internes et firmware effectif non qualifiés; N82 ouvert"
   }
 }

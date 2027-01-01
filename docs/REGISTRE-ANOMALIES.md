@@ -50,6 +50,8 @@ Vibe 2 `cdbeb4a` : [contre-recette AIF PCM](CONTRE-RECETTE-VIBE2-AIF-PCM-2027-01
 [PR #16 : réserve, détection et transfert synth OG](https://github.com/propann/resonance/blob/2412ba593897b489cba20ca5d087c8dfa300c01a/docs/MEMOIRE-OP1-ORIGINAL-RESERVE.md) à `2412ba5` : 426/426 Node24/26. N53/N79/N81/E14 : un seul volume courant, refus racine ambiguë/changée, confirmation native, réserve commune drum/synth. E07/N06 : bouton purge suspendu, analyse OP-1 lecture seule. N82 : budget USB protégé, flash interne et quotas non qualifiés. Statuts inchangés jusqu'à convergence et recette correspondante; le CLI direct dangereux reste ouvert.
 Vibe 2 `ad12bed` : [contre-recette PCM et décodage pochettes](CONTRE-RECETTE-VIBE2-POCKET-DECODE-2027-01-01.md), 42/42 tests et 8/8 défauts antérieurs refusés, garde OG identique à PR #16. N77 reste ouvert : WebP sans flux, JPEG non décodable et PNG CRC invalides donnent encore qualite. Statuts inchangés.
 
+[PR #16 : inventaire USB des sons](https://github.com/propann/resonance/blob/38a6ca96c2894ac3426eb5d774191266331f5c10/docs/MEMOIRE-OP1-ORIGINAL-RESERVE.md) à `38a6ca9` : 428/428 Node24/26. N82 : familles et sous-dossiers comptés, métadonnées déclarées et inconnus distincts, cache et invalidation vérifiés. Slots internes et version réelle restent non qualifiés ; N82 ouvert. Aucun changement de compteurs.
+
 ## 2. Registre détaillé
 
 Les ID historiques ne changent pas. N01–N05 reproduits, N06 statique; N07–N23 reproduits, N24–N26 statiques (audit 03); N27–N46 reproduits (audit 04); N47–N61 et S04 reproduits, N62–N67 constats complémentaires (audit 05). Liens vers preuves et code. Les critères de clôture ne sont pas déclarés exécutés sauf indication explicite.
