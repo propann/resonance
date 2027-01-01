@@ -6,7 +6,7 @@
   "auditSha": "eb2ed9a4400988bd1f1ca4d0a39eae545a681858",
   "mainObserved": "8cf0b6adbbf824281a2df94cc21a2e706ab15cef",
   "counts": {
-    "OUVERT": 40,
+    "OUVERT": 60,
     "CORRIGE_CANDIDAT": 19,
     "PARTIEL": 7,
     "A_QUALIFIER": 8,
@@ -25,7 +25,12 @@
     "S01",
     "S02",
     "S05",
-    "N06"
+    "N06",
+    "N13",
+    "N14",
+    "N15",
+    "N19",
+    "N20"
   ],
   "lots": {
     "0": "Historique et roadmap",
@@ -681,62 +686,67 @@
       "priority": "P1",
       "lot": 1,
       "status": "OUVERT",
-      "evidence": "nouvelle inspection statique",
+      "evidence": "Reproduction sur frontières factices : Processus enfant : constructeur Worker lève, entrée confirmée, timeout 3 s.",
       "problem": "AnalysisPool : si new Worker() lève, spawn positionne broken=true, alors que analyse maintient while(workers.length<size); la boucle ne progresse plus.",
       "closure": "Worker factice dont le constructeur lève : fallback analyse locale en temps borné; zéro boucle active, rejet clair. Tester démarrage partiel.",
       "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/services/analysisPool.ts#L39-L95",
-      "related": []
+      "related": [],
+      "proof": "AUDIT-LECTURE-EDITION-MIDI-2027-01-01.md"
     },
     {
       "id": "N02",
       "priority": "P1",
       "lot": 1,
       "status": "OUVERT",
-      "evidence": "nouvelle inspection statique",
+      "evidence": "Reproduction sur frontières factices : Worker muet + dispose : promesse pending après 60 ms.",
       "problem": "AnalysisPool : pas d'échéance par tâche; dispose vide workers/idle/queue sans résoudre pending (hors handler onerror). Un worker muet ou une annulation peut bloquer le lot.",
       "closure": "Worker muet et dispose pendant plusieurs jobs : toutes les promesses se terminent, mémoire libérée, erreur dossier/reprise sans doublons.",
       "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/services/analysisPool.ts#L79-L124",
       "related": [
         "N01"
-      ]
+      ],
+      "proof": "AUDIT-LECTURE-EDITION-MIDI-2027-01-01.md"
     },
     {
       "id": "N03",
       "priority": "P1",
       "lot": 5,
       "status": "OUVERT",
-      "evidence": "nouvelle inspection statique",
+      "evidence": "Reproduction sur frontières factices : Éviction du PCM A, blob URL A encore présente.",
       "problem": "Cache audio : éviction du buffer limitée à 600 secondes, blobUrls reste une Map séparée non bornée ; tout son lu garde une URL jusqu'au changement de racine. Le budget secondes ignore fréquence/canaux.",
       "closure": "Budget bytes pour PCM et blobs, révoquer URL au bon moment, test 10k entrées et réouverture; pas de croissance monotone ni lecture cassée.",
       "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/services/audioBufferCache.ts#L50-L100",
-      "related": []
+      "related": [],
+      "proof": "AUDIT-LECTURE-EDITION-MIDI-2027-01-01.md"
     },
     {
       "id": "N04",
       "priority": "P1",
       "lot": 5,
       "status": "OUVERT",
-      "evidence": "nouvelle inspection statique",
+      "evidence": "Reproduction sur frontières factices : React StrictMode dev : 2 onOutput et 2 onDone pour un menu.",
       "problem": "ToolsMenu sous StrictMode monte onOutput/onDone sans cleanup ; preload ne donne pas une désinscription. Remontage/rendu dev peut accumuler listeners et annonces en double.",
       "closure": "Monter/démonter/remonter, nombre d'abonnements constant, une fin = un toast, disposer écouteurs.",
       "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/components/ToolsMenu.tsx#L17-L38",
       "related": [
         "S06"
-      ]
+      ],
+      "proof": "AUDIT-LECTURE-EDITION-MIDI-2027-01-01.md"
     },
     {
       "id": "N05",
       "priority": "P1",
       "lot": 2,
       "status": "OUVERT",
-      "evidence": "nouvelle inspection statique",
+      "evidence": "Reproduction sur frontières factices : Faux disque octet 1→2, résolveur lit une fois puis rend 1.",
       "problem": "Résolveur cache sur racine + chemin sans empreinte/mtime; remplacement externe du même chemin peut servir l'ancien PCM sans relire.",
       "closure": "Même chemin A→B modifié sous racine inchangée, invalider seulement l'entrée concernée atomiquement, revalider pack et props.",
       "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/services/sampleAudioResolver.ts#L19-L48",
       "related": [
         "E06",
         "TRI-10"
-      ]
+      ],
+      "proof": "AUDIT-LECTURE-EDITION-MIDI-2027-01-01.md"
     },
     {
       "id": "N06",
@@ -1086,6 +1096,306 @@
       "closure": "Lot ultérieur après qualification de la chaîne; ne pas afficher disponible avant recette.",
       "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/docs/ROADMAP.md",
       "related": []
+    },
+    {
+      "id": "N07",
+      "priority": "P1",
+      "lot": 3,
+      "status": "OUVERT",
+      "evidence": "Reproduction services réels avec horloge/driver factice (audit 03)",
+      "problem": "Fin naturelle : engine isPlaying=false, dernier abonné=true.",
+      "closure": "Notifier arrêt naturel, UI transport et curseur corrects.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/services/audioEngine.ts",
+      "proof": "AUDIT-LECTURE-EDITION-MIDI-2027-01-01.md",
+      "related": [
+        "UI-A12"
+      ]
+    },
+    {
+      "id": "N08",
+      "priority": "P1",
+      "lot": 3,
+      "status": "OUVERT",
+      "evidence": "Reproduction services réels avec horloge/driver factice (audit 03)",
+      "problem": "Pitch +12 : taux effectif 2, position .2 au lieu .4.",
+      "closure": "Calcul de position sur taux réel, séparer temps mur et source.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/services/audioEngine.ts",
+      "proof": "AUDIT-LECTURE-EDITION-MIDI-2027-01-01.md",
+      "related": [
+        "N09",
+        "N11"
+      ]
+    },
+    {
+      "id": "N09",
+      "priority": "P1",
+      "lot": 3,
+      "status": "OUVERT",
+      "evidence": "Reproduction services réels avec horloge/driver factice (audit 03)",
+      "problem": "Seek : rate 2→1, gain -6 dB→0 dB.",
+      "closure": "Préserver tous paramètres session, repère et bornes.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/services/audioEngine.ts",
+      "proof": "AUDIT-LECTURE-EDITION-MIDI-2027-01-01.md",
+      "related": [
+        "N08",
+        "N10",
+        "N25"
+      ]
+    },
+    {
+      "id": "N10",
+      "priority": "P1",
+      "lot": 3,
+      "status": "OUVERT",
+      "evidence": "Reproduction services réels avec horloge/driver factice (audit 03)",
+      "problem": "Reverse off conserve buffer reversed (premier PCM -0.25 au lieu +0.5).",
+      "closure": "Source immuable, inverse deux fois = original, y compris scrub.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/services/audioEngine.ts",
+      "proof": "AUDIT-LECTURE-EDITION-MIDI-2027-01-01.md",
+      "related": [
+        "N09"
+      ]
+    },
+    {
+      "id": "N11",
+      "priority": "P1",
+      "lot": 3,
+      "status": "OUVERT",
+      "evidence": "Reproduction services réels avec horloge/driver factice (audit 03)",
+      "problem": "Pause dans boucle .25–.5 : .45 devient .7 hors boucle.",
+      "closure": "Modulo identique suivi/pause/reprise et borne valide.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/services/audioEngine.ts",
+      "proof": "AUDIT-LECTURE-EDITION-MIDI-2027-01-01.md",
+      "related": [
+        "N08",
+        "N25"
+      ]
+    },
+    {
+      "id": "N12",
+      "priority": "P1",
+      "lot": 3,
+      "status": "OUVERT",
+      "evidence": "Reproduction services réels avec horloge/driver factice (audit 03)",
+      "problem": "Carrier rack 96k/3s sur contexte 44.1k : RangeError; 24k produit 7.35s au lieu 4.",
+      "closure": "Allocation au taux source ou resampling correct, durée et contenu testés.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/rack/useLiveRack.ts",
+      "proof": "AUDIT-LECTURE-EDITION-MIDI-2027-01-01.md",
+      "related": [
+        "E16"
+      ]
+    },
+    {
+      "id": "N13",
+      "priority": "P0",
+      "lot": 4,
+      "status": "OUVERT",
+      "evidence": "Reproduction services réels avec horloge/driver factice (audit 03)",
+      "problem": "Encodage AIFF direct d'une source 48k/.1s : header 44.1k/.1088435s, conforme annoncé.",
+      "closure": "Refus taux invalide ou vrai resampling, réouverture durée/pitch, toutes voies d'export.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/services/hardware/op1og.ts",
+      "proof": "AUDIT-LECTURE-EDITION-MIDI-2027-01-01.md",
+      "related": [
+        "E12",
+        "E16",
+        "N14"
+      ]
+    },
+    {
+      "id": "N14",
+      "priority": "P0",
+      "lot": 4,
+      "status": "OUVERT",
+      "evidence": "Reproduction services réels avec horloge/driver factice (audit 03)",
+      "problem": "AIFF SSND tronqué, erreur reconnue mais conforms=true.",
+      "closure": "Valider totalité FORM/COMM/APPL/SSND, JSON, PCM et marqueurs avant conformité; sur erreur refus.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/services/hardware/op1og.ts",
+      "proof": "AUDIT-LECTURE-EDITION-MIDI-2027-01-01.md",
+      "related": [
+        "E14",
+        "N13"
+      ]
+    },
+    {
+      "id": "N15",
+      "priority": "P0",
+      "lot": 4,
+      "status": "OUVERT",
+      "evidence": "Reproduction services réels avec horloge/driver factice (audit 03)",
+      "problem": "Quick-kit une source silencieuse → AIF 12s conforme, pic 0; voie moteur sauvegarde.",
+      "closure": "Porte commune de vérification, distinguer brouillon intentionnel et sortie prête.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/services/op1QuickKit.ts",
+      "proof": "AUDIT-LECTURE-EDITION-MIDI-2027-01-01.md",
+      "related": [
+        "UI-A01",
+        "DK-04",
+        "N24"
+      ]
+    },
+    {
+      "id": "N16",
+      "priority": "P1",
+      "lot": 3,
+      "status": "OUVERT",
+      "evidence": "Reproduction services réels avec horloge/driver factice (audit 03)",
+      "problem": "Région inversée/hors plage rend 1 frame nulle.",
+      "closure": "Refus bornes/longueur/canaux non valides; pas de phantom sample.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/components/waveform/gainEnvelope.ts",
+      "proof": "AUDIT-LECTURE-EDITION-MIDI-2027-01-01.md",
+      "related": [
+        "E01",
+        "Q05"
+      ]
+    },
+    {
+      "id": "N17",
+      "priority": "P1",
+      "lot": 3,
+      "status": "OUVERT",
+      "evidence": "Reproduction services réels avec horloge/driver factice (audit 03)",
+      "problem": "Port MIDI raccordé après bind non enregistré ni annoncé.",
+      "closure": "Hotplug statechange, ajout/retrait, statut exact et release.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/hooks/useMidiInput.ts",
+      "proof": "AUDIT-LECTURE-EDITION-MIDI-2027-01-01.md",
+      "related": [
+        "N18",
+        "Q05"
+      ]
+    },
+    {
+      "id": "N18",
+      "priority": "P1",
+      "lot": 3,
+      "status": "OUVERT",
+      "evidence": "Reproduction services réels avec horloge/driver factice (audit 03)",
+      "problem": "MIDI désactivé sans release; MIDI→PC heldNotes vide mais rack noteOff absent.",
+      "closure": "Note ownership, panic des deux moteurs, test déconnexion et changements d'entrée.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/hooks/usePlayableEngine.ts",
+      "proof": "AUDIT-LECTURE-EDITION-MIDI-2027-01-01.md",
+      "related": [
+        "N17",
+        "N26"
+      ]
+    },
+    {
+      "id": "N19",
+      "priority": "P0",
+      "lot": 3,
+      "status": "OUVERT",
+      "evidence": "Reproduction services réels avec horloge/driver factice (audit 03)",
+      "problem": "Micro factice acquis puis constructeur MediaRecorder échoue : track.stop absent.",
+      "closure": "Finally de toutes pistes/nœuds/timers, erreur visible, test chaque exception.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/components/AudioRecorderModal.tsx",
+      "proof": "AUDIT-LECTURE-EDITION-MIDI-2027-01-01.md",
+      "related": [
+        "Q08",
+        "N20"
+      ]
+    },
+    {
+      "id": "N20",
+      "priority": "P0",
+      "lot": 3,
+      "status": "OUVERT",
+      "evidence": "Reproduction services réels avec horloge/driver factice (audit 03)",
+      "problem": "Autorisation micro fictive résolue après fermeture : capture démarre, piste non arrêtée.",
+      "closure": "Session d'acquisition annulable, aucun démarrage tardif, arrêt tracks et minuteurs.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/components/AudioRecorderModal.tsx",
+      "proof": "AUDIT-LECTURE-EDITION-MIDI-2027-01-01.md",
+      "related": [
+        "N19",
+        "Q08"
+      ]
+    },
+    {
+      "id": "N21",
+      "priority": "P1",
+      "lot": 3,
+      "status": "OUVERT",
+      "evidence": "Reproduction services réels avec horloge/driver factice (audit 03)",
+      "problem": "Rack setState resolve malgré module activé en échec; moduleCount 0.",
+      "closure": "État module dégradé explicite; refus export strict ou bypass validé.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/rack/Rack.ts",
+      "proof": "AUDIT-LECTURE-EDITION-MIDI-2027-01-01.md",
+      "related": [
+        "S09",
+        "N23"
+      ]
+    },
+    {
+      "id": "N22",
+      "priority": "P1",
+      "lot": 3,
+      "status": "OUVERT",
+      "evidence": "Reproduction services réels avec horloge/driver factice (audit 03)",
+      "problem": "dispose pendant création async : moduleCount 1 ensuite, nouveau node non disposé.",
+      "closure": "Invalider génération avant destruction, libérer créations tardives.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/rack/Rack.ts",
+      "proof": "AUDIT-LECTURE-EDITION-MIDI-2027-01-01.md",
+      "related": [
+        "N21"
+      ]
+    },
+    {
+      "id": "N23",
+      "priority": "P1",
+      "lot": 3,
+      "status": "OUVERT",
+      "evidence": "Reproduction services réels avec horloge/driver factice (audit 03)",
+      "problem": "ensureWorklet rejet mis en cache, deuxième tentative ne relance pas addModule.",
+      "closure": "Évincer échecs, délai/retry et coalescence des seuls chargements valides.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/rack/Rack.ts",
+      "proof": "AUDIT-LECTURE-EDITION-MIDI-2027-01-01.md",
+      "related": [
+        "N21"
+      ]
+    },
+    {
+      "id": "N24",
+      "priority": "P1",
+      "lot": 4,
+      "status": "OUVERT",
+      "evidence": "Nouvelle lecture statique (audit 03), reproduction à écrire",
+      "problem": "Moteurs buildKit annonce succès sans attendre sauvegardes; App intercepte erreur disque.",
+      "closure": "Un seul reçu asynchrone vérifié, succès seulement après les deux écritures, disque plein/déconnecté.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/components/EnginesPage.tsx",
+      "proof": "AUDIT-LECTURE-EDITION-MIDI-2027-01-01.md",
+      "related": [
+        "E13",
+        "S05",
+        "N15"
+      ]
+    },
+    {
+      "id": "N25",
+      "priority": "P1",
+      "lot": 3,
+      "status": "OUVERT",
+      "evidence": "Nouvelle lecture statique (audit 03), reproduction à écrire",
+      "problem": "Waveform joue buffer zone avec offset, finishScrub transmet temps absolu au buffer local.",
+      "closure": "Repères absolu/local cohérents, zone 2–3 s et scrub 2.5 = .5, pause/reprise.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/components/WaveformCanvas.tsx",
+      "proof": "AUDIT-LECTURE-EDITION-MIDI-2027-01-01.md",
+      "related": [
+        "N09",
+        "N11"
+      ]
+    },
+    {
+      "id": "N26",
+      "priority": "P1",
+      "lot": 3,
+      "status": "OUVERT",
+      "evidence": "Nouvelle lecture statique (audit 03), reproduction à écrire",
+      "problem": "Moteurs noteOn puis await render, noteOff non en finally si rejet.",
+      "closure": "Libérer la note à toute issue, annulation changement moteur, retry après erreur.",
+      "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/components/EnginesPage.tsx",
+      "proof": "AUDIT-LECTURE-EDITION-MIDI-2027-01-01.md",
+      "related": [
+        "N18",
+        "N21"
+      ]
     }
-  ]
+  ],
+  "latestAudit": "AUDIT-LECTURE-EDITION-MIDI-2027-01-01.md"
 }

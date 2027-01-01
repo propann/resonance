@@ -1,0 +1,70 @@
+{
+  "N01": {
+    "entered": true,
+    "timeout": true,
+    "workerRefused": true
+  },
+  "N02": {
+    "afterDispose": "pending"
+  },
+  "N03": {
+    "evictedBuffer": true,
+    "oldBlobStillPresent": true
+  },
+  "N07": {
+    "engine": false,
+    "subscriber": true
+  },
+  "N08": {
+    "sourceRate": 2,
+    "position": 0.2,
+    "expected": 0.4
+  },
+  "N09": {
+    "before": {
+      "rate": 2,
+      "gain": 0.5011872336272722
+    },
+    "after": {
+      "rate": 1,
+      "gain": 1
+    }
+  },
+  "N10": {
+    "original": 0.5,
+    "reversed": -0.25,
+    "afterOff": -0.25
+  },
+  "N11": {
+    "beforePause": 0.44999999999999996,
+    "afterPause": 0.7,
+    "loopEnd": 0.5
+  },
+  "N05": {
+    "reads": 1,
+    "first": 1,
+    "second": 1,
+    "diskByte": 2
+  },
+  "N13": {
+    "sourceRate": 48000,
+    "sourceDuration": 0.1,
+    "headerRate": 44100,
+    "headerDuration": 0.10884353741496598,
+    "conforms": true
+  },
+  "N14": {
+    "conforms": true,
+    "error": "chunk tronque: SSND"
+  },
+  "N15": {
+    "conforms": true,
+    "seconds": 12,
+    "pads": 1,
+    "peak": 0
+  },
+  "N16": {
+    "frames": 1,
+    "first": 0
+  }
+}
