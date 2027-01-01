@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { cleanRawSampleName, deriveSourceName, isMeaninglessName } from './sampleNamingConvention';
+import type { SampleItem } from '../types/sample';
+import { cleanRawSampleName, deriveSourceName, generateStandardSampleName, isMeaninglessName } from './sampleNamingConvention';
 
 describe('isMeaninglessName', () => {
   it('spots names that carry no information', () => {
@@ -45,5 +46,21 @@ describe('deriveSourceName', () => {
 
   it('never returns an empty name', () => {
     expect(deriveSourceName('01.wav', '00_RECEPTION/A_TRIER/01.wav')).toBeTruthy();
+  });
+});
+
+describe('generateStandardSampleName', () => {
+  const named = (name: string, type: SampleItem['type']) => generateStandardSampleName({ name, type, isLoop: false } as SampleItem);
+
+  it('ne répète pas le type déjà présent au début du nom', () => {
+    expect(named('Kick_Deep', 'kick')).toBe('AZ_Kick_Deep');
+    expect(named('KCK_Kick_Deep', 'kick')).toBe('AZ_Kick_Deep');
+    expect(named('808_Sub', '808')).toBe('AZ_808_Sub');
+  });
+
+  it('garde les noms où le type est seul, ou n’est qu’un début de mot', () => {
+    expect(named('Kicker_Deep', 'kick')).toBe('AZ_Kick_Kicker_Deep');
+    expect(named('Padded_Room', 'pad')).toBe('AZ_Pad_Padded_Room');
+    expect(named('Kick', 'kick')).toBe('AZ_Kick_Kick');
   });
 });

@@ -22,7 +22,7 @@ export default defineConfig(() => {
       rollupOptions: {
         output: {
           manualChunks: {
-            'vendor-react': ['react', 'react-dom'],
+            'vendor-react': ['react', 'react-dom', 'react-dom/client'],
             'vendor-ui': ['lucide-react', 'motion'],
             'vendor-audio': ['tone'],
             'vendor-archive': ['jszip'],

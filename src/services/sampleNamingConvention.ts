@@ -224,8 +224,10 @@ export function generateStandardSampleName(
   config: NamingConventionConfig = DEFAULT_NAMING_CONFIG,
   index: number = 1
 ): string {
-  const cleanName = cleanRawSampleName(sample.name || sample.originalFileName);
   const typeCode = (TYPE_3LETTER_CODES[sample.type] || 'SMP').toUpperCase();
+  // « Kick Deep » rangé comme kick s'appelle AZ_Kick_Deep : le type n'est dit qu'une fois.
+  const cleanName = cleanRawSampleName(sample.name || sample.originalFileName)
+    .replace(new RegExp(`^(?:(?:${sample.type}|${typeCode})[_\\s-]+)+(?=\\S)`, 'i'), '');
   const typeName = sample.type.charAt(0).toUpperCase() + sample.type.slice(1);
   const category = CATEGORY_LABELS[sample.type] || (sample.isLoop ? 'LOOP' : 'DRUM');
   // CONVENTION.md §2 : pas de note pour une frappe, pas de tempo hors boucle.

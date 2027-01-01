@@ -17,7 +17,7 @@ import { describe, expect, it } from 'vitest';
 import { mkdtemp, mkdir, writeFile, readFile, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { deflateSync } from 'node:zlib';
 
 import { encodeWav24, decodeWav, asAudioBuffer, type DecodedWav } from '../../tools/wav-node.mts';
@@ -261,17 +261,19 @@ interface RunResult {
   stderr: string;
 }
 
+/** Sans bloquer : chaque test a son propre dossier, plusieurs tournent ensemble. */
+const launch = (args: string[]) => new Promise<{ status: number | null; stdout: string; stderr: string }>((done) => {
+  const child = execFile(process.execPath, ['--import', 'tsx', TOOL, ...args], { encoding: 'utf8', timeout: 120000, maxBuffer: 1 << 26 },
+    (_error, stdout, stderr) => done({ status: child.exitCode, stdout, stderr }));
+});
+
 /** Lance l'outil réel sur une racine fictive — l'entrée de la recette.
  *  N86 : le rapport est une SORTIE hors stock — il vit hors de la racine
  *  auditée, exactement comme l'outil l'exige désormais. */
 async function runTool(root: string, extra: string[] = []): Promise<RunResult> {
   const reportDir = await mkdtemp(join(tmpdir(), 'resonance-quali-report-'));
   const reportFile = join(reportDir, 'report.json');
-  const r = spawnSync(
-    process.execPath,
-    ['--import', 'tsx', TOOL, root, '--json', reportFile, ...extra],
-    { encoding: 'utf8', timeout: 120000 }
-  );
+  const r = await launch([root, '--json', reportFile, ...extra]);
   let kits: RunResult['kits'] = [];
   let report: RunResult['report'] = null;
   try {
@@ -285,14 +287,7 @@ async function runTool(root: string, extra: string[] = []): Promise<RunResult> {
 }
 
 /** Lance l'outil avec un chemin de rapport IMPOSÉ (contre-exemples N86). */
-function runToolRaw(root: string, reportTarget: string): { status: number | null; stdout: string; stderr: string } {
-  const r = spawnSync(
-    process.execPath,
-    ['--import', 'tsx', TOOL, root, '--json', reportTarget],
-    { encoding: 'utf8', timeout: 120000 }
-  );
-  return { status: r.status, stdout: r.stdout, stderr: r.stderr };
-}
+const runToolRaw = (root: string, reportTarget: string) => launch([root, '--json', reportTarget]);
 
 // ------------------------------------------------------------- tests purs
 describe('normalizedPcmBytes — empreinte documentée', () => {
@@ -372,7 +367,7 @@ describe('qualifyKit — verdicts du moteur pur', () => {
 });
 
 // ------------------------------------------------- tests CLI rouge → vert
-describe('audit-kits-zones — qualification de bout en bout (fixtures)', () => {
+describe.concurrent('audit-kits-zones — qualification de bout en bout (fixtures)', () => {
   it('VERT : kit synthétique complet → verdict qualite, profil pro, exit 0', async () => {
     const root = await buildKitRoot();
     try {
@@ -632,7 +627,7 @@ describe('audit-kits-zones — qualification de bout en bout (fixtures)', () => 
 });
 
 // ------------------ contre-recette 45a085d : N77 / N86 / N37 -----------------
-describe('audit-kits-zones — contre-recette Vibe 2 (N77, N86, N37)', () => {
+describe.concurrent('audit-kits-zones — contre-recette Vibe 2 (N77, N86, N37)', () => {
   it('N77 : le faux JPEG de 20 octets (signature sans image, sans EOI) est REFUSÉ', async () => {
     const root = await buildKitRoot({ coverBytes: fakeJpegBytes() });
     try {
@@ -716,7 +711,7 @@ describe('audit-kits-zones — contre-recette Vibe 2 (N77, N86, N37)', () => {
     try {
       const packPath = join(root, PACK_DIR, 'AZ_GREEN_KIT.pack.json');
       const before = await readFile(packPath, 'utf8');
-      const r = runToolRaw(root, packPath);
+      const r = await runToolRaw(root, packPath);
       expect(r.status).toBe(1); // refus propre, erreur d'usage
       expect(r.stderr).toContain('RAPPORT REFUSÉ');
       const after = await readFile(packPath, 'utf8');
@@ -729,7 +724,7 @@ describe('audit-kits-zones — contre-recette Vibe 2 (N77, N86, N37)', () => {
   it('N86 : rapport dans le stock audité → refus, même sur un chemin libre', async () => {
     const root = await buildKitRoot();
     try {
-      const r = runToolRaw(root, join(root, 'rapport-dans-le-stock.json'));
+      const r = await runToolRaw(root, join(root, 'rapport-dans-le-stock.json'));
       expect(r.status).toBe(1);
       expect(r.stderr).toContain('DANS le stock audité');
       // rien n'a été écrit dans le stock
@@ -746,7 +741,7 @@ describe('audit-kits-zones — contre-recette Vibe 2 (N77, N86, N37)', () => {
     try {
       const existing = join(outsideDir, 'existant.json');
       await writeFile(existing, 'NE PAS ÉCRASER');
-      const r = runToolRaw(root, existing);
+      const r = await runToolRaw(root, existing);
       expect(r.status).toBe(1);
       expect((await readFile(existing, 'utf8')).trim()).toBe('NE PAS ÉCRASER');
     } finally {
@@ -855,7 +850,7 @@ describe('audit-kits-zones — contre-recette Vibe 2 (N77, N86, N37)', () => {
 });
 
 // ------------- contre-recette b4d88e6 : AIF/PCM vs recette -------------------
-describe('audit-kits-zones — l’export enregistré est comparé à la recette (N77)', () => {
+describe.concurrent('audit-kits-zones — l’export enregistré est comparé à la recette (N77)', () => {
   /** Localise le chunk SSND d'un AIF (aucune validation : le garde OG juge). */
   function ssndRange(bytes: Buffer): { start: number; end: number } {
     let off = 12;
@@ -968,7 +963,7 @@ describe('audit-kits-zones — l’export enregistré est comparé à la recette
 });
 
 // -------- contre-recette 60adf13 : décodage réel des trois formats ----------
-describe('audit-kits-zones — les pochettes sont DÉCODÉES, pas devinées (N77)', () => {
+describe.concurrent('audit-kits-zones — les pochettes sont DÉCODÉES, pas devinées (N77)', () => {
   it('WebP VP8X seul (30 octets, aucun flux image) → invalide', async () => {
     const fakeWebp = Buffer.alloc(30);
     fakeWebp.write('RIFF', 0);

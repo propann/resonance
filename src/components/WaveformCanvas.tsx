@@ -1,5 +1,5 @@
 import { OP1_VOLUME_UNITY } from '../services/hardware/op1og';
-import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
+import React, { lazy, Suspense, useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import {
   Play,
   Pause,
@@ -29,7 +29,6 @@ import {
   SpectrogramData,
   MultiBandSampleData,
 } from '../services/spectrogramGenerator';
-import { AudioVisualizationGuideModal } from './AudioVisualizationGuideModal';
 import { useAudition } from '../stores/transportStore';
 import { getWaveformPalette, type WaveformColorTheme } from './waveform/themes';import {
   MAX_ENVELOPE_GAIN,
@@ -51,6 +50,7 @@ import {
 import { audioBufferToWavBlob } from '../services/audioConverter';
 import { drawWaveBackground, drawWaveOverlay, type WaveBackground } from './waveform/drawWaveform';
 
+const AudioVisualizationGuideModal = lazy(() => import('./AudioVisualizationGuideModal').then((m) => ({ default: m.AudioVisualizationGuideModal })));
 
 interface WaveformCanvasProps {
   height?: number;
@@ -1417,10 +1417,11 @@ export const WaveformCanvas: React.FC<WaveformCanvasProps> = ({
       )}
 
       {/* Audio Visualizer Guide Modal */}
-      <AudioVisualizationGuideModal
-        isOpen={isGuideOpen}
-        onClose={() => setIsGuideOpen(false)}
-      />
+      {isGuideOpen && (
+        <Suspense fallback={null}>
+          <AudioVisualizationGuideModal isOpen onClose={() => setIsGuideOpen(false)} />
+        </Suspense>
+      )}
     </div>
   );
 };
