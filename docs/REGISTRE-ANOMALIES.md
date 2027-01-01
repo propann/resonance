@@ -17,7 +17,7 @@ Référence des audits 02–05 : `1a5751e84f2123d6d8f7f2ebe51e75aee1422f79` (PR 
 | HISTORIQUE | 9 | Correction/documentation antérieure conservée, ne pas refaire sans régression. |
 | ROADMAP | 3 | Fonction future, pas un défaut de version actuelle. |
 
-**Aucune entrée P0 ouverte dans le code** (branche `fix/interface-intuitive-2027-01-01`, SHA `2fe3a18`, pas encore fusionnée). Seule entrée encore ouverte : le moteur Clouds, dont les sources manquent (D06). Les entrées partielles attendent surtout une écoute, le vrai matériel ou la suite du découpage (D01 à D03). **Les statuts des tableaux sont alignés sur `REGISTRE-ANOMALIES.json`**, qui porte aussi la note de chaque entrée ; les textes plus bas racontent l'historique.
+**Aucune entrée P0 ouverte dans le code** (branche `fix/interface-intuitive-2027-01-01`, SHA `2fe3a18`, intégrée à `main` le 01/01/2027). Seule entrée encore ouverte : le moteur Clouds, dont les sources manquent (D06). Les entrées partielles attendent surtout une écoute, le vrai matériel ou la suite du découpage (D01 à D03). **Les statuts des tableaux sont alignés sur `REGISTRE-ANOMALIES.json`**, qui porte aussi la note de chaque entrée ; les textes plus bas racontent l'historique.
 
 ### Ordre de traitement impératif
 
