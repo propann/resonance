@@ -1,0 +1,26 @@
+{
+  "base": "bbd1e3933e44a3fcc8f6a0dbd34f7f4d6fc21be6",
+  "N13": {
+    "sourceDuration": 1,
+    "exportDuration": 1.08843537414966,
+    "frames": 48000,
+    "ipcGuardAccepted": true
+  },
+  "N78": {
+    "silentFrames": 4410,
+    "accepted": true
+  },
+  "N79": {
+    "root": "fixture-A",
+    "storageRoot": "fixture-B",
+    "packs": [
+      "A.aif"
+    ],
+    "status": "connected"
+  },
+  "N80": {
+    "previewBlobPeak": 0.9772372245788574,
+    "actuallySavedPeak": 0.04999971389770508,
+    "declaredPeakDb": -0.2
+  }
+}

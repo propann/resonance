@@ -6,18 +6,18 @@ Référence des audits 02–05 : `1a5751e84f2123d6d8f7f2ebe51e75aee1422f79` (PR 
 
 ## 1. Tableau de bord
 
-**160 entrées de suivi**, avec liens et critères de clôture. Ce sont des tickets/constats, et non 147 bugs indépendants : plusieurs symptômes ont la même cause ; les références croisées évitent de compter deux fois une réparation. Les entrées historiques et roadmap sont exclues des anomalies ouvertes.
+**180 entrées de suivi**, avec liens et critères de clôture. Ce sont des tickets/constats, et non des bugs tous indépendants : plusieurs symptômes ont la même cause ; les références croisées évitent de compter deux fois une réparation. Les entrées historiques et roadmap sont exclues des anomalies ouvertes.
 
 | Statut | Nombre | Sens |
 |---|---:|---|
-| OUVERT | 114 | Correction à faire ou dette identifiée ; lire le niveau de preuve. |
-| CORRIGE_CANDIDAT | 19 | Correctif sur PR #4 (y compris partie #5), intégrés depuis, clôtures non déduites de la fusion ; qualification physique manquante. |
+| OUVERT | 133 | Correction à faire ou dette identifiée ; lire le niveau de preuve. |
+| CORRIGE_CANDIDAT | 20 | Correctifs PR #4/#5 intégrés et N87 sur candidat #12 ; clôtures non déduites de la fusion, qualification physique distincte. |
 | PARTIEL | 7 | Une partie réparée, reste des critères de recette. |
 | A_QUALIFIER | 8 | Test/condition de sortie manquant, pas nécessairement un bug. |
 | HISTORIQUE | 9 | Correction/documentation antérieure conservée, ne pas refaire sans régression. |
 | ROADMAP | 3 | Fonction future, pas un défaut de version actuelle. |
 
-**37 entrées P0 ouvertes** (32 reproduites/mesurées, 5 constats statiques de sûreté). Ne pas les confondre avec des incidents réellement survenus sur la bibliothèque de l'opérateur. P0 : blocage de la chaîne concernée; P1 : fonctionnement/qualité/fiabilité; P2 : dette/ergonomie. Une P0 à qualifier, Q03, impose aussi le contrôle matériel avant transfert réel.
+**45 entrées P0 ouvertes** (40 reproduites/mesurées, 5 constats statiques de sûreté). Ne pas les confondre avec des incidents réellement survenus sur la bibliothèque de l'opérateur. P0 : blocage de la chaîne concernée; P1 : fonctionnement/qualité/fiabilité; P2 : dette/ergonomie. Une P0 à qualifier, Q03, impose aussi le contrôle matériel avant transfert réel.
 
 ### Ordre de traitement impératif
 
@@ -34,6 +34,35 @@ Les lots peuvent travailler sur fichiers disjoints, mais aucun changement d'un c
 Audit 04 : 20 contre-exemples supplémentaires sur le trieur, le manifeste et la reconnaissance. La priorité est de conserver les masters et garantir les références, puis qualifier la reconnaissance en aveugle. Voir [protocole de reconnaissance](QUALIFICATION-RECONNAISSANCE-SONS.md).
 
 Audit 05 : 15 nouveaux défauts reproduits et 6 constats supplémentaires; S04 a été reproduit. [Ordre de mission agent](MISSION-AGENT-QUALITE-2027-01-01.md) : l'auditeur maintient le registre; l'agent corrige sur branche isolée et remet preuves/SHA.
+
+Contre-recette Vibe lots 03–04 sur `bae9617` : [rapport](CONTRE-RECETTE-VIBE-LOTS03-04-2027-01-01.md). **N30/N31/E06/E09/N43/N77 restent ouverts** malgré les progrès ciblés (12/12 Vitest, 1/3 Node sur Linux). Aucun changement des compteurs : mêmes ID, nouvelles preuves. Le registre maître reste la référence.
+
+Contre-recette PR #14 et reprise PR #7 : [rapport](CONTRE-RECETTE-VIBE2-REPRISE-2027-01-01.md). N86 ajouté (rapport écrasant un pack) ; N28/N37/N38/N40/N41/N77 restent ouverts.
+
+Recette inter-agents [PR #12/#14/#15](CONTRE-RECETTE-PR12-PR15-2027-01-01.md) : N87 corrigé candidat ; N30/N31/E06/E09 restent ouverts sur nouveaux cas malgré 21/21 tests PR #15.
+
+[Recette de convergence inter-agents](RECETTE-CONVERGENCE-INTER-AGENTS-2027-01-01.md) : 474/474 Vitest Node 24/26 sur laboratoire, mais contrats E06/N30/E14/N06/N77 bloquants reproduits. Aucun merge de livraison.
+
+[PR #16 : garde de transfert batterie OG](https://github.com/propann/resonance/pull/16) à ef01b99 : 418/418 tests Node24/26, deux fichiers publiés exclusivement sur support fictif, refus écrasement et volume ambigu. E14/N81/N82 restent ouverts tant que convergence et qualification matérielle non réunies.
+
+Vibe 2 `cdbeb4a` : [contre-recette AIF PCM](CONTRE-RECETTE-VIBE2-AIF-PCM-2027-01-01.md), 36/36 tests et cinq défauts historiques refusés. N77 reste ouvert : export silencieux, AIFC contrefait et PNG sans pixels acceptés.
+
+[PR #16 : réserve, détection et transfert synth OG](https://github.com/propann/resonance/blob/2412ba593897b489cba20ca5d087c8dfa300c01a/docs/MEMOIRE-OP1-ORIGINAL-RESERVE.md) à `2412ba5` : 426/426 Node24/26. N53/N79/N81/E14 : un seul volume courant, refus racine ambiguë/changée, confirmation native, réserve commune drum/synth. E07/N06 : bouton purge suspendu, analyse OP-1 lecture seule. N82 : budget USB protégé, flash interne et quotas non qualifiés. Statuts inchangés jusqu'à convergence et recette correspondante; le CLI direct dangereux reste ouvert.
+Vibe 2 `ad12bed` : [contre-recette PCM et décodage pochettes](CONTRE-RECETTE-VIBE2-POCKET-DECODE-2027-01-01.md), 42/42 tests et 8/8 défauts antérieurs refusés, garde OG identique à PR #16. N77 reste ouvert : WebP sans flux, JPEG non décodable et PNG CRC invalides donnent encore qualite. Statuts inchangés.
+
+[PR #16 : inventaire USB des sons](https://github.com/propann/resonance/blob/38a6ca96c2894ac3426eb5d774191266331f5c10/docs/MEMOIRE-OP1-ORIGINAL-RESERVE.md) à `38a6ca9` : 428/428 Node24/26. N82 : familles et sous-dossiers comptés, métadonnées déclarées et inconnus distincts, cache et invalidation vérifiés. Slots internes et version réelle restent non qualifiés ; N82 ouvert. Aucun changement de compteurs.
+
+Vibe 1 / IA GPU PR #17 : [contre-recette](CONTRE-RECETTE-IA-AUDIO-GPU-2027-01-01.md), 4 nouveaux P0 reproduits (N88–N91), un P1 statique (N92). Small : 38/40 familles proposées correctes, couverture valide 6,56 %. Aucune intégration avant correction.
+
+Vibe 2 `0de893f` : [contre-recette format](CONTRE-RECETTE-VIBE2-FORMAT-POCHEETTES-2027-01-01.md), 46/46, 11 défauts historiques refusés, vrais JPEG/PNG/WebP validés. N77 reste ouvert seulement pour le contrat de format strict (GIF/TIFF/SVG déguisés .jpg acceptés) et la qualification finale.
+
+Assistant audio : [feuille de route A0–A7, PR #19](https://github.com/propann/resonance/blob/8650d153337646cda828b365754da73d59d42f29/docs/ASSISTANT-AUDIO-RESONANCE-2027-01-01.md), plan OG 435 tests ; [pilote voisins PR #18](https://github.com/propann/resonance/pull/18) 434 tests, recette sur vecteurs synthétiques. Pas de raccordement réel tant que PR17 n'est pas sûre. Statuts inchangés.
+
+[PR #21 convergence assistant](https://github.com/propann/resonance/blob/099b1b28b19e043f7d6e0583cea59a9f4e2e3197/docs/CONVERGENCE-ASSISTANT-AUDIO-2027-01-01.md) : #18/#19/#20 réunies sans conflit sur PR16 ; 448/448 tests, passerelle testée découpe→proposition et refus d'une tranche stéréo antiphase en mono OG. #17, #14 et #15 non intégrées ; l'index réel, la recherche texte et le contrat de matérialisation restent à qualifier. Aucun statut du registre modifié.
+
+[PR #21 revue du studio OG](https://github.com/propann/resonance/blob/7193b6d264dcde07e31860b3edd6b3cf72d81ddf/docs/ASSISTANT-KIT-REVUE-STUDIO-2027-01-01.md) `7193b6d` : 452/452 tests. Import de proposition, lecture native WAV bornée et SHA/PCM segment, écoute seulement sans changement du stock. Sauvegarde/exports/transfert du plan en revue suspendus jusqu'à contrat E06/PR15. La découpe batterie partage désormais le détecteur commun. Aucun changement de statut.
+
+[PR #21 sauvegarde de copie revue](https://github.com/propann/resonance/blob/7d2dd749fd57295c6705781ce590f15fa01d9990/docs/ASSISTANT-KIT-REVUE-STUDIO-2027-01-01.md) `7d2dd74` : 456/456 tests. Pack V2 reviewOnly, 24 SHA, lecture unique native, diversité PCM, AIF fixture rematérialisé égal, écriture exclusive et relecture réelle sur volume temporaire. E06 : preuve logicielle ciblée, contrat de lecture à converger avec PR14/15, sources autres que WAV non qualifiées. Envoi/export et pochette de la revue bloqués. Aucun statut modifié.
 
 ## 2. Registre détaillé
 
@@ -234,16 +263,58 @@ Les ID historiques ne changent pas. N01–N05 reproduits, N06 statique; N07–N2
 | N76 | P1 | OUVERT | --check appelle buildPack avant contrôle au lieu de lire fichier pack stocké. — constat statique | Séparer contrôle fichier existant et recette, test pack corrompu. | [source](https://github.com/propann/resonance/blob/5f1e39c20283d1be1efba538e9c950d24809c2ef/tools/fabrique-pack-batterie.mts) |
 | N77 | P0 | OUVERT | audit-kits-zones accepte pack sans schéma, 24 pads sur même WAV texte, fausse pochette, distinct=1, 19 zones de repli; exit 0 et ok=true. — reproduction sur fixture (audit 06) | Qualifier les fichiers enregistrés, schema, PCM décodé distinct et audible, rôle réel, couverture valide; aucun verdict pro sur noms/chemins. | [source](https://github.com/propann/resonance/blob/5f1e39c20283d1be1efba538e9c950d24809c2ef/tools/audit-kits-zones.mts) |
 
+### Audit 07 — compatibilité matérielle OG (candidat #12)
+
+| ID | Priorité | Statut | Problème et preuve | Critère de clôture | Référence |
+|---|---|---|---|---|---|
+| N78 | P1 | OUVERT | Garde IPC OG accepte 4410 frames nulles. — reproduction fixture | Contrôle de signal AC/validité, avertissement et confirmation si silence volontaire. | [source](https://github.com/propann/resonance/blob/bbd1e3933e44a3fcc8f6a0dbd34f7f4d6fc21be6/desktop/op1OriginalGuard.cjs) |
+| N79 | P0 | OUVERT | Refresh tardif A remplace B, stockage B associé aux packs A. — reproduction store simulé | Annuler résultats obsolètes et lier détection/stockage/session. | [source](https://github.com/propann/resonance/blob/bbd1e3933e44a3fcc8f6a0dbd34f7f4d6fc21be6/src/stores/op1Store.ts) |
+| N80 | P1 | OUVERT | Enregistreur génère preview WAV pic 0,977 mais App sauvegarde PCM non normalisé pic 0,05, métadonnées -0,2dBFS. — reproduction numérique + chemin App statique | Même PCM écouté, mesuré, sauvé; source préservée; traitement optionnel. | [source](https://github.com/propann/resonance/blob/bbd1e3933e44a3fcc8f6a0dbd34f7f4d6fc21be6/src/components/AudioRecorderModal.tsx) |
+| N81 | P0 | OUVERT | Deux dossiers ressemblant à OP-1 : choisit automatiquement premier, copie ordinaire, aucune identité/modèle. — reproduction IPC simulé | Choix explicite du volume, profil attesté, refuser ambiguïté et changement. | [source](https://github.com/propann/resonance/blob/bbd1e3933e44a3fcc8f6a0dbd34f7f4d6fc21be6/desktop/main.cjs) |
+| N82 | P0 | OUVERT | Stockage compte 34 drum directs, ignore sous-dossiers/synth; capacité firmware non exposée. — reproduction IPC simulé | Inventaire par famille et profil firmware confirmé, vérifier octets et slots avant transfert. | [source](https://github.com/propann/resonance/blob/bbd1e3933e44a3fcc8f6a0dbd34f7f4d6fc21be6/desktop/main.cjs) |
+| N83 | P1 | OUVERT | Header et aide annoncent synth Field stéréo, marqueurs drum 0..4095 obsolètes. — constat statique | Harmoniser OG original et aide ; format Field archivé hors parcours OG. | [source](https://github.com/propann/resonance/blob/bbd1e3933e44a3fcc8f6a0dbd34f7f4d6fc21be6/src/components/DocumentationModal.tsx) |
+| N84 | P1 | OUVERT | Canal MIDI non sélectionnable, plage 24–47 fixée, vélocité drum/synth ignorée; sortie/clock/CC non implémentés. — constat statique | Canal et plage calibrable, vélocité et diagnostic; distinguer fonctions futures et tests matériels. | [source](https://github.com/propann/resonance/blob/bbd1e3933e44a3fcc8f6a0dbd34f7f4d6fc21be6/src/hooks/useMidiInput.ts) |
+| N85 | P1 | OUVERT | Aperçu drum impose loop:false et note-off ignoré, 2 modes logiciels vs 3 physiques. — constat statique | Prévisualisation et représentation des modes réels OG, tests de lecture et export. | [source](https://github.com/propann/resonance/blob/bbd1e3933e44a3fcc8f6a0dbd34f7f4d6fc21be6/src/components/Op1KitBuilderModal.tsx) |
+
+| ID | Priorité | Statut | Problème et preuve | Critère de clôture | Référence |
+|---|---|---|---|---|---|
+| N86 | P0 | OUVERT | Audit PR #14 : --json sur un pack existant remplace son contenu, exit 0. — reproduction CLI sur fixture | Sorties rapport confinées et distinctes, aucun écrasement, écriture exclusive; tester --json/--md. | [contre-recette](CONTRE-RECETTE-VIBE2-REPRISE-2027-01-01.md) |
+| N87 | P1 | CORRIGE_CANDIDAT | Notification de sortie audio tardive écrase le dernier statut. — 2 tests rouge/vert | Qualification candidate #12, intégration et contrôle matériel distinct. | [rapport](CONTRE-RECETTE-PR12-PR15-2027-01-01.md) |
+
+### Audit 08 — IA audio locale, corpus et sorties
+
+| ID | Priorité | Statut | Problème et preuve | Critère de clôture | Référence |
+|---|---|---|---|---|---|
+| N88 | P0 | OUVERT | Le CLI proposition --out écrase le WAV source, annonce no_file_was_modified; le .tmp du cache suit un lien vers un original. — reproduction | Refus sortie/cache dans stock et chemins existants non attestés, écriture exclusive, temporaire unique et verrou, tests SHA intacts. | [source](https://github.com/propann/resonance/blob/a1f590922d85af1a15895dc7935b4c349d648e7a/tools/hybrid_tri.py) · [recette](CONTRE-RECETTE-IA-AUDIO-GPU-2027-01-01.md) |
+| N89 | P0 | OUVERT | Mode --dir lit un WAV symbolique externe; read_bytes puis découpe n’est pas une lecture bornée. — reproduction | Réutiliser lecture confinée et bornée; refuser lien/reparse et surtaille avant lecture. | [source](https://github.com/propann/resonance/blob/a1f590922d85af1a15895dc7935b4c349d648e7a/tools/hybrid_tri.py) · [recette](CONTRE-RECETTE-IA-AUDIO-GPU-2027-01-01.md) |
+| N90 | P0 | OUVERT | Constructeur corpus deux sources même nom : destination écrasée, manifeste SHA divergent, exit 0. — reproduction | Noms uniques; aucun overwrite; valider fichiers, chemin unique et SHA avant publication. | [source](https://github.com/propann/resonance/blob/a1f590922d85af1a15895dc7935b4c349d648e7a/tools/build-qualification-corpus.py) · [recette](CONTRE-RECETTE-IA-AUDIO-GPU-2027-01-01.md) |
+| N91 | P0 | OUVERT | WAV conteneurs distincts mais PCM identique présents dans les deux splits; SHA fichier ne prouve pas l’indépendance. — reproduction | Dédup PCM canonique et groupement variantes, séparation train/calibration/test, validation avant benchmark. | [source](https://github.com/propann/resonance/blob/a1f590922d85af1a15895dc7935b4c349d648e7a/tools/build-qualification-corpus.py) · [recette](CONTRE-RECETTE-IA-AUDIO-GPU-2027-01-01.md) |
+| N92 | P1 | OUVERT | Secours CPU évalué sans tête supervisée entraînée, et tête chargée sans provenance stricte; seuil ajusté sur train. — constat statique | Même tête épinglée et validée CPU/GPU, trois splits indépendants, cache froid/chaud et scores par famille. | [source](https://github.com/propann/resonance/blob/a1f590922d85af1a15895dc7935b4c349d648e7a/tools/run-ia-bench.py) · [recette](CONTRE-RECETTE-IA-AUDIO-GPU-2027-01-01.md) |
+
+**Contre-recette IA v2 sur `4abc949` :** [rapport et tests](CONTRE-RECETTE-IA-AUDIO-V2-2027-01-01.md). Anciens harnais N88–N91 verts sur leurs cas historiques ; cinq défauts résiduels reproduits : cache dans stock, corpus avec lien source, manifeste écrasant une source via lien, groupe train/calibration accepté, tête incompatible acceptée. N88–N92 restent ouverts, mêmes ID et compteurs.
+
+### Audit 09 — Recherche locale et propositions CLAP2
+
+| ID | Priorité | Statut | Problème et preuve | Critère de clôture | Référence |
+|---|---|---|---|---|---|
+| N93 | P1 | OUVERT | Index étranger ou périmé : l’API attribue le cosinus de l’ancien SHA au contenu nouveau. — contre-recette synthétique exécutée | Valider scope complet, schéma et SHA actuel avant résultat, réindexer les périmés. | [source](https://github.com/propann/resonance/blob/e2c2e2d4ca236492e87d93283aa17286ac033104/tools/propose_api.py) · [recette](CONTRE-RECETTE-CLAP2-RECHERCHE-2027-01-01.md) |
+| N94 | P1 | OUVERT | Les indices des embeddings absents décalent les unions de clusters : deux groupes attendus, un obtenu. — contre-recette synthétique exécutée | Identités stables et uniques des lignes, séparation exact/voisins, fixture clairsemée verte. | [source](https://github.com/propann/resonance/blob/e2c2e2d4ca236492e87d93283aa17286ac033104/tools/clap2_search.py) · [recette](CONTRE-RECETTE-CLAP2-RECHERCHE-2027-01-01.md) |
+| N95 | P1 | OUVERT | Déduplication et API construisent deux fois une matrice N×N et des boucles quadratiques : 84 Gio pour une matrice à 106181 sons. — constat statique calculé | Recherche à mémoire bornée, annulation et mesure de charge, aucune matrice dense. | [source](https://github.com/propann/resonance/blob/e2c2e2d4ca236492e87d93283aa17286ac033104/tools/propose_api.py) · [recette](CONTRE-RECETTE-CLAP2-RECHERCHE-2027-01-01.md) |
+| N96 | P1 | OUVERT | Layout Python diverge sur six touches OG, duplique le même SHA, accepte un multi-son. — contre-recette synthétique exécutée | Un seul plan OG PR21, candidats natifs vérifiés, aucun doublon/ambiguïté ni tranche inventée. | [source](https://github.com/propann/resonance/blob/e2c2e2d4ca236492e87d93283aa17286ac033104/tools/propose_api.py) · [recette](CONTRE-RECETTE-CLAP2-RECHERCHE-2027-01-01.md) |
+| N97 | P1 | OUVERT | Proposition de découpe compte les onsets mais ne livre aucune borne native. — contre-recette synthétique exécutée | Réutiliser la chaîne de découpe commune, régions exactes et refus des ambiguïtés. | [source](https://github.com/propann/resonance/blob/e2c2e2d4ca236492e87d93283aa17286ac033104/tools/propose_api.py) · [recette](CONTRE-RECETTE-CLAP2-RECHERCHE-2027-01-01.md) |
+
 ## 3. Protocole de suivi pour chaque agent
 
 - Lire le registre JSON et le rapport d'origine avant de coder. Vérifier `git fetch` et SHA de base ; créer une branche dédiée au lot. Ne pas écraser le travail des autres agents.
 - Pour chaque ID : preuve rouge sur source fictive, correction ciblée, test vert, contrôle de régression et preuve reproductible. Publier commit+PR, puis indiquer les IDs traités et les tests exacts.
 - Ne passer à CORRIGE_CANDIDAT qu'après relecture du code et réussite du test rouge→vert. PARTIEL si un critère manque. Clôture finale seulement au SHA intégré avec qualification correspondant au risque. Aucune clôture par simple fusion, ou parce qu'un ancien test passe.
-- Si une anomalie est un doublon de cause, conservez l'ID et le lien vers la correction commune. Si un nouveau problème apparaît, attribuez N78, N79… ; ne renumérotez pas les IDs existants.
+- Si une anomalie est un doublon de cause, conservez l'ID et le lien vers la correction commune. Si un nouveau problème apparaît, attribuez N86, N87… ; ne renumérotez pas les IDs existants.
 - Les 377 tests Vitest + 7 tests Node réussis sur le candidat ne couvrent pas les contre-exemples du rapport intégral. Les constats des audits 02 à 05 restent ouverts tant que les nouvelles assertions de conformité ne passent pas. Rejouer les tests des PR #4/#5 puis créer des tests de conformité (les scripts d'observation de #6 ne doivent pas devenir des tests qui exigent un bug).
 - Les tests audio utilisent signaux de mesure et/ou fichiers autorisés de l'opérateur sur copie. Pas de musique ou samples tiers ajoutés au dépôt. Aucune opération sur la collection réelle ou hardware avant sauvegarde, simulation et GO.
 
 ## 4. Fichier machine et sources
+
+- [Audit OP-1 original, profils firmware et recette matérielle (audit 07)](AUDIT-OP1-ORIGINAL-COMPAT-2027-01-01.md).
 
 - [Audit navigation, synthèse et choix OP-1 original (audit 06)](AUDIT-NAVIGATION-SYNTH-2027-01-01.md).
 

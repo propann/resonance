@@ -6,8 +6,8 @@
   "auditSha": "eb2ed9a4400988bd1f1ca4d0a39eae545a681858",
   "mainObserved": "5f1e39c20283d1be1efba538e9c950d24809c2ef",
   "counts": {
-    "OUVERT": 90,
-    "CORRIGE_CANDIDAT": 42,
+    "OUVERT": 109,
+    "CORRIGE_CANDIDAT": 43,
     "PARTIEL": 9,
     "A_QUALIFIER": 8,
     "HISTORIQUE": 9,
@@ -50,7 +50,15 @@
     "N58",
     "N69",
     "N74",
-    "N77"
+    "N77",
+    "N79",
+    "N81",
+    "N82",
+    "N86",
+    "N88",
+    "N89",
+    "N90",
+    "N91"
   ],
   "lots": {
     "0": "Historique et roadmap",
@@ -126,6 +134,7 @@
       "closure": "Résolution d'identité immuable (hash source de sortie + ID), registre de références incluant packs, remappage transactionnel et récupération en cas de panne; test après renommage, tri et dédoublonnage.",
       "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
       "related": [],
+      "counterRecipe": "CONTRE-RECETTE-VIBE-LOTS03-04-2027-01-01.md@bae9617 : reste ouvert (contre-exemples reproduits).",
       "lot3Note": "packs : sourceSha256 par pad + makeHashResolver (manifeste/journal) en repli dans materializePack."
     },
     {
@@ -162,6 +171,7 @@
       "closure": "Verrou commun dès le début, preuve SHA du survivant ET de chaque doublon à l'action, manifeste lu avant écriture, fichiers réellement supprimés seulement; conserver les chemins référencés tant que remappage non vérifié.",
       "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
       "related": [],
+      "counterRecipe": "CONTRE-RECETTE-VIBE-LOTS03-04-2027-01-01.md@bae9617 : reste ouvert (contre-exemples reproduits).",
       "lot3Note": "removeDuplicateGroups ne supprime jamais 03_HARDWARE/ ni les sources référencées par un *.pack.json."
     },
     {
@@ -1495,6 +1505,7 @@
         "S03",
         "N28"
       ],
+      "counterRecipe": "CONTRE-RECETTE-VIBE-LOTS03-04-2027-01-01.md@bae9617 : reste ouvert (contre-exemples reproduits).",
       "lot3Note": "reconcileManifestSamples : move reconnu par fileName, rating/favorite/slices conservés, ancien chemin fantôme supprimé (test lot03)."
     },
     {
@@ -1511,6 +1522,7 @@
         "E13",
         "S03"
       ],
+      "counterRecipe": "CONTRE-RECETTE-VIBE-LOTS03-04-2027-01-01.md@bae9617 : reste ouvert (contre-exemples reproduits).",
       "lot3Note": "validateManifestSnapshot + validation lignes journal dans machine-tri : refus (exit 2) avant toute mutation (test lot03)."
     },
     {
@@ -1700,6 +1712,7 @@
         "N36",
         "N45"
       ],
+      "counterRecipe": "CONTRE-RECETTE-VIBE-LOTS03-04-2027-01-01.md@bae9617 : reste ouvert (contre-exemples reproduits).",
       "lot2Note": "Nom déclaré conservé mais confiance acoustique 0 + détail « non mesuré » (test lot02-acoustic).",
       "lot4Note": "Toutes les règles keyword (AZ et non-AZ) -> acousticConfidence 0, détail conserve la provenance (Keyword:). Tests lot02b."
     },
@@ -2254,7 +2267,318 @@
         "N38",
         "N76"
       ],
+      "counterRecipe": "CONTRE-RECETTE-VIBE-LOTS03-04-2027-01-01.md@bae9617 : reste ouvert (contre-exemples reproduits).",
       "lot4Note": "audit-kits-zones durci: schéma, pack illisible refusé, WAV décodé requis, PCM distincts >=6, pochette avec vrai magic JPEG/PNG (tests lot04 3/3)."
+    },
+    {
+      "id": "N78",
+      "priority": "P1",
+      "lot": 4,
+      "status": "OUVERT",
+      "evidence": "reproduction fixture",
+      "problem": "Garde IPC OG accepte 4410 frames nulles.",
+      "closure": "Contrôle de signal AC/validité, avertissement et confirmation si silence volontaire.",
+      "source": "https://github.com/propann/resonance/blob/bbd1e3933e44a3fcc8f6a0dbd34f7f4d6fc21be6/desktop/op1OriginalGuard.cjs",
+      "proof": "AUDIT-OP1-ORIGINAL-COMPAT-2027-01-01.md",
+      "related": [
+        "N15",
+        "N74"
+      ]
+    },
+    {
+      "id": "N79",
+      "priority": "P0",
+      "lot": 4,
+      "status": "OUVERT",
+      "evidence": "reproduction store simulé",
+      "problem": "Refresh tardif A remplace B, stockage B associé aux packs A.",
+      "closure": "Annuler résultats obsolètes et lier détection/stockage/session.",
+      "source": "https://github.com/propann/resonance/blob/bbd1e3933e44a3fcc8f6a0dbd34f7f4d6fc21be6/src/stores/op1Store.ts",
+      "proof": "AUDIT-OP1-ORIGINAL-COMPAT-2027-01-01.md",
+      "related": [
+        "N53",
+        "N81"
+      ]
+    },
+    {
+      "id": "N80",
+      "priority": "P1",
+      "lot": 3,
+      "status": "OUVERT",
+      "evidence": "reproduction numérique + chemin App statique",
+      "problem": "Enregistreur génère preview WAV pic 0,977 mais App sauvegarde PCM non normalisé pic 0,05, métadonnées -0,2dBFS.",
+      "closure": "Même PCM écouté, mesuré, sauvé; source préservée; traitement optionnel.",
+      "source": "https://github.com/propann/resonance/blob/bbd1e3933e44a3fcc8f6a0dbd34f7f4d6fc21be6/src/components/AudioRecorderModal.tsx",
+      "proof": "AUDIT-OP1-ORIGINAL-COMPAT-2027-01-01.md",
+      "related": [
+        "E16",
+        "N27"
+      ]
+    },
+    {
+      "id": "N81",
+      "priority": "P0",
+      "lot": 4,
+      "status": "OUVERT",
+      "evidence": "reproduction IPC simulé",
+      "problem": "Deux dossiers ressemblant à OP-1 : choisit automatiquement premier, copie ordinaire, aucune identité/modèle.",
+      "closure": "Choix explicite du volume, profil attesté, refuser ambiguïté et changement.",
+      "source": "https://github.com/propann/resonance/blob/bbd1e3933e44a3fcc8f6a0dbd34f7f4d6fc21be6/desktop/main.cjs",
+      "proof": "AUDIT-OP1-ORIGINAL-COMPAT-2027-01-01.md",
+      "related": [
+        "N53",
+        "N74",
+        "N79"
+      ]
+    },
+    {
+      "id": "N82",
+      "priority": "P0",
+      "lot": 4,
+      "status": "OUVERT",
+      "evidence": "reproduction IPC simulé",
+      "problem": "Stockage compte 34 drum directs, ignore sous-dossiers/synth; capacité firmware non exposée.",
+      "closure": "Inventaire par famille et profil firmware confirmé, vérifier octets et slots avant transfert.",
+      "source": "https://github.com/propann/resonance/blob/bbd1e3933e44a3fcc8f6a0dbd34f7f4d6fc21be6/desktop/main.cjs",
+      "proof": "AUDIT-OP1-ORIGINAL-COMPAT-2027-01-01.md",
+      "related": [
+        "E07",
+        "N81"
+      ]
+    },
+    {
+      "id": "N83",
+      "priority": "P1",
+      "lot": 5,
+      "status": "OUVERT",
+      "evidence": "constat statique",
+      "problem": "Header et aide annoncent synth Field stéréo, marqueurs drum 0..4095 obsolètes.",
+      "closure": "Harmoniser OG original et aide ; format Field archivé hors parcours OG.",
+      "source": "https://github.com/propann/resonance/blob/bbd1e3933e44a3fcc8f6a0dbd34f7f4d6fc21be6/src/components/DocumentationModal.tsx",
+      "proof": "AUDIT-OP1-ORIGINAL-COMPAT-2027-01-01.md",
+      "related": [
+        "N74"
+      ]
+    },
+    {
+      "id": "N84",
+      "priority": "P1",
+      "lot": 4,
+      "status": "OUVERT",
+      "evidence": "constat statique",
+      "problem": "Canal MIDI non sélectionnable, plage 24–47 fixée, vélocité drum/synth ignorée; sortie/clock/CC non implémentés.",
+      "closure": "Canal et plage calibrable, vélocité et diagnostic; distinguer fonctions futures et tests matériels.",
+      "source": "https://github.com/propann/resonance/blob/bbd1e3933e44a3fcc8f6a0dbd34f7f4d6fc21be6/src/hooks/useMidiInput.ts",
+      "proof": "AUDIT-OP1-ORIGINAL-COMPAT-2027-01-01.md",
+      "related": [
+        "N17",
+        "N18"
+      ]
+    },
+    {
+      "id": "N85",
+      "priority": "P1",
+      "lot": 3,
+      "status": "OUVERT",
+      "evidence": "constat statique",
+      "problem": "Aperçu drum impose loop:false et note-off ignoré, 2 modes logiciels vs 3 physiques.",
+      "closure": "Prévisualisation et représentation des modes réels OG, tests de lecture et export.",
+      "source": "https://github.com/propann/resonance/blob/bbd1e3933e44a3fcc8f6a0dbd34f7f4d6fc21be6/src/components/Op1KitBuilderModal.tsx",
+      "proof": "AUDIT-OP1-ORIGINAL-COMPAT-2027-01-01.md",
+      "related": [
+        "N09",
+        "N74"
+      ]
+    },
+    {
+      "id": "N86",
+      "priority": "P0",
+      "lot": 1,
+      "status": "OUVERT",
+      "evidence": "reproduction CLI sur fixture synthétique",
+      "problem": "Audit kits PR #14 : option --json sur un .pack.json existant écrase le pack par le rapport, exit 0.",
+      "closure": "Sortie rapport distincte et confinée; refus écrasement et liens/alias; écriture exclusive, test --json et --md; stock intact.",
+      "source": "https://github.com/propann/resonance/blob/4b07c02b1e2e88d0f57133526ca521b224982da3/tools/audit-kits-zones.mts",
+      "proof": "CONTRE-RECETTE-VIBE2-REPRISE-2027-01-01.md",
+      "related": [
+        "N77",
+        "N37",
+        "N06"
+      ]
+    },
+    {
+      "id": "N87",
+      "priority": "P1",
+      "lot": 3,
+      "status": "CORRIGE_CANDIDAT",
+      "evidence": "Vitest rouge puis vert, notifications simulées",
+      "problem": "Inventaire des sorties audio résolu tardivement ou rejet ancien écrase le statut de la sortie actuelle.",
+      "closure": "Deux tests normatifs sur notifications obsolètes; confirmation matérielle distincte après intégration.",
+      "source": "https://github.com/propann/resonance/blob/4d1170afe636da241d8ba1740bc23f84c58dbc70/src/services/audioRouting.ts",
+      "proof": "CONTRE-RECETTE-PR12-PR15-2027-01-01.md",
+      "related": [
+        "N79"
+      ]
+    },
+    {
+      "id": "N88",
+      "priority": "P0",
+      "lot": 6,
+      "status": "OUVERT",
+      "evidence": "contre-recette synthétique exécutée",
+      "problem": "Le CLI proposition --out écrase le WAV source, annonce no_file_was_modified; le .tmp du cache suit un lien vers un original.",
+      "closure": "Refus sortie/cache dans stock et chemins existants non attestés, écriture exclusive, temporaire unique et verrou, tests SHA intacts.",
+      "source": "https://github.com/propann/resonance/blob/a1f590922d85af1a15895dc7935b4c349d648e7a/tools/hybrid_tri.py",
+      "proof": "CONTRE-RECETTE-IA-AUDIO-GPU-2027-01-01.md",
+      "related": [
+        "N86",
+        "N06",
+        "E09"
+      ],
+      "proofV2": "CONTRE-RECETTE-IA-AUDIO-V2-2027-01-01.md",
+      "counterRecipeV2": "Ancien écrasement refusé ; cache créé dans le stock (CLI exit 0)."
+    },
+    {
+      "id": "N89",
+      "priority": "P0",
+      "lot": 6,
+      "status": "OUVERT",
+      "evidence": "contre-recette synthétique exécutée",
+      "problem": "Mode --dir lit un WAV symbolique externe; read_bytes puis découpe n’est pas une lecture bornée.",
+      "closure": "Réutiliser lecture confinée et bornée; refuser lien/reparse et surtaille avant lecture.",
+      "source": "https://github.com/propann/resonance/blob/a1f590922d85af1a15895dc7935b4c349d648e7a/tools/hybrid_tri.py",
+      "proof": "CONTRE-RECETTE-IA-AUDIO-GPU-2027-01-01.md",
+      "related": [
+        "N37",
+        "N38"
+      ],
+      "proofV2": "CONTRE-RECETTE-IA-AUDIO-V2-2027-01-01.md",
+      "counterRecipeV2": "--dir refuse les liens ; le constructeur de corpus copie un WAV externe via lien."
+    },
+    {
+      "id": "N90",
+      "priority": "P0",
+      "lot": 6,
+      "status": "OUVERT",
+      "evidence": "contre-recette synthétique exécutée",
+      "problem": "Constructeur corpus deux sources même nom : destination écrasée, manifeste SHA divergent, exit 0.",
+      "closure": "Noms uniques; aucun overwrite; valider fichiers, chemin unique et SHA avant publication.",
+      "source": "https://github.com/propann/resonance/blob/a1f590922d85af1a15895dc7935b4c349d648e7a/tools/build-qualification-corpus.py",
+      "proof": "CONTRE-RECETTE-IA-AUDIO-GPU-2027-01-01.md",
+      "related": [
+        "N31",
+        "E06"
+      ],
+      "proofV2": "CONTRE-RECETTE-IA-AUDIO-V2-2027-01-01.md",
+      "counterRecipeV2": "Noms uniques et SHA corrects ; labels.json via lien écrase le WAV source, exit 0."
+    },
+    {
+      "id": "N91",
+      "priority": "P0",
+      "lot": 6,
+      "status": "OUVERT",
+      "evidence": "contre-recette synthétique exécutée",
+      "problem": "WAV conteneurs distincts mais PCM identique présents dans les deux splits; SHA fichier ne prouve pas l’indépendance.",
+      "closure": "Dédup PCM canonique et groupement variantes, séparation train/calibration/test, validation avant benchmark.",
+      "source": "https://github.com/propann/resonance/blob/a1f590922d85af1a15895dc7935b4c349d648e7a/tools/build-qualification-corpus.py",
+      "proof": "CONTRE-RECETTE-IA-AUDIO-GPU-2027-01-01.md",
+      "related": [
+        "S01",
+        "N43"
+      ],
+      "proofV2": "CONTRE-RECETTE-IA-AUDIO-V2-2027-01-01.md",
+      "counterRecipeV2": "Dédup PCM de la fixture réussie ; validateur accepte un groupe partagé train/calibration."
+    },
+    {
+      "id": "N92",
+      "priority": "P1",
+      "lot": 6,
+      "status": "OUVERT",
+      "evidence": "constat statique",
+      "problem": "Secours CPU évalué sans tête supervisée entraînée, et tête chargée sans provenance stricte; seuil ajusté sur train.",
+      "closure": "Même tête épinglée et validée CPU/GPU, trois splits indépendants, cache froid/chaud et scores par famille.",
+      "source": "https://github.com/propann/resonance/blob/a1f590922d85af1a15895dc7935b4c349d648e7a/tools/run-ia-bench.py",
+      "proof": "CONTRE-RECETTE-IA-AUDIO-GPU-2027-01-01.md",
+      "related": [
+        "N91",
+        "N43"
+      ],
+      "proofV2": "CONTRE-RECETTE-IA-AUDIO-V2-2027-01-01.md",
+      "counterRecipeV2": "Tête partagée dans le bench ; CLI accepte une tête checksummée mais provenance incompatible."
+    },
+    {
+      "id": "N93",
+      "priority": "P1",
+      "lot": 6,
+      "status": "OUVERT",
+      "evidence": "contre-recette synthétique exécutée",
+      "problem": "Index étranger ou périmé : l’API attribue le cosinus de l’ancien SHA au contenu nouveau.",
+      "closure": "Valider scope complet, schéma et SHA actuel avant résultat, réindexer les périmés.",
+      "source": "https://github.com/propann/resonance/blob/e2c2e2d4ca236492e87d93283aa17286ac033104/tools/propose_api.py",
+      "proof": "CONTRE-RECETTE-CLAP2-RECHERCHE-2027-01-01.md",
+      "related": [
+        "N89",
+        "N92",
+        "E06"
+      ]
+    },
+    {
+      "id": "N94",
+      "priority": "P1",
+      "lot": 6,
+      "status": "OUVERT",
+      "evidence": "contre-recette synthétique exécutée",
+      "problem": "Les indices des embeddings absents décalent les unions de clusters : deux groupes attendus, un obtenu.",
+      "closure": "Identités stables et uniques des lignes, séparation exact/voisins, fixture clairsemée verte.",
+      "source": "https://github.com/propann/resonance/blob/e2c2e2d4ca236492e87d93283aa17286ac033104/tools/clap2_search.py",
+      "proof": "CONTRE-RECETTE-CLAP2-RECHERCHE-2027-01-01.md",
+      "related": [
+        "N91"
+      ]
+    },
+    {
+      "id": "N95",
+      "priority": "P1",
+      "lot": 6,
+      "status": "OUVERT",
+      "evidence": "constat statique calculé",
+      "problem": "Déduplication et API construisent deux fois une matrice N×N et des boucles quadratiques : 84 Gio pour une matrice à 106181 sons.",
+      "closure": "Recherche à mémoire bornée, annulation et mesure de charge, aucune matrice dense.",
+      "source": "https://github.com/propann/resonance/blob/e2c2e2d4ca236492e87d93283aa17286ac033104/tools/propose_api.py",
+      "proof": "CONTRE-RECETTE-CLAP2-RECHERCHE-2027-01-01.md",
+      "related": [
+        "N94"
+      ]
+    },
+    {
+      "id": "N96",
+      "priority": "P1",
+      "lot": 6,
+      "status": "OUVERT",
+      "evidence": "contre-recette synthétique exécutée",
+      "problem": "Layout Python diverge sur six touches OG, duplique le même SHA, accepte un multi-son.",
+      "closure": "Un seul plan OG PR21, candidats natifs vérifiés, aucun doublon/ambiguïté ni tranche inventée.",
+      "source": "https://github.com/propann/resonance/blob/e2c2e2d4ca236492e87d93283aa17286ac033104/tools/propose_api.py",
+      "proof": "CONTRE-RECETTE-CLAP2-RECHERCHE-2027-01-01.md",
+      "related": [
+        "N15",
+        "N91",
+        "N93"
+      ]
+    },
+    {
+      "id": "N97",
+      "priority": "P1",
+      "lot": 6,
+      "status": "OUVERT",
+      "evidence": "contre-recette synthétique exécutée",
+      "problem": "Proposition de découpe compte les onsets mais ne livre aucune borne native.",
+      "closure": "Réutiliser la chaîne de découpe commune, régions exactes et refus des ambiguïtés.",
+      "source": "https://github.com/propann/resonance/blob/e2c2e2d4ca236492e87d93283aa17286ac033104/tools/propose_api.py",
+      "proof": "CONTRE-RECETTE-CLAP2-RECHERCHE-2027-01-01.md",
+      "related": [
+        "N96"
+      ]
     },
     {
       "id": "DK05",
@@ -2265,9 +2589,230 @@
       "lot4Note": "Qualification réelle des drumkits couverte par N76+N77: audit lit les packs enregistrés, distingue structure/qualité, mesures sur PCM décodé; aucun verdict pro sur noms/chemins."
     }
   ],
-  "latestAudit": "AUDIT-NAVIGATION-SYNTH-2027-01-01.md",
+  "latestAudit": "AUDIT-OP1-ORIGINAL-COMPAT-2027-01-01.md",
   "mission": "MISSION-AGENT-QUALITE-2027-01-01.md",
-  "latestAuditedSha": "5f1e39c20283d1be1efba538e9c950d24809c2ef",
+  "latestAuditedSha": "bbd1e3933e44a3fcc8f6a0dbd34f7f4d6fc21be6",
+  "latestCounterRecipe": {
+    "sha": "bae9617336701677b1afe7aec806d54073deb226",
+    "report": "CONTRE-RECETTE-VIBE-LOTS03-04-2027-01-01.md",
+    "confirmedOpen": [
+      "N30",
+      "N31",
+      "E06",
+      "E09",
+      "N43",
+      "N77"
+    ],
+    "targetedTests": "12/12 Vitest, 1/3 Node lot04 (casse pochette Linux)"
+  },
+  "latestCounterRecipe2": {
+    "shaVibe2": "4b07c02b1e2e88d0f57133526ca521b224982da3",
+    "shaVibe1": "bae9617336701677b1afe7aec806d54073deb226",
+    "report": "CONTRE-RECETTE-VIBE2-REPRISE-2027-01-01.md",
+    "confirmedOpen": [
+      "N28",
+      "N37",
+      "N38",
+      "N40",
+      "N41",
+      "N77",
+      "N86"
+    ]
+  },
+  "latestCounterRecipe3": {
+    "report": "CONTRE-RECETTE-PR12-PR15-2027-01-01.md",
+    "shaVibe2": "4b07c02b1e2e88d0f57133526ca521b224982da3",
+    "shaConservation": "bf9dbb872190901f907a0f5474f8c482d0c77bf7",
+    "shaCandidate": "4d1170afe636da241d8ba1740bc23f84c58dbc70",
+    "confirmedOpen": [
+      "N30",
+      "N31",
+      "E06",
+      "E09",
+      "N77",
+      "N86"
+    ],
+    "newCandidate": [
+      "N87"
+    ]
+  },
+  "latestMergeRecipe": {
+    "report": "RECETTE-CONVERGENCE-INTER-AGENTS-2027-01-01.md",
+    "candidate": "4d1170afe636da241d8ba1740bc23f84c58dbc70",
+    "conservation": "bf9dbb872190901f907a0f5474f8c482d0c77bf7",
+    "kit": "4b07c02b1e2e88d0f57133526ca521b224982da3",
+    "audioAI": "2b5ac37600121e7eaa91638d573d10c7af9eda8f",
+    "vitest": "474/474 Node24 + Node26",
+    "confirmedOpen": [
+      "E06",
+      "N30",
+      "E14",
+      "N06",
+      "N77"
+    ]
+  },
+  "latestDrumTransferCandidate": {
+    "pr": 16,
+    "sha": "ef01b993585ee310db8b6701a8bbfe1dbfd09907",
+    "tested": "418/418 Node24+26, 2/2 Node desktop; simulated device only",
+    "affected": [
+      "E14",
+      "N81"
+    ],
+    "status": "candidate logiciel partiel, convergence et identité/capacité matérielles ouvertes"
+  },
+  "latestVibe2CounterRecipe": {
+    "sha": "cdbeb4a25678f2ac2069fd9c60dd57dd313998c3",
+    "report": "CONTRE-RECETTE-VIBE2-AIF-PCM-2027-01-01.md",
+    "confirmedImprovements": [
+      "N86",
+      "N37 audit kits",
+      "N77 historique",
+      "E06 audit single-read"
+    ],
+    "confirmedOpen": [
+      "N77"
+    ],
+    "tests": "36/36; 5/5 contre-exemples historiques refusés; 3 nouveaux faux verts"
+  },
+  "latestVolumeTransferCandidate": {
+    "pr": 16,
+    "sha": "2412ba593897b489cba20ca5d087c8dfa300c01a",
+    "report": "https://github.com/propann/resonance/blob/2412ba593897b489cba20ca5d087c8dfa300c01a/docs/MEMOIRE-OP1-ORIGINAL-RESERVE.md",
+    "tested": "426/426 Node24 + Node26, typecheck/lint/build OK; vrai handler Electron simulé, volumes temporaires",
+    "affected": [
+      "N53",
+      "N79",
+      "N81",
+      "E14",
+      "E07",
+      "N06",
+      "N82"
+    ],
+    "status": "garde logiciel candidat; purge UI suspendue, CLI direct non qualifié, inventaire slots et matériel ouverts"
+  },
+  "latestVibe2CoverCounterRecipe": {
+    "sha": "ad12bede428af883d07e6827e40dd97a75bea4b0",
+    "report": "CONTRE-RECETTE-VIBE2-POCKET-DECODE-2027-01-01.md",
+    "tests": "42/42 ; 8/8 contre-exemples antérieurs refusés ; 3 faux verts pochettes avec comparaison Pillow",
+    "confirmedOpen": [
+      "N77"
+    ],
+    "confirmedImprovements": [
+      "N77 AIF PCM et métadonnées exactes",
+      "N86",
+      "N37 audit kits"
+    ]
+  },
+  "latestOp1InventoryCandidate": {
+    "pr": 16,
+    "sha": "38a6ca96c2894ac3426eb5d774191266331f5c10",
+    "report": "https://github.com/propann/resonance/blob/38a6ca96c2894ac3426eb5d774191266331f5c10/docs/MEMOIRE-OP1-ORIGINAL-RESERVE.md",
+    "tested": "428/428 Node24 + Node26, typecheck lint build; compte et octets par famille, cache invalidé après envoi, liens et profondeur bornés",
+    "affected": [
+      "N82"
+    ],
+    "status": "inventaire USB visible seulement, quotas internes et firmware effectif non qualifiés; N82 ouvert"
+  },
+  "latestGpuCounterRecipe": {
+    "sha": "a1f590922d85af1a15895dc7935b4c349d648e7a",
+    "report": "CONTRE-RECETTE-IA-AUDIO-GPU-2027-01-01.md",
+    "confirmedOpen": [
+      "N88",
+      "N89",
+      "N90",
+      "N91",
+      "N92"
+    ],
+    "familyProposals": {
+      "correct": 38,
+      "total": 40,
+      "precision": 0.95,
+      "coverageValidFamily": 0.06557377049180328
+    },
+    "realGpuRepeated": false
+  },
+  "latestVibe2FormatCounterRecipe": {
+    "sha": "0de893f2e485f40fe47a747810d660ea728067d6",
+    "report": "CONTRE-RECETTE-VIBE2-FORMAT-POCHEETTES-2027-01-01.md",
+    "tested": "46/46; 11 anciens contre-exemples refusés; vrais PNG/JPEG/WebP OK; 3 formats déguisés acceptés; garde OG identique",
+    "confirmedOpen": [
+      "N77"
+    ]
+  },
+  "assistantRoadmap": {
+    "pr": 19,
+    "sha": "8650d153337646cda828b365754da73d59d42f29",
+    "roadmap": "https://github.com/propann/resonance/blob/8650d153337646cda828b365754da73d59d42f29/docs/ASSISTANT-AUDIO-RESONANCE-2027-01-01.md",
+    "candidate": "435 tests; plan kit OG et remplacements, aucun raccordement réel",
+    "neighborPilot": {
+      "pr": 18,
+      "sha": "dcef5d838a3de9b62973864ff5e9eb9cab3b40c2",
+      "tested": "434 tests, navigateur simulé, vecteurs synthétiques importés"
+    },
+    "slicePilot": {
+      "pr": 20,
+      "sha": "8a93f5bde2f9770371faf6337034c5e90e619429",
+      "tested": "434 tests studio/CLI, sources préservées"
+    },
+    "convergence": {
+      "pr": 21,
+      "sha": "099b1b28b19e043f7d6e0583cea59a9f4e2e3197",
+      "tested": "448/448, 64 fichiers; découpe vers proposition et refus mono antiphase; tsc/lint/build OK",
+      "report": "https://github.com/propann/resonance/blob/099b1b28b19e043f7d6e0583cea59a9f4e2e3197/docs/CONVERGENCE-ASSISTANT-AUDIO-2027-01-01.md"
+    },
+    "studioReview": {
+      "pr": 21,
+      "sha": "7193b6d264dcde07e31860b3edd6b3cf72d81ddf",
+      "report": "https://github.com/propann/resonance/blob/7193b6d264dcde07e31860b3edd6b3cf72d81ddf/docs/ASSISTANT-KIT-REVUE-STUDIO-2027-01-01.md",
+      "tested": "452/452, 65 fichiers; tsc/lint/build OK; vrai handler simulé, studio pont simulé",
+      "status": "écoute avec source SHA + empreinte mono native versionnée; sauvegarde/export/envoi suspendus pour proposition; moteur réel non intégré"
+    },
+    "studioSave": {
+      "pr": 21,
+      "sha": "7d2dd749fd57295c6705781ce590f15fa01d9990",
+      "report": "https://github.com/propann/resonance/blob/7d2dd749fd57295c6705781ce590f15fa01d9990/docs/ASSISTANT-KIT-REVUE-STUDIO-2027-01-01.md",
+      "tested": "456/456, 66 fichiers; vraie entrée studio et IPC simulé sauvegarde/relecture, AIF fixture exact, source modifiée et overwrite refusés",
+      "affected": [
+        "E06",
+        "N30",
+        "N31"
+      ],
+      "status": "sauvegarde copie V2 reviewOnly avec SHA; aucun export/envoi/cover; contrat loadVerified à converger avec PR14/15 et sources non WAV; anomalies non closes"
+    }
+  },
+  "latestGpuV2CounterRecipe": {
+    "sha": "4abc94958cd4d30eb329505141cbc1176f11a1f5",
+    "report": "CONTRE-RECETTE-IA-AUDIO-V2-2027-01-01.md",
+    "historicalHarnesses": "safe=true; collision and PCM tests zero defects",
+    "open": [
+      "N88",
+      "N89",
+      "N90",
+      "N91",
+      "N92"
+    ],
+    "newEvidence": {
+      "N88": "Ancien écrasement refusé ; cache créé dans le stock (CLI exit 0).",
+      "N89": "--dir refuse les liens ; le constructeur de corpus copie un WAV externe via lien.",
+      "N90": "Noms uniques et SHA corrects ; labels.json via lien écrase le WAV source, exit 0.",
+      "N91": "Dédup PCM de la fixture réussie ; validateur accepte un groupe partagé train/calibration.",
+      "N92": "Tête partagée dans le bench ; CLI accepte une tête checksummée mais provenance incompatible."
+    }
+  },
+  "latestSearchCounterRecipe": {
+    "sha": "e2c2e2d4ca236492e87d93283aa17286ac033104",
+    "report": "CONTRE-RECETTE-CLAP2-RECHERCHE-2027-01-01.md",
+    "newOpen": [
+      "N93",
+      "N94",
+      "N95",
+      "N96",
+      "N97"
+    ],
+    "reproduced": 4,
+    "static": 1
+  },
   "lot1": {
     "branch": "fix/qualite-conservation",
     "at": "2027-01-01T09:19:23.115Z",
