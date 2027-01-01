@@ -2433,5 +2433,20 @@
     "newCandidate": [
       "N87"
     ]
+  },
+  "latestMergeRecipe": {
+    "report": "RECETTE-CONVERGENCE-INTER-AGENTS-2027-01-01.md",
+    "candidate": "4d1170afe636da241d8ba1740bc23f84c58dbc70",
+    "conservation": "bf9dbb872190901f907a0f5474f8c482d0c77bf7",
+    "kit": "4b07c02b1e2e88d0f57133526ca521b224982da3",
+    "audioAI": "2b5ac37600121e7eaa91638d573d10c7af9eda8f",
+    "vitest": "474/474 Node24 + Node26",
+    "confirmedOpen": [
+      "E06",
+      "N30",
+      "E14",
+      "N06",
+      "N77"
+    ]
   }
 }
