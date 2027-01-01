@@ -41,6 +41,7 @@ contextBridge.exposeInMainWorld('resonanceFS', {
 contextBridge.exposeInMainWorld('resonanceOP1', {
   detect: () => ipcRenderer.invoke('op1:detect'),
   storage: () => ipcRenderer.invoke('op1:storage'),
+  setReserve: (seconds) => ipcRenderer.invoke('op1:setReserve', seconds),
   sendPack: (payload) => ipcRenderer.invoke('op1:sendPack', payload),
   sendSynthPatch: (payload) => ipcRenderer.invoke('op1:sendSynthPatch', payload),
 });

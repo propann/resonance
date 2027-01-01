@@ -56,6 +56,7 @@ import {
 import { triggerFileDownload } from '../services/audioConverter';
 import { desktopFS, isDesktop } from '../services/desktopBridge';
 import { op1Bridge } from '../services/op1Machine';
+import { Op1StorageReserve } from './Op1StorageReserve';
 import { useOp1Store } from '../stores/op1Store';
 import { packFileName, packFromSlices, toMonoPunched, type Op1PackFile } from '../services/op1Pack';
 import { listPackFiles, readPackFile, packCoverUrl, previewPackFile, sendPackFileToMachine, setPackCover } from '../services/op1PackTransfer';
@@ -879,6 +880,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
     }
     const blob = encodeOp1AiffPatch(exportBuffer, slices, safeKitName());
     const result = await bridge.sendPack({
+      target: 'op-1-original', expectedRoot: status.root,
       fileName: `${safeKitName()}.aif`,
       aif: await blob.arrayBuffer(),
       conventionName: `${safeKitName()}.convention-pads.json`,
@@ -888,7 +890,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
       toast.error(`Envoi OP-1 refusé : ${result.error ?? 'erreur inconnue'}`);
       return;
     }
-    if (result.packs) useOp1Store.setState({ packs: result.packs, status: 'connected', root: status.root });
+    void useOp1Store.getState().refresh();
     toast.success(`Pack envoyé sur l'OP-1 (${status.root}): drum/user/${safeKitName()}.aif + conventions/`);
   } catch (error) {
     console.error('Envoi OP-1 impossible', error);
@@ -1564,27 +1566,6 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                   <RefreshCw className="w-3 h-3 inline mr-1" />Recharger
                 </button>
               </div>
-              {op1Status === 'connected' && op1Storage && op1Storage.totalBytes != null && (
-                <div className="pt-1 space-y-1" data-testid="op1-storage-view">
-                  <div
-                    className="h-2 rounded-full bg-(--rail) overflow-hidden border border-(--line)"
-                    title={`Stockage OP-1 : ${fmtBytes(op1Storage.totalBytes - (op1Storage.freeBytes ?? 0))} utilisés, ${fmtBytes(op1Storage.freeBytes)} libres sur ${fmtBytes(op1Storage.totalBytes)}`}
-                  >
-                    <div
-                      className="h-full bg-(--ink) rounded-full transition-[width]"
-                      style={{ width: `${Math.max(0, Math.min(100, 100 - (100 * (op1Storage.freeBytes ?? 0)) / op1Storage.totalBytes))}%` }}
-                    />
-                  </div>
-                  <div className="flex flex-wrap justify-between gap-x-3 gap-y-0.5 text-[10px] font-mono text-(--text-2)">
-                    <span>
-                      {fmtBytes((op1Storage.totalBytes ?? 0) - (op1Storage.freeBytes ?? 0))} utilisés · drum/user : {fmtBytes(op1Storage.packs.reduce((sum, p) => sum + (p.bytes ?? 0), 0))} ({op1Storage.packs.length} pack(s))
-                    </span>
-                    <span className={op1Storage.freeBytes != null && op1Storage.freeBytes < 50 * 1000 * 1000 ? 'text-(--warning) font-bold' : ''}>
-                      {fmtBytes(op1Storage.freeBytes)} libres sur {fmtBytes(op1Storage.totalBytes)}
-                    </span>
-                  </div>
-                </div>
-              )}
             </div>
 
             {previewWave && (
@@ -1694,6 +1675,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
           </div>
         )}
 
+        <Op1StorageReserve />
         {/* Footer actions */}
         <div className="flex items-center justify-between px-5 py-3 border-t border-(--line) bg-(--panel)">
           <div className="flex items-center gap-3 text-xs font-mono text-(--text-2)">

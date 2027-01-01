@@ -30,6 +30,7 @@ import type { SampleItem } from '../types/sample';
 import { audioEngine } from '../services/audioEngine';
 import { detectPitchAndKey, frequencyToNote } from '../services/audioAnalyzer';
 import { toast } from '../stores/toastStore';
+import { Op1StorageReserve } from './Op1StorageReserve';
 import { useOp1Store } from '../stores/op1Store';
 import { desktopFS, isDesktop } from '../services/desktopBridge';
 import { useMidiInput } from '../hooks/useMidiInput';
@@ -233,7 +234,10 @@ export const SynthKitBuilderModal: React.FC<SynthKitBuilderModalProps> = ({
     try {
       const bridge = (await import('../services/op1Machine')).op1Bridge();
       if (!bridge) throw new Error('pont machine indisponible');
-      const res = await bridge.sendSynthPatch({ target:'op-1-original', fileName, aif });
+      const status = await useOp1Store.getState().refresh();
+      if (!status.root) throw new Error('Volume OP-1 ambigu ou absent.');
+      const res = await bridge.sendSynthPatch({ target:'op-1-original', expectedRoot:status.root, fileName, aif });
+      void useOp1Store.getState().refresh();
       if (res.ok) toast.success(`Patch envoyé sur la machine : synth/${res.aif?.split('/').pop()}`);
       else toast.error('Envoi refusé : ' + (res.error ?? ''));
     } catch (err) {
@@ -502,6 +506,7 @@ export const SynthKitBuilderModal: React.FC<SynthKitBuilderModalProps> = ({
           sendHint="Envoyer ce patch sur la machine OP-1 (synth/)"
         />
       </div>
+      <Op1StorageReserve />
     </Modal>
   );
 };

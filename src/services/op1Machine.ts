@@ -9,6 +9,7 @@ export interface Op1Detection {
   root: string | null;
   /** `.aif` packs already sitting in the machine's drum/user. */
   packs: string[];
+  ambiguous?: boolean;
 }
 
 /** Simple storage view of the machine: disk usage + what occupies it. */
@@ -17,11 +18,35 @@ export interface Op1PackSize {
   bytes: number | null;
 }
 
-export interface Op1Storage {
+export interface Op1ReservePolicy {
+  reserveSeconds: number;
+  reserveBytes: number;
+  warningBytes: number;
+  reserveFloorBytes: number;
+  fourTrackBytesPerSecond: number;
+  minimumReserveSeconds: number;
+  maximumReserveSeconds: number;
+  reserveStepSeconds: number;
+}
+export interface Op1Inventory {
+  source: 'usb-visible';
+  status: 'complete' | 'partial';
+  families: Record<'drum' | 'sampler' | 'preset' | 'unknown', {count:number;bytes:number}>;
+  skipped: number;
+  visited: number;
+  scannedAt: number;
+}
+export interface Op1Storage extends Partial<Op1ReservePolicy> {
   root: string | null;
   totalBytes: number | null;
   freeBytes: number | null;
   packs: Op1PackSize[];
+  /** USB-visible capacity; not internal firmware flash. */
+  source?: 'usb-volume';
+  usableForTransferBytes?: number | null;
+  storageState?: 'unknown' | 'protected' | 'low' | 'ok';
+  measuredAt?: number | null;
+  inventory?: Op1Inventory | null;
 }
 
 export interface Op1SendResult {
@@ -43,16 +68,19 @@ export interface Op1SynthSendResult {
 export interface Op1Bridge {
   detect(): Promise<Op1Detection>;
   storage(): Promise<Op1Storage>;
+  setReserve?(seconds: number): Promise<{ok:boolean; policy?:Op1ReservePolicy;error?:string}>;
   rescan(): Promise<Op1Detection>;
   listPacks(): Promise<Op1Detection>;
   sendPack(payload: {
+    target: 'op-1-original';
+    expectedRoot: string;
     fileName: string;
     aif: ArrayBuffer;
     conventionName: string;
     conventionJson: string;
   }): Promise<Op1SendResult>;
   /** Push one sampler patch (.aif) into the machine's synth/ folder. */
-  sendSynthPatch(payload: { target: 'op-1-original'; fileName: string; aif: ArrayBuffer }): Promise<Op1SynthSendResult>;
+  sendSynthPatch(payload: { target: 'op-1-original'; expectedRoot: string; fileName: string; aif: ArrayBuffer }): Promise<Op1SynthSendResult>;
 }
 
 declare global {

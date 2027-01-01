@@ -12,6 +12,7 @@ import { readOp1PatchMeta, OP1_MAX_SAMPLER_SEC } from './hardware/op1og';
 import { audioEngine } from './audioEngine';
 import { desktopFS, isDesktop } from './desktopBridge';
 import { op1Bridge } from './op1Machine';
+import { useOp1Store } from '../stores/op1Store';
 import {
   decodeSynthPatchAudio,
   readOp1SynthPatchInfo,
@@ -115,10 +116,14 @@ export async function sendSynthPatchToMachine(
   const bridge = op1Bridge();
   if (!bridge) return { ok: false, error: 'pont machine indisponible (build navigateur)' };
   try {
+    const status = await useOp1Store.getState().refresh();
+    if (!status.root) throw new Error('Volume OP-1 ambigu ou absent.');
     const aif = await desktopFS().readFile(rel);
     requireOriginalSampler(aif);
     const fileName = synthPatchNameOf(rel) + '.aif';
-    return await bridge.sendSynthPatch({ target:'op-1-original', fileName, aif });
+    const result = await bridge.sendSynthPatch({ target:'op-1-original', expectedRoot:status.root, fileName, aif });
+    void useOp1Store.getState().refresh();
+    return result;
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : String(err) };
   }

@@ -136,13 +136,14 @@ export async function sendPackFileToMachine(rel: string): Promise<{
 
   const conventionJson = packConventionTable(machinePack, mat.convention);
   const result = await bridge.sendPack({
+      target: 'op-1-original', expectedRoot: status.root,
     fileName: `${machinePack.name}.aif`,
     aif: aifBytes.buffer as ArrayBuffer,
     conventionName: `${machinePack.name}.convention-pads.json`,
     conventionJson,
   });
   if (!result.ok) throw new Error(result.error ?? 'envoi refusé');
-  if (result.packs) useOp1Store.setState({ packs: result.packs, status: 'connected', root: status.root });
+  void useOp1Store.getState().refresh();
 
   return {
     pack,
