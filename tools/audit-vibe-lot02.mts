@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import { calculateAudioMetrics, classifySample } from '../src/services/audioAnalyzer';
+const rate=44100, frames=4410;
+const buffer=(...ch:Float32Array[])=>({sampleRate:rate,length:frames,duration:frames/rate,numberOfChannels:ch.length,getChannelData:(i:number)=>ch[i]}) as unknown as AudioBuffer;
+const sine=Float32Array.from({length:frames},(_,i)=>.5*Math.sin(2*Math.PI*1000*i/rate));
+const dc=buffer(new Float32Array(frames).fill(.4));
+const d=classifySample(dc,'fixture.wav',calculateAudioMetrics(dc),1);
+assert.notEqual(d.type,'other');
+const anti=calculateAudioMetrics(buffer(sine,Float32Array.from(sine,v=>-v)));
+assert.ok(anti.rmsDb<-90);
+const left=calculateAudioMetrics(buffer(sine,new Float32Array(frames)));
+const right=calculateAudioMetrics(buffer(new Float32Array(frames),sine));
+assert.notEqual(left.zeroCrossingRate,right.zeroCrossingRate);
+const declared=classifySample(buffer(sine),'kick_fixture.wav',calculateAudioMetrics(buffer(sine)),1);
+assert.ok(declared.acousticConfidence>0);
+console.log(JSON.stringify({base:'4e560f0ac0bfb8c380054cad5a9455e3d1bb4bfb',dc:d,opposition:{peakDb:anti.peakDb,rmsDb:anti.rmsDb,zeroCrossingRate:anti.zeroCrossingRate},channelSwap:{leftZCR:left.zeroCrossingRate,rightZCR:right.zeroCrossingRate,leftCentroid:left.spectralCentroid,rightCentroid:right.spectralCentroid},keyword:declared},null,2));
