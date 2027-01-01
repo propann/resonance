@@ -6,11 +6,11 @@ Référence des audits 02–05 : `1a5751e84f2123d6d8f7f2ebe51e75aee1422f79` (PR 
 
 ## 1. Tableau de bord
 
-**175 entrées de suivi**, avec liens et critères de clôture. Ce sont des tickets/constats, et non des bugs tous indépendants : plusieurs symptômes ont la même cause ; les références croisées évitent de compter deux fois une réparation. Les entrées historiques et roadmap sont exclues des anomalies ouvertes.
+**180 entrées de suivi**, avec liens et critères de clôture. Ce sont des tickets/constats, et non des bugs tous indépendants : plusieurs symptômes ont la même cause ; les références croisées évitent de compter deux fois une réparation. Les entrées historiques et roadmap sont exclues des anomalies ouvertes.
 
 | Statut | Nombre | Sens |
 |---|---:|---|
-| OUVERT | 128 | Correction à faire ou dette identifiée ; lire le niveau de preuve. |
+| OUVERT | 133 | Correction à faire ou dette identifiée ; lire le niveau de preuve. |
 | CORRIGE_CANDIDAT | 20 | Correctifs PR #4/#5 intégrés et N87 sur candidat #12 ; clôtures non déduites de la fusion, qualification physique distincte. |
 | PARTIEL | 7 | Une partie réparée, reste des critères de recette. |
 | A_QUALIFIER | 8 | Test/condition de sortie manquant, pas nécessairement un bug. |
@@ -292,6 +292,16 @@ Les ID historiques ne changent pas. N01–N05 reproduits, N06 statique; N07–N2
 | N92 | P1 | OUVERT | Secours CPU évalué sans tête supervisée entraînée, et tête chargée sans provenance stricte; seuil ajusté sur train. — constat statique | Même tête épinglée et validée CPU/GPU, trois splits indépendants, cache froid/chaud et scores par famille. | [source](https://github.com/propann/resonance/blob/a1f590922d85af1a15895dc7935b4c349d648e7a/tools/run-ia-bench.py) · [recette](CONTRE-RECETTE-IA-AUDIO-GPU-2027-01-01.md) |
 
 **Contre-recette IA v2 sur `4abc949` :** [rapport et tests](CONTRE-RECETTE-IA-AUDIO-V2-2027-01-01.md). Anciens harnais N88–N91 verts sur leurs cas historiques ; cinq défauts résiduels reproduits : cache dans stock, corpus avec lien source, manifeste écrasant une source via lien, groupe train/calibration accepté, tête incompatible acceptée. N88–N92 restent ouverts, mêmes ID et compteurs.
+
+### Audit 09 — Recherche locale et propositions CLAP2
+
+| ID | Priorité | Statut | Problème et preuve | Critère de clôture | Référence |
+|---|---|---|---|---|---|
+| N93 | P1 | OUVERT | Index étranger ou périmé : l’API attribue le cosinus de l’ancien SHA au contenu nouveau. — contre-recette synthétique exécutée | Valider scope complet, schéma et SHA actuel avant résultat, réindexer les périmés. | [source](https://github.com/propann/resonance/blob/e2c2e2d4ca236492e87d93283aa17286ac033104/tools/propose_api.py) · [recette](CONTRE-RECETTE-CLAP2-RECHERCHE-2027-01-01.md) |
+| N94 | P1 | OUVERT | Les indices des embeddings absents décalent les unions de clusters : deux groupes attendus, un obtenu. — contre-recette synthétique exécutée | Identités stables et uniques des lignes, séparation exact/voisins, fixture clairsemée verte. | [source](https://github.com/propann/resonance/blob/e2c2e2d4ca236492e87d93283aa17286ac033104/tools/clap2_search.py) · [recette](CONTRE-RECETTE-CLAP2-RECHERCHE-2027-01-01.md) |
+| N95 | P1 | OUVERT | Déduplication et API construisent deux fois une matrice N×N et des boucles quadratiques : 84 Gio pour une matrice à 106181 sons. — constat statique calculé | Recherche à mémoire bornée, annulation et mesure de charge, aucune matrice dense. | [source](https://github.com/propann/resonance/blob/e2c2e2d4ca236492e87d93283aa17286ac033104/tools/propose_api.py) · [recette](CONTRE-RECETTE-CLAP2-RECHERCHE-2027-01-01.md) |
+| N96 | P1 | OUVERT | Layout Python diverge sur six touches OG, duplique le même SHA, accepte un multi-son. — contre-recette synthétique exécutée | Un seul plan OG PR21, candidats natifs vérifiés, aucun doublon/ambiguïté ni tranche inventée. | [source](https://github.com/propann/resonance/blob/e2c2e2d4ca236492e87d93283aa17286ac033104/tools/propose_api.py) · [recette](CONTRE-RECETTE-CLAP2-RECHERCHE-2027-01-01.md) |
+| N97 | P1 | OUVERT | Proposition de découpe compte les onsets mais ne livre aucune borne native. — contre-recette synthétique exécutée | Réutiliser la chaîne de découpe commune, régions exactes et refus des ambiguïtés. | [source](https://github.com/propann/resonance/blob/e2c2e2d4ca236492e87d93283aa17286ac033104/tools/propose_api.py) · [recette](CONTRE-RECETTE-CLAP2-RECHERCHE-2027-01-01.md) |
 
 ## 3. Protocole de suivi pour chaque agent
 

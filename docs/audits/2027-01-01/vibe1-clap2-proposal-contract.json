@@ -1,0 +1,53 @@
+{
+  "audited_sha": "e2c2e2d4ca236492e87d93283aa17286ac033104",
+  "expected_clusters": 2,
+  "actual_clusters": 1,
+  "near_pair": [
+    [
+      "a.wav",
+      "b.wav",
+      1.0
+    ]
+  ],
+  "og_layout_differences": [
+    {
+      "pad": 18,
+      "expected": "pad",
+      "actual": "lead"
+    },
+    {
+      "pad": 19,
+      "expected": "lead",
+      "actual": "vocal"
+    },
+    {
+      "pad": 20,
+      "expected": "vocal",
+      "actual": "fx"
+    },
+    {
+      "pad": 21,
+      "expected": "vocal",
+      "actual": "loop"
+    },
+    {
+      "pad": 23,
+      "expected": "fx",
+      "actual": "loop"
+    },
+    {
+      "pad": 24,
+      "expected": "loop",
+      "actual": "other"
+    }
+  ],
+  "same_file_hash_used_multiple_pads": true,
+  "multi_sound_inserted": true,
+  "slice_marker_count_only": true,
+  "foreign_index_scope_accepted": true,
+  "stale_cosine_attached_to_new_sha": true,
+  "search_result_contains_stale_sha": true,
+  "source_unchanged": true,
+  "matrix_float64_bytes_at_106181": 90195238088,
+  "matrix_float64_gib_at_106181": 84.001
+}
