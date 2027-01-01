@@ -1,0 +1,286 @@
+{
+  "empty": {
+    "window": [
+      1440,
+      900
+    ],
+    "documentWidth": 1440,
+    "header": {
+      "x": 0,
+      "y": 27,
+      "w": 1440,
+      "h": 56,
+      "scrollWidth": 1438,
+      "clientWidth": 1438
+    },
+    "main": {
+      "x": 288,
+      "y": 83,
+      "w": 844,
+      "h": 818,
+      "scrollWidth": 844,
+      "clientWidth": 844
+    },
+    "table": {
+      "x": 298,
+      "y": 197,
+      "w": 824,
+      "h": 694,
+      "scrollWidth": 822,
+      "clientWidth": 822
+    },
+    "tableHeader": {
+      "x": 299,
+      "y": 233,
+      "w": 822,
+      "h": 32,
+      "scrollWidth": 1000,
+      "clientWidth": 822
+    },
+    "tableBody": {
+      "x": 299,
+      "y": 264,
+      "w": 822,
+      "h": 625,
+      "scrollWidth": 822,
+      "clientWidth": 822
+    },
+    "outsideHeader": [],
+    "bodyFont": "\"IBM Plex Sans\", \"Segoe UI\", Arial, sans-serif",
+    "bodyBg": "rgb(8, 8, 10)",
+    "tableText": "0 sample\nPLAY\nONDE\nNOM DU FICHIER\nTYPE\nKEY/BPM\nGENRE\nLUFS / ÉTALON\nOUTILS\nAUCUN SAMPLE TROUVÉ\nCHOISIR UN DOSSIER\nIMPORTER DES SONS"
+  },
+  "library1440": {
+    "window": [
+      1440,
+      900
+    ],
+    "documentWidth": 1440,
+    "header": {
+      "x": 0,
+      "y": 27,
+      "w": 1440,
+      "h": 56,
+      "scrollWidth": 1438,
+      "clientWidth": 1438
+    },
+    "main": {
+      "x": 288,
+      "y": 83,
+      "w": 844,
+      "h": 818,
+      "scrollWidth": 844,
+      "clientWidth": 844
+    },
+    "table": {
+      "x": 298,
+      "y": 415,
+      "w": 824,
+      "h": 476,
+      "scrollWidth": 822,
+      "clientWidth": 822
+    },
+    "tableHeader": {
+      "x": 299,
+      "y": 451,
+      "w": 822,
+      "h": 32,
+      "scrollWidth": 1000,
+      "clientWidth": 822
+    },
+    "tableBody": {
+      "x": 299,
+      "y": 482,
+      "w": 822,
+      "h": 407,
+      "scrollWidth": 1004,
+      "clientWidth": 822
+    },
+    "outsideHeader": [],
+    "bodyFont": "\"IBM Plex Sans\", \"Segoe UI\", Arial, sans-serif",
+    "bodyBg": "rgb(8, 8, 10)",
+    "tableText": "36 samples\nPLAY\nONDE\nNOM DU FICHIER\nTYPE\nKEY/BPM\nGENRE\nLUFS / ÉTALON\nOUTILS\nAUDIT_KICK_01.wav\n1-SHOT\nKICK\n—\nUniversal\n-14 dB\n0\nAUDIT_SNARE_02.wav\n1-SHOT\nSNARE\n—\nUniversal\n-14 dB\n0\nAUDIT_HIHAT_03.wav\n1-SHOT\nHI-HAT\n—\nUniversal\n-14 dB\n0\nAUDIT_LEAD_04.wav\n1-SHOT\nLEAD\n—\nUniversal\n-14 dB\n0\nAUDIT_PAD_05.wav\n1-SHOT\nPAD\n—\nUniversal\n-14 dB\n0\nAUDIT_VOCAL_06.wav\n1-SHOT\nVOCAL\n—\nUniversal\n-14 dB\n0\nAUDIT_FX_07.wav\n1-SHOT\nFX\n—\nUniversal\n-14 dB\n0\nAUDIT_LOOP_08.wav\nLOOP\nLOOP\n—\nUniversal\n-14 dB\n0\nAUDIT_BASS_09.wav\n1-SHOT\nBASS\n—\nUniversal\n-14 dB\n0\nAUDIT_OTHER_10.wav\n1-SHOT\nSAMPLE\n—\nUniversal\n-14 dB\n0\nAUDIT_KICK_11.wav\n1-SHOT\nKICK\n—\nUniversal\n-14 dB\n0\nAUDIT_SNARE_12.wav\n1-SHOT\nSNARE\n—\nUniversal\n-14 dB\n0\nAUDIT_HIHAT_13.wav\n1-SHOT\nHI-HAT\n—\nUniversal\n-14 dB\n0\nAUDIT_LEAD_14.wav\n1-SHOT\nLEAD\n—\nUniversal\n-14 dB\n0\nAUD"
+  },
+  "scroll": {
+    "header": 0,
+    "body": 182,
+    "headerOverflow": 178,
+    "bodyOverflow": 182
+  },
+  "library1280": {
+    "window": [
+      1280,
+      720
+    ],
+    "documentWidth": 1280,
+    "header": {
+      "x": 0,
+      "y": 27,
+      "w": 1280,
+      "h": 56,
+      "scrollWidth": 1278,
+      "clientWidth": 1278
+    },
+    "main": {
+      "x": 288,
+      "y": 83,
+      "w": 684,
+      "h": 638,
+      "scrollWidth": 684,
+      "clientWidth": 684
+    },
+    "table": {
+      "x": 298,
+      "y": 451,
+      "w": 664,
+      "h": 260,
+      "scrollWidth": 662,
+      "clientWidth": 662
+    },
+    "tableHeader": {
+      "x": 299,
+      "y": 487,
+      "w": 662,
+      "h": 32,
+      "scrollWidth": 1000,
+      "clientWidth": 662
+    },
+    "tableBody": {
+      "x": 299,
+      "y": 518,
+      "w": 662,
+      "h": 191,
+      "scrollWidth": 1004,
+      "clientWidth": 662
+    },
+    "outsideHeader": [],
+    "bodyFont": "\"IBM Plex Sans\", \"Segoe UI\", Arial, sans-serif",
+    "bodyBg": "rgb(8, 8, 10)",
+    "tableText": "36 samples\nPLAY\nONDE\nNOM DU FICHIER\nTYPE\nKEY/BPM\nGENRE\nLUFS / ÉTALON\nOUTILS\nAUDIT_KICK_01.wav\n1-SHOT\nKICK\n—\nUniversal\n-14 dB\n0\nAUDIT_SNARE_02.wav\n1-SHOT\nSNARE\n—\nUniversal\n-14 dB\n0\nAUDIT_HIHAT_03.wav\n1-SHOT\nHI-HAT\n—\nUniversal\n-14 dB\n0\nAUDIT_LEAD_04.wav\n1-SHOT\nLEAD\n—\nUniversal\n-14 dB\n0\nAUDIT_PAD_05.wav\n1-SHOT\nPAD\n—\nUniversal\n-14 dB\n0\nAUDIT_VOCAL_06.wav\n1-SHOT\nVOCAL\n—\nUniversal\n-14 dB\n0\nAUDIT_FX_07.wav\n1-SHOT\nFX\n—\nUniversal\n-14 dB\n0\nAUDIT_LOOP_08.wav\nLOOP\nLOOP\n—\nUniversal\n-14 dB\n0\nAUDIT_BASS_09.wav\n1-SHOT\nBASS\n—\nUniversal\n-14 dB\n0\nAUDIT_OTHER_10.wav\n1-SHOT\nSAMPLE\n—\nUniversal\n-14 dB\n0\nAUDIT_KICK_11.wav\n1-SHOT\nKICK\n—\nUniversal\n-14 dB\n0\nAUDIT_SNARE_12.wav\n1-SHOT\nSNARE\n—\nUniversal\n-14 dB\n0\nAUDIT_HIHAT_13.wav\n1-SHOT\nHI-HAT\n—\nUniversal\n-14 dB\n0\nAUDIT_LEAD_14.wav\n1-SHOT\nLEAD\n—\nUniversal\n-14 dB\n0\nAUD"
+  },
+  "library1080": {
+    "window": [
+      1080,
+      680
+    ],
+    "documentWidth": 1080,
+    "header": {
+      "x": 0,
+      "y": 27,
+      "w": 1080,
+      "h": 56,
+      "scrollWidth": 1080,
+      "clientWidth": 1078
+    },
+    "main": {
+      "x": 288,
+      "y": 83,
+      "w": 484,
+      "h": 598,
+      "scrollWidth": 484,
+      "clientWidth": 484
+    },
+    "table": {
+      "x": 298,
+      "y": 451,
+      "w": 464,
+      "h": 220,
+      "scrollWidth": 462,
+      "clientWidth": 462
+    },
+    "tableHeader": {
+      "x": 299,
+      "y": 487,
+      "w": 462,
+      "h": 32,
+      "scrollWidth": 1000,
+      "clientWidth": 462
+    },
+    "tableBody": {
+      "x": 299,
+      "y": 518,
+      "w": 462,
+      "h": 151,
+      "scrollWidth": 1004,
+      "clientWidth": 462
+    },
+    "outsideHeader": [
+      "main-pack-batterie-btn"
+    ],
+    "bodyFont": "\"IBM Plex Sans\", \"Segoe UI\", Arial, sans-serif",
+    "bodyBg": "rgb(8, 8, 10)",
+    "tableText": "36 samples\nPLAY\nONDE\nNOM DU FICHIER\nTYPE\nKEY/BPM\nGENRE\nLUFS / ÉTALON\nOUTILS\nAUDIT_KICK_01.wav\n1-SHOT\nKICK\n—\nUniversal\n-14 dB\n0\nAUDIT_SNARE_02.wav\n1-SHOT\nSNARE\n—\nUniversal\n-14 dB\n0\nAUDIT_HIHAT_03.wav\n1-SHOT\nHI-HAT\n—\nUniversal\n-14 dB\n0\nAUDIT_LEAD_04.wav\n1-SHOT\nLEAD\n—\nUniversal\n-14 dB\n0\nAUDIT_PAD_05.wav\n1-SHOT\nPAD\n—\nUniversal\n-14 dB\n0\nAUDIT_VOCAL_06.wav\n1-SHOT\nVOCAL\n—\nUniversal\n-14 dB\n0\nAUDIT_FX_07.wav\n1-SHOT\nFX\n—\nUniversal\n-14 dB\n0\nAUDIT_LOOP_08.wav\nLOOP\nLOOP\n—\nUniversal\n-14 dB\n0\nAUDIT_BASS_09.wav\n1-SHOT\nBASS\n—\nUniversal\n-14 dB\n0\nAUDIT_OTHER_10.wav\n1-SHOT\nSAMPLE\n—\nUniversal\n-14 dB\n0\nAUDIT_KICK_11.wav\n1-SHOT\nKICK\n—\nUniversal\n-14 dB\n0\nAUDIT_SNARE_12.wav\n1-SHOT\nSNARE\n—\nUniversal\n-14 dB\n0\nAUDIT_HIHAT_13.wav\n1-SHOT\nHI-HAT\n—\nUniversal\n-14 dB\n0\nAUDIT_LEAD_14.wav\n1-SHOT\nLEAD\n—\nUniversal\n-14 dB\n0\nAUD"
+  },
+  "kit": {
+    "heading": "Studio Drum Kit OP-1",
+    "dialogName": null,
+    "borderInline": "var(--hw)66",
+    "borderComputed": "rgb(32, 35, 33)",
+    "focusOutside": true,
+    "focused": "main-pack-batterie-btn",
+    "rect": {
+      "x": 0,
+      "y": 36,
+      "width": 1440,
+      "height": 864,
+      "top": 36,
+      "right": 1440,
+      "bottom": 900,
+      "left": 0
+    },
+    "txt": "STUDIO DRUM KIT OP-1\n\nBalisage temporel APPL JSON, glisser-déposer modulaire et export patch .AIF 12.0s\n\nÉditeur 24 Pads\nGénérateur Multi-Kits ZIP\nPacks de données\nGuide OP-1\nBase de Samples (36)\nGlisser vers les pads\nALL\nKICK\nSNARE\nHIHAT\nCLAP\n808\nPERCUSSION\nBASS\nLEAD\n\nAUDIT_KICK_01.wav\n\n0.60s\n•\nWAV\nKICK\n\nAUDIT_SNARE_02.wav\n\n0.60s\n•\nWAV\nSNARE\n\nAUDIT_HIHAT_03.wav\n\n0.60s\n•\nWAV\nHI-HAT\n\nAUDIT_LEAD_04.wav\n\n0.60s\n•\nWAV\nLEAD\n\nAUDIT_PAD_05.wav\n\n0.60s\n•\nWAV\nPAD\n\nAUDIT_VOCAL_06.wav\n\n0.60s\n•\nWAV\nVOCAL\n\nAUD",
+    "tabFocus": {
+      "tag": "BUTTON",
+      "id": "view-library-tab",
+      "outside": true
+    }
+  },
+  "timbre": {
+    "count": 36,
+    "unmeasured": 36,
+    "canvas": {
+      "x": 299,
+      "y": 168.1875,
+      "width": 822,
+      "height": 721,
+      "top": 168.1875,
+      "right": 1121,
+      "bottom": 889.1875,
+      "left": 299
+    }
+  },
+  "keyboard": null,
+  "engine": {
+    "heading": "Moteurs",
+    "firstInput": "AUDIT_KICK_01.wav\n\n0.60s",
+    "text": "MOTEURS\n\nInstruments natifs jouables — modèles, réglages et clavier, un panneau par moteur\n\nun moteur = un bridge dans public/engines — un VST passerait par le même contrat\nSons (36)\n\nAUDIT_KICK_01.wav\n\n0.60s\n\nAUDIT_SNARE_02.wav\n\n0.60s\n\nAUDIT_HIHAT_03.wav\n\n0.60s\n\nAUDIT_LEAD_04.wav\n\n0.60s\n\nAUDIT_PAD_05.wav\n\n0.60s\n\nAUDIT_VOCAL_06.wav\n\n0.60s\n\nAUDIT_FX_07.wav\n\n0.60s\n\nAUDIT_LOOP_08.wav\n\n0.60s\n\nAUDIT_BASS_09.wav\n\n0.60s\n\nAUDIT_OTHER_10.wav\n\n0.60s\n\nAUDIT_KICK_11.wav\n\n0.60s\n\nAUDIT_SNARE_12.wav\n\n0.60s\n\nAUDIT_HIHAT_13.wav\n\n0.60s\n\nAUDIT_LEAD_14.wav\n\n0.60s\n\nAUDIT_PAD_15.wav\n\n0.60s\n\nAUDIT_VOCAL_16.wav\n\n0.60s\n\nAUDIT_FX_17.wav\n\n0.60s\n\nAUDIT_LOOP_18.wav\n\n0.60",
+    "dialogName": null
+  },
+  "engine1080": [
+    {
+      "width": 240,
+      "scrollWidth": 239,
+      "clientWidth": 239,
+      "text": "Sons (36)\n\nAUDIT_KICK_01.wav\n\n0.60s\n\nAUDIT_SNARE_02.wav\n\n0.60s\n\nAUDIT_HIHAT_03.w"
+    },
+    {
+      "width": 224,
+      "scrollWidth": 223,
+      "clientWidth": 223,
+      "text": "Plaits (Mutable)\nRings (Mutable)\nClouds (Mutable)\nElements (Mutable)\nDexed (DX7)"
+    },
+    {
+      "width": 328,
+      "scrollWidth": 328,
+      "clientWidth": 328,
+      "text": "Plaits (Mutable)\nv1.0.0 · 16 modèles\nRÉGLAGES\nHarmoniques\n0.50\nTimbre\n0.50\nMorph"
+    },
+    {
+      "width": 288,
+      "scrollWidth": 287,
+      "clientWidth": 287,
+      "text": "Kits de sons (0)\nA→Z\nAucun kit pour l'instant. Assemblez un kit dans l'éditeur, "
+    }
+  ],
+  "errors": []
+}
