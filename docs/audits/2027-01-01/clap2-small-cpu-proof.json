@@ -1,0 +1,74 @@
+{
+  "torch": "2.16.0+cpu",
+  "open_clip_torch": "4.3.0",
+  "parameters": 103896961,
+  "threads": 4,
+  "import_s": 2.458,
+  "load_s": 1.06,
+  "rss_peak_after_load_MiB": 1242.84,
+  "revision": "c36ea6e8f98edc0e2ae847c6cf534f72655337d0",
+  "weights_sha256": "5cf19eefa2d65686851b5f0ae81d22b5918ff6eb9479fa35f762669cca1eab5c",
+  "texts": [
+    "A single short impulse or click in silence.",
+    "Steady broadband white noise or static.",
+    "A continuous pure test tone at one frequency."
+  ],
+  "examples": [
+    {
+      "file": "impulse.wav",
+      "wav_sha256": "f81a283cb316c70c49f7d7dd9b04e66289388042786e3b4199f47862ec47dea5",
+      "duration_s": 2,
+      "preprocess_s": 0.216,
+      "infer_s": 0.108,
+      "embedding_shape": [
+        1,
+        512
+      ],
+      "embedding_norm": 1.0,
+      "cosine_scores": [
+        0.2532142996788025,
+        0.2319367229938507,
+        0.24780017137527466
+      ],
+      "top": "A single short impulse or click in silence."
+    },
+    {
+      "file": "white_noise.wav",
+      "wav_sha256": "fd27a44877b070f7b48a39df1504180fa0c918625832768db3ef4d0beecd4282",
+      "duration_s": 2,
+      "preprocess_s": 0.002,
+      "infer_s": 0.062,
+      "embedding_shape": [
+        1,
+        512
+      ],
+      "embedding_norm": 1.0,
+      "cosine_scores": [
+        0.20447343587875366,
+        0.27244803309440613,
+        0.22298045456409454
+      ],
+      "top": "Steady broadband white noise or static."
+    },
+    {
+      "file": "test_sine.wav",
+      "wav_sha256": "83288e700a4cae07b2301e21555ccfd3fe4a0f6ca9a57e2836a2916bd7700d82",
+      "duration_s": 2,
+      "preprocess_s": 0.001,
+      "infer_s": 0.061,
+      "embedding_shape": [
+        1,
+        512
+      ],
+      "embedding_norm": 1.0,
+      "cosine_scores": [
+        0.18612095713615417,
+        0.1966623067855835,
+        0.2837337851524353
+      ],
+      "top": "A continuous pure test tone at one frequency."
+    }
+  ],
+  "text_s": 0.381,
+  "rss_peak_MiB": 1242.84
+}
