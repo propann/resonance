@@ -35,6 +35,7 @@ import { audioEngine } from '../services/audioEngine';
 import { detectPitchAndKey, frequencyToNote } from '../services/audioAnalyzer';
 import { toast } from '../stores/toastStore';
 import { useOp1Store } from '../stores/op1Store';
+import { useMidiInput } from '../hooks/useMidiInput';
 import { isDesktop } from '../services/desktopBridge';
 import { triggerFileDownload } from '../services/audioConverter';
 import {
@@ -72,6 +73,9 @@ const TYPE_BADGES: Partial<Record<SampleType, string>> = {
 
 const budgetSeconds = OP1_SYNTH_FRAMES / 44100;
 
+/** Numéro MIDI d'une fréquence (la note mesurée, en notation machine). */
+const midiOfFreq = (freq: number): number => 69 + Math.round(12 * Math.log2(freq / 440));
+
 /** Nom de fichier sûr pour la machine : ascii, tirets. */
 const patchFileName = (name: string): string =>
   (name
@@ -98,6 +102,7 @@ export const SynthKitBuilderModal: React.FC<SynthKitBuilderModalProps> = ({
   const [measuring, setMeasuring] = useState(false);
   const [fitStatus, setFitStatus] = useState<'idle' | 'tronque' | 'complet' | 'exact'>('idle');
   const fittedRef = useRef<{ left: Float32Array; right: Float32Array } | null>(null);
+  const patchBufferRef = useRef<AudioBuffer | null>(null);
   const [building, setBuilding] = useState(false);
   const [saving, setSaving] = useState(false);
   const [sendingFile, setSendingFile] = useState<string | null>(null);
@@ -146,6 +151,7 @@ export const SynthKitBuilderModal: React.FC<SynthKitBuilderModalProps> = ({
       setBaseFreq(null);
       setFitStatus('idle');
       fittedRef.current = null;
+      patchBufferRef.current = null;
       setMeasuring(true);
       try {
         const resolved = await resolveAudio(sample);
@@ -157,6 +163,11 @@ export const SynthKitBuilderModal: React.FC<SynthKitBuilderModalProps> = ({
 
         const fitted = fitSynthFrames(resolved.audioBuffer);
         fittedRef.current = fitted;
+        const ctx = audioEngine.getAudioContext();
+        const patchBuffer = ctx.createBuffer(2, OP1_SYNTH_FRAMES, 44100);
+        patchBuffer.copyToChannel(fitted.left, 0);
+        patchBuffer.copyToChannel(fitted.right, 1);
+        patchBufferRef.current = patchBuffer;
         const srcSeconds = resolved.audioBuffer.length / resolved.audioBuffer.sampleRate;
         setFitStatus(srcSeconds > budgetSeconds + 0.01 ? 'tronque' : srcSeconds < 1 ? 'complet' : 'exact');
       } catch {
@@ -170,12 +181,8 @@ export const SynthKitBuilderModal: React.FC<SynthKitBuilderModalProps> = ({
 
   /** Écoute le patch tel qu'il sera fabriqué (6 s stéréo 44,1 kHz). */
   const previewPatch = useCallback(() => {
-    if (!fittedRef.current) return;
-    const ctx = audioEngine.getAudioContext();
-    const buffer = ctx.createBuffer(2, OP1_SYNTH_FRAMES, 44100);
-    buffer.copyToChannel(fittedRef.current.left, 0);
-    buffer.copyToChannel(fittedRef.current.right, 1);
-    audioEngine.play(buffer, 'synth-patch-preview');
+    if (!patchBufferRef.current) return;
+    audioEngine.play(patchBufferRef.current, 'synth-patch-preview');
     setAuditioningId('patch-preview');
   }, []);
 
@@ -273,6 +280,20 @@ export const SynthKitBuilderModal: React.FC<SynthKitBuilderModalProps> = ({
   );
 
   const noteInfo = baseFreq ? frequencyToNote(baseFreq) : null;
+
+  // Le clavier MIDI de la machine (ou tout clavier) joue le patch comme le
+  // fera la OP-1 : la note pressée transpose le son à partir de sa note
+  // mesurée — le comportement exact du moteur sampler.
+  const midiStatus = useMidiInput(
+    isOpen,
+    (note) => {
+      const buffer = patchBufferRef.current;
+      if (!buffer || !baseFreq) return;
+      const pitchSemitones = note - midiOfFreq(baseFreq);
+      audioEngine.play(buffer, `synth-midi:${note}`, { pitchSemitones });
+    },
+    () => {}
+  );
 
   return (
     <Modal
@@ -471,6 +492,16 @@ export const SynthKitBuilderModal: React.FC<SynthKitBuilderModalProps> = ({
                     Écouter le patch
                   </button>
                 </div>
+                {/* Le clavier de la machine joue le patch, comme sur la OP-1. */}
+                <p
+                  className={`font-mono text-[10px] ${
+                    /MIDI :/.test(midiStatus) ? 'text-(--focus)' : 'text-(--text-2)'
+                  }`}
+                >
+                  {/MIDI :/.test(midiStatus)
+                    ? `${midiStatus} — les touches de la machine jouent le patch à la hauteur (base ${noteInfo?.fullNote ?? 'C4'})`
+                    : `○ ${midiStatus}`}
+                </p>
               </div>
 
               {/* Actions */}
