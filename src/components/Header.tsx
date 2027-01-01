@@ -1,5 +1,6 @@
 import React from 'react';
 import { useUiStore } from '../stores/uiStore';
+import { Op1StorageReserve } from './Op1StorageReserve';
 import { useOp1Store } from '../stores/op1Store';
 import {
   Search,
@@ -175,6 +176,7 @@ export const Header: React.FC<HeaderProps> = ({
         >
           <Usb className="w-3 h-3" />
           <span className="hidden md:inline">{op1Status === 'connected' ? `OP-1 ${op1Root ?? ''}` : 'OP-1 —'}</span>
+          <Op1StorageReserve compact />
           {op1Status === 'connected' && op1Packs.length > 0 && (
             <span className="min-w-4 px-1 bg-black/20 text-[10px] text-current">{op1Packs.length}</span>
           )}

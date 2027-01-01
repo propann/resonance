@@ -143,7 +143,7 @@ export async function sendPackFileToMachine(rel: string): Promise<{
     conventionJson,
   });
   if (!result.ok) throw new Error(result.error ?? 'envoi refusé');
-  if (result.packs) useOp1Store.setState({ packs: result.packs, status: 'connected', root: status.root });
+  void useOp1Store.getState().refresh();
 
   return {
     pack,

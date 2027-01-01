@@ -22,6 +22,13 @@ export interface Op1Storage {
   totalBytes: number | null;
   freeBytes: number | null;
   packs: Op1PackSize[];
+  /** USB-visible capacity; not internal firmware flash. */
+  source?: 'usb-volume';
+  reserveBytes?: number;
+  warningBytes?: number;
+  usableForTransferBytes?: number | null;
+  storageState?: 'unknown' | 'protected' | 'low' | 'ok';
+  measuredAt?: number | null;
 }
 
 export interface Op1SendResult {

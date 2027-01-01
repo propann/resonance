@@ -1,0 +1,62 @@
+# OP-1 original — mémoire, stockage et réserve pour la musique
+
+Date : 01/01/2027. Cible : **OP-1 original**, jamais Field. Cette page définit la politique Resonance ; elle ne prétend pas mesurer l'instrument de l'opérateur. Sa version Hundekraft exacte reste à confirmer sur l'appareil.
+
+## 1. Les mémoires sont distinctes
+
+| Élément | Information vérifiée / portée |
+|---|---|
+| RAM de travail | 64 MB SDRAM selon [fiche technique Teenage Engineering](https://teenage.engineering/products/op-1/original/modules). Mémoire d'exécution des synthés et effets, pas du stockage disponible. |
+| NAND flash | 512 MB annoncés par le constructeur. Le système, contenus et réserves l'utilisent ; ce n'est pas le budget pour les samples. |
+| USB disk mode | La capacité visible est celle du volume exposé au PC, pas nécessairement celle de toute la flash. Lire les octets disponibles via statfs (bavail × bsize), jamais le total nominal annoncé. |
+| Tape d'origine | 4 pistes, 6 min à vitesse normale, 44,1 kHz/16 bits ; la vitesse lente peut étendre la durée apparente, pas la capacité physique. [Guide Tape](https://teenage.engineering/guides/op-1/original/tape-mode). |
+| Album | 2 faces stéréo, 6 min chacune. Exporter une face avant d'enregistrer à nouveau dessus. [Guide Album/USB](https://teenage.engineering/guides/op-1/original/song-rendering-and-connectivity). |
+| Sons | Drumkit OG ≤12 s mono, sampler OG ≤6 s mono. Les slots et la mémoire physique sont deux contraintes indépendantes. La bibliothèque PC reste le master. |
+
+## 2. Budget sonore (PCM brut, estimation, hors en-têtes et overhead)
+
+À 44 100 échantillons/s × 2 octets, une piste mono consomme 88 200 octets/s. Une minute : 5 292 000 octets (~5,05 Mio). Les chiffres ci-dessous décrivent le PCM, pas une mesure de l'allocateur firmware.
+
+| Usage | Octets | Mio approximatifs |
+|---|---:|---:|
+| Un drumkit rempli à 12 s | 1 058 400 | 1,01 |
+| Un sampler rempli à 6 s | 529 200 | 0,50 |
+| 34 drumkits de 12 s | 35 985 600 | 34,32 |
+| 50 drumkits de 12 s | 52 920 000 | 50,47 |
+| 4 pistes mono de 6 min chacune | 127 008 000 | 121,12 |
+| 2 faces album stéréo de 6 min chacune | 127 008 000 | 121,12 |
+| Tape + album théoriques | 254 016 000 | 242,25 |
+
+1 Mio = 1 048 576 octets ; les MB cités des manuels sont gardés dans leur unité d'origine. Ne jamais interpréter 50 kits sur PC comme une obligation de charger 50 kits dans l'instrument. Choisir les banques de la session.
+
+## 3. Hundekraft : règles documentées (manuel auteur 3.3.3)
+
+Source : [Hundekraft 3.3.3, sections Tape et System/storage](https://hundekraft.github.io/op1-workshop/manual.html).
+- Tape 1 est préallouée. L'auteur indique environ 240 MB même vide, et décrit un possible agrandissement jusqu'à 384 MB en disk mode ; vider les sons ou effacer une tape n'est pas une garantie de restitution de cette allocation.
+- Tapes 2–4 occupent progressivement de la flash. La création d'une tape exige 64 MB libres; le démarrage de REC sur 2–4 exige 32 MB et la prise s'interrompt lorsque l'espace descend sous 8 MB (le signal déjà enregistré est conservé selon l'auteur). Ce sont des seuils firmware, pas des objectifs d'exploitation.
+- Disk mode n'expose que la tape sélectionnée. L'auteur signale qu'un passage par disk mode peut lui-même utiliser environ 13 MB. Sauvegarder les autres tapes individuellement, en les sélectionnant **avant** de passer en mode disque. Ne jamais supposer que le PC montre toute la flash.
+- Le manuel 3.3.3 annonce jusqu'à 1 024 presets synthé, 54 samplers et 256 kits utilisateur. Cela ne garantit pas assez de flash pour les remplir. Les versions antérieures et le firmware d'origine ont des limites différentes. La version beta a d'autres comportements : pas de mélange entre profils.
+
+### Consulter la flash réelle sur l'OP-1
+
+Sur Hundekraft 3.3.3 : Shift + COM, onglet OP-1 T1, Shift + COM de nouveau ouvre FILE. Le graphique montre les occupations tape, sons, système, factory, mods, overhead, blocs et libre. Un appui sur un encodeur autre que le bleu relance le comptage. Le bleu ouvre le diagnostic flash en lecture seule. La disponibilité et les libellés de ces menus dépendent du build; ne pas promettre ce parcours sur stock.
+
+## 4. Politique Resonance (choix projet, NON limites constructeur)
+
+- **Flash interne** : viser idéalement ≥96 Mio libres en début de session, plus si projet long ; objectif ≥160 Mio si l'utilisateur prépare une nouvelle tape presque complète de 4 pistes (121 Mio PCM plus marge d'usage). Ajouter le budget album/undo si nécessaire. Si le firmware affiche moins de 64 MB libres, prévoir sauvegarde / enregistrement sur PC plutôt que de remplir davantage. Ce sont des recommandations prudentes; elles ne garantissent pas une durée d'enregistrement.
+- **Volume USB** : réserve minimale protégée 64 Mio, alerte sous 96 Mio. Ces seuils sont indépendants de la flash FILE. L'estimation ne convertit jamais les octets USB en minutes de tape.
+- Calcul avant publication : arrondir chaque fichier aux blocs, compter 2× (fichiers temporaires + finaux), ajouter 4 Mio de marge. Libre mesuré moins pic estimé doit rester ≥64 Mio. Un volume insuffisant ou illisible bloque l'envoi; aucune purge de secours. L'utilisateur garde le même principe sur les opérations CLI; leur raccordement au garde doit être qualifié séparément.
+- Affichage USB dans le chip d'en-tête et le studio batterie, polled toutes les 5 s; rafraîchissement après envoi d'un drumkit. État inconnu si absence de mesure; l'ancienne valeur d'un autre volume ne doit jamais être réutilisée. Côté synthé l'alerte et le garde sont communs; le polling actualise la mesure.
+- Sur Hundekraft, contrôler en plus la valeur libre FILE avant d'ajouter un ensemble de sons, puis après éjection. Aucun connecteur firmware n'a été validé pour lire la flash interne automatiquement.
+
+## 5. Sauvegarde et recette physique
+
+Priorité : préserver les morceaux. Exporter chaque tape/album/preset vers un dossier daté sur le PC, compter tailles et SHA-256, rouvrir quelques fichiers, garder au moins une copie distincte. Ne pas reformater, faire un reset ni supprimer une tape du périphérique suite à un avertissement. La perte d'espace due aux blocs et allocations requiert un diagnostic spécifique, jamais un nettoyage automatique.
+
+Recette sur un instrument autorisé : noter firmware exact, noter FILE libre, volume USB (total/libre), taille du lot et réserve avant/après, importer un seul kit sur copie de qualification, éjecter normalement, vérifier visibilité/lecture du kit et un court enregistrement; faire une sauvegarde avant toute écriture. Si les deux mesures diffèrent, les afficher distinctement. Sans accès physique, conclusions limitées au logiciel.
+
+## 6. Implémentation candidate
+
+Suite de PR #16 : `desktop/op1StorageBudget.cjs` (politique USB et calcul pic), garde des handlers drum/synth; `Op1StorageReserve` réutilisé dans l'en-tête et studio; réconciliation de requêtes concurrentes du store OP-1, verrou commun des transferts drum/synth du renderer. Tests synthétiques : réserve exacte et manque d'un bloc, mesure invalide, simulation IPC à faible place qui refuse avant confirmation/copie, mesure tardive d'un volume différent ignorée, affichage inconnu sans inventer un espace plein. 422/422 tests Vitest sur Node 24.24.0 et Node 26.14.0, typecheck/lint/build OK (66 warnings historiques). Pas de modification du matériel, pas d'intégration automatique du CLI destructif, pas de fusion main.
+
+L'état N79/N82 ne peut être considéré définitivement clos avant convergence et identification/capacités firmware sur matériel. Le tableau n'annonce jamais de nombres de slots disponibles si le profil et l'inventaire ne sont pas prouvés.

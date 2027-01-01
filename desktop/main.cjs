@@ -510,17 +510,20 @@ async function op1PackSizes() {
 }
 
 /** Simple storage view: disk usage of the detected machine + pack sizes. */
+const { storageBudget, assertRecordingReserve } = require('./op1StorageBudget.cjs');
 async function op1Storage() {
-  if (!op1Root || !looksLikeOp1(op1Root)) {
-    return { root: null, totalBytes: null, freeBytes: null, packs: [] };
+  const root = op1Root;
+  if (!root || !looksLikeOp1(root)) {
+    return { root: null, ...storageBudget(null), measuredAt: null, packs: [] };
   }
   try {
-    const stats = await fs.statfs(op1Root);
-    const totalBytes = Number(stats.blocks) * Number(stats.bsize);
-    const freeBytes = Number(stats.bavail) * Number(stats.bsize);
-    return { root: op1Root, totalBytes, freeBytes, packs: await op1PackSizes() };
+    const stats = await fs.statfs(root);
+    const packs = await op1PackSizes();
+    if (op1Root !== root) return { root: null, ...storageBudget(null), measuredAt: null, packs: [] };
+    const budget = storageBudget(stats);
+    return { root, ...budget, measuredAt: budget.freeBytes === null ? null : Date.now(), packs };
   } catch {
-    return { root: op1Root, totalBytes: null, freeBytes: null, packs: await op1PackSizes() };
+    return { root: op1Root === root ? root : null, ...storageBudget(null), measuredAt: null, packs: [] };
   }
 }
 
@@ -539,11 +542,11 @@ function safeDeviceFileName(name) {
  * written file is re-read and size-checked before answering.
  */
 const { validateOriginalSampler, publishNewSampler, validateOriginalDrum, validateDrumConvention, publishNewDrumPair } = require('./op1OriginalGuard.cjs');
-let drumTransferBusy = false;
+let op1TransferBusy = false;
 ipcMain.handle('op1:sendPack', async (_e, payload) => {
   const root = op1Root;
-  if (drumTransferBusy) return { ok:false, error:'Un transfert batterie est déjà en cours.' };
-  drumTransferBusy = true;
+  if (op1TransferBusy) return { ok:false, error:'Un transfert OP-1 est déjà en cours.' };
+  op1TransferBusy = true;
   try {
     if (!root || !looksLikeOp1(root)) throw new Error('Aucune OP-1 détectée (mode disque : SHIFT+COM puis DISK).');
     if (typeof payload?.expectedRoot !== 'string' || !payload.expectedRoot) throw new Error('Confirmer le volume OP-1 original.');
@@ -589,6 +592,7 @@ ipcMain.handle('op1:sendPack', async (_e, payload) => {
       }
     };
     await recheck();
+    assertRecordingReserve(await fs.statfs(root),[aifBuf.length,jsonBuf.length]);
     const message = {
       type:'question', buttons:['Annuler','Envoyer sur cet OP-1 original'], defaultId:0, cancelId:0,
       title:'Confirmer le transfert OP-1 original',
@@ -598,13 +602,15 @@ ipcMain.handle('op1:sendPack', async (_e, payload) => {
     const decision = mainWindow ? await dialog.showMessageBox(mainWindow,message) : await dialog.showMessageBox(message);
     if (decision.response !== 1) throw new Error('Transfert annulé.');
     await recheck();
+    assertRecordingReserve(await fs.statfs(root),[aifBuf.length,jsonBuf.length]);
     await fs.mkdir(path.dirname(jsonAbs),{recursive:true});
     await recheck();
+    assertRecordingReserve(await fs.statfs(root),[aifBuf.length,jsonBuf.length]);
     await publishNewDrumPair(aifAbs,aifBuf,jsonAbs,jsonBuf,recheck);
     return {ok:true,aif:aifRel,convention:jsonRel,bytes:aifBuf.length,packs:await op1PacksOnDevice()};
   } catch (err) {
     return {ok:false,error:err?.message || String(err)};
-  } finally { drumTransferBusy=false; }
+  } finally { op1TransferBusy=false; }
 });
 
 /**
@@ -618,6 +624,8 @@ ipcMain.handle('op1:sendSynthPatch', async (_e, payload) => {
   }
   const aifName = safeDeviceFileName(payload && payload.fileName);
   if (!aifName || !/\.aif$/i.test(aifName)) return { ok: false, error: 'nom de fichier .aif invalide' };
+  if (op1TransferBusy) return {ok:false,error:'Un transfert OP-1 est déjà en cours.'};
+  op1TransferBusy = true;
   try {
     const aifBuf = validateOriginalSampler(payload);
     const aifRel = path.join('synth', aifName).split(path.sep).join('/');
@@ -632,11 +640,12 @@ ipcMain.handle('op1:sendSynthPatch', async (_e, payload) => {
       if (!(await fs.stat(path.dirname(aifAbs))).isDirectory()) throw new Error('Dossier synth absent.');
     };
     await recheck();
+    assertRecordingReserve(await fs.statfs(root),[aifBuf.length]);
     await publishNewSampler(aifAbs, aifBuf, recheck);
     return { ok: true, aif: aifRel, bytes: aifBuf.length };
   } catch (err) {
     return { ok: false, error: err && err.code === 'EEXIST' ? 'Patch déjà présent : choisir un autre nom (aucun écrasement).' : (err && err.message ? err.message : String(err)) };
-  }
+  } finally { op1TransferBusy = false; }
 });
 
 // ---- offline tools, run as background children from the UI ---------------

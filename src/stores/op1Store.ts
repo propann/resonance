@@ -25,6 +25,8 @@ interface Op1Store {
   startPolling: (intervalMs?: number) => () => void;
 }
 
+let refreshRevision = 0;
+
 export const useOp1Store = create<Op1Store>((set, get) => ({
   status: 'unknown',
   root: null,
@@ -32,8 +34,11 @@ export const useOp1Store = create<Op1Store>((set, get) => ({
   storage: null,
   lastScanAt: null,
   refresh: async () => {
+    const ticket = ++refreshRevision;
     const result = await detectOp1();
-    const storage = result.root ? await getOp1Storage() : null;
+    const measured = result.root ? await getOp1Storage() : null;
+    if (ticket !== refreshRevision) return {root:null,packs:[]};
+    const storage = measured?.root === result.root ? measured : null;
     set({
       status: result.root ? 'connected' : 'none',
       root: result.root,
