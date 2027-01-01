@@ -42,6 +42,8 @@ Lire ce fichier avant toute mission. Dépôt cible : propann/resonance. Applicat
 - Découpe : plans exacts en trames, source immuable, aucun changement de pitch, canaux ou dynamique implicite, export dérivé explicite avec identités et bornes. Kits : layout existant 24 pads, 12 s max, candidats distincts et substitutions auditées ; aucune troncature pour prétendre à un kit complet. Pré-qualification n'est jamais certification. Afficher la sincérité des mesures, la réserve USB et les limites matérielles.
 - Les résultats d'index et d'analyse sont bornés, versionnés et locaux. Aucun poids, audio de stock ou chemin privé dans Git. Analyser et proposer n'autorise ni suppression, ni écrasement, ni transfert matériel ni envoi cloud.
 
+- Import de proposition en studio OG en revue : manifeste versionné, empreinte `mono-native-f32le-rate-v1` documentée dans [revue studio](docs/ASSISTANT-KIT-REVUE-STUDIO-2027-01-01.md), relecture WAV bornée + SHA du fichier puis empreinte de tranche sur les mêmes octets. Aucun décodage avec changement implicite de taux, aucun export ou sauvegarde de la proposition avant contrat de conservation validé. Le bouton découpe doit réutiliser le plan transitoires partagé, jamais diviser arbitrairement en 24 parts.
+
 ## 4. Git et preuve de livraison
 
 - Avant travail : git fetch, lire AGENTS.md et docs pertinentes, identifier SHA main, PR/branches ouvertes et travail concurrent ; ne pas refaire les lots déjà livrés. Une branche par lot cohérent, ne pas modifier la branche de l'autre agent. Pas de git add global ni force-push. Ne pas fusionner main/déployer sans instruction opérateur ; convergence candidat testée avant promotion.

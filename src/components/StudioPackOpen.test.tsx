@@ -171,3 +171,40 @@ it('real drum editor reopens raw referenced source with preserved pitch, reverse
   expect(document.body.textContent).toContain('ACTIF');
   expect(read).toHaveBeenCalledWith(pack.pads[0].source, 'fixture');
 });
+
+
+it('imports a verified native proposal into real drum studio, blocks export and preserves editor on wrong SHA',async()=>{
+  const {encodeWav24}=await import('../../tools/wav-node.mts');
+  const {decodeNativeWav}=await import('../services/nativeWav');
+  const {fingerprintAssistantSegment,SEGMENT_FINGERPRINT_VERSION}=await import('../services/assistantKitReview');
+  const {createHash}=await import('node:crypto');
+  const pcm=new Float32Array(2400);pcm[15]=.3;pcm[16]=-.2;
+  const bytes=Uint8Array.from(encodeWav24([pcm],24000));
+  const wav=decodeNativeWav(bytes,true)!;
+  const segment=await fingerprintAssistantSegment(wav,0,2400);
+  const c={source:'probe.wav',sourceSha256:createHash('sha256').update(bytes).digest('hex'),...segment,sourceFrames:2400,sampleRate:24000,startFrame:0,endFrame:2400,family:'kick',structure:'one-shot',evidence:'human'};
+  const req={fingerprintVersion:SEGMENT_FINGERPRINT_VERSION,schemaVersion:1,factoryStyle:'AZ_TECHNO_KIT',candidates:[c]};
+  const read=vi.fn(async()=>bytes.buffer);
+  const write=vi.fn(async()=>true);
+  window.resonanceFS={readDir:async()=>[],stat:async()=>({exists:false}),readAudioBounded:read,writeFile:write} as unknown as DesktopFS;
+  vi.spyOn(window,'confirm').mockReturnValue(true);
+  await act(async()=>renderer.render(<Op1KitBuilderModal isOpen onClose={()=>undefined} libraryRoot="fixture" availableSamples={[]} resolveAudio={async()=>{throw new Error('not used');}}/>));
+  const input=document.querySelector('[aria-label="Manifeste proposition IA"]') as HTMLInputElement;
+  const load=async(value:unknown)=>{
+    const text=JSON.stringify(value);
+    Object.defineProperty(input,'files',{configurable:true,value:[{size:text.length,text:async()=>text}]});
+    await act(async()=>{input.dispatchEvent(new Event('change',{bubbles:true}));});
+    await act(async()=>{await new Promise(r=>setTimeout(r,20));});
+  };
+  await load(req);
+  expect(read).toHaveBeenCalledWith('probe.wav','fixture');
+  expect(document.body.textContent).toContain('Revue IA · écoute uniquement');
+  expect([...document.querySelectorAll('input')].some(e=>e.value==='AZ_TECHNO_KIT_REVUE')).toBe(true);
+  const find=(text:string)=>[...document.querySelectorAll('button')].find(x=>x.textContent?.trim()===text);
+  expect(find('Bibliothèque')?.disabled).toBe(true);
+  expect(find('Exporter Patch OP-1 (.AIF)')?.disabled).toBe(true);
+  expect(write).not.toHaveBeenCalled();
+  await load({...req,candidates:[{...c,sourceSha256:'0'.repeat(64)}]});
+  expect([...document.querySelectorAll('input')].some(e=>e.value==='AZ_TECHNO_KIT_REVUE')).toBe(true);
+  expect(write).not.toHaveBeenCalled();
+});

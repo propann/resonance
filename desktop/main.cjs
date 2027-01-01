@@ -228,6 +228,14 @@ ipcMain.handle('fs:readFile', async (_e, rel, expectedRoot) => {
   return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
 });
 
+// Assistant review: strictly bounded native WAV, one source read, pinned root.
+const {readBoundedAudio}=require('./readAudioBounded.cjs');
+ipcMain.handle('fs:readAudioBounded', async (_e,rel,expectedRoot) => {
+  if(typeof expectedRoot!=='string' || !expectedRoot)throw new Error('Bibliothèque attendue requise.');
+  assertExpectedRoot(currentRoot,expectedRoot);
+  return readBoundedAudio(currentRoot,rel,()=>assertExpectedRoot(currentRoot,expectedRoot));
+});
+
 /**
  * Read a slice of a file. Used to fingerprint a library of 200 000 samples
  * without reading every byte of every one of them.

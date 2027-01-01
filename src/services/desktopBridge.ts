@@ -34,6 +34,7 @@ export interface DesktopFS {
   isDirEmpty?(rel: string): Promise<boolean>;
   /** Reject if the authorized root changed when an expected root is supplied. */
   readFile(rel: string, expectedRoot?: string): Promise<ArrayBuffer>;
+  readAudioBounded?(rel: string, expectedRoot: string): Promise<ArrayBuffer>;
   /** Read `length` bytes from `offset`; cheaper than reading a whole sample. */
   readFilePart?(rel: string, offset: number, length: number): Promise<ArrayBuffer>;
   writeFile(rel: string, data: ArrayBuffer | Uint8Array, expectedRoot?: string): Promise<boolean>;
