@@ -194,6 +194,16 @@ export const KitPacksTab: React.FC<{
 export const KitHelpTab: React.FC = () => (
     <div className="flex-1 overflow-y-auto p-6 space-y-6 text-sm text-(--text-2)">
       <div className="bg-(--paper) p-6 rounded-2xl border border-(--line) space-y-4">
+        <h3 className="text-base font-bold text-(--ink)">Fabriquer ou modifier un kit</h3>
+        <ul className="space-y-2 text-xs text-(--ink) list-disc list-inside">
+          <li><strong>Écouter un son :</strong> cliquez dessus dans la liste. Le kit ne change pas.</li>
+          <li><strong>Placer un son :</strong> glissez-le sur une touche, ou utilisez son bouton + pour la touche sélectionnée.</li>
+          <li><strong>Échanger deux touches :</strong> glissez l&apos;une sur l&apos;autre.</li>
+          <li><strong>Modifier un kit :</strong> cliquez sur son crayon, à droite. Un son introuvable laisse une touche vide.</li>
+          <li><strong>Enregistrer :</strong> bouton « Bibliothèque ». Un kit incomplet est gardé en brouillon ; l&apos;ancienne version va dans « anciens ».</li>
+        </ul>
+      </div>
+      <div className="bg-(--paper) p-6 rounded-2xl border border-(--line) space-y-4">
         <h3 className="text-base font-bold text-(--ink) flex items-center gap-2">
           <HardDrive className="w-5 h-5 text-(--focus)" />
           Comment transférer vos patchs sur le Teenage Engineering OP-1 ?

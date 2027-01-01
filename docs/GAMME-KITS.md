@@ -3,6 +3,8 @@
 Généré par `fabrique-pack-batterie.mts --covers-list` — 50 kits, chacun 24 pads, timeline 12,00 s pleine, punch intégré, convention de frappe mesurée.
 Pochettes : voir `docs/POCHETTES-KITS.md` (format vendeur) et `covers/POCHETTES-A-GENERER.md` dans la bibliothèque (statut ✅/❌).
 
+Les kits de batterie ne contiennent que de la batterie ; état réel de chaque kit : `docs/CONVENTION-KITS.md`.
+
 | Style | Kits |
 |---|---|
 | Trap / 808 | AZ_808_KIT |

@@ -7,7 +7,7 @@
   "mainObserved": "5f1e39c20283d1be1efba538e9c950d24809c2ef",
   "counts": {
     "OUVERT": 1,
-    "CORRIGE_CANDIDAT": 156,
+    "CORRIGE_CANDIDAT": 157,
     "PARTIEL": 11,
     "A_QUALIFIER": 8,
     "HISTORIQUE": 9,
@@ -2719,6 +2719,14 @@
       "status": "CORRIGE_CANDIDAT",
       "problem": "Kits .aif, dont ceux copiés depuis l'OP-1, absents de la liste.",
       "note": "Listés et ouverts tranche par tranche, fichier d'origine jamais modifié."
+    },
+    {
+      "id": "N105",
+      "priority": "P1",
+      "lot": 6,
+      "status": "CORRIGE_CANDIDAT",
+      "problem": "Studio batterie : cliquer un son le plaçait aussitôt et remplaçait la touche sélectionnée ; la deuxième rangée de touches était cachée.",
+      "note": "Un clic écoute, glisser place, bouton + au clavier, 24 touches visibles. Glisser-déposer essayé dans l'application."
     }
   ],
   "latestAudit": "AUDIT-OP1-ORIGINAL-COMPAT-2027-01-01.md",

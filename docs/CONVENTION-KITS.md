@@ -88,3 +88,57 @@ zone par zone, 24/24 pads remplis). `fabrique --check` revérifie la structure.
 ## Évolution professionnelle (01/01/2027)
 
 Voir [AZ DRUM LAB — Convention professionnelle V2](CONVENTION-KITS-PRO-2027-01-01.md) : étude de dix références de fabricants/éditeurs, rôles musicaux précis, budget 24 pads, qualité sonore et 50 signatures AZ, contrôles et cinq défauts du moteur confirmés par fixtures. Le placement reste verrouillé. Les contrôles de qualité sont maintenant dans `kitQualification.ts`. Le contrôle de structure seul ne certifie pas le contenu sonore.
+
+## État de la gamme au 02/01/2027
+
+**22 kits refaits** avec 24 sons de batterie différents, nom et mesure vérifiés, sans écoute humaine. Les anciens sont dans `anciens/`.
+
+| Kit | Sons du style |
+|---|---|
+| AZ_808_KIT | 14/24 |
+| AZ_HIPHOP_KIT | 12/24 |
+| AZ_LOFI_KIT | 13/24 |
+| AZ_HOUSE_KIT | 24/24 |
+| AZ_HOUSE2_KIT | 24/24 |
+| AZ_TECH_HOUSE_KIT | 24/24 |
+| AZ_ELECTRO_KIT | 24/24 |
+| AZ_ELECTRO_CLUB_KIT | 24/24 |
+| AZ_TECHNO_KIT | 24/24 |
+| AZ_TECHNO2_KIT | 24/24 |
+| AZ_ACID_KIT | 24/24 |
+| AZ_DUBSTEP_KIT | 22/24 |
+| AZ_CLUB_KIT | 24/24 |
+| AZ_DANCE_KIT | 24/24 |
+| AZ_VUB_KIT | 21/24 |
+| AZ_CHIP_KIT | 16/24 |
+| AZ_SF_KIT | 22/24 |
+| AZ_JAZZ_KIT | 12/24 |
+| AZ_METAL_KIT | 17/24 |
+| AZ_PERC_KIT | 22/24 |
+| AZ_BRUSHES_KIT | 15/24 |
+| AZ_MIX_KIT | 24/24 |
+
+**18 kits non refaits** : moins de 12 sons de batterie vérifiés dans leur style. Ils gardent leur ancien contenu et l'application les range d'après celui-ci.
+
+| Kit | Style | Sons trouvés |
+|---|---|---|
+| AZ_DISCO_KIT | Disco / funk | 9/24 |
+| AZ_FUTURE_HOUSE_KIT | Future house | 4/24 |
+| AZ_INDUSTRIAL_KIT | Industriel / EBM | 10/24 |
+| AZ_DNB_KIT | Drum’n’bass / breaks | 3/24 |
+| AZ_LATIN_KIT | Latin | 1/24 |
+| AZ_REGGAE_KIT | Reggae / dancehall (one drop) | 0/24 |
+| AZ_GARAGE_KIT | Garage / 2-step | 7/24 |
+| AZ_ACOUSTIC_KIT | Acoustic / live | 8/24 |
+| AZ_TRANCE_KIT | Trance / psytrance | 4/24 |
+| AZ_TOMS_KIT | Percussions monde (toms/congas) | 6/24 |
+| AZ_SALSA_KIT | Salsa / latin dance | 5/24 |
+| AZ_CRACKLE_KIT | Vinyle / crackle | 8/24 |
+| AZ_GLITCH_KIT | IDM / glitch expérimental | 2/24 |
+| AZ_DUB_KIT | Dub / steppers | 6/24 |
+| AZ_SYNTHWAVE_KIT | Synthwave / retrowave 80s | 7/24 |
+| AZ_FUNK_KIT | Funk / soul | 7/24 |
+| AZ_ROCK_KIT | Rock / punk live | 7/24 |
+| AZ_WORLD_KIT | World (oriental / indien / tribal) | 11/24 |
+
+Pour les compléter : ajouter des sons de ce style, ou découper des boucles de batterie du style en coups seuls.
