@@ -1,4 +1,4 @@
-import { useCallback, useState, type MouseEvent as ReactMouseEvent } from 'react';
+import { useCallback, useEffect, useState, type MouseEvent as ReactMouseEvent } from 'react';
 
 const SIDEBAR_KEY = 'resonance_sidebar_width_v2';
 const WAVEFORM_KEY = 'resonance_waveform_height_v2';
@@ -16,10 +16,11 @@ const WAVEFORM_DEFAULT = 175;
 const WAVEFORM_MIN = 100;
 const WAVEFORM_MAX = 420;
 
-function readStored(key: string, fallback: number): number {
+function readStored(key: string, fallback: number, min: number, max: number): number {
   try {
     const saved = localStorage.getItem(key);
-    if (saved) return Number(saved);
+    const value = Number(saved);
+    if (saved && Number.isFinite(value)) return Math.max(min, Math.min(max, value));
   } catch {
     // localStorage unavailable (private mode, disabled) — use the default.
   }
@@ -40,12 +41,26 @@ function writeStored(key: string, value: number): void {
  * persistence.
  */
 export function useResizablePanels() {
-  const [sidebarWidth, setSidebarWidth] = useState<number>(() => readStored(SIDEBAR_KEY, SIDEBAR_DEFAULT));
-  const [waveformHeight, setWaveformHeight] = useState<number>(() => readStored(WAVEFORM_KEY, WAVEFORM_DEFAULT));
+  const [preferredSidebar, setSidebarWidth] = useState<number>(() => readStored(SIDEBAR_KEY, SIDEBAR_DEFAULT, SIDEBAR_MIN, SIDEBAR_MAX));
+  const [waveformHeight, setWaveformHeight] = useState<number>(() => readStored(WAVEFORM_KEY, WAVEFORM_DEFAULT, WAVEFORM_MIN, WAVEFORM_MAX));
   const [isResizingSidebar, setIsResizingSidebar] = useState(false);
   const [isResizingWaveform, setIsResizingWaveform] = useState(false);
-  const [atelierWidth, setAtelierWidth] = useState<number>(() => readStored(ATELIER_KEY, ATELIER_DEFAULT));
+  const [preferredAtelier, setAtelierWidth] = useState<number>(() => readStored(ATELIER_KEY, ATELIER_DEFAULT, ATELIER_MIN, ATELIER_MAX));
   const [isResizingAtelier, setIsResizingAtelier] = useState(false);
+
+  const [viewport, setViewport] = useState(() => window.innerWidth);
+  useEffect(() => {
+    const resize = () => setViewport(window.innerWidth);
+    window.addEventListener('resize', resize);
+    return () => window.removeEventListener('resize', resize);
+  }, []);
+  // Preferences survive a temporary smaller viewport; the two side panels
+  // share a budget so neither can crowd the sample table out of view.
+  const sideBudget = Math.max(SIDEBAR_MIN + ATELIER_MIN, viewport - 660);
+  const extraWanted = preferredSidebar + preferredAtelier - SIDEBAR_MIN - ATELIER_MIN;
+  const fraction = extraWanted ? Math.min(1, (sideBudget - SIDEBAR_MIN - ATELIER_MIN) / extraWanted) : 1;
+  const sidebarWidth = Math.round(SIDEBAR_MIN + (preferredSidebar - SIDEBAR_MIN) * fraction);
+  const atelierWidth = Math.round(ATELIER_MIN + (preferredAtelier - ATELIER_MIN) * fraction);
 
   const startSidebarResize = useCallback((e: ReactMouseEvent) => {
     e.preventDefault();

@@ -5,6 +5,8 @@ import {
 } from 'lucide-react';
 import { SampleItem, FilterState } from '../types/sample';
 import { audioEngine } from '../services/audioEngine';
+import type { SampleAudioResolver } from '../services/sampleAudioResolver';
+import { toast } from '../stores/toastStore';
 import { audioBufferToWavBlob, triggerFileDownload } from '../services/audioConverter';
 import { SampleRow } from './SampleRow';
 import { ColumnHeader } from './ColumnHeader';
@@ -18,6 +20,7 @@ import {
 
 interface SampleTableProps {
   samples: SampleItem[];
+  resolveAudio: SampleAudioResolver;
   selectedSampleId: string | null;
   onSelectSample: (sample: SampleItem) => void;
   onToggleFavorite: (sampleId: string) => void;
@@ -35,6 +38,7 @@ interface SampleTableProps {
 
 export const SampleTable: React.FC<SampleTableProps> = ({
   samples,
+  resolveAudio,
   selectedSampleId,
   onSelectSample,
   onToggleFavorite,
@@ -67,22 +71,29 @@ export const SampleTable: React.FC<SampleTableProps> = ({
   // carries a canvas waveform). Only the rows in view plus an overscan margin
   // are rendered; spacer divs above and below keep the scrollbar honest.
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const headerRef = useRef<HTMLDivElement | null>(null);
+  const playRequest = useRef(0);
   const [scrollTop, setScrollTop] = useState(0);
   const [viewportHeight, setViewportHeight] = useState(0);
 
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
+    const header = headerRef.current;
     const sync = () => {
+      if (header && header.scrollLeft !== el.scrollLeft) header.scrollLeft = el.scrollLeft;
       setScrollTop(el.scrollTop);
       setViewportHeight(el.clientHeight);
     };
     sync();
+    const syncHeader = () => { if (header && el.scrollLeft !== header.scrollLeft) el.scrollLeft = header.scrollLeft; };
     el.addEventListener('scroll', sync, { passive: true });
+    header?.addEventListener('scroll', syncHeader, { passive: true });
     const observer = new ResizeObserver(sync);
     observer.observe(el);
     return () => {
       el.removeEventListener('scroll', sync);
+      header?.removeEventListener('scroll', syncHeader);
       observer.disconnect();
     };
   }, []);
@@ -178,31 +189,33 @@ export const SampleTable: React.FC<SampleTableProps> = ({
   }, []);
 
   const handlePlaySample = useCallback(
-    (e: React.MouseEvent, sample: SampleItem) => {
+    async (e: React.MouseEvent, sample: SampleItem) => {
       e.stopPropagation();
-      if (!sample.audioBuffer) return;
-
+      const request = ++playRequest.current;
       if (audioEngine.getState().isPlaying && audioEngine.getState().sampleId === sample.id) {
         audioEngine.stop();
         setPlayingId(null);
       } else {
         onSelectSample(sample);
-        audioEngine.play(sample.audioBuffer, sample.id);
+        try {
+          const loaded = await resolveAudio(sample);
+          if (request === playRequest.current) audioEngine.play(loaded.audioBuffer, sample.id, loaded.loudnessGainDb);
+        } catch (error) {
+          if (request === playRequest.current) toast.error(error instanceof Error ? error.message : 'Lecture impossible.');
+        }
       }
     },
-    [onSelectSample]
+    [onSelectSample, resolveAudio]
   );
 
-  const handleDownloadSingleWav = useCallback((e: React.MouseEvent, sample: SampleItem) => {
+  const handleDownloadSingleWav = useCallback(async (e: React.MouseEvent, sample: SampleItem) => {
     e.stopPropagation();
-    if (!sample.audioBuffer) return;
-    const blob = audioBufferToWavBlob(sample.audioBuffer, {
-      bitDepth: 24,
-      normalize: true,
-      targetPeakDb: -0.2,
-    });
-    triggerFileDownload(blob, `${sample.name}_24bit.wav`);
-  }, []);
+    try {
+      const loaded = await resolveAudio(sample);
+      const blob = audioBufferToWavBlob(loaded.audioBuffer, { bitDepth: 24, normalize: true, targetPeakDb: -0.2 });
+      triggerFileDownload(blob, `${sample.name}_24bit.wav`);
+    } catch (error) { toast.error(error instanceof Error ? error.message : 'Export impossible.'); }
+  }, [resolveAudio]);
 
   const isAllSelected = samples.length > 0 && selectedSampleIds.length === samples.length;
 
@@ -249,7 +262,7 @@ export const SampleTable: React.FC<SampleTableProps> = ({
       </div>
 
       {/* Spreadsheet-like Resizable Table Header */}
-      <div className="bg-(--panel) border-b-2 border-(--line) text-(--text-2) text-[10px] font-pixel uppercase tracking-wide flex items-center select-none overflow-x-auto custom-scrollbar">
+      <div ref={headerRef} className="bg-(--panel) border-b-2 border-(--line) text-(--text-2) text-[10px] font-pixel uppercase tracking-wide flex items-center select-none overflow-x-auto custom-scrollbar">
         {/* Column 1: Checkbox & Play */}
         <div
           style={{ width: `${colWidths.select}px`, minWidth: `${colWidths.select}px` }}

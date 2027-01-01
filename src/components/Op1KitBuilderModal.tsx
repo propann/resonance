@@ -29,6 +29,8 @@ import {
 } from 'lucide-react';
 import { SampleItem, SampleType, SliceRegion } from '../types/sample';
 import { audioEngine } from '../services/audioEngine';
+import { inspectOp1Kit } from '../services/op1Composite';
+import type { SampleAudioResolver } from '../services/sampleAudioResolver';
 import { useAudition } from '../stores/transportStore';
 import { useMidiInput } from '../hooks/useMidiInput';
 import { KitBrowserColumn } from './KitBrowserColumn';
@@ -70,6 +72,7 @@ interface Op1KitBuilderModalProps {
   isOpen: boolean;
   onClose: () => void;
   availableSamples: SampleItem[];
+  resolveAudio: SampleAudioResolver;
   currentSelectedSample?: SampleItem | null;
   onImportNewSamples?: (samples: SampleItem[]) => void;
 }
@@ -110,6 +113,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
   isOpen,
   onClose,
   availableSamples,
+  resolveAudio,
   currentSelectedSample,
   onImportNewSamples,
 }) => {
@@ -127,11 +131,15 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
   const [slices, setSlices] = useState<Op1DrumSlice[]>([]);
   const [selectedPadIndex, setSelectedPadIndex] = useState<number>(0);
   const [compositeBuffer, setCompositeBuffer] = useState<AudioBuffer | null>(null);
+  const [exportBuffer, setExportBuffer] = useState<AudioBuffer | null>(null);
+  const [compileNotice, setCompileNotice] = useState<string | null>(null);
+  const compileRequest = useRef(0);
+  const auditionRequest = useRef(0);
   const [isPlayingFullKit, setIsPlayingFullKit] = useState<boolean>(false);
   const [activePlayingPad, setActivePlayingPad] = useState<number | null>(null);
   const [isCompiling, setIsCompiling] = useState<boolean>(false);
   const [loudnessMatch, setLoudnessMatch] = useState<boolean>(true);
-  const [useMono, setUseMono] = useState<boolean>(false);
+  const [useMono, setUseMono] = useState<boolean>(true);
   const [isBatchExporting, setIsBatchExporting] = useState<boolean>(false);
   const [batchProgress, setBatchProgress] = useState<number>(0);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
@@ -156,26 +164,61 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
     if (isOpen && !wasOpenRef.current) {
       const initialSlots = autoPopulate24Op1Slots(availableSamples);
       setSlices(initialSlots);
-      rebuildCompositeBuffer(initialSlots);
+      void rebuildCompositeBuffer(initialSlots, useMono, loudnessMatch, true);
     }
+    if (!isOpen) { compileRequest.current++; auditionRequest.current++; }
     wasOpenRef.current = isOpen;
   }, [isOpen]);
 
   // Rebuild the stitched 12.0s buffer whenever slices or audio settings change
-  const rebuildCompositeBuffer = async (currentSlices: Op1DrumSlice[]) => {
+  const rebuildCompositeBuffer = async (currentSlices: Op1DrumSlice[], mono = useMono, match = loudnessMatch, replan = false) => {
+    const request = ++compileRequest.current;
     setIsCompiling(true);
+    setCompileNotice(null);
+    // Invalidate the previous export immediately: only the current pad state
+    // is eligible to ship, not the last successful render.
+    setCompositeBuffer(null);
+    setExportBuffer(null);
+    setSlices(currentSlices);
     try {
-      const { audioBuffer, calculatedSlices } = await buildOp1DrumBuffer(currentSlices, {
-        useMono,
-        loudnessMatch,
-        maxTotalDurationSec: 12.0,
+      const errors: string[] = [];
+      let loaded = await Promise.all(currentSlices.map(async (slice, index) => {
+        if (slice.audioBuffer || !slice.sampleItem) return slice;
+        try {
+          const sample = await resolveAudio(slice.sampleItem);
+          return { ...slice, sampleItem: sample, audioBuffer: sample.audioBuffer };
+        } catch { errors.push(`${index + 1} (${slice.name})`); return slice; }
+      }));
+      if (request !== compileRequest.current) return;
+      if (replan && !errors.length) {
+        const candidates = [...new Map(loaded.flatMap(s => s.sampleItem && s.audioBuffer ? [[s.sampleItem.id, s.sampleItem] as const] : [])).values()];
+        if (candidates.length) loaded = autoPopulate24Op1Slots(candidates);
+      }
+      const { audioBuffer, exportBuffer: pcm, calculatedSlices, truncatedPads } = await buildOp1DrumBuffer(loaded, {
+        useMono: mono, loudnessMatch: match, maxTotalDurationSec: 12.0,
       });
+      if (request !== compileRequest.current) return;
       setCompositeBuffer(audioBuffer);
+      setExportBuffer(pcm);
       setSlices(calculatedSlices);
+      setCompileNotice([
+        errors.length ? `Sources non chargées : ${errors.join(', ')}` : '',
+        truncatedPads.length ? `Queues raccourcies pour respecter 12 s : pads ${truncatedPads.join(', ')}` : '',
+      ].filter(Boolean).join(' · ') || null);
     } catch (err) {
-      console.error('Failed to compile OP-1 audio buffer', err);
+      if (request === compileRequest.current) setCompileNotice(err instanceof Error ? err.message : 'Compilation impossible.');
     } finally {
-      setIsCompiling(false);
+      if (request === compileRequest.current) setIsCompiling(false);
+    }
+  };
+
+  const auditionSource = async (sample: SampleItem) => {
+    const request = ++auditionRequest.current;
+    try {
+      const loaded = await resolveAudio(sample);
+      if (request === auditionRequest.current) audioEngine.play(loaded.audioBuffer, loaded.id, { loudnessGainDb: loudnessMatch ? loaded.loudnessGainDb : 0 });
+    } catch (error) {
+      if (request === auditionRequest.current) toast.error(error instanceof Error ? error.message : 'Lecture impossible.');
     }
   };
 
@@ -349,13 +392,15 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
     const slice = slices[padIdx];
     if (!slice) return;
 
-    const buf = slice.audioBuffer || slice.sampleItem?.audioBuffer;
-    if (buf) {
-      audioEngine.play(buf, `op1-pad-${padIdx}`, {
-        reverse: slice.reverse,
-        loudnessGainDb: loudnessMatch ? slice.sampleItem?.loudnessGainDb : 0,
-      });
-    }
+    if (compositeBuffer && !isCompiling && (slice.audioBuffer || slice.sampleItem?.audioBuffer)) {
+      const start = Math.round(slice.startSec * compositeBuffer.sampleRate);
+      const end = Math.round(slice.endSec * compositeBuffer.sampleRate);
+      if (end > start) {
+        const pad = audioEngine.getAudioContext().createBuffer(compositeBuffer.numberOfChannels, end - start, compositeBuffer.sampleRate);
+        for (let c = 0; c < pad.numberOfChannels; c++) pad.getChannelData(c).set(compositeBuffer.getChannelData(c).subarray(start, end));
+        audioEngine.play(pad, `op1-pad-${padIdx}`, { reverse: slice.reverse, loop: false, loudnessGainDb: 0, pitchSemitones: slice.pitch });
+      }
+    } else toast.info('Ce pad n’a pas de source audio chargée.');
 
     setTimeout(() => {
       setActivePlayingPad((current) => (current === padIdx ? null : current));
@@ -538,19 +583,21 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
   const handleAutoArrange = async () => {
     const arranged = autoPopulate24Op1Slots(availableSamples);
     setSlices(arranged);
-    await rebuildCompositeBuffer(arranged);
-    setStatusMessage('Rangement automatique I.A. par profilage acoustique terminé !');
+    await rebuildCompositeBuffer(arranged, useMono, loudnessMatch, true);
+    setStatusMessage('Rangement préparé ; vérifier les sources et le contrôle audio.');
     setTimeout(() => setStatusMessage(null), 3000);
   };
 
   // Slice a long sample (Drum break / loop) into 24 even slices
   const handleAutoSliceSelectedSample = async () => {
-    const targetSample = currentSelectedSample || availableSamples[0];
-    if (!targetSample || !targetSample.audioBuffer) {
+    const target = currentSelectedSample || availableSamples[0];
+    if (!target) {
       toast.info('Veuillez sélectionner un sample ou une boucle à découper en 24 tranches.');
       return;
     }
 
+    let targetSample;
+    try { targetSample = await resolveAudio(target); } catch (error) { toast.error(error instanceof Error ? error.message : 'Source non chargée.'); return; }
     const buf = targetSample.audioBuffer;
     const dur = buf.duration;
     const sliceDur = dur / 24;
@@ -563,8 +610,11 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
         id: `op1-slice-${i}`,
         name: `${targetSample.name}_Slice_${String(i + 1).padStart(2, '0')}`,
         type: 'percussion',
-        startSec,
-        endSec,
+        startSec: 0,
+        endSec: 0,
+        sourceStartSec: startSec,
+        sourceEndSec: endSec,
+        sampleItem: targetSample,
         pitch: 0,
         reverse: false,
         playmode: 0,
@@ -699,13 +749,14 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
   // a .pack.json listing which library sound goes on which pad — a few KB, not
   // the ~1 MB .aif. The .aif is only materialized when sending to the machine.
   const handleSaveToLibrary = async () => {
-    if (!compositeBuffer) return;
+    if (!kitReady || !packSourcesReady) { toast.error('Kit incomplet ou sources non référencées dans la bibliothèque.'); return; }
     if (!isDesktop()) {
       toast.error('Enregistrement bibliothèque : réservé au build desktop.');
       return;
     }
     try {
-      const pack = packFromSlices(kitName, slices, kitConvention);
+      const pack = packFromSlices(kitName, slices.map(s => loudnessMatch ? s : ({ ...s, sampleItem: s.sampleItem ? { ...s.sampleItem, loudnessGainDb: 0 } : undefined })), kitConvention, null);
+      if (pack.pads.length !== 24) throw new Error('24 sources disque sont requises.');
       const dir = '03_HARDWARE/OP-1_DRUM_PATCHES';
       await desktopFS().mkdirp(dir);
       await desktopFS().writeFile(`${dir}/${packFileName(kitName)}`, new TextEncoder().encode(JSON.stringify(pack, null, 2)));
@@ -792,7 +843,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
 
   // Push the finished pack onto the connected OP-1 (drum/user + conventions/).
   const handleSendToMachine = async () => {
-    if (!compositeBuffer) return;
+    if (!kitReady || !exportBuffer) { toast.error('Kit incomplet ou silencieux : envoi bloqué.'); return; }
     setIsSending(true);
     try {
     const bridge = op1Bridge();
@@ -805,7 +856,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
       toast.error('Aucune OP-1 détectée. Mode disque sur la machine (SHIFT+COM → DISK), puis réessayer.');
       return;
     }
-    const blob = encodeOp1AiffPatch(compositeBuffer, slices, safeKitName());
+    const blob = encodeOp1AiffPatch(exportBuffer, slices, safeKitName());
     const result = await bridge.sendPack({
       fileName: `${safeKitName()}.aif`,
       aif: await blob.arrayBuffer(),
@@ -828,8 +879,8 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
 
   // Export current kit as official OP-1 AIFF patch
   const handleExportAiff = () => {
-    if (!compositeBuffer) return;
-    const blob = encodeOp1AiffPatch(compositeBuffer, slices, kitName);
+    if (!kitReady || !exportBuffer) { toast.error('Kit incomplet ou silencieux : export bloqué.'); return; }
+    const blob = encodeOp1AiffPatch(exportBuffer, slices, kitName);
     const safeName = kitName.replace(/[^a-zA-Z0-9_-]/g, '_');
     triggerFileDownload(blob, `${safeName}.aif`);
   };
@@ -853,6 +904,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
           packName: kitName,
           loudnessMatch,
           useMono,
+          resolveAudio,
         },
         (progress, currentKit) => {
           setBatchProgress(progress);
@@ -878,6 +930,9 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
     rebuildCompositeBuffer(updated);
   };
 
+  const kitQuality = useMemo(() => compositeBuffer ? inspectOp1Kit(compositeBuffer, slices) : null, [compositeBuffer, slices]);
+  const kitReady = !isCompiling && !!kitQuality?.ready;
+  const packSourcesReady = slices.length === 24 && slices.every(s => !!s.sampleItem?.diskPath);
   const selectedSlice = slices[selectedPadIndex];
   const totalAllocatedSec = compositeBuffer ? compositeBuffer.duration.toFixed(2) : '0.00';
 
@@ -1033,13 +1088,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                         key={sample.id}
                         draggable
                         onDragStart={(e) => handleDragStartFromLibrary(e, sample)}
-                        onClick={() => {
-                          if (sample.audioBuffer) {
-                            audioEngine.play(sample.audioBuffer, sample.id, {
-                              loudnessGainDb: loudnessMatch ? sample.loudnessGainDb : 0,
-                            });
-                          }
-                        }}
+                        onClick={() => void auditionSource(sample)}
                         className={`group p-2 rounded-lg border flex items-center justify-between cursor-grab active:cursor-grabbing select-none transition-all ${
                           isCurrent
                             ? 'bg-(--rail) border-(--focus)/40'
@@ -1052,11 +1101,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
-                              if (sample.audioBuffer) {
-                                audioEngine.play(sample.audioBuffer, sample.id, {
-                                  loudnessGainDb: loudnessMatch ? sample.loudnessGainDb : 0,
-                                });
-                              }
+                              void auditionSource(sample);
                             }}
                             className="w-5 h-5 rounded bg-(--rail) hover:bg-(--focus) hover:text-(--ink) text-(--text-2) flex items-center justify-center shrink-0 transition-colors"
                           >
@@ -1155,11 +1200,11 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                       checked={loudnessMatch}
                       onChange={(e) => {
                         setLoudnessMatch(e.target.checked);
-                        rebuildCompositeBuffer(slices);
+                        void rebuildCompositeBuffer(slices, useMono, e.target.checked);
                       }}
                       className="rounded bg-(--panel) border-(--line) text-(--focus) focus:ring-0"
                     />
-                    Égalisation LUFS (-14dB)
+                    Gain de loudness (si mesuré)
                   </label>
 
                   <label
@@ -1171,15 +1216,22 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                       checked={useMono}
                       onChange={(e) => {
                         setUseMono(e.target.checked);
-                        rebuildCompositeBuffer(slices);
+                        void rebuildCompositeBuffer(slices, e.target.checked, loudnessMatch);
                       }}
                       className="rounded bg-(--panel) border-(--line) text-(--focus) focus:ring-0"
                     />
-                    Mono (économie de place)
+                    Aperçu mono (AIF toujours mono)
                   </label>
                 </div>
               </div>
 
+              <div role="status" className={`p-2 text-xs ${kitReady ? 'text-(--success)' : 'text-(--warning)'}`}>
+                {isCompiling ? 'Chargement et contrôle des sources…' : `${24 - (kitQuality?.missingPads.length ?? 24)}/24 sources chargées · ${kitQuality?.audible ?? 0} pads audibles · ${kitQuality?.distinct ?? 0} sources/tranches distinctes`}
+                {kitQuality && !kitQuality.ready && <p>{kitQuality.problems.join(' · ')}</p>}
+                {kitReady && <p>Contrôle technique OK · pas une certification Pro. Vérifier les 6 rôles mesurés et les variantes ci-dessous.</p>}
+                {compileNotice && <p>{compileNotice}</p>}
+                {kitReady && !packSourcesReady && <p>Enregistrement pack indisponible : imports non référencés. Export AIF possible.</p>}
+              </div>
               {/* Compact Visual Tape & Waveform Strip (Reduced Height) */}
               <div className="bg-(--paper) p-3 rounded-xl border border-(--line) space-y-1.5">
                 <div className="flex items-center justify-between text-xs font-mono">
@@ -1593,7 +1645,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
                 <button
                   disabled={isBatchExporting || availableSamples.length === 0}
                   onClick={handleBatchExportZip}
-                  className="px-6 py-3 rounded-xl bg-gradient-to-r from-(--hw) to-(--hw) hover:from-(--hw) hover:to-(--hw) text-(--ink) font-mono font-bold text-sm flex items-center gap-2 shadow-lg transition-all disabled:opacity-50"
+                  className="px-6 py-3 rounded-xl bg-gradient-to-r from-(--hw) to-(--hw) hover:from-(--hw) hover:to-(--hw) text-(--text-inv) font-mono font-bold text-sm flex items-center gap-2 shadow-lg transition-all disabled:opacity-50"
                 >
                   <Download className="w-4 h-4" />
                   {isBatchExporting ? 'Génération en cours...' : 'Générer & Télécharger le Pack OP-1 (.ZIP)'}
@@ -1788,7 +1840,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
             </button>
 
             <button
-              disabled={isCompiling || !compositeBuffer || !isDesktop()}
+              disabled={!kitReady || !packSourcesReady || !isDesktop()}
               onClick={() => void handleSaveToLibrary()}
               className="px-4 py-2.5 rounded-lg bg-(--bas)/20 hover:bg-(--bas)/40 text-(--bas) border border-(--bas)/40 font-mono font-bold text-xs flex items-center gap-2 transition-all disabled:opacity-50"
               title="Écrire le pack dans la bibliothèque : 03_HARDWARE/OP-1_DRUM_PATCHES (.aif + convention-pads.json)"
@@ -1798,7 +1850,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
             </button>
 
             <button
-              disabled={isCompiling || !compositeBuffer || isSending || op1Status !== 'connected'}
+              disabled={!kitReady || isSending || op1Status !== 'connected'}
               onClick={() => void handleSendToMachine()}
               className="px-4 py-2.5 rounded-lg bg-(--focus)/20 hover:bg-(--focus)/40 text-(--success) border border-(--focus)/40 font-mono font-bold text-xs flex items-center gap-2 transition-all disabled:opacity-50"
               title={op1Status === 'connected'
@@ -1810,9 +1862,9 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
             </button>
 
             <button
-              disabled={isCompiling || !compositeBuffer}
+              disabled={!kitReady}
               onClick={handleExportAiff}
-              className="px-5 py-2.5 rounded-lg bg-gradient-to-r from-(--focus) to-(--focus) hover:from-(--focus) hover:to-(--focus) text-(--ink) font-mono font-bold text-xs flex items-center gap-2 shadow-lg transition-all disabled:opacity-50"
+              className="px-5 py-2.5 rounded-lg bg-gradient-to-r from-(--focus) to-(--focus) hover:from-(--focus) hover:to-(--focus) text-(--text-inv) font-mono font-bold text-xs flex items-center gap-2 shadow-lg transition-all disabled:opacity-50"
             >
               <Download className="w-4 h-4" />
               Exporter Patch OP-1 (.AIF)

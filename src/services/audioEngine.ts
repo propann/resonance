@@ -178,6 +178,7 @@ class AudioEngine {
           loop?: boolean;
           reverse?: boolean;
           loudnessGainDb?: number;
+          pitchSemitones?: number;
         }
   ) {
     const ctx = this.getAudioContext();
@@ -186,7 +187,7 @@ class AudioEngine {
     const opts = typeof options === 'number' ? { loudnessGainDb: options } : options;
 
     let activeBuffer = buffer;
-    if (opts?.reverse || this.state.isReversed) {
+    if (opts?.reverse ?? this.state.isReversed) {
       activeBuffer = this.reverseBuffer(buffer);
     }
     this.currentBuffer = activeBuffer;
@@ -205,7 +206,7 @@ class AudioEngine {
     source.buffer = activeBuffer;
 
     // Pitch & playback rate
-    const totalPitchSemitones = this.state.pitchSemitones + this.state.pitchCents / 100;
+    const totalPitchSemitones = opts?.pitchSemitones ?? (this.state.pitchSemitones + this.state.pitchCents / 100);
     const pitchRatio = Math.pow(2, totalPitchSemitones / 12);
     source.playbackRate.value = this.state.playbackRate * pitchRatio;
 

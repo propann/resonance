@@ -71,6 +71,8 @@ export interface SampleItem {
   folderPath: string;
   favorite: boolean;
   rating: number; // 0 to 5
+  /** False for manifest metadata without an actual acoustic measurement. */
+  measurementsAvailable?: boolean;
   spectralCentroid: number; // 0 - 10000 Hz (brightness)
   dynamicRangeDb: number;
   peakDb: number;

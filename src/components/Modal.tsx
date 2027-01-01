@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { X } from 'lucide-react';
 
 export type ModalSize = 'sm' | 'md' | 'lg' | 'xl' | 'full';
@@ -44,12 +44,46 @@ export const Modal: React.FC<ModalProps> = ({
   children,
   bodyClassName,
 }) => {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
     if (!open) return;
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const previousFocus = document.activeElement as HTMLElement | null;
+    const focusable = () => [...dialog.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), a[href], [tabindex]:not([tabindex="-1"])')]
+      .filter(el => el.tabIndex >= 0 && el.getClientRects().length > 0);
+    // Focus the dialog itself rather than an arbitrary destructive action.
+    dialog.focus();
+    const onKey = (event: KeyboardEvent) => {
+      const dialogs = [...document.querySelectorAll('[data-resonance-dialog]')];
+      if (dialogs[dialogs.length - 1] !== dialog) return;
+      if (event.key === 'Escape') {
+        event.preventDefault(); event.stopPropagation(); closeRef.current(); return;
+      }
+      if (event.key !== 'Tab') return;
+      const items = focusable();
+      const current = document.activeElement;
+      if (!items.length) { event.preventDefault(); dialog.focus(); }
+      else if (!dialog.contains(current) || current === dialog || (event.shiftKey && current === items[0]) || (!event.shiftKey && current === items[items.length - 1])) {
+        event.preventDefault(); (event.shiftKey ? items[items.length - 1] : items[0]).focus();
+      }
+    };
+    const onFocus = (event: FocusEvent) => {
+      const dialogs = [...document.querySelectorAll('[data-resonance-dialog]')];
+      if (dialogs[dialogs.length - 1] === dialog && !dialog.contains(event.target as Node)) dialog.focus();
+    };
+    document.addEventListener('keydown', onKey, true);
+    document.addEventListener('focusin', onFocus);
     const previous = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
+      document.removeEventListener('keydown', onKey, true);
+      document.removeEventListener('focusin', onFocus);
       document.body.style.overflow = previous;
+      if (previousFocus?.isConnected) previousFocus.focus();
     };
   }, [open]);
 
@@ -61,12 +95,16 @@ export const Modal: React.FC<ModalProps> = ({
     <div
       className={`fixed z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm ${
         isFull
-          ? // leave the app menu bar (~36px) visible and usable above a full-window panel
-            'inset-x-0 bottom-0 top-9 p-0'
+          ? // Full-window panels are genuine dialogs, not focusable background views.
+            'inset-0 p-0'
           : 'inset-0 p-3 sm:p-4'
       }`}
+      ref={dialogRef}
+      data-resonance-dialog
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
+      aria-labelledby={titleId}
       onMouseDown={(e) => {
         if (!isFull && e.target === e.currentTarget) onClose();
       }}
@@ -75,9 +113,9 @@ export const Modal: React.FC<ModalProps> = ({
         className={`flex w-full flex-col overflow-hidden border-2 bg-(--paper) text-(--ink) shadow-2xl ${
           isFull ? 'h-full max-h-none rounded-none border-x-0 border-b-0' : `max-h-[94vh] rounded-xl ${WIDTH[size]}`
         }`}
-        style={{ borderColor: `${accent}66` }}
+        style={{ borderColor: `color-mix(in srgb, ${accent} 40%, transparent)` }}
       >
-        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-white/5 bg-white/[0.02] px-4 py-2.5">
+        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-(--line) bg-(--rail) px-4 py-2.5">
           <div className="flex min-w-0 items-center gap-2.5">
             {icon && (
               <span className="shrink-0" style={{ color: accent }}>
@@ -86,6 +124,7 @@ export const Modal: React.FC<ModalProps> = ({
             )}
             <div className="min-w-0">
               <h2
+                id={titleId}
                 className="truncate text-sm font-bold uppercase tracking-wide"
                 style={{ color: accent }}
               >

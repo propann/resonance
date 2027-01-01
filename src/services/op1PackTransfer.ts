@@ -14,6 +14,7 @@ import { useOp1Store } from '../stores/op1Store';
 import {
   coverFileName,
   materializePack,
+  requireReadyPack,
   PACK_COVERS_DIR,
   packConventionTable,
   validatePack,
@@ -96,6 +97,7 @@ export async function previewPackFile(rel: string): Promise<{
     async (source) => audioEngine.decodeAudioData(await fs.readFile(source)),
     (channels, length, sampleRate) => audioEngine.getAudioContext().createBuffer(channels, length, sampleRate)
   );
+  requireReadyPack(mat);
   return { pack, composite: mat.composite, slices: mat.slices, missing: mat.missing };
 }
 
@@ -125,6 +127,7 @@ export async function sendPackFileToMachine(rel: string): Promise<{
     (channels, length, sampleRate) => audioEngine.getAudioContext().createBuffer(channels, length, sampleRate)
   );
 
+  requireReadyPack(mat);
   const aifBytes = new Uint8Array(await mat.aif.arrayBuffer());
   const meta = readOp1PatchMeta(aifBytes.buffer as ArrayBuffer);
   if (!meta.conforms || meta.durationSec > OP1_MAX_DRUM_SEC + 0.01) {

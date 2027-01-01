@@ -68,7 +68,7 @@ export const Header: React.FC<HeaderProps> = ({
   const op1Packs = useOp1Store((s) => s.packs);
 
   return (
-    <header id="app-header" className="min-h-14 bg-(--paper) border-b-2 border-(--line) px-3 sm:px-4 flex items-center justify-between select-none z-30 pixel-box gap-2">
+    <header id="app-header" className="min-h-14 bg-(--paper) border-b-2 border-(--line) px-3 sm:px-4 flex items-center justify-between flex-wrap select-none z-30 pixel-box gap-2">
       {/* Brand & Logo */}
       <div className="flex items-center gap-2 shrink-0">
         <div className="w-8 h-8 bg-(--paper) flex items-center justify-center border border-(--focus) rounded pixel-btn overflow-hidden" title="Resonance">
@@ -76,17 +76,17 @@ export const Header: React.FC<HeaderProps> = ({
               « /resonance-logo.png » absolu irait chercher C:\resonance-logo.png. */}
           <img src="./resonance-logo.png" alt="Resonance" className="w-full h-full object-cover" />
         </div>
-        <div className="hidden sm:block">
+        <div className="hidden xl:block">
           <div className="flex items-center gap-1.5">
             <h1 className="text-sm font-pixel font-bold tracking-wider text-(--ink) uppercase">
               RESONANCE
             </h1>
-            <span className="px-1.5 py-0.5 text-[10px] font-pixel bg-(--sel)/20 text-(--focus) border border-(--focus)/40">
+            <span className="px-1.5 py-0.5 hidden 2xl:inline text-[10px] font-pixel bg-(--sel)/20 text-(--focus) border border-(--focus)/40">
               DSP PRO
             </span>
           </div>
           <p className="text-[10px] font-pixel text-(--text-2)">
-            {samplesCount} SAMPLES • 48kHz
+            {samplesCount} SAMPLES
           </p>
         </div>
       </div>
@@ -110,7 +110,7 @@ export const Header: React.FC<HeaderProps> = ({
             onClick={onTogglePlayPause}
             className={`flex items-center gap-1 px-2.5 py-0.5 font-pixel text-[10px] font-bold transition pixel-btn ${
               isPlaying
-                ? 'bg-(--error) text-(--text-inv) border border-(--error) shadow-sm animate-pulse'
+                ? 'bg-(--focus) text-(--text-inv) border border-(--focus)'
                 : 'bg-(--focus) text-(--text-inv) border border-(--focus) hover:opacity-90'
             }`}
             title={`Lecture / Pause (barre d'espace) — ${auditionLabel ?? 'sample sélectionné'}`}

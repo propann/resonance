@@ -14,8 +14,6 @@ import { sortLibrary } from './services/librarySorter';
 import { hydrateManifestEntries } from './services/libraryManifest';
 import { filterAndSortSamples } from './services/sampleFilter';
 import {
-  cacheBlobUrl,
-  cacheBuffer,
   getCachedBlobUrl,
   getCachedBuffer,
 } from './services/audioBufferCache';
@@ -31,6 +29,7 @@ import { TimbreMap } from './components/TimbreMap';
 import { Splitter } from './components/Splitter';
 import { AppModals } from './components/AppModals';
 import { audioEngine } from './services/audioEngine';
+import { createSampleAudioResolver } from './services/sampleAudioResolver';
 import {
   calculateAudioMetrics,
   classifySample,
@@ -51,7 +50,6 @@ import {
   writeUniqueFile,
   writeLibraryManifest,
   deleteLibrarySamples,
-  readLibraryAudioFile,
   getLastSampleId,
   setLastSampleId,
   type WorkFolderAudioFile,
@@ -144,45 +142,37 @@ export default function App() {
     },
   });
 
+  const rootRef = useRef(libraryRoot);
+  rootRef.current = libraryRoot;
+  const resolveAudio = useMemo(() => createSampleAudioResolver(libraryRoot, () => rootRef.current === libraryRoot), [libraryRoot]);
+  const playRequest = useRef(0);
+  const playResolved = useCallback(async (sample: SampleItem) => {
+    const request = ++playRequest.current;
+    try {
+      const loaded = await resolveAudio(sample);
+      if (request !== playRequest.current) return;
+      setLoadedAudioVersion((v) => v + 1);
+      audioEngine.play(loaded.audioBuffer, loaded.id, loaded.loudnessGainDb);
+    } catch (error) {
+      if (request === playRequest.current) toast.error(error instanceof Error ? error.message : 'Lecture impossible.');
+    }
+  }, [resolveAudio]);
+
   // Hidden file input: the IMPORTER button and the FICHIER menu open it.
   const menuFileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!selectedSampleId || !libraryRoot) return;
-    // Read `samples` fresh from the store so this effect fires only on a
-    // selection or work-folder change, not on every library mutation.
-    const selected = useLibraryStore
-      .getState()
-      .samples.find((sample) => sample.id === selectedSampleId);
-    if (!selected || getCachedBuffer(selected.diskPath ?? '') || selected.audioBuffer || !selected.diskPath) return;
+    const selected = useLibraryStore.getState().samples.find((sample) => sample.id === selectedSampleId);
+    if (!selected || selected.audioBuffer || !selected.diskPath || getCachedBuffer(selected.diskPath)) return;
     let cancelled = false;
-    const loadSelectedAudio = async () => {
-      try {
-        // Going back to a sample used to read its file over IPC and decode it
-        // again, every time. The cache makes a return trip free, which is what
-        // moving through a folder mostly consists of.
-        const file = await readLibraryAudioFile(libraryRoot, selected.diskPath!);
-        const audioBuffer = await audioEngine.decodeAudioData(await file.arrayBuffer());
-        if (cancelled) return;
-        cacheBuffer(selected.diskPath!, audioBuffer);
-        cacheBlobUrl(selected.diskPath!, URL.createObjectURL(file), file.size);
-        // Deliberately NOT written into `samples`.
-        //
-        // Doing so replaced the array, which invalidated the filtered-and-
-        // sorted memo, which re-sorted 283 000 items — 113 ms by date, 374 ms
-        // by name — on every single selection. That is what made the playhead
-        // jump: it is painted from requestAnimationFrame, and a main thread
-        // busy for a third of a second skips it forward instead of advancing
-        // it. The buffer reaches the interface through `withLoadedAudio`
-        // below, on the one sample that needs it.
-        setLoadedAudioVersion((version) => version + 1);
-      } catch (error) {
-        console.error('Impossible de charger le sample sélectionné depuis le dossier de travail', error);
-      }
-    };
-    void loadSelectedAudio();
+    void resolveAudio(selected).then(() => {
+      if (!cancelled) setLoadedAudioVersion((v) => v + 1);
+    }).catch((error) => {
+      if (!cancelled) toast.error(error instanceof Error ? error.message : 'Chargement du son impossible.');
+    });
     return () => { cancelled = true; };
-  }, [selectedSampleId, libraryRoot]);
+  }, [selectedSampleId, libraryRoot, resolveAudio]);
 
   // Filters State
   const filterState = useLibraryStore((s) => s.filterState);
@@ -292,17 +282,16 @@ export default function App() {
     }
     const st = audioEngine.getState();
     if (st.isPlaying) {
+      playRequest.current++;
       audioEngine.pause();
-    } else if (selectedSample && selectedSample.audioBuffer) {
-      audioEngine.play(selectedSample.audioBuffer, selectedSample.id, selectedSample.loudnessGainDb);
+    } else if (selectedSample) {
+      void playResolved(selectedSample);
     } else if (filteredSamples.length > 0) {
       const first = filteredSamples[0];
       setSelectedSampleId(first.id);
-      if (first.audioBuffer) {
-        audioEngine.play(first.audioBuffer, first.id, first.loudnessGainDb);
-      }
+      void playResolved(first);
     }
-  }, [selectedSample, filteredSamples]);
+  }, [selectedSample, filteredSamples, playResolved]);
 
   const handlePlayNext = useCallback(() => {
     if (filteredSamples.length === 0) return;
@@ -310,10 +299,8 @@ export default function App() {
     const nextIdx = (idx + 1) % filteredSamples.length;
     const nextSample = filteredSamples[nextIdx];
     setSelectedSampleId(nextSample.id);
-    if (nextSample.audioBuffer) {
-      audioEngine.play(nextSample.audioBuffer, nextSample.id, nextSample.loudnessGainDb);
-    }
-  }, [filteredSamples, selectedSampleId]);
+    void playResolved(nextSample);
+  }, [filteredSamples, selectedSampleId, playResolved]);
 
   const handlePlayPrev = useCallback(() => {
     if (filteredSamples.length === 0) return;
@@ -321,10 +308,8 @@ export default function App() {
     const prevIdx = (idx - 1 + filteredSamples.length) % filteredSamples.length;
     const prevSample = filteredSamples[prevIdx];
     setSelectedSampleId(prevSample.id);
-    if (prevSample.audioBuffer) {
-      audioEngine.play(prevSample.audioBuffer, prevSample.id, prevSample.loudnessGainDb);
-    }
-  }, [filteredSamples, selectedSampleId]);
+    void playResolved(prevSample);
+  }, [filteredSamples, selectedSampleId, playResolved]);
 
   const handleToggleAutoLoudness = () => {
     const newVal = !autoLoudnessLeveling;
@@ -484,6 +469,7 @@ export default function App() {
       const zipBlob = await exportEp133ProjectPack(samples, {
         useMono: true,
         loudnessMatch: true,
+        resolveAudio,
       });
       triggerFileDownload(zipBlob, `Resonance_EP133_KO_II_Pack_${Date.now().toString(36)}.zip`);
     } catch (err) {
@@ -508,7 +494,7 @@ export default function App() {
         sample: s,
         destinationPath: `${s.category === 'loop' ? 'Loops' : `${s.type.toUpperCase()}S`}/${s.name}.wav`,
       }));
-      const zipBlob = await exportMultipleWavsAsZip(itemsToExport);
+      const zipBlob = await exportMultipleWavsAsZip(itemsToExport, { resolveAudio });
       triggerFileDownload(zipBlob, `Resonance_Selection_${Date.now().toString(36)}.zip`);
     } catch (err) {
       console.error('Erreur export ZIP:', err);
@@ -777,7 +763,7 @@ export default function App() {
                       const idx = filteredSamples.findIndex((s) => s.id === selectedSampleId);
                       const next = filteredSamples[(idx + 1) % filteredSamples.length];
                       setSelectedSampleId(next.id);
-                      if (next.audioBuffer) audioEngine.play(next.audioBuffer, next.id, next.loudnessGainDb);
+                      void playResolved(next);
                     }
                   }}
                   onPrevSample={() => {
@@ -785,7 +771,7 @@ export default function App() {
                       const idx = filteredSamples.findIndex((s) => s.id === selectedSampleId);
                       const prev = filteredSamples[(idx - 1 + filteredSamples.length) % filteredSamples.length];
                       setSelectedSampleId(prev.id);
-                      if (prev.audioBuffer) audioEngine.play(prev.audioBuffer, prev.id, prev.loudnessGainDb);
+                      void playResolved(prev);
                     }
                   }}
                 />
@@ -809,6 +795,7 @@ export default function App() {
               {/* Spreadsheet Resizable Sample Table */}
               <SampleTable
                 samples={filteredSamples}
+                resolveAudio={resolveAudio}
                 selectedSampleId={selectedSampleId}
                 onSelectSample={(s) => setSelectedSampleId(s.id)}
                 onToggleFavorite={handleToggleFavorite}
@@ -853,6 +840,7 @@ export default function App() {
       </div>
 
       <AppModals
+        resolveAudio={resolveAudio}
         samples={samples}
         filteredSamples={filteredSamples}
         selectedSample={selectedSample}

@@ -39,6 +39,9 @@ export interface Op1DrumSlice {
   type: SampleType;
   startSec: number;
   endSec: number;
+  /** Optional selection in the source, independent of composite markers. */
+  sourceStartSec?: number;
+  sourceEndSec?: number;
   pitch: number; // -24 to +24 semitones (0 = normal)
   reverse: boolean;
   playmode: 0 | 1; // 0 = one-shot (trigger), 1 = loop/gate
@@ -109,144 +112,137 @@ export function buildOp1Composite(
   options: Op1CompositeOptions
 ): {
   audioBuffer: AudioBuffer;
+  /** PCM before pad volume (the hardware applies this setting once). */
+  exportBuffer: AudioBuffer;
   calculatedSlices: Op1DrumSlice[];
+  truncatedPads: number[];
 } {
   const sampleRate = OP1_SAMPLE_RATE;
   const maxSec = options.maxTotalDurationSec ?? OP1_MAX_DRUM_SEC;
+  if (!Number.isFinite(maxSec) || maxSec <= 0 || maxSec > OP1_MAX_DRUM_SEC) throw new Error('Budget OP-1 invalide.');
+  const totalFrames = Math.floor(maxSec * sampleRate);
+  if (totalFrames < 24) throw new Error('Budget OP-1 insuffisant.');
   const numChannels = options.useMono ? 1 : 2;
-  const createBuffer = options.createBuffer;
-
-  // Determine duration per slice so total fits within maxSec
-  let currentOffsetSec = 0;
-  const calculatedSlices: Op1DrumSlice[] = [];
-
-  // Calculate total raw duration
-  let totalRawDuration = 0;
-  for (const s of slices) {
-    const buf = s?.audioBuffer || s?.sampleItem?.audioBuffer;
-    if (buf) {
-      totalRawDuration += Math.min(buf.duration, 2.5);
-    } else {
-      totalRawDuration += 0.2; // placeholder silence (case vide comprise)
+  const slots = Array.from({ length: 24 }, (_, i): Op1DrumSlice => slices[i] ?? {
+    id: `pad-${i}`, name: OP1_DEFAULT_CATEGORIES[i].label,
+    type: OP1_DEFAULT_CATEGORIES[i].suggestedType, startSec: 0, endSec: 0,
+    pitch: 0, reverse: false, playmode: 0, volume: OP1_VOLUME_UNITY,
+  });
+  const sources = slots.map((s) => {
+    const buffer = s.audioBuffer ?? s.sampleItem?.audioBuffer;
+    if (!buffer || !Number.isFinite(buffer.sampleRate) || buffer.sampleRate <= 0 || !buffer.length) {
+      return { buffer: undefined, from: 0, frames: 1, naturalFrames: 0 };
     }
-  }
+    if (!Number.isFinite(s.sourceStartSec ?? 0) || !Number.isFinite(s.sourceEndSec ?? buffer.duration)) throw new Error('Bornes de source invalides.');
+    const from = Math.max(0, Math.min(buffer.length, Math.round((s.sourceStartSec ?? 0) * buffer.sampleRate)));
+    const to = Math.max(from, Math.min(buffer.length, Math.round((s.sourceEndSec ?? buffer.duration) * buffer.sampleRate)));
+    const naturalFrames = Math.round((to - from) * sampleRate / buffer.sampleRate);
+    const frames = Math.max(1, Math.min(naturalFrames, Math.floor(2.5 * sampleRate)));
+    return { buffer, from, frames, naturalFrames };
+  });
+  // Allocate integer frames, not time-stretched samples. Spare capacity is
+  // trailing silence outside the playable markers. If over budget, shorten
+  // each tail proportionally with a guaranteed positive marker window.
+  const desired = sources.reduce((n, s) => n + s.frames, 0);
+  const extraBudget = totalFrames - slots.length;
+  const extraDesired = desired - slots.length;
+  let offset = 0;
+  let usedWeight = 0;
+  const truncatedPads: number[] = [];
+  const audioBuffer = options.createBuffer(numChannels, totalFrames, sampleRate);
+  const exportBuffer = options.createBuffer(numChannels, totalFrames, sampleRate);
+  const calculatedSlices = slots.map((s, i) => {
+    const src = sources[i];
+    const previous = usedWeight;
+    usedWeight += src.frames - 1;
+    const count = desired <= totalFrames ? src.frames : 1 + Math.floor(usedWeight * extraBudget / extraDesired) - Math.floor(previous * extraBudget / extraDesired);
+    const start = offset;
+    offset += count;
+    if (src.naturalFrames > count) truncatedPads.push(i + 1);
+    const calculated = { ...s, startSec: start / sampleRate, endSec: offset / sampleRate };
+    if (!src.buffer || !src.naturalFrames) return calculated;
 
-  // Always fill the WHOLE 12 s timeline (the OP-1 drum buffer is a fixed 12 s:
-  // factory kits like bronze/gallium are padded to exactly that). When the raw
-  // sounds are shorter than the budget, the slice windows are stretched — the
-  // audio itself is untouched, a longer window just stays silent after the
-  // sound, exactly like the gaps between slices in the factory kits. When they
-  // are longer, windows are compacted as before.
-  const scale = totalRawDuration > 0 ? maxSec / totalRawDuration : 1.0;
-
-  for (let i = 0; i < 24; i++) {
-    const s = slices[i] || {
-      id: `pad-${i}`,
-      name: OP1_DEFAULT_CATEGORIES[i].label,
-      type: OP1_DEFAULT_CATEGORIES[i].suggestedType,
-      startSec: 0,
-      endSec: 0,
-      pitch: 0,
-      reverse: false,
-      playmode: 0,
-      volume: OP1_VOLUME_UNITY,
-    };
-
-    const buf = s.audioBuffer || s.sampleItem?.audioBuffer;
-    let sliceDuration: number;
-
-    if (buf) {
-      const naturalDur = Math.min(buf.duration, 3.0);
-      sliceDuration = Math.max(0.1, naturalDur * scale);
-    } else {
-      // Empty pad: the placeholder window scales too, so the 24 markers always
-      // span the whole 12 s timeline (like the padded factory kits).
-      sliceDuration = Math.max(0.05, 0.2 * scale);
-    }
-
-    // Ensure we don't exceed maxSec
-    if (currentOffsetSec + sliceDuration > maxSec) {
-      sliceDuration = Math.max(0.05, maxSec - currentOffsetSec);
-    }
-
-    const startSec = currentOffsetSec;
-    const endSec = Math.min(maxSec, currentOffsetSec + sliceDuration);
-    currentOffsetSec = endSec;
-
-    calculatedSlices.push({
-      ...s,
-      startSec,
-      endSec,
-    });
-  }
-
-  // Create composite AudioBuffer (12.0s max at 44.1kHz)
-  const totalLength = Math.min(Math.ceil(maxSec * sampleRate), Math.max(sampleRate, Math.ceil(currentOffsetSec * sampleRate)));
-  const compositeBuffer = createBuffer(numChannels, totalLength, sampleRate);
-
-  const leftOut = compositeBuffer.getChannelData(0);
-  const rightOut = numChannels > 1 ? compositeBuffer.getChannelData(1) : leftOut;
-
-  // Stitch each slice into the composite buffer
-  for (let i = 0; i < 24; i++) {
-    const s = calculatedSlices[i];
-    const srcBuf = s.audioBuffer || s.sampleItem?.audioBuffer;
-    if (!srcBuf) continue;
-
-    const startSample = Math.floor(s.startSec * sampleRate);
-    const endSample = Math.min(totalLength, Math.floor(s.endSec * sampleRate));
-    const sliceLen = endSample - startSample;
-    if (sliceLen <= 0) continue;
-
-    // Resample / scale source data into slice window
-    const srcLeft = srcBuf.getChannelData(0);
-    const srcRight = srcBuf.numberOfChannels > 1 ? srcBuf.getChannelData(1) : srcLeft;
-    const srcLen = srcBuf.length;
-
-    // Calculate slice gain (volume + optional loudness matching)
-    let gain = (s.volume || OP1_VOLUME_UNITY) / OP1_VOLUME_UNITY;
-    if (options.loudnessMatch && s.sampleItem?.loudnessGainDb !== undefined) {
-      gain *= Math.pow(10, s.sampleItem.loudnessGainDb / 20);
-    }
-
-    // Micro-fade length (5ms) to prevent clicks at slice boundaries
-    const fadeLen = Math.min(Math.floor(sampleRate * 0.005), Math.floor(sliceLen / 8));
-
-    for (let smp = 0; smp < sliceLen; smp++) {
-      // Linear interpolation from source buffer
-      const srcIdxFloat = (smp / sliceLen) * srcLen;
-      const idx0 = Math.floor(srcIdxFloat);
-      const idx1 = Math.min(srcLen - 1, idx0 + 1);
-      const frac = srcIdxFloat - idx0;
-
-      let lVal = (srcLeft[idx0] * (1 - frac) + srcLeft[idx1] * frac) * gain;
-      let rVal = (srcRight[idx0] * (1 - frac) + srcRight[idx1] * frac) * gain;
-
-      // Apply boundary micro-fades
-      if (smp < fadeLen) {
-        const fade = smp / fadeLen;
-        lVal *= fade;
-        rVal *= fade;
-      } else if (smp > sliceLen - fadeLen) {
-        const fade = (sliceLen - smp) / fadeLen;
-        lVal *= fade;
-        rVal *= fade;
-      }
-
-      const destIdx = startSample + smp;
-      if (destIdx < totalLength) {
-        leftOut[destIdx] = Math.max(-1.0, Math.min(1.0, lVal));
-        if (numChannels > 1) {
-          rightOut[destIdx] = Math.max(-1.0, Math.min(1.0, rVal));
+    const buffer = src.buffer;
+    const actual = Math.min(count, src.naturalFrames);
+    const gainDb = options.loudnessMatch ? s.sampleItem?.loudnessGainDb ?? 0 : 0;
+    const loudnessGain = Math.pow(10, Math.max(-60, Math.min(60, Number.isFinite(gainDb) ? gainDb : 0)) / 20);
+    const volume = Number.isFinite(s.volume) ? Math.max(0, Math.min(32767, s.volume)) / OP1_VOLUME_UNITY : 1;
+    const fade = Math.min(Math.floor(sampleRate * 0.005), Math.floor(actual / 8));
+    const rendered = Array.from({ length: numChannels }, () => new Float32Array(actual));
+    const sourceChannels = Array.from({ length: buffer.numberOfChannels }, (_, c) => buffer.getChannelData(c));
+    let peak = 0;
+    for (let n = 0; n < actual; n++) {
+      // Fixed source/output rate ratio preserves time and pitch, unlike
+      // mapping the entire source across the allocated slot length.
+      const pos = src.from + n * buffer.sampleRate / sampleRate;
+      const j = Math.min(buffer.length - 1, Math.floor(pos));
+      const next = Math.min(buffer.length - 1, j + 1);
+      const fraction = Math.max(0, Math.min(1, pos - j));
+      const envelope = fade ? Math.min(1, (n + 1) / fade, (actual - 1 - n) / fade) : 1;
+      for (let c = 0; c < numChannels; c++) {
+        let value = 0;
+        const channels = numChannels === 1 ? buffer.numberOfChannels : 1;
+        for (let ch = 0; ch < channels; ch++) {
+          const data = sourceChannels[numChannels === 1 ? ch : Math.min(c, buffer.numberOfChannels - 1)];
+          value += data[j] * (1 - fraction) + data[next] * fraction;
         }
+        value = value / channels * loudnessGain * envelope;
+        if (!Number.isFinite(value)) throw new Error(`Signal non fini, pad ${i + 1}.`);
+        rendered[c][n] = value;
+        peak = Math.max(peak, Math.abs(value));
       }
     }
-  }
+    // Uniform attenuation of the whole pad, before clipping. Headroom also
+    // accounts for the hardware-applied volume; volume=0 remains a mute.
+    const ceiling = Math.pow(10, -0.5 / 20);
+    const attenuation = peak > 0 ? Math.min(1, ceiling / (peak * Math.max(1, volume))) : 1;
+    for (let c = 0; c < numChannels; c++) {
+      const pcm = exportBuffer.getChannelData(c);
+      const preview = audioBuffer.getChannelData(c);
+      for (let n = 0; n < actual; n++) {
+        const value = rendered[c][n] * attenuation;
+        pcm[start + n] = value;
+        preview[start + n] = value * volume;
+      }
+    }
+    return calculated;
+  });
+  return { audioBuffer, exportBuffer, calculatedSlices, truncatedPads };
+}
 
-  return {
-    audioBuffer: compositeBuffer,
-    calculatedSlices,
-  };
+/** A structural patch is not necessarily a playable kit. Export gates use
+ * the rendered PCM and marker positions; intentional individual mutes are
+ * allowed, but missing/empty sources and an entirely silent kit are refused. */
+export function inspectOp1Kit(buffer: AudioBuffer, slices: Op1DrumSlice[]) {
+  const missingPads: number[] = [];
+  const silentPads: number[] = [];
+  let audible = 0;
+  const distinctSources = new Set<string>();
+  const bufferIds = new Map<AudioBuffer, number>();
+  for (let i = 0; i < 24; i++) {
+    const slice = slices[i];
+    const source = slice?.audioBuffer ?? slice?.sampleItem?.audioBuffer;
+    if (!source || slice.endSec <= slice.startSec) { missingPads.push(i + 1); continue; }
+    if (!bufferIds.has(source)) bufferIds.set(source, bufferIds.size + 1);
+    distinctSources.add(`${slice.sampleItem?.diskPath ?? slice.sampleItem?.id ?? `buffer-${bufferIds.get(source)}`}::${slice.sourceStartSec ?? 0}:${slice.sourceEndSec ?? source.duration}`);
+    let peak = 0;
+    const start = Math.max(0, Math.round(slice.startSec * buffer.sampleRate));
+    const end = Math.min(buffer.length, Math.round(slice.endSec * buffer.sampleRate));
+    const channels = Array.from({ length: buffer.numberOfChannels }, (_, c) => buffer.getChannelData(c));
+    // The exported hardware PCM is mono; phase cancellation is treated as
+    // silence even when the stereo preview has energy in both channels.
+    for (let n = start; n < end; n++) peak = Math.max(peak, Math.abs(channels.reduce((sum, data) => sum + data[n], 0) / channels.length));
+    if (!Number.isFinite(peak) || peak < 1 / 32768) {
+      if (slice.volume !== 0) silentPads.push(i + 1);
+    } else audible++;
+  }
+  const problems = [
+    ...(missingPads.length ? [`Pads sans source: ${missingPads.join(', ')}`] : []),
+    ...(silentPads.length ? [`Pads sans signal: ${silentPads.join(', ')}`] : []),
+    ...(!audible ? ['Kit sans signal audible.'] : []),
+    ...(distinctSources.size < 6 ? [`${distinctSources.size}/6 sources ou tranches distinctes minimales.`] : []),
+  ];
+  return { ready: problems.length === 0, missingPads, silentPads, audible, distinct: distinctSources.size, problems };
 }
 
 // ===== encodeOp1AiffPatch =====
@@ -334,8 +330,8 @@ export function autoPopulate24Op1Slots(samples: SampleItem[]): Op1DrumSlice[] {
 /**
  * The convention table of a finished kit: one sequencer line, one pad, read
  * off the composite as it ships. The workshop measures the audio between the
- * markers in the file — the stitcher compresses sounds to fit the twelve
- * seconds, and compression moves durations and pitch, so a table computed
+ * markers in the file — the stitcher may trim tails to fit the twelve
+ * seconds, so a table computed
  * from the source buffers would describe a kit that no longer exists. This
  * reads the same thing the reference reads: the slice of the composite
  * between `startSec` and `endSec`, per pad.

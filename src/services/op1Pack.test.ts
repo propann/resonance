@@ -4,6 +4,7 @@ import {
   coverFileName,
   coverRelPath,
   materializePack,
+  requireReadyPack,
   packFileName,
   packFromSlices,
   validatePack,
@@ -148,5 +149,41 @@ describe('pochette (cover) du pack', () => {
   it('coverFileName / coverRelPath nomment selon le format vendeur', () => {
     expect(coverFileName('AZ_808_KIT')).toBe('AZ_808_KIT.jpg');
     expect(coverRelPath('AZ_808_KIT')).toBe('03_HARDWARE/OP-1_DRUM_PATCHES/covers/AZ_808_KIT.jpg');
+  });
+});
+
+
+describe('pack v2 quality and editing', () => {
+  it('retains the original v1 reader while v2 roundtrips pad settings into APPL', async () => {
+    const edit = { ...sliceWithSource(0, 'audit/tone.wav'), pitch: 7, reverse: true, playmode: 1 as const, volume: 1234,
+      sourceStartSec: .05, sourceEndSec: .2 };
+    const pack = packFromSlices('AUDIT', [edit], convention, null);
+    expect(pack.version).toBe(2);
+    expect(pack.pads[0]).toMatchObject({ pitch: 7, reverse: true, playmode: 1, volume: 1234, sourceStartSec: .05, sourceEndSec: .2 });
+    const mat = await materializePack(pack, async () => tone(.5), fakeBuffer);
+    expect(mat.slices[0]).toMatchObject({ pitch: 7, reverse: true, playmode: 1, volume: 1234, sourceStartSec: .05, sourceEndSec: .2 });
+    expect(mat.slices[0].endSec).toBeCloseTo(.15, 5);
+    const meta = readOp1PatchMeta(await mat.aif.arrayBuffer());
+    expect((meta.json as any).pitch[0]).toBe(7);
+    expect((meta.json as any).volume[0]).toBe(1234);
+    expect(validatePack({ ...pack, version: 1 })).toEqual([]);
+    expect(validatePack({ ...pack, pads: [{ ...pack.pads[0], volume: NaN }] }).length).toBeGreaterThan(0);
+  });
+  it('does not confuse a structurally valid silence patch with a ready kit', async () => {
+    const pack = packFromSlices('AUDIT', Array.from({ length: 24 }, (_, i) => sliceWithSource(i, `audit/${i}.wav`)), convention, null);
+    const mat = await materializePack(pack, async () => { throw new Error('missing'); }, fakeBuffer);
+    expect(mat.missing).toHaveLength(24);
+    const meta = readOp1PatchMeta(await mat.aif.arrayBuffer());
+    expect(meta.conforms).toBe(true);
+    expect(mat.quality.ready).toBe(false);
+    expect(() => requireReadyPack(mat)).toThrow('Kit incomplet');
+  });
+  it('loads one source once even if aliased; 24 names are not six distinct sources', async () => {
+    const pack = packFromSlices('AUDIT', Array.from({ length: 24 }, (_, i) => sliceWithSource(i, 'audit/one.wav')), convention, null);
+    let reads = 0;
+    const mat = await materializePack(pack, async () => { reads++; return tone(.2); }, fakeBuffer);
+    expect(reads).toBe(1);
+    expect(mat.quality.distinct).toBe(1);
+    expect(() => requireReadyPack(mat)).toThrow('Kit incomplet');
   });
 });

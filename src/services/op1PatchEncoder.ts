@@ -1,9 +1,11 @@
 import { SampleItem, SampleType } from '../types/sample';
 import { audioEngine } from './audioEngine';
+import { requireLoadedSample, type SampleAudioResolver } from './sampleAudioResolver';
 import { audioBufferToWavBlob } from './audioConverter';
 import {
   autoPopulate24Op1Slots,
   buildOp1Composite,
+  inspectOp1Kit,
   encodeOp1AiffPatch,
   kitConventionFromSlices,
   OP1_DEFAULT_CATEGORIES,
@@ -70,7 +72,9 @@ export async function buildOp1DrumBuffer(
   }
 ): Promise<{
   audioBuffer: AudioBuffer;
+  exportBuffer: AudioBuffer;
   calculatedSlices: Op1DrumSlice[];
+  truncatedPads: number[];
 }> {
   return buildOp1Composite(slices, {
     useMono: options?.useMono,
@@ -221,9 +225,11 @@ export async function batchGenerateOp1Kits(
     kitsCount?: number;
     loudnessMatch?: boolean;
     useMono?: boolean;
+    resolveAudio?: SampleAudioResolver;
   },
   onProgress?: (progress: number, currentKit: string) => void
 ): Promise<Blob> {
+  if (!samples.length) throw new Error('Aucun son pour les kits.');
   const zip = new JSZip();
   const folder = zip.folder('OP-1_Drum_Kits') || zip;
 
@@ -242,19 +248,23 @@ export async function batchGenerateOp1Kits(
     if (kitSliceSamples.length === 0 && k > 0) break;
 
     const kitName = `${options.packName}_Kit_${String(k + 1).padStart(2, '0')}`;
-    const slots = autoPopulate24Op1Slots(kitSliceSamples.length > 0 ? kitSliceSamples : samples);
+    const loaded: SampleItem[] = [];
+    for (const sample of kitSliceSamples) loaded.push(await (options.resolveAudio ?? requireLoadedSample)(sample));
+    const slots = autoPopulate24Op1Slots(loaded);
 
     if (onProgress) {
       onProgress(Math.round(((k + 0.5) / kitCount) * 100), kitName);
     }
 
-    const { audioBuffer, calculatedSlices } = await buildOp1DrumBuffer(slots, {
+    const { audioBuffer, exportBuffer, calculatedSlices } = await buildOp1DrumBuffer(slots, {
       useMono: options.useMono,
       loudnessMatch: options.loudnessMatch ?? true,
       maxTotalDurationSec: OP1_MAX_DRUM_SEC,
     });
 
-    const aiffBlob = encodeOp1AiffPatch(audioBuffer, calculatedSlices, kitName);
+    const quality = inspectOp1Kit(audioBuffer, calculatedSlices);
+    if (!quality.ready) throw new Error(`${kitName}: ${quality.problems.join('; ')}`);
+    const aiffBlob = encodeOp1AiffPatch(exportBuffer, calculatedSlices, kitName);
     folder.file(`${kitName}.aif`, aiffBlob);
 
     // The kit's table for the sequencer, read off the layout as it ships.
