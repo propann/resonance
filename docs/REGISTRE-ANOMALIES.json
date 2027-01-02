@@ -6,17 +6,14 @@
   "auditSha": "eb2ed9a4400988bd1f1ca4d0a39eae545a681858",
   "mainObserved": "8cf0b6adbbf824281a2df94cc21a2e706ab15cef",
   "counts": {
-    "OUVERT": 51,
-    "CORRIGE_CANDIDAT": 49,
+    "OUVERT": 49,
+    "CORRIGE_CANDIDAT": 51,
     "PARTIEL": 7,
     "A_QUALIFIER": 8,
     "HISTORIQUE": 9,
     "ROADMAP": 3
   },
-  "openP0": [
-    "N19",
-    "N20"
-  ],
+  "openP0": [],
   "lots": {
     "0": "Historique et roadmap",
     "1": "Conservation et sûreté des mutations",
@@ -1290,30 +1287,32 @@
       "id": "N19",
       "priority": "P0",
       "lot": 3,
-      "status": "OUVERT",
-      "evidence": "Reproduction services réels avec horloge/driver factice (audit 03)",
+      "status": "CORRIGE_CANDIDAT",
+      "evidence": "reproduction drivers factices + preuve verte LOT 07 (2027-01-02)",
       "problem": "Micro factice acquis puis constructeur MediaRecorder échoue : track.stop absent.",
       "closure": "Finally de toutes pistes/nœuds/timers, erreur visible, test chaque exception.",
       "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/components/AudioRecorderModal.tsx",
       "proof": "AUDIT-LECTURE-EDITION-MIDI-2027-01-01.md",
       "related": [
         "Q08",
-        "N20"
+        "N20",
+        "RAPPORT-LOT07-MICRO-2027-01-02.md"
       ]
     },
     {
       "id": "N20",
       "priority": "P0",
       "lot": 3,
-      "status": "OUVERT",
-      "evidence": "Reproduction services réels avec horloge/driver factice (audit 03)",
+      "status": "CORRIGE_CANDIDAT",
+      "evidence": "reproduction drivers factices + preuve verte LOT 07 (2027-01-02)",
       "problem": "Autorisation micro fictive résolue après fermeture : capture démarre, piste non arrêtée.",
       "closure": "Session d'acquisition annulable, aucun démarrage tardif, arrêt tracks et minuteurs.",
       "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/components/AudioRecorderModal.tsx",
       "proof": "AUDIT-LECTURE-EDITION-MIDI-2027-01-01.md",
       "related": [
         "N19",
-        "Q08"
+        "Q08",
+        "RAPPORT-LOT07-MICRO-2027-01-02.md"
       ]
     },
     {
@@ -1776,5 +1775,9 @@
   "lot6": {
     "branch": "fix/qualite-conservation",
     "note": "N13 resampling réel vers 44,1 kHz aux encodeurs OP-1 (taux invalide refusé), N14 conforme exige SSND complet + aucune erreur, N15 porte assertAudibleExport sur quick-kit (brouillon materializePack inchangé). Tests: lot06 10/10, op1Pack 9/9, vitest 430/430, node --test 7/7, typecheck/lint 0 err, build OK."
+  },
+  "lot7": {
+    "branch": "fix/qualite-conservation",
+    "note": "N19/N20 via micSession (session à token, cleanup finally, aucun démarrage tardif). AudioRecorderModal câblé dessus. Tests: micSession 7/7, vitest 437/437, node --test 7/7, typecheck/lint 0 err, build OK. openP0 = []."
   }
 }

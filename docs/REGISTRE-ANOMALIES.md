@@ -283,3 +283,12 @@ N14 (readOp1PatchMeta : conforme exige !error + SSND présent et complet vs fram
 N15 (porte commune assertAudibleExport sur la voie quick-kit/moteur : kit 100 % silencieux jamais exporté en AIF « conforme » ; brouillon materializePack conservé, non-ready).
 Restent ouverts : P0 N19/N20 (micro) ; puis P1 transport/MIDI/rack, E12, E03, E15…
 Rapport : docs/RAPPORT-LOT06-EXPORT-OP1-2027-01-02.md. Suites : vitest 430/430, node --test 7/7, typecheck/lint 0 err, build OK.
+
+## LOT 07 — microphone : session annulable, sans fuite (fix/qualite-conservation, 2027-01-02)
+
+Corrigés et prouvés (drivers factices, src/services/micSession.test.ts 7/7) :
+N19 (toute exception après getUserMedia libère pistes + recorder + timers — finally commun via micSession),
+N20 (stop/dispose pendant l’attente de permission invalide la session : aucun démarrage tardif, tracks arrêtées).
+AudioRecorderModal câblé sur createMicSession. **openP0 = [] : tous les P0 sont CORRIGE_CANDIDAT.**
+Restent ouverts : P1/P2 (transport N07–N12, waveform/MIDI N16–N18, rack N21–N23/N25/N26, E12, E03, E15, UI-Axx/Qxx/Dxx…).
+Rapport : docs/RAPPORT-LOT07-MICRO-2027-01-02.md. Suites : vitest 437/437, node --test 7/7, typecheck/lint 0 err, build OK.

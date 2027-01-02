@@ -16,6 +16,7 @@ import {
   assignEp133Slot,
 } from '../services/audioAnalyzer';
 import { audioBufferToWavBlob } from '../services/audioConverter';
+import { createMicSession, type MicRecorderLike, type MicSession } from '../services/micSession';
 
 interface AudioRecorderModalProps {
   isOpen: boolean;
@@ -34,9 +35,11 @@ export const AudioRecorderModal: React.FC<AudioRecorderModalProps> = ({
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [sampleName, setSampleName] = useState<string>('Mic_Recording_01');
 
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const sessionRef = useRef<MicSession | null>(null);
+  const startTimeRef = useRef<number>(0);
+  const isOpenRef = useRef(isOpen);
+  isOpenRef.current = isOpen;
   const audioChunksRef = useRef<Blob[]>([]);
-  const timerRef = useRef<number | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const animationFrameRef = useRef<number | null>(null);
@@ -50,60 +53,63 @@ export const AudioRecorderModal: React.FC<AudioRecorderModalProps> = ({
   }, [isOpen]);
 
   const startRecording = async () => {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const ctx = audioEngine.getAudioContext();
-      const source = ctx.createMediaStreamSource(stream);
-      const analyser = ctx.createAnalyser();
-      analyser.fftSize = 256;
-      source.connect(analyser);
-      analyserRef.current = analyser;
-
-      mediaRecorderRef.current = new MediaRecorder(stream);
-      audioChunksRef.current = [];
-
-      mediaRecorderRef.current.ondataavailable = (e) => {
-        if (e.data.size > 0) {
-          audioChunksRef.current.push(e.data);
-        }
-      };
-
-      mediaRecorderRef.current.onstop = async () => {
-        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
-        const arrayBuf = await audioBlob.arrayBuffer();
-        try {
-          const decoded = await ctx.decodeAudioData(arrayBuf);
-          setRecordedBuffer(decoded);
-        } catch (err) {
-          console.error('Error decoding recorded audio:', err);
-        }
-        stream.getTracks().forEach((track) => track.stop());
-      };
-
-      mediaRecorderRef.current.start(100);
-      setIsRecording(true);
-      setRecordingDuration(0);
-
-      const startTime = Date.now();
-      timerRef.current = window.setInterval(() => {
-        setRecordingDuration((Date.now() - startTime) / 1000);
-      }, 100);
-
-      // Start live visualizer
-      drawLiveScope();
-    } catch (err) {
-      console.error('Microphone access error:', err);
-      toast.error("Impossible d'accéder au microphone. Vérifiez les permissions.");
-    }
+    stopRecording();
+    // N19/N20: the whole acquisition lifecycle lives in the cancellable
+    // session — tracks, recorder and timers are always released, and a
+    // permission resolving after close never starts a late capture.
+    const session = createMicSession(
+      {
+        getUserMedia: () => navigator.mediaDevices.getUserMedia({ audio: true }),
+        createRecorder: (stream) => new MediaRecorder(stream as unknown as MediaStream) as unknown as MicRecorderLike,
+      },
+      {
+        onStream: (stream) => {
+          const ctx = audioEngine.getAudioContext();
+          const source = ctx.createMediaStreamSource(stream as unknown as MediaStream);
+          const analyser = ctx.createAnalyser();
+          analyser.fftSize = 256;
+          source.connect(analyser);
+          analyserRef.current = analyser;
+          drawLiveScope();
+        },
+        onChunk: (data) => {
+          if (data.size > 0) audioChunksRef.current.push(data as unknown as Blob);
+        },
+        onStopped: async () => {
+          const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+          const arrayBuf = await audioBlob.arrayBuffer();
+          try {
+            const decoded = await audioEngine.getAudioContext().decodeAudioData(arrayBuf);
+            setRecordedBuffer(decoded);
+          } catch (err) {
+            console.error('Error decoding recorded audio:', err);
+          }
+        },
+        onTick: () => {
+          setRecordingDuration((Date.now() - startTimeRef.current) / 1000);
+        },
+        onError: (err) => {
+          console.error('Microphone access error:', err);
+          toast.error("Impossible d'accéder au microphone. Vérifiez les permissions.");
+        },
+      }
+    );
+    sessionRef.current = session;
+    audioChunksRef.current = [];
+    startTimeRef.current = Date.now();
+    setRecordingDuration(0);
+    const started = await session.start();
+    setIsRecording(started && isOpenRef.current);
   };
 
   const stopRecording = () => {
-    if (mediaRecorderRef.current && isRecording) {
-      mediaRecorderRef.current.stop();
-      setIsRecording(false);
-      if (timerRef.current) clearInterval(timerRef.current);
-      if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
+    const session = sessionRef.current;
+    if (session) {
+      session.stop(); // pistes + recorder + timers libérés, session invalidée (N19/N20)
+      sessionRef.current = null;
     }
+    setIsRecording(false);
+    if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
   };
 
   const drawLiveScope = () => {
