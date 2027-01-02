@@ -2,7 +2,7 @@
  * Une frappe est-elle jouable sur un pad ? Mesuré sur le son lui-même : départ
  * de l'attaque, montée, queue utile, deuxième coup. Le nom ne dit rien de tout ça.
  */
-import type { DrumKind, SoundMeasurement } from './op1KitPlacement';
+import { KIND_TYPE, type DrumKind, type SoundMeasurement } from './op1KitPlacement';
 
 export interface Hit {
   /** Première image utile : juste avant l'attaque, le silence de tête est sauté. */
@@ -19,8 +19,9 @@ export interface Hit {
 /** Durée confortable par sorte de son : 24 pads se partagent 12 secondes. */
 export const COMFORT_SEC: Record<DrumKind, number> = {
   kick: 0.5, snare: 0.4, clap: 0.4, hihat: 0.15, 'open-hat': 0.5, cymbal: 1.1, percussion: 0.4,
+  rim: 0.25, shaker: 0.3, tom: 0.5, ride: 1, crash: 1.1,
 };
-const MAX_RISE_MS: Record<DrumKind, number> = { kick: 25, snare: 20, clap: 35, hihat: 15, 'open-hat': 30, cymbal: 50, percussion: 25 };
+const MAX_RISE_MS: Record<DrumKind, number> = { kick: 25, snare: 20, clap: 35, hihat: 15, 'open-hat': 30, cymbal: 50, percussion: 25, rim: 15, shaker: 50, tom: 25, ride: 50, crash: 50 };
 const MAX_HEAD_SEC = 0.1;
 const STEP_SEC = 0.002;
 
@@ -59,7 +60,7 @@ export function hitProblem(hit: Hit, kind: DrumKind, rate: number): string | nul
   if (hit.start / rate > MAX_HEAD_SEC) return 'départ trop tardif';
   if (hit.riseMs > MAX_RISE_MS[kind]) return 'attaque trop lente';
   if (hit.repeats) return 'plusieurs coups';
-  if (hit.usefulSec > COMFORT_SEC[kind] * (kind === 'percussion' ? 4.6 : 3)) return 'trop long pour un pad';
+  if (hit.usefulSec > COMFORT_SEC[kind] * (KIND_TYPE[kind] === 'percussion' ? 1.84 / COMFORT_SEC[kind] : 3)) return 'trop long pour un pad';
   return null;
 }
 

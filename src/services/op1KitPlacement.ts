@@ -95,11 +95,11 @@ export interface KitConvention {
  */
 export const ROLE_PADS: Record<ConventionRole, number> = {
   kick: 1,
-  snare: 4,
+  snare: 3,
   clap: 6,
-  chat: 8,
-  ohat: 10,
-  tom: 12,
+  tom: 8,
+  chat: 9,
+  ohat: 11,
 };
 
 /**
@@ -118,32 +118,37 @@ export const ROLE_FAMILIES: Record<ConventionRole, Op1SoundFamily[]> = {
 };
 
 /**
- * The zone each of the 24 pads asks for, low to high — mirror of
- * OP1_DEFAULT_CATEGORIES in op1Composite.ts (kick zone low, snare, clap, hats,
- * cymbal, percs, toms, then a second round of drums). This is THE placement
- * convention for every kit we fabricate (fabrique CLI, app auto-arrange,
- * patch encoder — all go through planKitPlacement); the tests lock it.
+ * Les 24 places, relevées le 02/01/2027 sur les 14 kits échantillonnés du
+ * firmware officiel 246 (docs/CONVENTION-KITS.md). Touches 1 à 16 : l'ordre
+ * d'usine. Touches 17 à 24 : libres en usine, surtout des percussions.
  */
 export const PAD_SUGGESTED_FAMILY: Op1SoundFamily[] = [
-  'grave', 'grave', 'grave', // kicks 1-3
-  'grave-médium', 'grave-médium', // snares
-  'médium bruité', 'médium bruité', // claps
-  'aigu court', 'aigu court', 'aigu long', // hats c/c/o
-  'aigu long', // cymbal
-  'perc', 'perc', 'perc', // percs
-  'perc', 'perc', // toms 1-2
-  'grave', 'grave-médium', 'médium bruité', // kick 4, snare 3, clap 3
-  'aigu court', 'aigu long', // hats c/o
-  'aigu long', 'aigu long', // ride, cymbal
-  'perc', // perc 4
+  'grave', 'grave', // kicks
+  'grave-médium', 'grave-médium', // caisses claires
+  'médium bruité', // rimshot
+  'médium bruité', // clap
+  'aigu court', // tambourin
+  'perc', 'aigu court', 'perc', 'aigu long', 'perc', // tom, charleston fermé, tom, ouvert, tom
+  'perc', 'aigu long', 'perc', 'aigu long', // perc, ride, perc, crash
+  'perc', 'perc', 'perc', 'perc', 'perc', 'perc', 'perc', 'perc',
 ];
 
 /** Le son de batterie demandé par chaque pad : un kit de batterie ne contient que de la batterie. */
-export type DrumKind = 'kick' | 'snare' | 'clap' | 'hihat' | 'open-hat' | 'cymbal' | 'percussion';
+export type DrumKind = 'kick' | 'snare' | 'rim' | 'clap' | 'hihat' | 'open-hat' | 'cymbal' | 'ride' | 'crash' | 'percussion' | 'shaker' | 'tom';
 export const PAD_KIND: DrumKind[] = [
-  'kick', 'kick', 'kick', 'snare', 'snare', 'clap', 'clap', 'hihat', 'hihat', 'open-hat', 'cymbal', 'percussion',
-  'percussion', 'percussion', 'percussion', 'percussion', 'kick', 'snare', 'clap', 'hihat', 'open-hat', 'cymbal', 'cymbal', 'percussion',
+  'kick', 'kick', 'snare', 'snare', 'rim', 'clap', 'shaker', 'tom', 'hihat', 'tom', 'open-hat', 'tom',
+  'percussion', 'ride', 'percussion', 'crash',
+  'percussion', 'percussion', 'percussion', 'percussion', 'percussion', 'percussion', 'percussion', 'percussion',
 ];
+/** Crête de chaque sorte de son dans un kit fini (dB) : l'équilibre médian des kits d'usine, kick et caisse claire devant. */
+export const KIND_PEAK_DBFS: Record<DrumKind, number> = {
+  kick: -1.5, snare: -1, rim: -3.5, clap: -3.5, tom: -4, percussion: -4.5, 'open-hat': -6, hihat: -6.5, shaker: -7, cymbal: -7, crash: -7, ride: -7.5,
+};
+/** Le rayon de la bibliothèque où chercher chaque sorte de son. */
+export const KIND_TYPE: Record<DrumKind, 'kick' | 'snare' | 'clap' | 'hihat' | 'cymbal' | 'percussion'> = {
+  kick: 'kick', snare: 'snare', rim: 'snare', clap: 'clap', hihat: 'hihat', 'open-hat': 'hihat',
+  cymbal: 'cymbal', ride: 'cymbal', crash: 'cymbal', percussion: 'percussion', shaker: 'percussion', tom: 'percussion',
+};
 /** Sans charleston nommé « ouvert », le plus long en tient lieu à partir de cette durée. */
 const OPEN_HAT_MIN_MS = 200;
 
@@ -539,8 +544,8 @@ export function planKitPlacement(sounds: PlaceableSound[]): {
 
   // Role sounds land on their documented pads. The global convention picks
   // each role's best sound; when that sound is not from the role pad's zone
-  // family (a tom landing as a second kick on pad 12), the role re-picks from
-  // its own zone family — a tom is a perc on pad 12 — and only keeps the
+  // family (a tom landing as a second kick on pad 8), the role re-picks from
+  // its own zone family — a tom is a perc on pad 8 — and only keeps the
   // global pick when the zone has nothing to offer.
   const roles = assignConventionPads(measured);
   const placed = new Set<string>();
@@ -549,6 +554,14 @@ export function planKitPlacement(sounds: PlaceableSound[]): {
   for (const index of new Set([...rolePads, ...PAD_KIND.keys()])) {
     const kind = PAD_KIND[index];
     let pool = sounds.filter((s) => s.kind === kind && !placed.has(s.id));
+    // Une ride, un tom ou un rimshot non nommé : un autre son du même rayon, jamais d'un autre.
+    if (!pool.length && (kind === 'ride' || kind === 'crash')) {
+      pool = sounds
+        .filter((s) => s.kind === 'cymbal' && !placed.has(s.id))
+        .sort((a, b) => (b.measurement?.ms ?? 0) - (a.measurement?.ms ?? 0));
+    } else if (!pool.length && (kind === 'tom' || kind === 'shaker' || kind === 'rim' || kind === 'percussion')) {
+      pool = sounds.filter((s) => s.kind && KIND_TYPE[s.kind] === KIND_TYPE[kind] && !placed.has(s.id));
+    }
     if (!pool.length && kind === 'open-hat') {
       pool = sounds
         .filter((s) => s.kind === 'hihat' && !placed.has(s.id) && (s.measurement?.ms ?? 0) >= OPEN_HAT_MIN_MS)
@@ -585,6 +598,11 @@ export function planKitPlacement(sounds: PlaceableSound[]): {
       placed.add(chosen.id);
     }
   }
+
+  // Les trois toms montent du grave vers l'aigu.
+  const tomPads = [...PAD_KIND.keys()].filter((i) => PAD_KIND[i] === 'tom' && pads[i]);
+  const pitchOf = (id: string) => sounds.find((s) => s.id === id)?.measurement?.dominant ?? 0;
+  tomPads.map((i) => pads[i]!).sort((a, b) => pitchOf(a) - pitchOf(b)).forEach((id, n) => { pads[tomPads[n]] = id; });
 
   // Remaining pads are filled zone by zone — every pad gets a useful, real
   // sound of its own family, best candidate first. Only when a family runs
@@ -634,8 +652,8 @@ export function planKitPlacement(sounds: PlaceableSound[]): {
   });
   const convention = assignConventionPads(finalPads);
   // The shipped table documents the six sequencer lines as placed: each role
-  // keeps its documented pad (kick=1, snare=4, clap=6, chat=8, ohat=10,
-  // tom=12) whenever that pad is filled — the pads were arranged for exactly
+  // keeps its documented pad (kick=1, snare=3, clap=6, tom=8, chat=9,
+  // ohat=11) whenever that pad is filled — the pads were arranged for exactly
   // this. Evidence follows the sound that sits on the pad.
   for (const role of CONVENTION_ROLES) {
     const padIndex = ROLE_PADS[role] - 1;

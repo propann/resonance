@@ -32,7 +32,7 @@ it('connects actual non-destructive transient regions to a review-only OG kit pl
     ...candidates,{...candidates[0],source:'anti.wav',sourceSha256:sha(encodeWav24([left,anti.getChannelData(1)],rate)),
       pcmSha256:sha(new Uint8Array(4)),monoAcPeak:0},
   ]});
-  expect(p.placed).toBe(3);expect(p.pads.filter(p=>p.candidate).map(p=>p.pad)).toEqual([1,4,6]);
+  expect(p.placed).toBe(3);expect(p.pads.filter(p=>p.candidate).map(p=>p.pad)).toEqual([1,3,6]);
   expect(p.rejected).toHaveLength(1);
   expect(p.mode).toBe('review-only');
   expect(sha(encodeWav24([left,right],rate))).toBe(origin);

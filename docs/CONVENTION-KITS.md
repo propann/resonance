@@ -7,32 +7,38 @@ marqueurs en ticks `× 12,0 / 2³¹`, chunk `APPL/op-1` drum_version 2) + un
 `.pack.json` (sources des pads) + une `convention-pads.json` (table du
 séquenceur `rythmes`).
 
-## Remplissage des 24 pads (règle pro, inspirée des kits concurrents)
+## Les kits d'usine, modèle de notre ordre (02/01/2027)
 
-Les 24 pads sont remplis **par zones de familles**, du grave vers l'aigu
-(miroir de `OP1_DEFAULT_CATEGORIES` dans `src/services/op1Composite.ts`) :
+Relevé sur le firmware officiel 246 : 24 kits, dont 14 faits d'échantillons. Chaque touche a été mesurée et écoutée par l'IA (336 sons) ; aucune écoute humaine. Aucun son d'usine n'est copié ici.
 
-| Pads (1-based) | Zone | Famille visée |
+| Touche | Trouvé en usine | Durée médiane |
 |---|---|---|
-| 1–3 | Kicks | `grave` |
-| 4–5 | Snares | `grave-médium` |
-| 6–7 | Claps | `médium bruité` |
-| 8–10 | Hi-hats (fermé ×2, ouvert) | `aigu court` / `aigu long` |
-| 11 | Cymbale | `aigu long` |
-| 12–14 | Percussions | `perc` |
-| 15–16 | Toms | `perc` |
-| 17–19 | Kick, caisse claire, clap | `grave`, `grave-médium`, `médium bruité` |
-| 20–21 | Charleston fermé, ouvert | `aigu court`, `aigu long` |
-| 22–23 | Cymbales | `aigu long` |
-| 24 | Percussion | `perc` |
+| 1, 2 | kick (14/14) | 322 et 377 ms |
+| 3, 4 | caisse claire (11/14 et 9/14) | 280 et 240 ms |
+| 5 | frappe courte, rimshot | 165 ms |
+| 6 | clap (13/14) | 231 ms |
+| 7 | tambourin, shaker : son aigu (13/14) | 272 ms |
+| 8, 10, 12 | toms, ou autre charleston | – |
+| 9 | charleston fermé (14/14) | 157 ms |
+| 11 | charleston ouvert, son aigu (13/14) | 299 ms |
+| 13, 15 | percussion, variable | – |
+| 14 | ride, le plus souvent | 836 ms |
+| 16 | crash, le plus souvent | 968 ms |
+| 17 à 24 | variable, surtout percussion ; parfois basse ou son joué | 250 à 450 ms |
+
+Un kit d'usine dure de 5,75 à 11,4 s : il ne remplit pas toujours les 12 s. Kicks et caisses claires sont les plus forts (crête vers -0,3 à -1,5 dB), les charlestons plus bas (-6,5 dB), les cymbales aussi (-7 dB).
+
+## Remplissage des 24 pads
+
+L'ordre est dans `PAD_KIND` (`src/services/op1KitPlacement.ts`), le tableau complet dans [CONVENTION.md §4](../CONVENTION.md).
 
 **Un kit de batterie ne contient que de la batterie** (`isDrumSound`, `PAD_KIND`). Le bon instrument va d'abord sur le bon pad ; les règles suivantes ne servent que s'il en manque. La fabrique vérifie en plus le nom et la mesure de chaque son, et ne remplace rien sans garder l'ancienne version dans `anciens/`. `--batterie --sortie <dossier>` prépare les kits hors de la bibliothèque.
 
 Règles, dans l'ordre (`planKitPlacement`) :
 
 1. **Les 6 lignes du séquenceur** (`kick, snare, chat, ohat, clap, tom`) sont
-   mesurées et placées sur leurs pads documentés `ROLE_PADS` (kick=1, snare=4,
-   clap=6, chat=8, ohat=10, tom=12) — jamais au hasard.
+   mesurées et placées sur leurs pads documentés `ROLE_PADS` (kick=1, snare=3,
+   clap=6, tom=8, chat=9, ohat=11) — jamais au hasard.
 2. **Chaque pad restant reçoit un son réel et utile de sa famille de zone**,
    meilleur candidat d'abord ; si la famille est épuisée, la famille la plus
    proche qui a encore des sons.
@@ -55,7 +61,7 @@ Quel que soit l'outil qui fabrique un kit — CLI `fabrique-pack-batterie.mts`,
 rangement auto du kit builder dans l'app (`autoPopulate24Op1Slots`), ou
 l'encodeur de patch (`op1PatchEncoder`) — tous passent par
 `planKitPlacement` (`src/services/op1KitPlacement.ts`) et donc par
-**`PAD_SUGGESTED_FAMILY`**, la table des zones ci-dessus, exportée et testée
+**`PAD_SUGGESTED_FAMILY`**, la table des zones, exportée et testée
 (`op1KitPlacement.test.ts` : « zone convention (locked) » vérifie la table des
 24 zones, la cohérence avec `ROLE_PADS`, et qu'un kit synthétique atterrit
 zone par zone, 24/24 pads remplis). `fabrique --check` revérifie la structure.
@@ -70,9 +76,9 @@ zone par zone, 24/24 pads remplis). `fabrique --check` revérifie la structure.
   `planOp1Slots` transmet toujours cette famille déclarée à `planKitPlacement`
   (même quand le buffer est mesuré), et chaque rôle est repioché dans la
   famille de son propre pad si le choix global dérape (un tom reste une perc
-  sur le pad 12, jamais une deuxième grosse caisse).
-- **La table de convention livrée vaut les pads de rôles** : kick=1, snare=4,
-  clap=6, chat=8, ohat=10, tom=12 dès que le pad est rempli, preuve mesurée sur
+  sur les pads 8, 10 et 12, jamais une deuxième grosse caisse).
+- **La table de convention livrée vaut les pads de rôles** : kick=1, snare=3,
+  clap=6, tom=8, chat=9, ohat=11 dès que le pad est rempli, preuve mesurée sur
   la tranche de ce pad (`kitConventionFromSlices` et `planKitPlacement` appliquent
   la même règle — CLI, app et encodeur de patch restent alignés).
 - **Audit kit par kit** : `npx tsx tools/audit-kits-zones.mts <bibliothèque>`
@@ -103,42 +109,44 @@ Un nom et une famille justes ne suffisent pas. La fabrique mesure chaque son et 
 
 ## État de la gamme au 02/01/2027
 
-**30 kits refaits**, 24 sons différents chacun, sans écoute humaine. Les anciens sont dans `anciens/`. Mesure sur les kits d'essai : 47 attaques en retard ou lentes avant (31 kits), 0 après (30 kits).
+**29 kits refaits dans l'ordre et l'équilibre des kits d'usine**, 24 sons différents chacun, sans découpe et sans écoute humaine. Sur chacun, rimshot, toms, shaker, charleston ouvert, ride et crash portent ce nom dans leur fichier.
 
 | Kit | Sons du style ou parents |
 |---|---|
-| AZ_808_KIT | 14/24 |
-| AZ_HIPHOP_KIT | 24/24 |
-| AZ_LOFI_KIT | 17/24, vraies batteries comprises |
-| AZ_HOUSE_KIT | 24/24 |
-| AZ_HOUSE2_KIT | 24/24 |
-| AZ_TECH_HOUSE_KIT | 24/24 |
-| AZ_DISCO_KIT | 15/24 |
-| AZ_FUTURE_HOUSE_KIT | 19/24 |
+| AZ_808_KIT | 13/24 |
+| AZ_ACID_KIT | 20/24 |
+| AZ_ACOUSTIC_KIT | 15/24 |
+| AZ_BRUSHES_KIT | 13/24 |
+| AZ_CLUB_KIT | 22/24 |
+| AZ_DANCE_KIT | 19/24 |
+| AZ_DISCO_KIT | 14/24 |
+| AZ_DNB_KIT | 12/24 |
+| AZ_DUBSTEP_KIT | 18/24 |
+| AZ_ELECTRO_CLUB_KIT | 19/24 |
 | AZ_ELECTRO_KIT | 24/24 |
-| AZ_ELECTRO_CLUB_KIT | 24/24 |
-| AZ_TECHNO_KIT | 24/24 |
-| AZ_TECHNO2_KIT | 24/24 |
-| AZ_ACID_KIT | 24/24 |
-| AZ_DUBSTEP_KIT | 22/24 |
-| AZ_DNB_KIT | 14/24, vraies batteries comprises (1 seul son nommé drum'n'bass) |
-| AZ_LATIN_KIT | 12/24 |
-| AZ_REGGAE_KIT | 12/24 |
-| AZ_CLUB_KIT | 24/24 |
-| AZ_DANCE_KIT | 24/24 |
-| AZ_VUB_KIT | 19/24 |
-| AZ_CHIP_KIT | 15/24 |
-| AZ_SF_KIT | 21/24 |
-| AZ_JAZZ_KIT | 19/24 |
-| AZ_ACOUSTIC_KIT | 16/24 |
+| AZ_FUNK_KIT | 13/24 |
+| AZ_HIPHOP_KIT | 24/24 |
+| AZ_HOUSE2_KIT | 19/24 |
+| AZ_HOUSE_KIT | 24/24 |
+| AZ_JAZZ_KIT | 15/24 |
+| AZ_LATIN_KIT | 14/24 |
+| AZ_LOFI_KIT | 13/24 |
 | AZ_METAL_KIT | 18/24 |
-| AZ_PERC_KIT | 22/24 |
-| AZ_BRUSHES_KIT | 14/24 |
-| AZ_FUNK_KIT | 15/24 |
-| AZ_ROCK_KIT | 15/24 |
 | AZ_MIX_KIT | 24/24 |
+| AZ_PERC_KIT | 21/24 |
+| AZ_REGGAE_KIT | 14/24 |
+| AZ_ROCK_KIT | 13/24 |
+| AZ_SF_KIT | 16/24 |
+| AZ_TECHNO2_KIT | 19/24 |
+| AZ_TECHNO_KIT | 19/24 |
+| AZ_TECH_HOUSE_KIT | 18/24 |
+| AZ_VUB_KIT | 19/24 |
 
-**Sans découpe (02/01/2027)** : DnB, Lo-fi, Funk, Jazz, Percussions et Rock refaits avec des sons entiers. Reste AZ_FUTURE_HOUSE_KIT : 15 pads viennent encore de découpes.
+Un son dont le nom ne dit pas la famille (« Oneshots_34 ») n'entre que si l'IA entend d'abord cette famille.
+
+**AZ_CHIP_KIT** est dans le nouvel ordre, mais fait avant cette règle : l'IA n'y confirme que 4 sons du style, car un bip de console ressemble à une basse. À écouter.
+
+**AZ_FUTURE_HOUSE_KIT n'est pas refait** : sans découpes, il ne reste que 4 sons du style. Il garde l'ancien ordre et ne doit pas aller sur la machine.
 
 **10 kits non refaits** : moins de 12 sons du style. Ils gardent leur ancien contenu : Industriel, Garage, Trance, Toms, Salsa, Vinyle, Glitch, Dub, Synthwave, World. Pour les compléter : ajouter des sons de ce style, ou découper des boucles de batterie du style.
 

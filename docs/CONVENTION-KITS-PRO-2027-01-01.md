@@ -65,7 +65,7 @@ Conserver ROLE_PADS et PAD_SUGGESTED_FAMILY verrouillés. Ne pas remettre en cau
 
 Les noms de touches ci-dessous comptent à partir de C1 (note MIDI du premier pad dans l'application). Sur le clavier de l'OP-1, le pad 1 est un fa.
 
-**Les pads 15 à 24 ont changé** : ils portent maintenant de la batterie (toms, kick, caisse claire, clap, charlestons, cymbales, percussion), voir [CONVENTION.md §4](../CONVENTION.md). Les lignes 15 à 24 ci-dessous sont l'ancienne proposition.
+**Tableau remplacé le 02/01/2027.** L'ordre des touches est maintenant celui des kits d'usine : voir [CONVENTION.md §4](../CONVENTION.md). Le tableau ci-dessous est l'ancienne proposition, gardée pour l'historique.
 
 | Pad | Touche | Rôle | Choix sonore / utilité | Budget |
 |---:|---|---|---|---:|

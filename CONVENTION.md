@@ -1,6 +1,6 @@
 # Convention des sons, kits et patchs de Resonance
 
-**Version 3 · 01/01/2027. Ce document fait foi.** Si un autre texte du projet dit le contraire, c'est celui-ci qui a raison.
+**Version 4 · 02/01/2027. Ce document fait foi.** Si un autre texte du projet dit le contraire, c'est celui-ci qui a raison.
 Cible : **OP-1 original**. L'OP-1 Field et l'EP-133 ont d'autres formats (§6).
 
 Les tableaux sont écrits à partir du code. Pour changer une règle : modifier le code, lancer `npm run convention`, relire le résultat. Un test refuse tout écart entre le code, ce document et [`docs/convention-sons.json`](docs/convention-sons.json), la même chose lisible par un programme.
@@ -116,7 +116,7 @@ Les codes à trois lettres (`KCK`, `SNR`…) sont une option du renommage en mas
 - Le LUFS mesure le volume **ressenti**, selon la norme ITU-R BS.1770. Les cibles -18 et -14 sont **notre choix**, pas une norme.
 - Cette norme découpe le son en blocs de 400 ms. Un son plus court est mesuré d'un seul bloc : bon repère pour comparer, pas une valeur officielle.
 - Avant le 01/01/2027, le calcul sous-estimait beaucoup les sons graves. Les sons réglés avec lui portent un volume différent ; `verifier-tri` les compte à part.
-- Point de départ à l'oreille dans un kit : les six repères entre -6 et -3 dB de crête, les autres sons entre -12 et -6 dB. C'est un conseil, pas un motif de refus.
+- Dans un kit, chaque touche vise la crête de sa ligne au §4 (`KIND_PEAK_DBFS`) : kick et caisse claire devant, charlestons, shaker et cymbales derrière. C'est l'équilibre médian des kits d'usine. La fabrique et le remplissage automatique de l'application le font ; un écart de plus de 6 dB est signalé, pas refusé.
 
 ## 4. Kit batterie (OP-1 original)
 
@@ -124,36 +124,43 @@ Les codes à trois lettres (`KCK`, `SNR`…) sont une option du renommage en mas
 
 **Les pads** : de gauche à droite sur le clavier, qui commence sur un **fa** (F). Les ★ sont les six repères utilisés par le séquenceur de rythmes ; leur place ne bouge jamais.
 
+**L'ordre est celui des kits d'usine de l'OP-1** (firmware officiel 246), depuis la version 4. Une séquence créée sur un kit d'usine se rejoue donc sur un kit AZ : kick, caisse claire, clap et charlestons tombent sur les mêmes touches.
+
 <!-- convention:pads -->
-| Pad | Touche | Son attendu | Type | Repère | Kit d’usine OP-1 |
-| --- | --- | --- | --- | --- | --- |
-| 1 | F | Kick 1 | `kick` | ★ kick | Kick |
-| 2 | F# | Kick 2 | `kick` |  | Kick 2 |
-| 3 | G | Kick 3 | `kick` |  | Snare |
-| 4 | G# | Snare 1 | `snare` | ★ snare | Snare 2 |
-| 5 | A | Snare 2 | `snare` |  | Rimshot |
-| 6 | A# | Clap 1 | `clap` | ★ clap | Clap |
-| 7 | B | Clap 2 | `clap` |  | Tambourin |
-| 8 | C | Hi-Hat Closed 1 | `hihat` | ★ chat | libre |
-| 9 | C# | Hi-Hat Closed 2 | `hihat` |  | Hat fermé |
-| 10 | D | Hi-Hat Open 1 | `hihat` | ★ ohat | libre |
-| 11 | D# | Crash / Cymbal | `cymbal` |  | Hat ouvert |
-| 12 | E | Perc 1 | `percussion` | ★ tom | libre |
-| 13 | F | Perc 2 | `percussion` |  | libre |
-| 14 | F# | Perc 3 | `percussion` |  | Ride |
-| 15 | G | Tom 1 | `percussion` |  | libre |
-| 16 | G# | Tom 2 | `percussion` |  | Crash |
-| 17 | A | Kick 4 | `kick` |  | libre |
-| 18 | A# | Snare 3 | `snare` |  | libre |
-| 19 | B | Clap 3 | `clap` |  | libre |
-| 20 | C | Hi-Hat Closed 3 | `hihat` |  | Basse 1 |
-| 21 | C# | Hi-Hat Open 2 | `hihat` |  | Basse 2 |
-| 22 | D | Ride / Cymbal 2 | `cymbal` |  | Basse 3 |
-| 23 | D# | Cymbal 3 | `cymbal` |  | Basse 4 |
-| 24 | E | Perc 4 | `percussion` |  | Basse 5 |
+| Pad | Touche | Son attendu | Type | Repère | Crête | Kit d’usine OP-1 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | F | Kick 1 | `kick` | ★ kick | -1,5 dB | Kick 14/14 |
+| 2 | F# | Kick 2 | `kick` |  | -1,5 dB | Kick 14/14 |
+| 3 | G | Snare 1 | `snare` | ★ snare | -1 dB | Caisse claire 11/14 |
+| 4 | G# | Snare 2 | `snare` |  | -1 dB | Caisse claire 9/14 |
+| 5 | A | Rimshot | `snare` |  | -3,5 dB | Rimshot ou frappe courte |
+| 6 | A# | Clap | `clap` | ★ clap | -3,5 dB | Clap 13/14 |
+| 7 | B | Tambourin / Shaker | `percussion` |  | -7 dB | Tambourin, son aigu 13/14 |
+| 8 | C | Tom grave | `percussion` | ★ tom | -4 dB | Tom ou 2ᵉ charleston |
+| 9 | C# | Hi-Hat Closed | `hihat` | ★ chat | -6,5 dB | Charleston fermé 14/14 |
+| 10 | D | Tom médium | `percussion` |  | -4 dB | Tom ou 2ᵉ charleston |
+| 11 | D# | Hi-Hat Open | `hihat` | ★ ohat | -6 dB | Charleston ouvert, son aigu 14/14 |
+| 12 | E | Tom aigu | `percussion` |  | -4 dB | Tom ou 2ᵉ charleston |
+| 13 | F | Perc 1 | `percussion` |  | -4,5 dB | Percussion |
+| 14 | F# | Ride | `cymbal` |  | -7,5 dB | Ride, le plus souvent |
+| 15 | G | Perc 2 | `percussion` |  | -4,5 dB | Percussion |
+| 16 | G# | Crash | `cymbal` |  | -7 dB | Crash, le plus souvent |
+| 17 | A | Perc 3 | `percussion` |  | -4,5 dB | Libre, surtout percussion |
+| 18 | A# | Perc 4 | `percussion` |  | -4,5 dB | Libre, surtout percussion |
+| 19 | B | Perc 5 | `percussion` |  | -4,5 dB | Libre, surtout percussion |
+| 20 | C | Perc 6 | `percussion` |  | -4,5 dB | Libre, surtout percussion |
+| 21 | C# | Perc 7 | `percussion` |  | -4,5 dB | Libre, surtout percussion |
+| 22 | D | Perc 8 | `percussion` |  | -4,5 dB | Libre, surtout percussion |
+| 23 | D# | Perc 9 | `percussion` |  | -4,5 dB | Libre, surtout percussion |
+| 24 | E | Perc 10 | `percussion` |  | -4,5 dB | Libre, surtout percussion |
 <!-- /convention -->
 
-La dernière colonne est la disposition des kits d'usine, relevée dans le manuel de l'OP-1 (§6.6) ; « libre » = le manuel ne nomme pas de son. **Notre ordre est volontairement différent.** Une séquence créée sur un kit AZ se rejoue sur tous les kits AZ, mais pas telle quelle sur un kit d'usine.
+La dernière colonne dit ce qu'on trouve dans les 14 kits d'usine faits d'échantillons. « 11/14 » = 11 kits sur 14. Le relevé vient de mesures et de l'écoute de l'IA, pas d'une écoute humaine ; il rejoint le manuel (§6.6). Détail : [CONVENTION-KITS](docs/CONVENTION-KITS.md).
+
+**Comment choisir le son de chaque touche** :
+- Touches 1 à 16 : l'instrument demandé, **dit par le nom du son** (`Rim`, `Tom`, `Ride`, `Crash`, `Shaker`…). Sans son nommé, un son du même rayon que la mesure confirme.
+- Les trois toms (8, 10, 12) montent du grave vers l'aigu.
+- Touches 17 à 24 : libres en usine. Chez nous : des percussions du style. S'il en manque, une deuxième version d'un kick, d'une caisse claire ou d'un charleston **du même style**. Le manuel y montre des basses ; nous n'en mettons pas, un kit de batterie ne contient que de la batterie.
 
 **Ce que la mesure doit confirmer sur les six repères** :
 
@@ -161,11 +168,11 @@ La dernière colonne est la disposition des kits d'usine, relevée dans le manue
 | Repère | Pad | Ce que la mesure doit dire |
 | --- | --- | --- |
 | grosse caisse (`kick`) | 1 | grave, grave-médium |
-| caisse claire (`snare`) | 4 | grave-médium, médium bruité, perc |
-| charleston fermé (`chat`) | 8 | aigu court, aigu long |
-| charleston ouvert (`ohat`) | 10 | aigu long, aigu court |
+| caisse claire (`snare`) | 3 | grave-médium, médium bruité, perc |
+| charleston fermé (`chat`) | 9 | aigu court, aigu long |
+| charleston ouvert (`ohat`) | 11 | aigu long, aigu court |
 | clap (`clap`) | 6 | médium bruité, grave-médium, perc |
-| tom bas (`tom`) | 12 | perc, grave, grave-médium |
+| tom bas (`tom`) | 8 | perc, grave, grave-médium |
 <!-- /convention -->
 
 La mesure confirme un son déjà identifié ; elle ne suffit pas à le nommer. Un tom, une basse et un kick peuvent se ressembler.
@@ -205,6 +212,19 @@ Le temps conseillé pour chaque pad et les 50 styles de la gamme sont dans [CONV
 | Bons sons de départ | basse, 808, lead, nappe, voix tenue ; un son seul, pas une boucle |
 | À éviter | accord, mélodie, batterie, fichier à plusieurs sons |
 
+**Ce que montrent les 9 patchs d'usine faits d'un échantillon** (le firmware en a 169 ; les 160 autres sont des moteurs de synthèse, sans son enregistré) :
+
+| Point | En usine | Pour nous |
+|---|---|---|
+| Durée | de 0,47 à 6 s | prendre la durée utile, ne pas allonger |
+| Note du son | une vraie note : do (6 fois), la (2), si (1) | un do est pratique ; toujours la note mesurée |
+| Départ | presque tous démarrent en moins de 3 ms | couper le silence devant |
+| Attaque (1ʳᵉ valeur `adsr`) | 64 à 1 088 : immédiate | partir de 64 |
+| Relâchement (4ᵉ valeur) | 6 080 à 15 808 | partir de 10 000 |
+| Octave | de -4 à +3 | la régler pour que le son tombe au milieu du clavier |
+| Effet ou mouvement (LFO) | au moins un des deux allumé dans 8 patchs sur 9 | laisser éteint, le régler sur la machine |
+| Nom | court, en minuscules | pareil dans la machine |
+
 **Bien préparer le son** : attaque nette dès le début, note stable, pas de silence devant, pas de saturation, fin en fondu. L'OP-1 étire le son vers le grave et le raccourcit vers l'aigu : essayer au moins une octave de chaque côté.
 
 **Instrument trop différent entre grave et aigu ?** Un piano se déforme quand on le transpose loin. L'autre méthode est un **kit batterie** avec une note enregistrée par touche, sur deux octaves. Ce n'est plus un patch synthé : il suit alors les limites du §4, et son nom doit dire « instrument », car il n'a pas les six repères de rythme.
@@ -218,10 +238,10 @@ Le temps conseillé pour chaque pad et les 50 styles de la gamme sont dans [CONV
 
 | Constat | Chez nous |
 |---|---|
-| Teenage Engineering conseille de garder **le même ordre de pads dans tous les kits**, pour changer de kit sans refaire la séquence. | Déjà fait, avec notre ordre. |
+| Teenage Engineering conseille de garder **le même ordre de pads dans tous les kits**, pour changer de kit sans refaire la séquence. | Fait : c'est l'ordre des kits d'usine. |
 | Certains éditeurs donnent **un thème par kit** (afrobeat, human beatbox, jeux vidéo) et décrivent ses sons : « 3 kicks, 3 snares, 2 cross-sticks ». | Thème : oui. Fiche du contenu : affichée sous chaque kit dans le studio batterie (`kitContents`), d'après le dossier de chaque son. |
 | D'autres kits sont **spécialisés** : 24 grosses caisses, ou 24 caisses claires. | Accepté, mais pas avec la mention « pro », réservée aux kits complets. |
-| Les kits complets proposent **3 kicks et 3 à 4 caisses claires**. | 3 kicks, 2 caisses claires et 2 claps. |
+| Les kits complets proposent **3 kicks et 3 à 4 caisses claires**. | 2 kicks, 2 caisses claires, un rimshot et un clap, comme en usine ; les touches 17 à 24 accueillent d'autres versions. |
 | Les vendeurs livrent aussi **les sons séparés**, en WAV. | Les sources restent dans la bibliothèque. |
 | Les bibliothèques vendues écrivent **la note et le tempo dans le nom**. | Déjà fait, si la mesure est sûre. |
 

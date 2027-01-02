@@ -44,7 +44,7 @@
  * promesse de qualité sans audition (CONVENTION-KITS-PRO §7).
  */
 import { KIT_PEAK_DBFS } from './audioTargets';
-import { ROLE_FAMILIES, ROLE_PADS, type Op1SoundFamily, type SoundMeasurement } from './op1KitPlacement';
+import { KIND_PEAK_DBFS, PAD_KIND, ROLE_FAMILIES, ROLE_PADS, type Op1SoundFamily, type SoundMeasurement } from './op1KitPlacement';
 
 /** Budget OG : 12,00 s mono 16 bits 44,1 kHz, 529 200 frames (contrat firmware). */
 export const OG_BUDGET_SEC = 12;
@@ -52,20 +52,16 @@ export const OG_BUDGET_SEC = 12;
 export const COMPACT_MIN_DISTINCT = 18;
 /** Sources distinctes attendues pour l'éligibilité Pro (contrat AZ DRUM PRO). */
 export const PRO_DISTINCT = 24;
-/** Les six ancrages rythmes (pads 1/4/6/8/10/12 — ROLE_PADS verrouillé). */
-export const ANCHOR_PADS = [1, 4, 6, 8, 10, 12] as const;
+/** Les six ancrages rythmes (ROLE_PADS, place des kits d'usine). */
+export const ANCHOR_PADS = [1, 3, 6, 8, 9, 11] as const;
 /** Crête PCM cible après tous les gains (CONVENTION-KITS-PRO §4 : ≤ -1 dBFS). */
 export const PEAK_TARGET_DBFS = KIT_PEAK_DBFS;
 /** Écrêtage réel : crête ≥ -0,1 dBFS après gain → pad signalé. */
 export const CLIP_DBFS = -0.1;
 /** Rapport DC/peak au-delà duquel un pad est dominé par la composante continue. */
 export const DC_RATIO_MAX = 0.5;
-/** Zones de niveau de départ (§4) : kick/snare principaux. */
-export const LEVEL_ANCHOR_DBFS: [min: number, max: number] = [-6, -3];
-/** Zones de niveau de départ (§4) : hats/percs secondaires. */
-export const LEVEL_SECONDARY_DBFS: [min: number, max: number] = [-12, -6];
-/** Pads considérés secondaires pour les niveaux (8..14, hors ancrages graves). */
-export const SECONDARY_PADS = [8, 9, 13, 14] as const;
+/** Écart toléré autour de la crête d'usine de chaque touche (`KIND_PEAK_DBFS`), en dB. */
+export const LEVEL_TOLERANCE_DB = 6;
 
 export type KitVerdictName = 'invalide' | 'materialisable' | 'qualite';
 export type KitProfile = 'pro' | 'compact' | 'brouillon' | 'invalide';
@@ -467,13 +463,9 @@ export function qualifyKit(input: KitQualificationInput): KitQualificationResult
   // seules (l'audition tranche).
   for (const level of levels) {
     if (level.peakDbfs == null) continue;
-    const isAnchor = ANCHOR_PADS.includes(level.pad as (typeof ANCHOR_PADS)[number]);
-    const zone = isAnchor ? LEVEL_ANCHOR_DBFS : LEVEL_SECONDARY_DBFS;
-    if (!isAnchor && !SECONDARY_PADS.includes(level.pad as (typeof SECONDARY_PADS)[number])) continue;
-    if (level.peakDbfs < zone[0] - 6 || level.peakDbfs > zone[1] + 3) {
-      observations.push(
-        `pad ${level.pad} : crête ${level.peakDbfs} dBFS hors zone de départ [${zone[0]}, ${zone[1]}] — à l'écoute`
-      );
+    const target = KIND_PEAK_DBFS[PAD_KIND[level.pad - 1]];
+    if (Math.abs(level.peakDbfs - target) > LEVEL_TOLERANCE_DB) {
+      observations.push(`pad ${level.pad} : crête ${level.peakDbfs} dBFS, repère d'usine ${target} dBFS — à l'écoute`);
     }
   }
 

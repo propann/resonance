@@ -57,7 +57,7 @@ import {
   validatePack,
   type Op1PackFile,
 } from '../src/services/op1Pack';
-import { classifySound, CONVENTION_ROLES, PAD_KIND, ROLE_FAMILIES, type DrumKind, type Op1SoundFamily, type SoundMeasurement } from '../src/services/op1KitPlacement';
+import { classifySound, CONVENTION_ROLES, KIND_TYPE, PAD_KIND, ROLE_FAMILIES, type DrumKind, type Op1SoundFamily, type SoundMeasurement } from '../src/services/op1KitPlacement';
 import { COMFORT_SEC, hitProblem, measureHit, soundsAlike, type Hit } from '../src/services/hitQuality';
 import { compressPunch, PUNCH_PRESET } from '../src/services/punchCompressor';
 import type { SampleItem } from '../src/types/sample';
@@ -455,13 +455,24 @@ const wavsOf = (dir: string) => {
 /** Ce que la mesure doit confirmer avant qu'un son de batterie entre dans un kit. */
 const MEASURED_OK: Record<DrumKind, Op1SoundFamily[]> = {
   kick: ROLE_FAMILIES.kick, snare: ROLE_FAMILIES.snare, clap: ROLE_FAMILIES.clap, hihat: ROLE_FAMILIES.chat, 'open-hat': ROLE_FAMILIES.ohat,
-  cymbal: ['aigu long', 'aigu court', 'médium bruité'],
+  cymbal: ['aigu long', 'aigu court', 'médium bruité'], ride: ['aigu long', 'aigu court', 'médium bruité'], crash: ['aigu long', 'aigu court', 'médium bruité'],
+  rim: ['grave-médium', 'médium bruité', 'perc', 'aigu court'], tom: ROLE_FAMILIES.tom, shaker: ['aigu court', 'aigu long', 'médium bruité'],
   percussion: ['perc', 'grave', 'grave-médium', 'médium bruité', 'aigu court', 'aigu long'],
 };
 /** « BD Rock Beat 30 » est un rythme entier, pas un kick. */
 const WHOLE_BEAT = /beat(?!box)|break|groove|pattern|(?<![a-z])fills?(?![a-z])/i;
 /** Un mot d'instrument, de voix, d'effet ou de boucle dans le nom écarte le son. */
 const NOT_A_DRUM = /bass(?!.?drum)|synth|chord|piano|guitar|organ|string|choir|voc|vox|voice|lead|pad(?![a-z])|melod|loop|riff|stab|pluck|slice|multi.?sound|reverse|phrase|words|funkgit|marimba|kalimba|xylo|(^|[^a-z])(rev|fx|sfx|sweep|riser|noise|key|keys)([^a-z]|$)/i;
+/** L'IA n'a pas de case pour ces sons : elle a le droit de les entendre sous un nom voisin. */
+const HEARD_AS: Partial<Record<DrumKind, string[]>> = {
+  rim: ['snare', 'percussion', 'clap'], tom: ['percussion', 'kick'], shaker: ['percussion', 'hihat'], ride: ['cymbal', 'hihat'], crash: ['cymbal', 'hihat'],
+};
+/** Sans son nommé, ce que la mesure exige d'une percussion ordinaire pour en tenir lieu. */
+const STANDS_FOR: Partial<Record<DrumKind, (m: SoundMeasurement) => boolean>> = {
+  tom: (m) => m.dominant > 50 && m.dominant < 400, shaker: (m) => m.centroid > 3500, ride: () => true, crash: () => true, rim: (m) => m.ms < 250,
+};
+/** Touches 17 à 24, libres en usine : faute de percussions du style, au plus deux variantes par rayon. */
+const MAX_EXTRA_PER_TYPE = 2;
 const MAX_DRUM_SEC = 2.5;
 
 /** Son → étiquettes de la bibliothèque (le nom du pack d'origine), lues une seule fois. */
@@ -474,13 +485,14 @@ const packLabels = (root: string) => (labels ??= fs.existsSync(path.join(root, S
 interface Listening { classes: string[]; sounds: Record<string, number[]> }
 let listening: Listening | null = null;
 /** L'IA entend nettement autre chose que la famille du pad. */
-const aiDoubt = (sha: string, type: string): { veto: boolean; cost: number } => {
+/** Un nom muet (« Oneshots_34 ») n'entre que si l'IA entend d'abord cette famille : le dossier seul ne prouve rien. */
+const aiDoubt = (sha: string, types: string[], unnamed: boolean): { veto: boolean; cost: number } => {
   const heard = listening?.sounds[sha];
-  if (!heard) return { veto: false, cost: 0.5 };
-  const own = heard[listening!.classes.indexOf(type)] ?? 0;
-  return { veto: own < 0.15 && Math.max(...heard) >= 0.6, cost: 1 - own };
+  if (!heard) return { veto: unnamed && !!listening, cost: 0.5 };
+  const own = Math.max(...types.map((type) => heard[listening!.classes.indexOf(type)] ?? 0));
+  return { veto: (unnamed && own < Math.max(...heard)) || own < 0.15 && Math.max(...heard) >= 0.6, cost: 1 - own };
 };
-interface Candidate { item: SampleItem; hit: Hit; measure: SoundMeasurement; style: boolean; low: boolean; cost: number }
+interface Candidate { item: SampleItem; hit: Hit; measure: SoundMeasurement; style: boolean; named: boolean; cost: number }
 /** Sons comparés pour chaque place du kit : on garde les meilleurs, pas les premiers. */
 const CHOICES_PER_PAD = 8;
 
@@ -533,7 +545,9 @@ async function loadItem(root: string, file: string, folder: string): Promise<Sam
  * d'accord avec le dossier. Le style d'abord ; s'il manque des sons, d'autres
  * sons de batterie complètent, et leur nombre est annoncé.
  */
-async function pickDrums(root: string, def: KitDef): Promise<{ items: SampleItem[]; outside: number; windows: Map<string, [number, number]> }> {
+async function pickDrums(root: string, def: KitDef): Promise<{ items: SampleItem[]; outside: number; windows: Map<string, [number, number]>; kinds: Map<string, DrumKind> }> {
+  const kinds = new Map<string, DrumKind>();
+  const extras: Candidate[] = [];
   const items: SampleItem[] = [];
   const contents = new Set<string>();
   const windows = new Map<string, [number, number]>();
@@ -546,7 +560,7 @@ async function pickDrums(root: string, def: KitDef): Promise<{ items: SampleItem
   const rank = (file: string) => createHash('sha1').update(`${def.name}|${path.basename(file)}`).digest('hex');
   for (const [folder] of def.families) {
     const type = typeFromFolder(folder);
-    const wanted = PAD_KIND.filter((kind) => (kind === 'open-hat' ? 'hihat' : kind) === type);
+    const wanted = PAD_KIND.filter((kind) => KIND_TYPE[kind] === type);
     const files = (await wavsOf(path.join(root, folder)))
       .filter((file) => {
         const name = path.basename(file, path.extname(file));
@@ -557,48 +571,65 @@ async function pickDrums(root: string, def: KitDef): Promise<{ items: SampleItem
       })
       .map((file) => ({ file, exact: inStyle(file), style: inStyle(file) || isKin(file), rank: rank(file) }))
       .sort((a, b) => Number(b.exact) - Number(a.exact) || Number(b.style) - Number(a.style) || (a.rank < b.rank ? -1 : 1));
-    const named = new Set(files.filter(({ file }) => drumKind({ type, category: 'one-shot', isLoop: false, name: path.basename(file) }) === 'open-hat').map(({ file }) => file));
-    for (const kind of new Set(wanted)) {
+    const kindOf = new Map(files.map(({ file }) => [file, drumKind({ type, category: 'one-shot', isLoop: false, name: path.basename(file) })!]));
+    // Les places précises d'abord (rimshot, toms, ride…), le tout-venant ensuite.
+    for (const kind of [...new Set(wanted)].sort((a, b) => Number(a === type) - Number(b === type))) {
       const need = wanted.filter((k) => k === kind).length;
-      const pool = type === 'hihat' ? files.filter(({ file }) => named.has(file) === (kind === 'open-hat')) : files;
+      const standsFor = STANDS_FOR[kind];
       const candidates: Candidate[] = [];
-      for (const { file, style } of pool) {
-        // Les sons d'un autre style ne servent qu'à compléter.
-        if (candidates.length >= need * CHOICES_PER_PAD || (!style && candidates.length >= need * 2)) break;
-        const item = await loadItem(root, file, folder);
-        if (!item || item.audioBuffer.duration > MAX_DRUM_SEC || contents.has(item.sourceSha256!)) continue;
-        const whole = item.audioBuffer, mono = whole.getChannelData(0);
-        const hit = measureHit(mono, whole.sampleRate);
-        if (!hit || hitProblem(hit, kind, whole.sampleRate)) continue;
-        const doubt = aiDoubt(item.sourceSha256!, type);
-        if (doubt.veto) continue;
-        // La suite juge la partie jouée, sans le silence de tête ni la queue inaudible.
-        item.audioBuffer = asAudioBuffer({ channels: [mono.slice(hit.start, hit.end)], sampleRate: whole.sampleRate, bitDepth: 32, codec: 3 });
-        const measure = measureAudioBuffer(item.audioBuffer);
-        if (measure.peak * 10 ** ((item.loudnessGainDb ?? 0) / 20) < 0.2) continue; // trop faible même après réglage du niveau
-        const family = classifySound(measure);
-        if (!MEASURED_OK[kind].includes(family)) continue;
-        contents.add(item.sourceSha256!);
-        const tooLong = Math.max(0, hit.usefulSec / COMFORT_SEC[kind] - 1);
-        candidates.push({ item, hit, measure, style, low: ROLE_FAMILIES.tom.includes(family), cost: doubt.cost + tooLong });
-      }
-      candidates.sort((a, b) => Number(b.style) - Number(a.style) || a.cost - b.cost);
+      const listen = async (named: boolean) => {
+        const room = candidates.length;
+        for (const { file, style } of files) {
+          if (kindOf.get(file) !== (named ? kind : type)) continue;
+          // Les sons d'un autre style ne servent qu'à compléter.
+          const found = candidates.length - room;
+          if (found >= need * CHOICES_PER_PAD || (!style && candidates.length >= need * 2)) break;
+          const item = await loadItem(root, file, folder);
+          if (!item || item.audioBuffer.duration > MAX_DRUM_SEC || contents.has(item.sourceSha256!) || candidates.some((c) => c.item.sourceSha256 === item.sourceSha256)) continue;
+          const whole = item.audioBuffer, mono = whole.getChannelData(0);
+          const hit = measureHit(mono, whole.sampleRate);
+          if (!hit || hitProblem(hit, kind, whole.sampleRate)) continue;
+          const doubt = aiDoubt(item.sourceSha256!, HEARD_AS[kind] ?? [type], !sourceTypeFromName(path.basename(file, path.extname(file))));
+          if (doubt.veto) continue;
+          // La suite juge la partie jouée, sans le silence de tête ni la queue inaudible.
+          item.audioBuffer = asAudioBuffer({ channels: [mono.slice(hit.start, hit.end)], sampleRate: whole.sampleRate, bitDepth: 32, codec: 3 });
+          const measure = measureAudioBuffer(item.audioBuffer);
+          if (measure.peak * 10 ** ((item.loudnessGainDb ?? 0) / 20) < 0.2) continue; // trop faible même après réglage du niveau
+          if (!MEASURED_OK[kind].includes(classifySound(measure)) || (!named && !standsFor!(measure))) continue;
+          const tooLong = Math.max(0, hit.usefulSec / COMFORT_SEC[kind] - 1);
+          candidates.push({ item, hit, measure, style, named, cost: doubt.cost + tooLong });
+        }
+      };
+      await listen(true);
+      if (candidates.length < need && standsFor) await listen(false);
+      candidates.sort((a, b) => Number(b.named) - Number(a.named) || Number(b.style) - Number(a.style) || a.cost - b.cost);
       const taken: Candidate[] = [];
-      const take = (count: number, accept: (c: Candidate) => boolean) => {
-        for (const c of candidates) if (taken.length < count && !taken.includes(c) && accept(c)) taken.push(c);
+      const take = (accept: (c: Candidate) => boolean) => {
+        for (const c of candidates) if (taken.length < need && !taken.includes(c) && accept(c)) taken.push(c);
       };
       const fresh = (c: Candidate) => !taken.some((t) => soundsAlike(t.measure, c.measure));
-      if (type === 'percussion') { take(3, (c) => c.low && fresh(c)); take(3, (c) => c.low); } // de quoi faire les toms
-      take(need, fresh);
-      take(need, () => true);
+      take((c) => c.style && fresh(c));
+      if (kind === 'percussion') {
+        // Le style du kit passe avant la percussion : une variante de kick du style vaut mieux qu'une conga d'ailleurs.
+        for (const c of extras) if (taken.length < need) taken.push(c);
+      }
+      take(fresh);
+      take(() => true);
       for (const c of taken) {
+        contents.add(c.item.sourceSha256!);
         items.push(c.item);
+        if (!extras.includes(c)) kinds.set(c.item.id, kind);
         windows.set(c.item.id, [c.hit.start / c.item.audioBuffer.sampleRate, c.hit.end / c.item.audioBuffer.sampleRate]);
         if (!c.style) outside++;
       }
+      if (type !== 'percussion') {
+        const spare = candidates.filter((c) => c.style && c.named && !taken.includes(c) && fresh(c));
+        const already = extras.filter((c) => c.item.type === type).length;
+        for (const c of spare.slice(0, Math.max(0, MAX_EXTRA_PER_TYPE - already))) { extras.push(c); contents.add(c.item.sourceSha256!); }
+      }
     }
   }
-  return { items, outside, windows };
+  return { items, outside, windows, kinds };
 }
 
 async function pickOthers(root: string, def: KitDef): Promise<SampleItem[]> {
@@ -616,13 +647,13 @@ async function pickOthers(root: string, def: KitDef): Promise<SampleItem[]> {
 
 async function buildPack(root: string, def: KitDef): Promise<{ pack: Op1PackFile; sounds: string[]; outside: number }> {
   const drums = def.families === FAMILIES;
-  const { items, outside, windows } = drums ? await pickDrums(root, def) : { items: await pickOthers(root, def), outside: 0, windows: new Map<string, [number, number]>() };
+  const { items, outside, windows, kinds } = drums ? await pickDrums(root, def) : { items: await pickOthers(root, def), outside: 0, windows: new Map<string, [number, number]>(), kinds: undefined };
   if (drums && items.length < 24) throw new Error(`${items.length}/24 sons de batterie vérifiés : kit non fabriqué`);
   // Un kit « reggae » fait de sons d'autres styles serait un faux nom.
   if (outside > 12) throw new Error(`${24 - outside}/24 sons du style « ${def.style} » : kit non fabriqué`);
   if (items.length < 6) throw new Error(`trop peu de sons pour ${def.name} (${items.length} trouvés, 6 minimum)`);
 
-  const { slots, convention } = planOp1Slots(items);
+  const { slots, convention } = planOp1Slots(items, kinds);
   for (const slot of slots) {
     const played = slot.sampleItem && windows.get(slot.sampleItem.id);
     if (played) [slot.sourceStartSec, slot.sourceEndSec] = played;

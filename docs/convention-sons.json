@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "target": "op-1-original",
   "levels": {
     "oneShotLufs": -18,
@@ -52,7 +52,7 @@
       },
       "snare": {
         "label": "caisse claire",
-        "pad": 4,
+        "pad": 3,
         "measuredFamilies": [
           "grave-médium",
           "médium bruité",
@@ -61,7 +61,7 @@
       },
       "chat": {
         "label": "charleston fermé",
-        "pad": 8,
+        "pad": 9,
         "measuredFamilies": [
           "aigu court",
           "aigu long"
@@ -69,7 +69,7 @@
       },
       "ohat": {
         "label": "charleston ouvert",
-        "pad": 10,
+        "pad": 11,
         "measuredFamilies": [
           "aigu long",
           "aigu court"
@@ -86,7 +86,7 @@
       },
       "tom": {
         "label": "tom bas",
-        "pad": 12,
+        "pad": 8,
         "measuredFamilies": [
           "perc",
           "grave",
@@ -101,8 +101,10 @@
         "type": "kick",
         "label": "Kick 1",
         "family": "grave",
+        "kind": "kick",
+        "peakDbfs": -1.5,
         "role": "kick",
-        "factory": "Kick"
+        "factory": "Kick 14/14"
       },
       {
         "pad": 2,
@@ -110,206 +112,252 @@
         "type": "kick",
         "label": "Kick 2",
         "family": "grave",
+        "kind": "kick",
+        "peakDbfs": -1.5,
         "role": null,
-        "factory": "Kick 2"
+        "factory": "Kick 14/14"
       },
       {
         "pad": 3,
         "key": "G",
-        "type": "kick",
-        "label": "Kick 3",
-        "family": "grave",
-        "role": null,
-        "factory": "Snare"
+        "type": "snare",
+        "label": "Snare 1",
+        "family": "grave-médium",
+        "kind": "snare",
+        "peakDbfs": -1,
+        "role": "snare",
+        "factory": "Caisse claire 11/14"
       },
       {
         "pad": 4,
         "key": "G#",
         "type": "snare",
-        "label": "Snare 1",
+        "label": "Snare 2",
         "family": "grave-médium",
-        "role": "snare",
-        "factory": "Snare 2"
+        "kind": "snare",
+        "peakDbfs": -1,
+        "role": null,
+        "factory": "Caisse claire 9/14"
       },
       {
         "pad": 5,
         "key": "A",
         "type": "snare",
-        "label": "Snare 2",
-        "family": "grave-médium",
+        "label": "Rimshot",
+        "family": "médium bruité",
+        "kind": "rim",
+        "peakDbfs": -3.5,
         "role": null,
-        "factory": "Rimshot"
+        "factory": "Rimshot ou frappe courte"
       },
       {
         "pad": 6,
         "key": "A#",
         "type": "clap",
-        "label": "Clap 1",
+        "label": "Clap",
         "family": "médium bruité",
+        "kind": "clap",
+        "peakDbfs": -3.5,
         "role": "clap",
-        "factory": "Clap"
+        "factory": "Clap 13/14"
       },
       {
         "pad": 7,
         "key": "B",
-        "type": "clap",
-        "label": "Clap 2",
-        "family": "médium bruité",
+        "type": "percussion",
+        "label": "Tambourin / Shaker",
+        "family": "aigu court",
+        "kind": "shaker",
+        "peakDbfs": -7,
         "role": null,
-        "factory": "Tambourin"
+        "factory": "Tambourin, son aigu 13/14"
       },
       {
         "pad": 8,
         "key": "C",
-        "type": "hihat",
-        "label": "Hi-Hat Closed 1",
-        "family": "aigu court",
-        "role": "chat",
-        "factory": "libre"
+        "type": "percussion",
+        "label": "Tom grave",
+        "family": "perc",
+        "kind": "tom",
+        "peakDbfs": -4,
+        "role": "tom",
+        "factory": "Tom ou 2ᵉ charleston"
       },
       {
         "pad": 9,
         "key": "C#",
         "type": "hihat",
-        "label": "Hi-Hat Closed 2",
+        "label": "Hi-Hat Closed",
         "family": "aigu court",
-        "role": null,
-        "factory": "Hat fermé"
+        "kind": "hihat",
+        "peakDbfs": -6.5,
+        "role": "chat",
+        "factory": "Charleston fermé 14/14"
       },
       {
         "pad": 10,
         "key": "D",
-        "type": "hihat",
-        "label": "Hi-Hat Open 1",
-        "family": "aigu long",
-        "role": "ohat",
-        "factory": "libre"
+        "type": "percussion",
+        "label": "Tom médium",
+        "family": "perc",
+        "kind": "tom",
+        "peakDbfs": -4,
+        "role": null,
+        "factory": "Tom ou 2ᵉ charleston"
       },
       {
         "pad": 11,
         "key": "D#",
-        "type": "cymbal",
-        "label": "Crash / Cymbal",
+        "type": "hihat",
+        "label": "Hi-Hat Open",
         "family": "aigu long",
-        "role": null,
-        "factory": "Hat ouvert"
+        "kind": "open-hat",
+        "peakDbfs": -6,
+        "role": "ohat",
+        "factory": "Charleston ouvert, son aigu 14/14"
       },
       {
         "pad": 12,
         "key": "E",
         "type": "percussion",
-        "label": "Perc 1",
+        "label": "Tom aigu",
         "family": "perc",
-        "role": "tom",
-        "factory": "libre"
+        "kind": "tom",
+        "peakDbfs": -4,
+        "role": null,
+        "factory": "Tom ou 2ᵉ charleston"
       },
       {
         "pad": 13,
         "key": "F",
         "type": "percussion",
-        "label": "Perc 2",
+        "label": "Perc 1",
         "family": "perc",
+        "kind": "percussion",
+        "peakDbfs": -4.5,
         "role": null,
-        "factory": "libre"
+        "factory": "Percussion"
       },
       {
         "pad": 14,
         "key": "F#",
-        "type": "percussion",
-        "label": "Perc 3",
-        "family": "perc",
+        "type": "cymbal",
+        "label": "Ride",
+        "family": "aigu long",
+        "kind": "ride",
+        "peakDbfs": -7.5,
         "role": null,
-        "factory": "Ride"
+        "factory": "Ride, le plus souvent"
       },
       {
         "pad": 15,
         "key": "G",
         "type": "percussion",
-        "label": "Tom 1",
+        "label": "Perc 2",
         "family": "perc",
+        "kind": "percussion",
+        "peakDbfs": -4.5,
         "role": null,
-        "factory": "libre"
+        "factory": "Percussion"
       },
       {
         "pad": 16,
         "key": "G#",
-        "type": "percussion",
-        "label": "Tom 2",
-        "family": "perc",
+        "type": "cymbal",
+        "label": "Crash",
+        "family": "aigu long",
+        "kind": "crash",
+        "peakDbfs": -7,
         "role": null,
-        "factory": "Crash"
+        "factory": "Crash, le plus souvent"
       },
       {
         "pad": 17,
         "key": "A",
-        "type": "kick",
-        "label": "Kick 4",
-        "family": "grave",
+        "type": "percussion",
+        "label": "Perc 3",
+        "family": "perc",
+        "kind": "percussion",
+        "peakDbfs": -4.5,
         "role": null,
-        "factory": "libre"
+        "factory": "Libre, surtout percussion"
       },
       {
         "pad": 18,
         "key": "A#",
-        "type": "snare",
-        "label": "Snare 3",
-        "family": "grave-médium",
+        "type": "percussion",
+        "label": "Perc 4",
+        "family": "perc",
+        "kind": "percussion",
+        "peakDbfs": -4.5,
         "role": null,
-        "factory": "libre"
+        "factory": "Libre, surtout percussion"
       },
       {
         "pad": 19,
         "key": "B",
-        "type": "clap",
-        "label": "Clap 3",
-        "family": "médium bruité",
+        "type": "percussion",
+        "label": "Perc 5",
+        "family": "perc",
+        "kind": "percussion",
+        "peakDbfs": -4.5,
         "role": null,
-        "factory": "libre"
+        "factory": "Libre, surtout percussion"
       },
       {
         "pad": 20,
         "key": "C",
-        "type": "hihat",
-        "label": "Hi-Hat Closed 3",
-        "family": "aigu court",
+        "type": "percussion",
+        "label": "Perc 6",
+        "family": "perc",
+        "kind": "percussion",
+        "peakDbfs": -4.5,
         "role": null,
-        "factory": "Basse 1"
+        "factory": "Libre, surtout percussion"
       },
       {
         "pad": 21,
         "key": "C#",
-        "type": "hihat",
-        "label": "Hi-Hat Open 2",
-        "family": "aigu long",
+        "type": "percussion",
+        "label": "Perc 7",
+        "family": "perc",
+        "kind": "percussion",
+        "peakDbfs": -4.5,
         "role": null,
-        "factory": "Basse 2"
+        "factory": "Libre, surtout percussion"
       },
       {
         "pad": 22,
         "key": "D",
-        "type": "cymbal",
-        "label": "Ride / Cymbal 2",
-        "family": "aigu long",
+        "type": "percussion",
+        "label": "Perc 8",
+        "family": "perc",
+        "kind": "percussion",
+        "peakDbfs": -4.5,
         "role": null,
-        "factory": "Basse 3"
+        "factory": "Libre, surtout percussion"
       },
       {
         "pad": 23,
         "key": "D#",
-        "type": "cymbal",
-        "label": "Cymbal 3",
-        "family": "aigu long",
+        "type": "percussion",
+        "label": "Perc 9",
+        "family": "perc",
+        "kind": "percussion",
+        "peakDbfs": -4.5,
         "role": null,
-        "factory": "Basse 4"
+        "factory": "Libre, surtout percussion"
       },
       {
         "pad": 24,
         "key": "E",
         "type": "percussion",
-        "label": "Perc 4",
+        "label": "Perc 10",
         "family": "perc",
+        "kind": "percussion",
+        "peakDbfs": -4.5,
         "role": null,
-        "factory": "Basse 5"
+        "factory": "Libre, surtout percussion"
       }
     ]
   },
@@ -333,6 +381,29 @@
       "lead",
       "pad",
       "vocal"
-    ]
+    ],
+    "factory": {
+      "patches": 9,
+      "seconds": [
+        0.47,
+        6
+      ],
+      "octave": [
+        -4,
+        3
+      ],
+      "attack": [
+        64,
+        1088
+      ],
+      "decay": [
+        1088,
+        16320
+      ],
+      "release": [
+        6080,
+        15808
+      ]
+    }
   }
 }

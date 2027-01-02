@@ -56,30 +56,30 @@ export const dcMs = (ms: number, level = 0.5): Float32Array => new Float32Array(
 /** Les 24 sons du kit vert — calibrés famille par famille. */
 export function greenSounds(): Float32Array[] {
   return [
-    tone(55, 250, 12, 0.7),                                             // 1 kick — grave
-    tone(50, 220, 14, 0.7),                                             // 2
-    tone(65, 200, 14, 0.7),                                             // 3
-    mix(tone(230, 200, 10, 0.5), seededNoise(200, 12, 0.35, 3), 0.6),    // 4 snare — grave-médium
-    mix(tone(300, 220, 10, 0.5), seededNoise(220, 12, 0.3, 5), 0.6),    // 5
-    mix(tone(1000, 150, 10, 0.45), seededNoise(150, 10, 0.4, 7), 0.5),  // 6 clap — médium bruité
-    mix(tone(1500, 160, 10, 0.45), seededNoise(160, 10, 0.4, 9), 0.5),  // 7
-    seededNoise(70, 20, 0.55, 101),                                     // 8 chat — aigu court
-    seededNoise(60, 18, 0.55, 103),                                     // 9
-    seededNoise(480, 5, 0.55, 107),                                     // 10 ohat — aigu long
-    seededNoise(650, 3.5, 0.5, 109),                                    // 11 cymbal
-    tone(800, 180, 10, 0.6),                                            // 12 tom — perc
-    tone(1100, 170, 10, 0.55),                                          // 13 perc
-    tone(1400, 160, 10, 0.55),                                          // 14
-    tone(45, 500, 4, 0.7),                                              // 15 808 — grave
-    tone(52, 450, 5, 0.7),                                              // 16 bass
-    tone(3200, 500, 5, 0.5),                                            // 17 stab — aigu long
-    tone(3600, 480, 5, 0.5),                                            // 18
-    tone(4200, 460, 5, 0.5),                                            // 19 lead
-    mix(tone(2800, 420, 5, 0.4), seededNoise(420, 5, 0.25, 127), 0.65), // 20 vox
-    tone(5000, 460, 5, 0.5),                                            // 21 chop
-    mix(tone(6200, 500, 3, 0.45), seededNoise(500, 4, 0.2, 131), 0.7),  // 22 fx
-    tone(5800, 450, 4, 0.5),                                            // 23
-    seededNoise(600, 3, 0.5, 137),                                      // 24 loop
+    tone(55, 250, 12, 0.7), // 1 kick — grave
+    tone(50, 220, 14, 0.7), // 2 kick
+    mix(tone(230, 200, 10, 0.5), seededNoise(200, 12, 0.35, 3), 0.6), // 3 caisse claire — grave-médium
+    mix(tone(300, 220, 10, 0.5), seededNoise(220, 12, 0.3, 5), 0.6), // 4 caisse claire
+    mix(tone(1000, 150, 10, 0.45), seededNoise(150, 10, 0.4, 7), 0.5), // 5 rimshot — médium bruité
+    mix(tone(1500, 160, 10, 0.45), seededNoise(160, 10, 0.4, 9), 0.5), // 6 clap — médium bruité
+    seededNoise(60, 18, 0.55, 103), // 7 tambourin — aigu court
+    tone(800, 180, 10, 0.55), // 8 tom — perc
+    seededNoise(70, 20, 0.55, 101), // 9 charleston fermé — aigu court
+    tone(900, 180, 10, 0.55), // 10 tom
+    seededNoise(480, 5, 0.55, 107), // 11 charleston ouvert — aigu long
+    tone(1000, 180, 10, 0.55), // 12 tom
+    tone(1100, 180, 10, 0.55), // 13 perc
+    seededNoise(650, 3.5, 0.5, 109), // 14 ride — aigu long
+    tone(1200, 180, 10, 0.55), // 15 perc
+    seededNoise(600, 3, 0.5, 137), // 16 crash — aigu long
+    tone(750, 180, 10, 0.55), // 17 perc
+    tone(850, 180, 10, 0.55), // 18 perc
+    tone(950, 180, 10, 0.55), // 19 perc
+    tone(1050, 180, 10, 0.55), // 20 perc
+    tone(1150, 180, 10, 0.55), // 21 perc
+    tone(1250, 180, 10, 0.55), // 22 perc
+    tone(1350, 180, 10, 0.55), // 23 perc
+    tone(1400, 180, 10, 0.55), // 24 perc
   ];
 }
 

@@ -11,6 +11,7 @@
  */
 
 import { KIT_PEAK_DBFS } from './audioTargets';
+import { readableName, token } from './nameTokens';
 import { resampleChannel } from './resample';
 import type { SampleItem, SampleType } from '../types/sample';
 
@@ -25,6 +26,7 @@ import {
 import {
   assignConventionPads,
   CONVENTION_ROLES,
+  KIND_PEAK_DBFS,
   measureSound,
   planKitPlacement,
   ROLE_PADS,
@@ -56,11 +58,10 @@ export interface Op1DrumSlice {
   color?: string;
 }
 
+/** Le clavier de l'OP-1 commence sur un fa. */
 export const OP1_KEY_NAMES = [
-  'C1', 'C#1', 'D1', 'D#1', 'E1', 'F1',
-  'F#1', 'G1', 'G#1', 'A1', 'A#1', 'B1',
-  'C2', 'C#2', 'D2', 'D#2', 'E2', 'F2',
-  'F#2', 'G2', 'G#2', 'A2', 'A#2', 'B2',
+  'F3', 'F#3', 'G3', 'G#3', 'A3', 'A#3', 'B3', 'C4', 'C#4', 'D4', 'D#4', 'E4',
+  'F4', 'F#4', 'G4', 'G#4', 'A4', 'A#4', 'B4', 'C5', 'C#5', 'D5', 'D#5', 'E5',
 ];
 
 export const OP1_KEY_COLORS = [
@@ -73,28 +74,28 @@ export const OP1_KEY_COLORS = [
 export const OP1_DEFAULT_CATEGORIES: { padIndex: number; suggestedType: SampleType; label: string }[] = [
   { padIndex: 0, suggestedType: 'kick', label: 'Kick 1' },
   { padIndex: 1, suggestedType: 'kick', label: 'Kick 2' },
-  { padIndex: 2, suggestedType: 'kick', label: 'Kick 3' },
-  { padIndex: 3, suggestedType: 'snare', label: 'Snare 1' },
-  { padIndex: 4, suggestedType: 'snare', label: 'Snare 2' },
-  { padIndex: 5, suggestedType: 'clap', label: 'Clap 1' },
-  { padIndex: 6, suggestedType: 'clap', label: 'Clap 2' },
-  { padIndex: 7, suggestedType: 'hihat', label: 'Hi-Hat Closed 1' },
-  { padIndex: 8, suggestedType: 'hihat', label: 'Hi-Hat Closed 2' },
-  { padIndex: 9, suggestedType: 'hihat', label: 'Hi-Hat Open 1' },
-  { padIndex: 10, suggestedType: 'cymbal', label: 'Crash / Cymbal' },
-  { padIndex: 11, suggestedType: 'percussion', label: 'Perc 1' },
-  { padIndex: 12, suggestedType: 'percussion', label: 'Perc 2' },
-  { padIndex: 13, suggestedType: 'percussion', label: 'Perc 3' },
-  { padIndex: 14, suggestedType: 'percussion', label: 'Tom 1' },
-  { padIndex: 15, suggestedType: 'percussion', label: 'Tom 2' },
-  { padIndex: 16, suggestedType: 'kick', label: 'Kick 4' },
-  { padIndex: 17, suggestedType: 'snare', label: 'Snare 3' },
-  { padIndex: 18, suggestedType: 'clap', label: 'Clap 3' },
-  { padIndex: 19, suggestedType: 'hihat', label: 'Hi-Hat Closed 3' },
-  { padIndex: 20, suggestedType: 'hihat', label: 'Hi-Hat Open 2' },
-  { padIndex: 21, suggestedType: 'cymbal', label: 'Ride / Cymbal 2' },
-  { padIndex: 22, suggestedType: 'cymbal', label: 'Cymbal 3' },
-  { padIndex: 23, suggestedType: 'percussion', label: 'Perc 4' },
+  { padIndex: 2, suggestedType: 'snare', label: 'Snare 1' },
+  { padIndex: 3, suggestedType: 'snare', label: 'Snare 2' },
+  { padIndex: 4, suggestedType: 'snare', label: 'Rimshot' },
+  { padIndex: 5, suggestedType: 'clap', label: 'Clap' },
+  { padIndex: 6, suggestedType: 'percussion', label: 'Tambourin / Shaker' },
+  { padIndex: 7, suggestedType: 'percussion', label: 'Tom grave' },
+  { padIndex: 8, suggestedType: 'hihat', label: 'Hi-Hat Closed' },
+  { padIndex: 9, suggestedType: 'percussion', label: 'Tom médium' },
+  { padIndex: 10, suggestedType: 'hihat', label: 'Hi-Hat Open' },
+  { padIndex: 11, suggestedType: 'percussion', label: 'Tom aigu' },
+  { padIndex: 12, suggestedType: 'percussion', label: 'Perc 1' },
+  { padIndex: 13, suggestedType: 'cymbal', label: 'Ride' },
+  { padIndex: 14, suggestedType: 'percussion', label: 'Perc 2' },
+  { padIndex: 15, suggestedType: 'cymbal', label: 'Crash' },
+  { padIndex: 16, suggestedType: 'percussion', label: 'Perc 3' },
+  { padIndex: 17, suggestedType: 'percussion', label: 'Perc 4' },
+  { padIndex: 18, suggestedType: 'percussion', label: 'Perc 5' },
+  { padIndex: 19, suggestedType: 'percussion', label: 'Perc 6' },
+  { padIndex: 20, suggestedType: 'percussion', label: 'Perc 7' },
+  { padIndex: 21, suggestedType: 'percussion', label: 'Perc 8' },
+  { padIndex: 22, suggestedType: 'percussion', label: 'Perc 9' },
+  { padIndex: 23, suggestedType: 'percussion', label: 'Perc 10' },
 ];
 
 /** Minimal buffer factory: anything AudioBuffer-shaped (Web Audio or a test double). */
@@ -285,6 +286,13 @@ export const isDrumSound = (sample: Pick<SampleItem, 'type' | 'category' | 'isLo
 export function drumKind(sample: Pick<SampleItem, 'type' | 'category' | 'isLoop' | 'name'>): DrumKind | undefined {
   if (!isDrumSound(sample)) return undefined;
   if (sample.type === 'hihat' && /open|(^|[^a-z])(ohh?|hho)([^a-z]|$)/i.test(sample.name)) return 'open-hat';
+  const name = readableName(sample.name);
+  const said = (...words: string[]) => new RegExp(token(...words)).test(name);
+  if (sample.type === 'snare' && said('rim', 'rimshot', 'rim_shot', 'sidestick', 'side_stick', 'crossstick', 'cross_stick', 'stick')) return 'rim';
+  if (sample.type === 'percussion' && said('tom', 'toms', 'floortom', 'tomtom')) return 'tom';
+  if (sample.type === 'percussion' && said('tamb', 'tambo', 'tambourine', 'tambourin', 'shaker', 'shake', 'maraca', 'cabasa')) return 'shaker';
+  if (sample.type === 'cymbal' && said('ride')) return 'ride';
+  if (sample.type === 'cymbal' && said('crash')) return 'crash';
   return sample.type as DrumKind;
 }
 
@@ -299,7 +307,7 @@ export function drumKind(sample: Pick<SampleItem, 'type' | 'category' | 'isLoop'
  * tag as a family guess and flow after the measured ones. Use
  * {@link kitConventionFromSlices} on the result to get the kit's table.
  */
-export function planOp1Slots(samples: SampleItem[]): { slots: Op1DrumSlice[]; convention: KitConvention } {
+export function planOp1Slots(samples: SampleItem[], kinds?: Map<string, DrumKind>): { slots: Op1DrumSlice[]; convention: KitConvention } {
   let measured = 0;
   const placeable: PlaceableSound[] = samples.map((sample) => {
     const buffer = bufferOf(sample);
@@ -308,17 +316,23 @@ export function planOp1Slots(samples: SampleItem[]): { slots: Op1DrumSlice[]; co
     const declared = familyFromType(sample.type);
     if (buffer && measured < MAX_MEASURED) {
       measured++;
-      return { id: sample.id, measurement: measureAudioBuffer(buffer), fallbackFamily: declared, kind: drumKind(sample) };
+      return { id: sample.id, measurement: measureAudioBuffer(buffer), fallbackFamily: declared, kind: kinds ? kinds.get(sample.id) : drumKind(sample) };
     }
-    return { id: sample.id, fallbackFamily: declared, kind: drumKind(sample) };
+    return { id: sample.id, fallbackFamily: declared, kind: kinds ? kinds.get(sample.id) : drumKind(sample) };
   });
 
   const { pads, convention } = planKitPlacement(placeable);
   const byId = new Map(samples.map((sample) => [sample.id, sample]));
 
+  const peaks = new Map(placeable.map((p) => [p.id, p.measurement?.peak ?? 0]));
   const slots = pads.map((soundId, index) => {
     const def = OP1_DEFAULT_CATEGORIES[index];
-    const item = soundId ? byId.get(soundId) : undefined;
+    const source = soundId ? byId.get(soundId) : undefined;
+    const kind = source && (kinds?.get(source.id) ?? drumKind(source)), peak = source ? peaks.get(source.id)! : 0;
+    // L'équilibre des kits d'usine, au lieu de 24 sons de même force.
+    const item = source && kind && peak > 0
+      ? { ...source, loudnessGainDb: Math.max(-60, Math.min(12, KIND_PEAK_DBFS[kind] - 20 * Math.log10(peak))) }
+      : source;
     return {
       id: `op1-pad-${index}`,
       name: item ? item.name : def.label,

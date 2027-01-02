@@ -25,7 +25,7 @@ describe('assistant audio, proposition non destructive de kit OG',()=>{
     expect(p.status).toBe('awaiting-review');expect(p.placed).toBe(24);expect(p.distinctPcm).toBe(24);
     expect(p.estimatedFrames).toBe(24*4410);
     expect(p.pads.map(p=>p.expected)).toEqual(OP1_DEFAULT_CATEGORIES.map(p=>p.suggestedType));
-    expect(p.pads[9].candidate?.hat).toBe('open');expect(p.pads[7].candidate?.hat).toBe('closed');
+    expect(p.pads[10].candidate?.hat).toBe('open');expect(p.pads[8].candidate?.hat).toBe('closed');
     expect(JSON.stringify(input)).toBe(copy);
     expect(p.mode).toBe('review-only');
   });
@@ -33,12 +33,12 @@ describe('assistant audio, proposition non destructive de kit OG',()=>{
     const good=c(0);
     const duplicate=c(1,{pcmSha256:good.pcmSha256});
     const p=proposeAssistantKit(req([good,duplicate,c(2,{source:'../bad.wav'}),c(3,{monoAcPeak:0}),
-      c(4,{structure:'multi-sound'}),c(7,{hat:undefined}),c(5,{source:'alias.wav'}),c(6,{source:'ALIAS.wav'}),
-      c(8,{source:'same.wav'}),c(9,{source:'same.wav'}),c(10,{similarity:.9,queryId:'wrong'})],'current'));
+      c(4,{structure:'multi-sound'}),c(8,{hat:undefined}),c(5,{source:'alias.wav'}),c(6,{source:'ALIAS.wav'}),
+      c(7,{source:'same.wav'}),c(9,{source:'same.wav'}),c(10,{similarity:.9,queryId:'wrong'})],'current'));
     expect(p.placed).toBe(1);
     expect(p.status).toBe('partial');
     expect(p.pads[0].candidate?.pcmSha256).toBe(good.pcmSha256);
-    expect(p.pads[7].candidate).toBeNull();
+    expect(p.pads[8].candidate).toBeNull();
     expect(p.rejected.length).toBeGreaterThanOrEqual(7);
   });
   it('places anchors first, refuses long segments and never squeezes 12s budget',()=>{
@@ -47,7 +47,7 @@ describe('assistant audio, proposition non destructive de kit OG',()=>{
     const p=proposeAssistantKit(req(rows));
     expect(p.estimatedFrames).toBe(12*OP1_SAMPLE_RATE);
     expect(p.placed).toBe(6);
-    expect(p.pads.filter(x=>x.candidate).map(x=>x.pad)).toEqual([1,4,6,8,10,12]);
+    expect(p.pads.filter(x=>x.candidate).map(x=>x.pad)).toEqual([1,3,6,8,9,11]);
     expect(p.rejected.some(x=>x.source==='long.wav')).toBe(true);
     expect(p.pads.some(x=>x.reason==='duration-budget')).toBe(true);
   });

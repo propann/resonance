@@ -236,8 +236,8 @@ describe('planKitPlacement', () => {
     expect(pads[ROLE_PADS.tom - 1]).toBe('sub');
     expect(pads[ROLE_PADS.chat - 1]).toBe('hat');
     expect(convention.rows.kick).toBe(1);
-    expect(convention.rows.tom).toBe(12);
-    expect(convention.rows.chat).toBe(8);
+    expect(convention.rows.tom).toBe(8);
+    expect(convention.rows.chat).toBe(9);
     expect(convention.rows.snare).toBe(0);
     expect(convention.rows.ohat).toBe(0);
   });
@@ -293,17 +293,10 @@ describe('planKitPlacement', () => {
 describe('zone convention (locked: every kit we fabricate uses this placement)', () => {
   it('PAD_SUGGESTED_FAMILY documents the 24 zones, low to high', () => {
     expect(PAD_SUGGESTED_FAMILY).toEqual([
-      'grave', 'grave', 'grave', // kicks 1-3
-      'grave-médium', 'grave-médium', // snares 4-5
-      'médium bruité', 'médium bruité', // claps 6-7
-      'aigu court', 'aigu court', 'aigu long', // hats 8-10
-      'aigu long', // cymbal 11
-      'perc', 'perc', 'perc', // percs 12-14
-      'perc', 'perc', // toms 15-16
-      'grave', 'grave-médium', 'médium bruité', // kick, snare, clap 17-19
-      'aigu court', 'aigu long', // hats 20-21
-      'aigu long', 'aigu long', // cymbals 22-23
-      'perc', // perc 24
+      'grave', 'grave', 'grave-médium', 'grave-médium', 'médium bruité', 'médium bruité', // kicks, caisses claires, rim, clap
+      'aigu court', 'perc', 'aigu court', 'perc', 'aigu long', 'perc', // tambourin, tom, fermé, tom, ouvert, tom
+      'perc', 'aigu long', 'perc', 'aigu long', // perc, ride, perc, crash
+      ...Array(8).fill('perc'),
     ]);
   });
 
@@ -323,12 +316,12 @@ describe('zone convention (locked: every kit we fabricate uses this placement)',
 
   it('a synthetic kit lands every sound in its own zone, 24/24 pads filled', () => {
     const counts: [Op1SoundFamily, number][] = [
-      ['grave', 4], // kicks 1-3, 17
-      ['grave-médium', 3], // snares 4-5, 18
-      ['médium bruité', 3], // claps 6-7, 19
-      ['aigu court', 3], // hats fermés 8-9, 20
-      ['aigu long', 5], // hats ouverts 10, 21, cymbales 11, 22-23
-      ['perc', 6], // percs et toms 12-16, 24
+      ['grave', 2], // 1-2
+      ['grave-médium', 2], // 3-4
+      ['médium bruité', 2], // 5-6
+      ['aigu court', 2], // 7, 9
+      ['aigu long', 3], // 11, 14, 16
+      ['perc', 13], // toms 8, 10, 12, percussions 13, 15, 17-24
     ];
     const sounds: PlaceableSound[] = [];
     for (const [fam, count] of counts) {

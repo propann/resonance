@@ -3,7 +3,7 @@ import { afterEach, expect, it } from 'vitest';
 import { kitContents, kitShelf, AIFF_GROUP, DRUM_GROUP, MIXED_GROUP } from './kitCatalogue';
 import { writeOp1Aiff, secondsToDrumMarker } from './hardware/op1og';
 import { autoPopulate24Op1Slots, drumKind, OP1_DEFAULT_CATEGORIES } from './op1Composite';
-import { PAD_KIND } from './op1KitPlacement';
+import { KIND_PEAK_DBFS, KIND_TYPE, PAD_KIND, type DrumKind } from './op1KitPlacement';
 import { validatePack } from './op1Pack';
 import { listPackFiles, readPackFile } from './op1PackTransfer';
 import type { DesktopFS } from './desktopBridge';
@@ -18,7 +18,7 @@ it('les 24 pads ne demandent que de la batterie, et les deux tables disent la m�
 
 it('un kit automatique laisse de côté instruments, voix, effets et boucles', () => {
   const others = (['bass', '808', 'lead', 'pad', 'vocal', 'fx'] as SampleType[]).map((type) => sound(`x-${type}`, type));
-  const drums = PAD_KIND.map((kind, i) => sound(`${kind === 'open-hat' ? 'Open_Hat' : kind}-${i}`, kind === 'open-hat' ? 'hihat' : kind));
+  const drums = PAD_KIND.map((kind, i) => sound(`${kind === 'open-hat' ? 'Open_Hat' : kind}-${i}`, KIND_TYPE[kind]));
   const slots = autoPopulate24Op1Slots([...others, sound('x-boucle', 'kick', true), ...drums]);
   expect(slots.map((slot) => drumKind(slot.sampleItem!))).toEqual(PAD_KIND);
   expect(new Set(slots.map((slot) => slot.sampleItem!.id)).size).toBe(24);
@@ -55,4 +55,24 @@ it('un kit .aif de la machine est listé et s’ouvre touche par touche', async 
   expect(pack.pads[1]).toMatchObject({ pad: 2, volume: 4096, pitch: 3, source: `${dir}/from-machine-F/1.aif` });
   expect(pack.pads[1].sourceStartSec).toBeCloseTo(0.25, 3);
   expect(kitContents(pack)).toContain('2 touches');
+});
+
+it('les places suivent les kits d’usine : toms entre les charlestons, ride et crash à part', () => {
+  const at = (kind: DrumKind) => PAD_KIND.flatMap((k, i) => (k === kind ? [i + 1] : []));
+  expect({ kick: at('kick'), snare: at('snare'), rim: at('rim'), clap: at('clap'), shaker: at('shaker'), chat: at('hihat'), ohat: at('open-hat'), tom: at('tom'), ride: at('ride'), crash: at('crash') })
+    .toEqual({ kick: [1, 2], snare: [3, 4], rim: [5], clap: [6], shaker: [7], chat: [9], ohat: [11], tom: [8, 10, 12], ride: [14], crash: [16] });
+  const named = (name: string, type: SampleType) => drumKind(sound(name, type));
+  expect([named('AZ_Snare_Rimshot_2', 'snare'), named('AZ_Percussion_FloorTom', 'percussion'), named('AZ_Percussion_Custom', 'percussion'), named('AZ_Cymbal_Ride_1', 'cymbal'), named('AZ_Cymbal_Override', 'cymbal')])
+    .toEqual(['rim', 'tom', 'percussion', 'ride', 'cymbal']);
+});
+
+it('les volumes suivent l’équilibre d’usine : le charleston reste derrière le kick, sans toucher au son d’origine', () => {
+  const pcm = Float32Array.from({ length: 4410 }, (_, i) => 0.5 * Math.sin(i / 20));
+  const audioBuffer = { numberOfChannels: 1, length: pcm.length, sampleRate: 44100, duration: 0.1, getChannelData: () => pcm } as unknown as AudioBuffer;
+  const sources = [{ ...sound('Kick_A', 'kick'), audioBuffer, loudnessGainDb: 3 }, { ...sound('Hat_A', 'hihat'), audioBuffer, loudnessGainDb: 3 }];
+  const slots = autoPopulate24Op1Slots(sources);
+  const final = (pad: number) => 20 * Math.log10(0.5) + slots[pad - 1].sampleItem!.loudnessGainDb!;
+  expect(final(1)).toBeCloseTo(KIND_PEAK_DBFS.kick, 1);
+  expect(final(9)).toBeCloseTo(KIND_PEAK_DBFS.hihat, 1);
+  expect(sources.map((s) => s.loudnessGainDb)).toEqual([3, 3]);
 });

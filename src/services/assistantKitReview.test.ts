@@ -37,8 +37,8 @@ describe('assistant kit verified native review',()=>{
     expect(result.proposal.placed).toBe(2);
     expect(result.slices[0].audioBuffer?.sampleRate).toBe(24000);
     expect(result.slices[0].sourceEndSec).toBe(.1);
-    expect(result.slices[3].sourceStartSec).toBe(.1);
-    expect(result.slices[0].audioBuffer).toBe(result.slices[3].audioBuffer);
+    expect(result.slices[2].sourceStartSec).toBe(.1);
+    expect(result.slices[0].audioBuffer).toBe(result.slices[2].audioBuffer);
     const tampered=Uint8Array.from(bytes);tampered[50]^=1;
     await expect(verifyAssistantReview(manifest,async()=>tampered.buffer,create)).rejects.toThrow(/SHA/);
     const wrong={...manifest,candidates:manifest.candidates.slice(0,1).map(c=>({...c,pcmSha256:'f'.repeat(64)}))};
@@ -104,7 +104,7 @@ describe('explicit assistant replacements',()=>{
     }
     const read=vi.fn(async(p:string)=>sources.get(p)!.buffer as ArrayBuffer);
     const {proposal,slices}=await verifyAssistantReview({...manifest,candidates:[...kicks,candidates[1]]},read,create);
-    expect(proposal.placed).toBe(5);
+    expect(proposal.placed).toBe(3); // deux kicks et une caisse claire
     const alternative=assistantPadOptions(proposal,0)[1];
     const current=slices.map((s,i)=>i===0?{...s,pitch:7,volume:1234,reverse:true,playmode:1 as const}:s);
     read.mockClear();
@@ -130,8 +130,8 @@ describe('explicit assistant replacements',()=>{
     const b=Uint8Array.from(encodeWav24([pcm],24000));
     const alt={...candidates[0],source:'long.wav',sourceSha256:sha(b),...await fingerprintAssistantSegment(decodeNativeWav(b,true)!,0,pcm.length),
       sourceFrames:pcm.length,endFrame:pcm.length};
-    // Supply four short kicks, then one unused long kick.
-    const short=await Promise.all([0,1,2,3].map(async i=>{
+    // Supply two short kicks, then one unused long kick.
+    const short=await Promise.all([0,1].map(async i=>{
       const x=new Float32Array(2400);x[20]=.2+i*.02;x[21]=-.3;
       const a=Uint8Array.from(encodeWav24([x],24000));
       return {...candidates[0],source:'short'+i+'.wav',sourceSha256:sha(a),...await fingerprintAssistantSegment(decodeNativeWav(a,true)!,0,2400),sourceFrames:2400,endFrame:2400};

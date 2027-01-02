@@ -415,7 +415,7 @@ export const Op1KitBuilderModal: React.FC<Op1KitBuilderModalProps> = ({
   };
 
   // Le clavier de la machine (OP-1 en USB MIDI, ou tout clavier) joue les
-  // pads : C1..B2 = pads 1..24, la convention du composite et de l'OP-1.
+  // pads : F3..E5 = pads 1..24, la convention du composite et de l'OP-1.
   const midiStatus = useMidiInput(
     isOpen,
     (note, velocity) => {
