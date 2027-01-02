@@ -173,13 +173,15 @@ export function buildOp1Composite(
     const loudnessGain = Math.pow(10, Math.max(-60, Math.min(60, Number.isFinite(gainDb) ? gainDb : 0)) / 20);
     const volume = Number.isFinite(s.volume) ? Math.max(0, Math.min(32767, s.volume)) / OP1_VOLUME_UNITY : 1;
     const fade = Math.min(Math.floor(sampleRate * 0.005), Math.floor(actual / 8));
+    // Un son raccourci pour tenir dans les 12 s s'éteint en douceur au lieu d'être coupé net.
+    const fadeOut = src.naturalFrames > count ? Math.max(fade, Math.min(Math.floor(sampleRate * 0.04), Math.floor(actual / 4))) : fade;
     const rendered = Array.from({ length: numChannels }, () => new Float32Array(actual));
     // Rapport de fréquences fixe : la durée et la hauteur du son sont gardées.
     const sourceChannels = Array.from({ length: buffer.numberOfChannels }, (_, c) =>
       resampleChannel(buffer.getChannelData(c), buffer.sampleRate, sampleRate, src.from, actual));
     let peak = 0;
     for (let n = 0; n < actual; n++) {
-      const envelope = fade ? Math.min(1, (n + 1) / fade, (actual - 1 - n) / fade) : 1;
+      const envelope = fade ? Math.min(1, (n + 1) / fade, (actual - 1 - n) / fadeOut) : 1;
       for (let c = 0; c < numChannels; c++) {
         let value = 0;
         const channels = numChannels === 1 ? buffer.numberOfChannels : 1;

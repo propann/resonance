@@ -6,12 +6,12 @@ Référence des audits 02–05 : `1a5751e84f2123d6d8f7f2ebe51e75aee1422f79` (PR 
 
 ## 1. Tableau de bord
 
-**194 entrées de suivi**, avec liens et critères de clôture. Ce sont des tickets/constats, et non des bugs tous indépendants : plusieurs symptômes ont la même cause ; les références croisées évitent de compter deux fois une réparation. Les entrées historiques et roadmap sont exclues des anomalies ouvertes.
+**196 entrées de suivi**, avec liens et critères de clôture. Ce sont des tickets/constats, et non des bugs tous indépendants : plusieurs symptômes ont la même cause ; les références croisées évitent de compter deux fois une réparation. Les entrées historiques et roadmap sont exclues des anomalies ouvertes.
 
 | Statut | Nombre | Sens |
 |---|---:|---|
 | OUVERT | 1 | Correction à faire ou dette identifiée ; lire le niveau de preuve. |
-| CORRIGE_CANDIDAT | 161 | Corrigé dans le code et testé sur ordinateur ; pas encore essayé sur le vrai OP-1. |
+| CORRIGE_CANDIDAT | 163 | Corrigé dans le code et testé sur ordinateur ; pas encore essayé sur le vrai OP-1. |
 | PARTIEL | 12 | Une partie réparée, reste des critères de recette. |
 | A_QUALIFIER | 8 | Test/condition de sortie manquant, pas nécessairement un bug. |
 | HISTORIQUE | 9 | Correction/documentation antérieure conservée, ne pas refaire sans régression. |
@@ -314,7 +314,9 @@ Les ID historiques ne changent pas. N01–N05 reproduits, N06 statique; N07–N2
 | N107 | P1 | CORRIGE_CANDIDAT | La machine de tri rangeait en « percussion » tout son inconnu trouvé dans un dossier de batterie, et en « effet » les autres inconnus. | Un son inconnu va dans `01_ONE_SHOTS/07_A_VERIFIER`. Une découpe sans écoute de l'IA n'est jamais classée. | |
 | N108 | P2 | CORRIGE_CANDIDAT | `Rack_Tom_Snares_Off` rangé en caisse claire : « snares on/off » est un réglage du timbre. | `readableName` ignore ce réglage ; 47 sons des packs Jazz Funk et Yamaha 9000 remis à leur place. | |
 | N109 | P1 | CORRIGE_CANDIDAT | Le nom du pack d'origine, donc le style, était perdu au tri : les kits Rock, Reggae, Funk ou Latin manquaient de sons alors que la bibliothèque en a. | 3 740 sons reliés à leur pack par la forme d'onde, étiquette `tags` lue par la fabrique. | |
-| N110 | P2 | PARTIEL | Des rythmes entiers (`BD_Rock_Beat`, `Housebeats`, `Fills`) sont rangés en sons seuls ; six kits refaits en contiennent. | La fabrique les refuse. Restent à faire : ranger ces 161 sons et refaire les six kits. | |
+| N110 | P2 | PARTIEL | Des rythmes entiers (`BD_Rock_Beat`, `Housebeats`, `Fills`) sont rangés en sons seuls ; six kits refaits en contiennent. | La fabrique les refuse et les six kits sont refaits. Reste à ranger ces 161 sons. | |
+| N111 | P1 | CORRIGE_CANDIDAT | Kits refaits : des frappes partaient en retard (silence de tête d'environ 39 ms dans les anciennes découpes) ou étaient à l'envers, et des sons étaient coupés net. | `hitQuality.ts` mesure départ, montée, répétition et durée ; fondu de 40 ms sur les sons raccourcis. Attaques en défaut : 47 avant, 0 après. La découpe actuelle est saine (1 ms). | |
+| N112 | P1 | CORRIGE_CANDIDAT | Le style d'un kit était lu dans un titre de morceau : « BodyRock » dans Rock, « Netherworld » dans World, « Criminal » dans Brushes. | Séries club refusées dans les kits joués, vraies batteries en sons parents. World repasse en non fabriqué. | |
 
 ## 3. Protocole de suivi pour chaque agent
 

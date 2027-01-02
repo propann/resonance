@@ -7,7 +7,7 @@
   "mainObserved": "5f1e39c20283d1be1efba538e9c950d24809c2ef",
   "counts": {
     "OUVERT": 1,
-    "CORRIGE_CANDIDAT": 161,
+    "CORRIGE_CANDIDAT": 163,
     "PARTIEL": 12,
     "A_QUALIFIER": 8,
     "HISTORIQUE": 9,
@@ -2766,7 +2766,23 @@
       "lot": 6,
       "status": "PARTIEL",
       "problem": "Des rythmes entiers (`BD_Rock_Beat`, `Housebeats`, `Fills`) sont rangés en sons seuls ; six kits refaits en contiennent.",
-      "note": "La fabrique les refuse. Restent à faire : ranger ces 161 sons et refaire les six kits."
+      "note": "La fabrique les refuse et les six kits sont refaits. Reste à ranger ces 161 sons."
+    },
+    {
+      "id": "N111",
+      "priority": "P1",
+      "lot": 6,
+      "status": "CORRIGE_CANDIDAT",
+      "problem": "Kits refaits : des frappes partaient en retard (silence de tête d'environ 39 ms dans les anciennes découpes) ou étaient à l'envers, et des sons étaient coupés net.",
+      "note": "`hitQuality.ts` mesure départ, montée, répétition et durée ; fondu de 40 ms sur les sons raccourcis. Attaques en défaut : 47 avant, 0 après. La découpe actuelle est saine (1 ms)."
+    },
+    {
+      "id": "N112",
+      "priority": "P1",
+      "lot": 6,
+      "status": "CORRIGE_CANDIDAT",
+      "problem": "Le style d'un kit était lu dans un titre de morceau : « BodyRock » dans Rock, « Netherworld » dans World, « Criminal » dans Brushes.",
+      "note": "Séries club refusées dans les kits joués, vraies batteries en sons parents. World repasse en non fabriqué."
     }
   ],
   "latestAudit": "AUDIT-OP1-ORIGINAL-COMPAT-2027-01-01.md",

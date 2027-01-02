@@ -89,63 +89,55 @@ zone par zone, 24/24 pads remplis). `fabrique --check` revérifie la structure.
 
 Voir [AZ DRUM LAB — Convention professionnelle V2](CONVENTION-KITS-PRO-2027-01-01.md) : étude de dix références de fabricants/éditeurs, rôles musicaux précis, budget 24 pads, qualité sonore et 50 signatures AZ, contrôles et cinq défauts du moteur confirmés par fixtures. Le placement reste verrouillé. Les contrôles de qualité sont maintenant dans `kitQualification.ts`. Le contrôle de structure seul ne certifie pas le contenu sonore.
 
+## Une frappe jouable (`hitQuality.ts`)
+
+Un nom et une famille justes ne suffisent pas. La fabrique mesure chaque son et compare huit candidats par touche :
+
+- **Départ** : le silence avant l'attaque est sauté (`sourceStartSec`), le fichier n'est pas modifié. Les anciennes découpes partaient environ 39 ms trop tard.
+- **Refus** : son à l'envers ou attaque lente, plusieurs coups, son trop long ou trop faible.
+- **IA** (`--avis <avis.json>`, écrit par `avis-tri.py`) : elle écarte un son où elle entend nettement autre chose.
+- **Variété** : deux sons presque identiques ne sont pris que s'il n'y a rien d'autre.
+- **Fin** : un son raccourci pour tenir dans les 12 secondes s'éteint en 40 ms.
+
+**Le style n'est pas un mot du titre.** « BodyRock » ou « Netherworld » sont des morceaux électro. Les kits joués (`live`) refusent les séries club ; s'il manque des sons, ils prennent de vraies batteries enregistrées (`kin`), comptées dans le style.
+
 ## État de la gamme au 02/01/2027
 
-**25 kits refaits** avec 24 sons de batterie différents, nom et mesure vérifiés, sans écoute humaine. Les anciens sont dans `anciens/`.
+**30 kits refaits**, 24 sons différents chacun, sans écoute humaine. Les anciens sont dans `anciens/`. Mesure sur les kits d'essai : 47 attaques en retard ou lentes avant (31 kits), 0 après (30 kits).
 
-| Kit | Sons du style |
+| Kit | Sons du style ou parents |
 |---|---|
 | AZ_808_KIT | 14/24 |
-| AZ_HIPHOP_KIT | 12/24 |
-| AZ_LOFI_KIT | 13/24 |
+| AZ_HIPHOP_KIT | 24/24 |
+| AZ_LOFI_KIT | 15/24 |
 | AZ_HOUSE_KIT | 24/24 |
 | AZ_HOUSE2_KIT | 24/24 |
 | AZ_TECH_HOUSE_KIT | 24/24 |
+| AZ_DISCO_KIT | 15/24 |
+| AZ_FUTURE_HOUSE_KIT | 19/24 |
 | AZ_ELECTRO_KIT | 24/24 |
 | AZ_ELECTRO_CLUB_KIT | 24/24 |
 | AZ_TECHNO_KIT | 24/24 |
 | AZ_TECHNO2_KIT | 24/24 |
 | AZ_ACID_KIT | 24/24 |
 | AZ_DUBSTEP_KIT | 22/24 |
+| AZ_DNB_KIT | 19/24 |
+| AZ_LATIN_KIT | 12/24 |
+| AZ_REGGAE_KIT | 12/24 |
 | AZ_CLUB_KIT | 24/24 |
 | AZ_DANCE_KIT | 24/24 |
-| AZ_VUB_KIT | 21/24 |
-| AZ_CHIP_KIT | 16/24 |
-| AZ_SF_KIT | 22/24 |
-| AZ_JAZZ_KIT | 12/24 |
-| AZ_METAL_KIT | 17/24 |
+| AZ_VUB_KIT | 19/24 |
+| AZ_CHIP_KIT | 15/24 |
+| AZ_SF_KIT | 21/24 |
+| AZ_JAZZ_KIT | 19/24 |
+| AZ_ACOUSTIC_KIT | 16/24 |
+| AZ_METAL_KIT | 18/24 |
 | AZ_PERC_KIT | 22/24 |
-| AZ_BRUSHES_KIT | 15/24 |
+| AZ_BRUSHES_KIT | 14/24 |
+| AZ_FUNK_KIT | 15/24 |
+| AZ_ROCK_KIT | 15/24 |
 | AZ_MIX_KIT | 24/24 |
-| AZ_DNB_KIT | 19/24 |
-| AZ_FUTURE_HOUSE_KIT | 19/24 |
-| AZ_ROCK_KIT | 19/24 |
 
-**15 kits non refaits.** Le tableau date de la première recherche. Ils gardent leur ancien contenu et l'application les range d'après celui-ci.
+**10 kits non refaits** : moins de 12 sons du style. Ils gardent leur ancien contenu : Industriel, Garage, Trance, Toms, Salsa, Vinyle, Glitch, Dub, Synthwave, World. Pour les compléter : ajouter des sons de ce style, ou découper des boucles de batterie du style.
 
-| Kit | Style | Sons trouvés |
-|---|---|---|
-| AZ_DISCO_KIT | Disco / funk | 9/24 |
-| AZ_INDUSTRIAL_KIT | Industriel / EBM | 10/24 |
-| AZ_LATIN_KIT | Latin | 1/24 |
-| AZ_REGGAE_KIT | Reggae / dancehall (one drop) | 0/24 |
-| AZ_GARAGE_KIT | Garage / 2-step | 7/24 |
-| AZ_ACOUSTIC_KIT | Acoustic / live | 8/24 |
-| AZ_TRANCE_KIT | Trance / psytrance | 4/24 |
-| AZ_TOMS_KIT | Percussions monde (toms/congas) | 6/24 |
-| AZ_SALSA_KIT | Salsa / latin dance | 5/24 |
-| AZ_CRACKLE_KIT | Vinyle / crackle | 8/24 |
-| AZ_GLITCH_KIT | IDM / glitch expérimental | 2/24 |
-| AZ_DUB_KIT | Dub / steppers | 6/24 |
-| AZ_SYNTHWAVE_KIT | Synthwave / retrowave 80s | 7/24 |
-| AZ_FUNK_KIT | Funk / soul | 7/24 |
-| AZ_WORLD_KIT | World (oriental / indien / tribal) | 11/24 |
-
-Pour les compléter : ajouter des sons de ce style, ou découper des boucles de batterie du style en coups seuls.
-
-### Après les découpes et les packs retrouvés
-
-- **Possibles maintenant** : Disco (19/24), Funk (19), Reggae (17), Latin (16), World (16), Acoustic (14). Hip-hop monterait à 24/24 et Jazz à 16/24.
-- **Toujours impossibles** (moins de 12) : Industriel, Garage, Trance, Toms, Salsa, Vinyle, Glitch, Dub, Synthwave.
-- **À refaire** : Brushes, House, House 2, Tech house, Hard techno et VUB contiennent un ou deux rythmes entiers (`Housebeats`, `Fills`). La fabrique les refuse depuis.
-- Un « fill » ou un « beat » de la bibliothèque n'est pas une frappe : 161 traînent encore dans `01_DRUMS`.
+Un « fill » ou un « beat » de la bibliothèque n'est pas une frappe : 161 traînent encore dans `01_DRUMS`. La fabrique les refuse.
