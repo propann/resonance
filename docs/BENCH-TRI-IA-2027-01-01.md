@@ -151,3 +151,5 @@ Rangement fait dans la vraie bibliothèque, réversible : 3 982 sons seuls, puis
 - Environ 19 500 sons restent dans « À vérifier », surtout des découpes.
 - Le script d'examen des boucles et leur réseau ne sont pas dans le dépôt : ce tri a été fait une fois.
 - **Écoute humaine :** 20 boucles sans nom, tirées au hasard parmi les 3 655 que l'IA dit « batterie » à 80-90 %. Résultat : 18 batterie, 2 batterie avec basse ou mélodie, 0 erreur. 3 640 boucles déplacées (15 servent à un kit). Sur 20 écoutes, jusqu'à 14 % d'erreurs restent possibles.
+- **Écoute humaine des découpes douteuses :** 40 sons de « À vérifier », 12 justes seulement (kick 3/12, charley 3/10, caisse claire 5/10, clap 1/8). Rien n'a été déplacé. Souvent, deux sons tombent ensemble (9 sur 40) : aucune famille seule n'est juste.
+- **Conséquence :** les 90 % et plus annoncés pour les découpes viennent de boucles à un seul instrument (« Kick », « Hihat »). Ils ne valent pas pour une boucle de batterie complète. Ne plus sortir de découpe de « À vérifier » sur ces chiffres ; celles déjà rangées sont à contrôler à l'oreille.
