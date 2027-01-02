@@ -373,9 +373,9 @@ async function main(): Promise<void> {
     if (contradiction) reviewReason = `rangé en « ${contradiction.declared} » mais le nom d'origine dit « ${contradiction.source} »`;
     // L'IA a écouté : son avis est une mesure, indépendante du nom.
     const cut = CUT_NAME.test(fileName), heard = hearing?.sounds[sourceSha];
-    if (cut && !heard) reviewReason ??= "découpe d'une boucle : il faut l'écoute de l'IA (--avis)";
+    if (cut && !heard) reviewReason ??= "découpe d'une boucle : à écouter";
     const opinion = !hearing || reviewReason ? undefined
-      : cut && heard ? decideCut(heard, hearing.classes, classifySound(measureAudioBuffer(analysis)), buffer.duration)
+      : cut && heard ? decideCut(heard, hearing.classes, classifySound(measureAudioBuffer(analysis)))
         : loopInfo.isLoop ? undefined : decide(receivedPath(root, file), hearing, sourceSha);
     if (opinion && 'review' in opinion) reviewReason = opinion.review;
     else if (opinion && 'type' in opinion) {

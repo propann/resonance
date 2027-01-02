@@ -9,7 +9,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 import { CUT_NAME, sourceTypeFromName } from '../src/services/audioAnalyzer';
-import { ROLE_FAMILIES, type Op1SoundFamily } from '../src/services/op1KitPlacement';
+import type { Op1SoundFamily } from '../src/services/op1KitPlacement';
 import { readableName } from '../src/services/nameTokens';
 import type { SampleType } from '../src/types/sample';
 
@@ -27,26 +27,13 @@ export const ALONE = 0.9;
 const NEVER_ALONE = new Set(['hihat', 'percussion', 'fx']);
 
 /**
- * Une découpe de boucle n'a pas de nom à elle. Ses deux témoins sont l'écoute de
- * l'IA et la mesure du son. Examen du 02/01/2027, sur des boucles jamais entendues :
- * 90 % de justes pour kick, charleston et percussion. Caisse claire et clap : trop
- * peu de boucles sûres pour donner un chiffre.
+ * Une découpe de boucle va toujours en « À vérifier ». Écoute humaine du 02/01/2027 :
+ * 8 justes sur 29 découpes rangées par l'IA et la mesure, souvent deux sons mêlés.
+ * L'avis est gardé comme indice, jamais comme décision.
  */
-const CUT: Partial<Record<SampleType, { least: number; measured: Op1SoundFamily[] }>> = {
-  kick: { least: 0.7, measured: ROLE_FAMILIES.kick },
-  snare: { least: 0.7, measured: ROLE_FAMILIES.snare },
-  clap: { least: 0.7, measured: ROLE_FAMILIES.clap },
-  hihat: { least: 0.7, measured: ROLE_FAMILIES.chat },
-  percussion: { least: 0.6, measured: ['perc', 'aigu long', 'aigu court', 'grave-médium', 'médium bruité'] },
-};
-/** Plus long, ce n'est plus une frappe seule. */
-export const MAX_CUT_SEC = 2.5;
-
-export function decideCut(heard: number[], classes: string[], measured: Op1SoundFamily, seconds: number): Verdict {
-  const share = Math.max(...heard), best = classes[heard.indexOf(share)] as SampleType, rule = CUT[best];
-  const said = `découpe, l'IA entend « ${best} » (${Math.round(share * 100)} %), mesure « ${measured} »`;
-  return rule && share >= rule.least && rule.measured.includes(measured) && seconds <= MAX_CUT_SEC
-    ? { type: best, confidence: share, details: said } : { review: said };
+export function decideCut(heard: number[], classes: string[], measured: Op1SoundFamily): { review: string } {
+  const share = Math.max(...heard);
+  return { review: `découpe, à écouter : l'IA entend « ${classes[heard.indexOf(share)]} » (${Math.round(share * 100)} %), mesure « ${measured} »` };
 }
 
 export async function readHearing(file: string): Promise<Hearing> {
@@ -101,7 +88,7 @@ export function decide(relative: string, hearing: Hearing, sha: string): Verdict
   const top = heard.indexOf(Math.max(...heard));
   const best = hearing.classes[top] as SampleType;
   const percent = (value: number) => `${Math.round(value * 100)} %`;
-  // Une découpe se décide avec sa mesure (`decideCut`), jamais avec le nom de sa boucle.
+  // Une découpe ne se range jamais seule (`decideCut`).
   if (CUT_NAME.test(path.basename(relative))) return { review: `découpe sans mesure, l'IA entend « ${best} » (${percent(heard[top])})` };
   const said = vendorWord(relative);
   if (said === 'loop' || said === 'multi-sound') return undefined;

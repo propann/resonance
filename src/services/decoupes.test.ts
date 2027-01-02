@@ -14,12 +14,8 @@ describe('frappes découpées dans une boucle', () => {
     expect(sourceTypeFromName('AZ_Clap_Slice_09_Gm_15')).toBeUndefined();
     expect(sourceTypeFromName('AZ_Clap_VEH3_Percussion_120')).toBe('percussion');
   });
-  it('il faut l’IA et la mesure d’accord, sinon « à vérifier »', () => {
-    expect(decideCut([0.8, 0.1, 0.1, 0], classes, 'grave', 0.3)).toMatchObject({ type: 'kick' });
-    expect(decideCut([0.8, 0.1, 0.1, 0], classes, 'aigu court', 0.3)).toHaveProperty('review');
-    expect(decideCut([0.6, 0.2, 0.2, 0], classes, 'grave', 0.3)).toHaveProperty('review');
-    expect(decideCut([0, 0, 0, 1], classes, 'grave', 0.3)).toHaveProperty('review');
-    expect(decideCut([0.8, 0.1, 0.1, 0], classes, 'grave', 4)).toHaveProperty('review');
+  it('une découpe n’est jamais rangée seule, même si l’IA et la mesure sont d’accord', () => {
+    expect(decideCut([0.98, 0.01, 0.01, 0], classes, 'grave')).toEqual({ review: expect.stringContaining('à écouter') });
     expect(decide('AZ_Clap_Slice_09.wav', { classes, sounds: { s: [1, 0, 0, 0] } }, 's')).toHaveProperty('review');
   });
   it('garde le nom de la boucle et refuse les boucles mélodiques', () => {
@@ -27,9 +23,9 @@ describe('frappes découpées dans une boucle', () => {
     const [drum, melodic, unknown] = fileCuts(classes, [
       { ...cut, boucle: '02_LOOPS/01_DRUM_LOOPS/AZ_Loop_Electroshock_V_VEC2_Loops_Breakbeat_064_Gm_71.wav' },
       { ...cut, boucle: '02_LOOPS/02_MELODIC_LOOPS/AZ_Loop_Piano.wav' }, cut]);
-    expect(drum).toMatchObject({ type: 'kick', nom: 'VEC2_Breakbeat_064_71_Coupe04' });
-    expect(melodic.type).toBe('other');
-    expect(unknown).toMatchObject({ type: 'kick' });
+    expect(drum).toMatchObject({ type: 'other', nom: 'VEC2_Breakbeat_064_71_Coupe04' });
+    expect(melodic.raison).toContain('pas de la batterie');
+    expect(unknown).toMatchObject({ type: 'other' });
     expect(unknown).not.toHaveProperty('nom');
     expect(cutSourceName(`AZ_Loop_${'Long_'.repeat(30)}07.wav`).length).toBeLessThanOrEqual(37);
   });

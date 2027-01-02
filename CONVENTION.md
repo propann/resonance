@@ -90,10 +90,7 @@ Une boucle va dans batterie, mélodie, voix ou texture. `corriger-rangement.mts 
 
 Une découpe s'appelle `AZ_Type_<nom de la boucle>_Coupe04.wav`. Le nom de la boucle donne l'origine et le style, **jamais la famille** : un coup pris dans « Rock Beat » peut être un kick ou une caisse claire.
 
-| L'IA | La mesure du son | Résultat |
-|---|---|---|
-| kick, caisse claire, clap ou charleston à 70 %, percussion à 60 % | d'accord, 2,5 s au plus | rangé |
-| tout autre cas, ou boucle qui n'est pas de la batterie | | `07_A_VERIFIER` |
+**Une découpe va toujours dans `07_A_VERIFIER`, et n'entre jamais dans un kit.** Écoute humaine du 02/01/2027 : 8 justes sur 29 découpes rangées par l'IA et la mesure, car deux sons tombent souvent ensemble. Seule l'oreille les range.
 
 Un son que personne ne sait nommer va dans `01_ONE_SHOTS/07_A_VERIFIER`, jamais dans la batterie ni dans les effets. Un kit de batterie n'y prend rien.
 

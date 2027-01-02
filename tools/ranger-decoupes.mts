@@ -1,5 +1,5 @@
 /**
- * RANGE LES FRAPPES DÉCOUPÉES DANS DES BOUCLES, qui portaient un nom vide
+ * NOMME LES FRAPPES DÉCOUPÉES DANS DES BOUCLES, qui portaient un nom vide
  * (`AZ_Clap_Slice_09`). Écrit une liste pour `corriger-rangement.mts --decisions` ;
  * ne déplace rien lui-même.
  *
@@ -7,15 +7,13 @@
  *
  * L'écoute : { classes, decoupes: [{ fichier, entendu: number[], mesure, duree, boucle? }] }.
  * `boucle` est la boucle où la même onde a été retrouvée : son nom revient dans
- * celui du son, et redonne le style. Une frappe prise dans une boucle qui n'est pas
- * de la batterie porte aussi la musique qui joue derrière : elle reste à vérifier.
+ * celui du son, et redonne le style. Toutes vont en « À vérifier » : seule l'oreille les range.
  */
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import type { Op1SoundFamily } from '../src/services/op1KitPlacement';
-import type { SampleType } from '../src/types/sample';
 import { decideCut } from './avis-ia.mts';
 
 export interface Cut { fichier: string; entendu: number[]; mesure: Op1SoundFamily; duree: number; boucle?: string }
@@ -33,14 +31,14 @@ export function cutSourceName(fileName: string): string {
 }
 
 export function fileCuts(classes: string[], cuts: Cut[]) {
-  return cuts.map(({ fichier, entendu, mesure, duree, boucle }) => {
+  return cuts.map(({ fichier, entendu, mesure, boucle }) => {
     const drums = !boucle || boucle.startsWith('02_LOOPS/01_DRUM_LOOPS/');
-    const verdict = drums ? decideCut(entendu, classes, mesure, duree) : { review: 'prise dans une boucle qui n’est pas de la batterie' };
+    const verdict = drums ? decideCut(entendu, classes, mesure) : { review: 'prise dans une boucle qui n’est pas de la batterie' };
     const number = path.posix.basename(fichier).match(/slice_(\d+)/i)?.[1].padStart(2, '0');
     return {
       fichier,
-      type: ('type' in verdict ? verdict.type : 'other') as SampleType,
-      raison: `${'type' in verdict ? verdict.details : `à vérifier : ${verdict.review}`}${boucle ? `, boucle ${path.posix.basename(boucle)}` : ''}`,
+      type: 'other' as const,
+      raison: `à vérifier : ${verdict.review}${boucle ? `, boucle ${path.posix.basename(boucle)}` : ''}`,
       ...(boucle && number ? { nom: `${cutSourceName(path.posix.basename(boucle))}_Coupe${number}` } : {}),
     };
   });

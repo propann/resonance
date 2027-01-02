@@ -109,7 +109,7 @@ Un nom et une famille justes ne suffisent pas. La fabrique mesure chaque son et 
 |---|---|
 | AZ_808_KIT | 14/24 |
 | AZ_HIPHOP_KIT | 24/24 |
-| AZ_LOFI_KIT | 15/24 |
+| AZ_LOFI_KIT | 17/24, vraies batteries comprises |
 | AZ_HOUSE_KIT | 24/24 |
 | AZ_HOUSE2_KIT | 24/24 |
 | AZ_TECH_HOUSE_KIT | 24/24 |
@@ -121,7 +121,7 @@ Un nom et une famille justes ne suffisent pas. La fabrique mesure chaque son et 
 | AZ_TECHNO2_KIT | 24/24 |
 | AZ_ACID_KIT | 24/24 |
 | AZ_DUBSTEP_KIT | 22/24 |
-| AZ_DNB_KIT | 19/24 |
+| AZ_DNB_KIT | 14/24, vraies batteries comprises (1 seul son nommé drum'n'bass) |
 | AZ_LATIN_KIT | 12/24 |
 | AZ_REGGAE_KIT | 12/24 |
 | AZ_CLUB_KIT | 24/24 |
@@ -137,6 +137,8 @@ Un nom et une famille justes ne suffisent pas. La fabrique mesure chaque son et 
 | AZ_FUNK_KIT | 15/24 |
 | AZ_ROCK_KIT | 15/24 |
 | AZ_MIX_KIT | 24/24 |
+
+**Sans découpe (02/01/2027)** : DnB, Lo-fi, Funk, Jazz, Percussions et Rock refaits avec des sons entiers. Reste AZ_FUTURE_HOUSE_KIT : 15 pads viennent encore de découpes.
 
 **10 kits non refaits** : moins de 12 sons du style. Ils gardent leur ancien contenu : Industriel, Garage, Trance, Toms, Salsa, Vinyle, Glitch, Dub, Synthwave, World. Pour les compléter : ajouter des sons de ce style, ou découper des boucles de batterie du style.
 

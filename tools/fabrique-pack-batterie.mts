@@ -37,7 +37,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { calculateAudioMetrics, sourceTypeFromName } from '../src/services/audioAnalyzer';
+import { calculateAudioMetrics, CUT_NAME, sourceTypeFromName } from '../src/services/audioAnalyzer';
 import { drumKind, measureAudioBuffer, planOp1Slots, type CreateBuffer } from '../src/services/op1Composite';
 import {
   OP1_MARKER_END,
@@ -173,7 +173,7 @@ const KIT_DEFS: KitDef[] = [
   // --- Trap / 808 / hip-hop ---
   { name: 'AZ_808_KIT', style: 'Trap / 808', pack: /(^|_)808|trap|drill/i, families: FAMILIES },
   { name: 'AZ_HIPHOP_KIT', style: 'Hip-hop boom-bap', pack: /(hip.?hop|boom.?bap|_VTS)/i, families: FAMILIES },
-  { name: 'AZ_LOFI_KIT', style: 'Lo-fi', pack: /(lofi|lo.?fi|chill)/i, families: FAMILIES },
+  { name: 'AZ_LOFI_KIT', style: 'Lo-fi', pack: /(lofi|lo.?fi|chill)/i, families: FAMILIES, kin: REAL_DRUMS },
   // --- House / tech house / disco ---
   { name: 'AZ_HOUSE_KIT', style: 'House', pack: /(_VEH1|house)/i, families: FAMILIES },
   { name: 'AZ_HOUSE2_KIT', style: 'House (variante)', pack: /(_VEH2|_VEH3|disco house)/i, families: FAMILIES },
@@ -191,7 +191,7 @@ const KIT_DEFS: KitDef[] = [
   { name: 'AZ_BASS_KIT', style: 'Bass / 808 tenus', pack: /(^|_)(bass|sub|low)/i, families: BASS_FAMILIES },
   { name: 'AZ_SUB_KIT', style: 'Sub bass', pack: /(^|_)sub(_|$)|VUB/i, families: BASS_FAMILIES },
   { name: 'AZ_DUBSTEP_KIT', style: 'Dubstep moderne', pack: /(dubstep|_VDUB|brostep|riddim)/i, families: FAMILIES },
-  { name: 'AZ_DNB_KIT', style: 'Drum’n’bass / breaks', pack: /(jungle|dnb|drum.?n.?bass|break|amen)/i, families: FAMILIES },
+  { name: 'AZ_DNB_KIT', style: 'Drum’n’bass / breaks', pack: /(jungle|dnb|drum.?n.?bass|break|amen)/i, families: FAMILIES, kin: REAL_DRUMS },
   // --- Dub / reggae / latin / garage ---
   { name: 'AZ_AMBIENT_KIT', style: 'Ambient / cinématique', pack: /(atmo|ambient|cinematic|drone|pad|texture)/i, families: TEXTURES_FAMILIES },
   { name: 'AZ_LATIN_KIT', style: 'Latin', pack: /(latin|moomba|dembow|reggaeton|dancehall)/i, families: FAMILIES, live: true },
@@ -458,9 +458,7 @@ const MEASURED_OK: Record<DrumKind, Op1SoundFamily[]> = {
   cymbal: ['aigu long', 'aigu court', 'médium bruité'],
   percussion: ['perc', 'grave', 'grave-médium', 'médium bruité', 'aigu court', 'aigu long'],
 };
-/** `AZ_Kick_Rock_Beat_04_Coupe03.wav` → la boucle `Rock_Beat_04`. */
-const loopOfCut = (fileName: string) => fileName.match(/^(?:AZ_[^_]+_)?(.+)_Coupe\d{2}/i)?.[1];
-/** « BD Rock Beat 30 » est un rythme entier, pas un kick ; une frappe découpée dedans convient. */
+/** « BD Rock Beat 30 » est un rythme entier, pas un kick. */
 const WHOLE_BEAT = /beat(?!box)|break|groove|pattern|(?<![a-z])fills?(?![a-z])/i;
 /** Un mot d'instrument, de voix, d'effet ou de boucle dans le nom écarte le son. */
 const NOT_A_DRUM = /bass(?!.?drum)|synth|chord|piano|guitar|organ|string|choir|voc|vox|voice|lead|pad(?![a-z])|melod|loop|riff|stab|pluck|slice|multi.?sound|reverse|phrase|words|funkgit|marimba|kalimba|xylo|(^|[^a-z])(rev|fx|sfx|sweep|riser|noise|key|keys)([^a-z]|$)/i;
@@ -482,7 +480,7 @@ const aiDoubt = (sha: string, type: string): { veto: boolean; cost: number } => 
   const own = heard[listening!.classes.indexOf(type)] ?? 0;
   return { veto: own < 0.15 && Math.max(...heard) >= 0.6, cost: 1 - own };
 };
-interface Candidate { item: SampleItem; hit: Hit; measure: SoundMeasurement; style: boolean; loop?: string; low: boolean; cost: number }
+interface Candidate { item: SampleItem; hit: Hit; measure: SoundMeasurement; style: boolean; low: boolean; cost: number }
 /** Sons comparés pour chaque place du kit : on garde les meilleurs, pas les premiers. */
 const CHOICES_PER_PAD = 8;
 
@@ -554,22 +552,19 @@ async function pickDrums(root: string, def: KitDef): Promise<{ items: SampleItem
         const name = path.basename(file, path.extname(file));
         const said = sourceTypeFromName(name);
         // Hors du style, le nom doit dire la famille : on ne complète pas avec un son inconnu.
-        return !NOT_A_DRUM.test(name) && !(def.live && CLUB_SERIES.test(name)) && (!!loopOfCut(name) || !WHOLE_BEAT.test(name)) && (said === type || (!said && !!def.pack && (inStyle(file) || isKin(file))));
+        // Une découpe de boucle contient trop souvent deux sons : jamais dans un kit.
+        return !CUT_NAME.test(name) && !NOT_A_DRUM.test(name) && !(def.live && CLUB_SERIES.test(name)) && !WHOLE_BEAT.test(name) && (said === type || (!said && !!def.pack && (inStyle(file) || isKin(file))));
       })
-      .map((file) => ({ file, exact: inStyle(file), style: inStyle(file) || isKin(file), loop: loopOfCut(path.basename(file)), rank: rank(file) }))
-      // Un vrai son seul passe avant une frappe découpée dans une boucle.
-      .sort((a, b) => Number(b.exact) - Number(a.exact) || Number(b.style) - Number(a.style) || Number(!!a.loop) - Number(!!b.loop) || (a.rank < b.rank ? -1 : 1));
+      .map((file) => ({ file, exact: inStyle(file), style: inStyle(file) || isKin(file), rank: rank(file) }))
+      .sort((a, b) => Number(b.exact) - Number(a.exact) || Number(b.style) - Number(a.style) || (a.rank < b.rank ? -1 : 1));
     const named = new Set(files.filter(({ file }) => drumKind({ type, category: 'one-shot', isLoop: false, name: path.basename(file) }) === 'open-hat').map(({ file }) => file));
     for (const kind of new Set(wanted)) {
       const need = wanted.filter((k) => k === kind).length;
       const pool = type === 'hihat' ? files.filter(({ file }) => named.has(file) === (kind === 'open-hat')) : files;
       const candidates: Candidate[] = [];
-      const loopsSeen = new Set<string>();
-      for (const { file, style, loop } of pool) {
+      for (const { file, style } of pool) {
         // Les sons d'un autre style ne servent qu'à compléter.
         if (candidates.length >= need * CHOICES_PER_PAD || (!style && candidates.length >= need * 2)) break;
-        // La même frappe revient souvent dans une boucle : une seule par boucle et par famille.
-        if (loop && loopsSeen.has(loop)) continue;
         const item = await loadItem(root, file, folder);
         if (!item || item.audioBuffer.duration > MAX_DRUM_SEC || contents.has(item.sourceSha256!)) continue;
         const whole = item.audioBuffer, mono = whole.getChannelData(0);
@@ -584,11 +579,10 @@ async function pickDrums(root: string, def: KitDef): Promise<{ items: SampleItem
         const family = classifySound(measure);
         if (!MEASURED_OK[kind].includes(family)) continue;
         contents.add(item.sourceSha256!);
-        if (loop) loopsSeen.add(loop);
         const tooLong = Math.max(0, hit.usefulSec / COMFORT_SEC[kind] - 1);
-        candidates.push({ item, hit, measure, style, loop, low: ROLE_FAMILIES.tom.includes(family), cost: doubt.cost + tooLong });
+        candidates.push({ item, hit, measure, style, low: ROLE_FAMILIES.tom.includes(family), cost: doubt.cost + tooLong });
       }
-      candidates.sort((a, b) => Number(b.style) - Number(a.style) || Number(!!a.loop) - Number(!!b.loop) || a.cost - b.cost);
+      candidates.sort((a, b) => Number(b.style) - Number(a.style) || a.cost - b.cost);
       const taken: Candidate[] = [];
       const take = (count: number, accept: (c: Candidate) => boolean) => {
         for (const c of candidates) if (taken.length < count && !taken.includes(c) && accept(c)) taken.push(c);
