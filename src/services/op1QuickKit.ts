@@ -12,7 +12,7 @@
  * editor already knows how to draw and drag, so the kit lands on the wave as
  * something you can still move around rather than a finished file.
  */
-import { buildOp1DrumBuffer, encodeOp1AiffPatch, kitConventionFromSlices, type Op1DrumSlice } from './op1PatchEncoder';
+import { assertAudibleExport, buildOp1DrumBuffer, encodeOp1AiffPatch, kitConventionFromSlices, type Op1DrumSlice } from './op1PatchEncoder';
 import type { KitConvention } from './op1KitPlacement';
 import { OP1_MAX_DRUM_SEC, OP1_SAMPLE_RATE, OP1_VOLUME_UNITY } from './hardware/op1og';
 import type { SliceRegion } from '../types/sample';
@@ -98,6 +98,9 @@ export async function buildOp1QuickKit(
   });
 
   const name = kitFileName(kitName);
+  // N15: a quick-kit is a READY export — a fully silent composite (e.g. one
+  // silent source) must never ship as a "conforme" 12 s AIF with peak 0.
+  assertAudibleExport(audioBuffer);
   const aiff = encodeOp1AiffPatch(audioBuffer, calculatedSlices, name);
 
   // The builder always reports twenty-four slots, filling the ones it was not

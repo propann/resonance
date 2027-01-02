@@ -274,3 +274,12 @@ N41 (checkpoint journal {offset, sha256} dans le snapshot schemaVersion 2 ; reje
 Contrat partagé : snapshot schemaVersion 1 → 2 (journalCheckpoint optionnel), test de migration inclus.
 Restent ouverts : E12, N13/N14/N15, N19/N20, N07–N12, N16–N18, N21–N23, N24–N26… (lots suivants : transport/AIFF/micro/MIDI/rack).
 Rapport de lot : docs/RAPPORT-LOT05-SIGNAL-SOURCE-2027-01-02.md. Suites : vitest 420/420, node --test 7/7, typecheck 0 err, lint 0 err, build OK.
+
+## LOT 06 — export OP-1 AIFF : validité réelle (fix/qualite-conservation, 2027-01-02)
+
+Corrigés et prouvés (tests src/services/lot06-op1-export.test.ts, 10/10) :
+N13 (encodeurs OP-1 resamplent réellement vers 44,1 kHz via resampleMono, taux invalide refusé — 48 kHz/0,1 s → 4410 frames conforme),
+N14 (readOp1PatchMeta : conforme exige !error + SSND présent et complet vs frames annoncées — SSND tronqué = non conforme),
+N15 (porte commune assertAudibleExport sur la voie quick-kit/moteur : kit 100 % silencieux jamais exporté en AIF « conforme » ; brouillon materializePack conservé, non-ready).
+Restent ouverts : P0 N19/N20 (micro) ; puis P1 transport/MIDI/rack, E12, E03, E15…
+Rapport : docs/RAPPORT-LOT06-EXPORT-OP1-2027-01-02.md. Suites : vitest 430/430, node --test 7/7, typecheck/lint 0 err, build OK.

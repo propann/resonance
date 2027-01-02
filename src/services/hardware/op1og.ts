@@ -138,6 +138,33 @@ export function downmixToMono(buffer: AudioBuffer): Float32Array {
   return out;
 }
 
+/** Linear resample of a mono signal between two rates (N13: real resampling,
+ * never a relabelled header). Pure: no AudioContext needed. */
+export function resampleMono(mono: Float32Array, srcRate: number, dstRate: number): Float32Array {
+  if (srcRate === dstRate) return mono;
+  const outLen = Math.max(1, Math.round(mono.length * dstRate / srcRate));
+  const out = new Float32Array(outLen);
+  const ratio = srcRate / dstRate;
+  for (let i = 0; i < outLen; i++) {
+    const pos = i * ratio;
+    const j = Math.min(Math.floor(pos), mono.length - 1);
+    const k = Math.min(j + 1, mono.length - 1);
+    const frac = Math.max(0, Math.min(1, pos - j));
+    out[i] = mono[j] * (1 - frac) + mono[k] * frac;
+  }
+  return out;
+}
+
+/** N13: an export to the OG OP-1 always works at 44.1 kHz — resample for real
+ * when the source rate differs, refuse an invalid rate outright. */
+function monoAtOp1Rate(buffer: AudioBuffer): Float32Array {
+  if (!Number.isFinite(buffer.sampleRate) || buffer.sampleRate < 1) {
+    throw new Error('Taux source invalide : export OP-1 refusé.');
+  }
+  const mono = downmixToMono(buffer);
+  return buffer.sampleRate === OP1_SAMPLE_RATE ? mono : resampleMono(mono, buffer.sampleRate, OP1_SAMPLE_RATE);
+}
+
 /**
  * Write a mono 16-bit 44.1 kHz AIFF with an `APPL`/`op-1` JSON chunk placed
  * before `SSND`. `mono` is the sample data; `meta` is the OP-1 patch object.
@@ -229,7 +256,7 @@ export function encodeOp1DrumPatch(
   name: string
 ): Blob {
   const maxFrames = Math.floor(OP1_MAX_DRUM_SEC * OP1_SAMPLE_RATE);
-  let mono = downmixToMono(buffer);
+  let mono = monoAtOp1Rate(buffer);
   if (mono.length > maxFrames) mono = mono.slice(0, maxFrames);
 
   const start: number[] = [];
@@ -287,7 +314,7 @@ export interface Op1SamplerInput {
  */
 export function encodeOp1SamplerPatch(buffer: AudioBuffer, opts: Op1SamplerInput): Blob {
   const maxFrames = Math.floor(OP1_MAX_SAMPLER_SEC * OP1_SAMPLE_RATE);
-  let mono = downmixToMono(buffer);
+  let mono = monoAtOp1Rate(buffer);
   if (mono.length > maxFrames) mono = mono.slice(0, maxFrames);
 
   const meta = {
@@ -371,6 +398,8 @@ export function readOp1PatchMeta(data: ArrayBuffer): Op1PatchMeta {
   meta.formType = tag(8);
 
   let hasAppl = false;
+  let hasSsnd = false;
+  let ssndSize = 0;
   let o = 12;
   while (o + 8 <= u8.length) {
     const id = tag(o);
@@ -380,6 +409,7 @@ export function readOp1PatchMeta(data: ArrayBuffer): Op1PatchMeta {
       meta.error = 'chunk tronque: ' + id;
       break;
     }
+    if (id === 'SSND') { hasSsnd = true; ssndSize = size; }
     if (id === 'COMM' && size >= 18) {
       meta.channels = view.getInt16(body, false);
       meta.frames = view.getUint32(body + 2, false);
@@ -400,8 +430,15 @@ export function readOp1PatchMeta(data: ArrayBuffer): Op1PatchMeta {
   }
 
   meta.durationSec = meta.sampleRate > 0 ? meta.frames / meta.sampleRate : 0;
+  // N14: conformity requires the WHOLE file — a truncated SSND (or any error)
+  // can never be "conforme", whatever COMM/APPL said.
+  const ssndBytes = hasSsnd ? ssndSize - 8 : 0; // offset + blockSize
+  const pcmNeeded = meta.frames * meta.channels * (meta.bits / 8);
+  if (hasSsnd && ssndBytes < pcmNeeded) meta.error = meta.error ?? 'SSND tronqué pour les frames annoncées';
+  if (!hasSsnd) meta.error = meta.error ?? 'chunk SSND absent';
   meta.conforms =
-    meta.sampleRate === OP1_SAMPLE_RATE && meta.bits === 16 && meta.channels === 1 && hasAppl;
+    !meta.error && hasAppl && hasSsnd && ssndBytes >= pcmNeeded &&
+    meta.sampleRate === OP1_SAMPLE_RATE && meta.bits === 16 && meta.channels === 1;
   return meta;
 }
 

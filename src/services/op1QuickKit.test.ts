@@ -4,6 +4,7 @@ import { buildOp1QuickKit, encodeOp1FromWave, kitFileName, OP1_PAD_COUNT } from 
 // The encoder renders through an OfflineAudioContext and writes an AIFF; both
 // are browser things. Only the kit's own arithmetic is under test here.
 vi.mock('./op1PatchEncoder', () => ({
+  assertAudibleExport: vi.fn(),
   buildOp1DrumBuffer: vi.fn(async (slots: Array<Record<string, unknown>>) => ({
     audioBuffer: { duration: 12, length: 12 * 44100, sampleRate: 44100, numberOfChannels: 1 },
     // Stand in for the real layout: each sound gets an equal share of the 12 s.

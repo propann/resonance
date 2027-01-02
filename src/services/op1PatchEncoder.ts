@@ -3,6 +3,7 @@ import { audioEngine } from './audioEngine';
 import { requireLoadedSample, type SampleAudioResolver } from './sampleAudioResolver';
 import { audioBufferToWavBlob } from './audioConverter';
 import {
+  assertAudibleExport,
   autoPopulate24Op1Slots,
   buildOp1Composite,
   inspectOp1Kit,
@@ -20,6 +21,7 @@ import {
 export { OP1_DEFAULT_CATEGORIES, OP1_KEY_COLORS, OP1_KEY_NAMES };
 export type { Op1DrumSlice };
 export {
+  assertAudibleExport,
   autoPopulate24Op1Slots,
   encodeOp1AiffPatch,
   kitConventionFromSlices,

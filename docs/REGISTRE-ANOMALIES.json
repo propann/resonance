@@ -6,17 +6,14 @@
   "auditSha": "eb2ed9a4400988bd1f1ca4d0a39eae545a681858",
   "mainObserved": "8cf0b6adbbf824281a2df94cc21a2e706ab15cef",
   "counts": {
-    "OUVERT": 54,
-    "CORRIGE_CANDIDAT": 46,
+    "OUVERT": 51,
+    "CORRIGE_CANDIDAT": 49,
     "PARTIEL": 7,
     "A_QUALIFIER": 8,
     "HISTORIQUE": 9,
     "ROADMAP": 3
   },
   "openP0": [
-    "N13",
-    "N14",
-    "N15",
     "N19",
     "N20"
   ],
@@ -1198,8 +1195,8 @@
       "id": "N13",
       "priority": "P0",
       "lot": 4,
-      "status": "OUVERT",
-      "evidence": "Reproduction services réels avec horloge/driver factice (audit 03)",
+      "status": "CORRIGE_CANDIDAT",
+      "evidence": "reproduction sur fixture + preuve rouge/verte LOT 06 (2027-01-02)",
       "problem": "Encodage AIFF direct d'une source 48k/.1s : header 44.1k/.1088435s, conforme annoncé.",
       "closure": "Refus taux invalide ou vrai resampling, réouverture durée/pitch, toutes voies d'export.",
       "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/services/hardware/op1og.ts",
@@ -1207,30 +1204,32 @@
       "related": [
         "E12",
         "E16",
-        "N14"
+        "N14",
+        "RAPPORT-LOT06-EXPORT-OP1-2027-01-02.md"
       ]
     },
     {
       "id": "N14",
       "priority": "P0",
       "lot": 4,
-      "status": "OUVERT",
-      "evidence": "Reproduction services réels avec horloge/driver factice (audit 03)",
+      "status": "CORRIGE_CANDIDAT",
+      "evidence": "reproduction sur fixture + preuve rouge/verte LOT 06 (2027-01-02)",
       "problem": "AIFF SSND tronqué, erreur reconnue mais conforms=true.",
       "closure": "Valider totalité FORM/COMM/APPL/SSND, JSON, PCM et marqueurs avant conformité; sur erreur refus.",
       "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/services/hardware/op1og.ts",
       "proof": "AUDIT-LECTURE-EDITION-MIDI-2027-01-01.md",
       "related": [
         "E14",
-        "N13"
+        "N13",
+        "RAPPORT-LOT06-EXPORT-OP1-2027-01-02.md"
       ]
     },
     {
       "id": "N15",
       "priority": "P0",
       "lot": 4,
-      "status": "OUVERT",
-      "evidence": "Reproduction services réels avec horloge/driver factice (audit 03)",
+      "status": "CORRIGE_CANDIDAT",
+      "evidence": "reproduction sur fixture + preuve rouge/verte LOT 06 (2027-01-02)",
       "problem": "Quick-kit une source silencieuse → AIF 12s conforme, pic 0; voie moteur sauvegarde.",
       "closure": "Porte commune de vérification, distinguer brouillon intentionnel et sortie prête.",
       "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/src/services/op1QuickKit.ts",
@@ -1238,7 +1237,8 @@
       "related": [
         "UI-A01",
         "DK-04",
-        "N24"
+        "N24",
+        "RAPPORT-LOT06-EXPORT-OP1-2027-01-02.md"
       ]
     },
     {
@@ -1772,5 +1772,9 @@
   "lot5": {
     "branch": "fix/qualite-conservation",
     "note": "E01 trim max-canaux, E16 taux réel conservé + cible explicite à l’encodeur, N32 master chunks ancillaires conservé, N41 checkpoint journal dans snapshot v2. Tests: lot05-e01 5/5, wavHeader 3/3, lot05-e16 3/3, manifestJournal 7/7, libraryManifestStorage 12/12, lot05-machine-tri 4/4, vitest 420/420, node --test 7/7, typecheck/lint 0 err, build OK."
+  },
+  "lot6": {
+    "branch": "fix/qualite-conservation",
+    "note": "N13 resampling réel vers 44,1 kHz aux encodeurs OP-1 (taux invalide refusé), N14 conforme exige SSND complet + aucune erreur, N15 porte assertAudibleExport sur quick-kit (brouillon materializePack inchangé). Tests: lot06 10/10, op1Pack 9/9, vitest 430/430, node --test 7/7, typecheck/lint 0 err, build OK."
   }
 }

@@ -243,6 +243,18 @@ export function inspectOp1Kit(buffer: AudioBuffer, slices: Op1DrumSlice[]) {
   return { ready: problems.length === 0, missingPads, silentPads, audible, distinct: distinctSources.size, problems };
 }
 
+/** N15: common validity gate for READY exports — measure the real PCM peak of
+ * the composite and refuse a fully silent one. Drafts (materializePack with
+ * missing sources) stay allowed: they are not ready kits and never ship. */
+export function assertAudibleExport(buffer: AudioBuffer): void {
+  let peak = 0;
+  for (let c = 0; c < buffer.numberOfChannels; c++) {
+    const data = buffer.getChannelData(c);
+    for (let i = 0; i < data.length; i++) { const a = Math.abs(data[i]); if (a > peak) peak = a; }
+  }
+  if (!Number.isFinite(peak) || peak < 1 / 32768) throw new Error('Kit sans signal audible : export AIF refusé.');
+}
+
 // ===== encodeOp1AiffPatch =====
 /**
  * Encodes an AudioBuffer + 24 slices into an OG Teenage Engineering OP-1 AIFF
