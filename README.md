@@ -94,7 +94,7 @@ embarquée, contrastes vérifiés WCAG AA.
   - Compatible **OP-1 OG** et **OP-1 Field**, envoi du pack vers la machine connectée.
   - **Trois colonnes** : sons à gauche (recherche, lecture rapide, glisser-déposer), l'éditeur 24 pads au centre, les kits de sons à droite (pochette, tri A→Z, écoute) — même esprit que la fenêtre moteurs.
   - **Vue stockage de la machine** : jauge utilisés/libres et poids des packs dans `drum/user` dès que l'OP-1 est montée en mode disque.
-  - **Clavier MIDI de la machine** : branchée en USB, l'OP-1 joue les 24 pads (C1 → pad 01), les moteurs et le rack.
+  - **Clavier MIDI de la machine** : branchée en USB, l'OP-1 joue les 24 pads (première touche, un fa → pad 01), les moteurs et le rack.
 - **EP-133 K.O. II Exporter :**
   - Numérotation séquentielle standardisée `sound_001.wav` à `sound_099.wav`.
   - Format 44.1 kHz / 16-bit ou 24-bit optimisé pour le transfert via le TE Sample Tool.

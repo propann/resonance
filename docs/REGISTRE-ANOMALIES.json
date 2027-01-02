@@ -2783,6 +2783,22 @@
       "status": "CORRIGE_CANDIDAT",
       "problem": "Le style d'un kit était lu dans un titre de morceau : « BodyRock » dans Rock, « Netherworld » dans World, « Criminal » dans Brushes.",
       "note": "Séries club refusées dans les kits joués, vraies batteries en sons parents. World repasse en non fabriqué."
+    },
+    {
+      "id": "N113",
+      "priority": "P1",
+      "lot": 6,
+      "status": "CORRIGE_CANDIDAT",
+      "problem": "Nos kits n'avaient pas l'ordre de touches des kits d'usine de l'OP-1, et les percussions étaient plus fortes que le kick.",
+      "note": "Convention 4 : ordre et crêtes relevés sur les 14 kits échantillonnés du firmware officiel 246. 29 kits refaits et contrôlés « pro » (1.5.0). Écoute humaine à faire."
+    },
+    {
+      "id": "N114",
+      "priority": "P2",
+      "lot": 6,
+      "status": "CORRIGE_CANDIDAT",
+      "problem": "Un son au nom muet (« LoFi_Oneshots_34 ») entrait dans un kit sur la seule foi de son dossier : trois voix dans le kit Lo-fi.",
+      "note": "Il n'entre que si l'IA entend d'abord la famille demandée."
     }
   ],
   "latestAudit": "AUDIT-OP1-ORIGINAL-COMPAT-2027-01-01.md",

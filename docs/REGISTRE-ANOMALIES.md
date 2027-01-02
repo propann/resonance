@@ -317,6 +317,8 @@ Les ID historiques ne changent pas. N01–N05 reproduits, N06 statique; N07–N2
 | N110 | P2 | PARTIEL | Des rythmes entiers (`BD_Rock_Beat`, `Housebeats`, `Fills`) sont rangés en sons seuls ; six kits refaits en contiennent. | Rythmes entiers mesurés (3 frappes ou plus) : 205 trouvés, rangés en boucles sauf ceux qu'un kit utilise. 70 autres, trop courts ou douteux, restent à écouter. | |
 | N111 | P1 | CORRIGE_CANDIDAT | Kits refaits : des frappes partaient en retard (silence de tête d'environ 39 ms dans les anciennes découpes) ou étaient à l'envers, et des sons étaient coupés net. | `hitQuality.ts` mesure départ, montée, répétition et durée ; fondu de 40 ms sur les sons raccourcis. Attaques en défaut : 47 avant, 0 après. La découpe actuelle est saine (1 ms). | |
 | N112 | P1 | CORRIGE_CANDIDAT | Le style d'un kit était lu dans un titre de morceau : « BodyRock » dans Rock, « Netherworld » dans World, « Criminal » dans Brushes. | Séries club refusées dans les kits joués, vraies batteries en sons parents. World repasse en non fabriqué. | |
+| N113 | P1 | CORRIGE_CANDIDAT | Nos kits n'avaient pas l'ordre de touches des kits d'usine de l'OP-1, et les percussions étaient plus fortes que le kick. | Convention 4 : ordre et crêtes relevés sur les 14 kits échantillonnés du firmware officiel 246. 29 kits refaits et contrôlés « pro » (1.5.0). Écoute humaine à faire. | |
+| N114 | P2 | CORRIGE_CANDIDAT | Un son au nom muet (« LoFi_Oneshots_34 ») entrait dans un kit sur la seule foi de son dossier : trois voix dans le kit Lo-fi. | Il n'entre que si l'IA entend d'abord la famille demandée. | |
 
 ## 3. Protocole de suivi pour chaque agent
 

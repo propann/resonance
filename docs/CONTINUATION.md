@@ -1,6 +1,8 @@
 # Reprise du travail — Resonance
 
-Dernière mise à jour : **2026-12-31**
+Dernière mise à jour : **2027-01-02**
+
+**Kits batterie, version 1.5.0** : l'ordre des touches est celui des kits d'usine de l'OP-1 (kick 1, caisse claire 3, clap 6, tom 8, charlestons 9 et 11). `CONVENTION.md` version 4 fait foi ; les ordres cités plus bas sont de l'historique.
 
 Ce fichier est le point de reprise versionné : lu depuis le dépôt, il survit à
 tout redémarrage de console (et à un changement de modèle). Vue d'ensemble et

@@ -32,7 +32,7 @@ Un kit d'usine dure de 5,75 à 11,4 s : il ne remplit pas toujours les 12 s. Kic
 
 L'ordre est dans `PAD_KIND` (`src/services/op1KitPlacement.ts`), le tableau complet dans [CONVENTION.md §4](../CONVENTION.md).
 
-**Un kit de batterie ne contient que de la batterie** (`isDrumSound`, `PAD_KIND`). Le bon instrument va d'abord sur le bon pad ; les règles suivantes ne servent que s'il en manque. La fabrique vérifie en plus le nom et la mesure de chaque son, et ne remplace rien sans garder l'ancienne version dans `anciens/`. `--batterie --sortie <dossier>` prépare les kits hors de la bibliothèque.
+**Un kit de batterie ne contient que de la batterie** (`isDrumSound`, `PAD_KIND`). Le bon instrument va d'abord sur le bon pad ; les règles suivantes ne servent que s'il en manque. La fabrique vérifie en plus le nom et la mesure de chaque son, et range l'ancienne version dans `anciens/`, à effacer une fois les kits validés. `--batterie --sortie <dossier>` prépare les kits hors de la bibliothèque.
 
 Règles, dans l'ordre (`planKitPlacement`) :
 
