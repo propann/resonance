@@ -91,6 +91,22 @@ export function decodeWav(buf: Buffer): DecodedWav | null {
   return { channels: out, sampleRate: rate, bitDepth: bits, codec };
 }
 
+/** List every RIFF chunk tag of a WAV buffer (fmt/data included), in order.
+ * Ancillary metadata (LIST/INFO/INAM…) shows up here — N32. */
+export function wavChunkTags(buf: Buffer): string[] | null {
+  if (buf.length < 44 || buf.readUInt32BE(0) !== 0x52494646 || buf.toString('ascii', 8, 12) !== 'WAVE') return null;
+  const tags: string[] = [];
+  let pos = 12;
+  while (pos + 8 <= buf.length) {
+    const tag = buf.toString('ascii', pos, pos + 4);
+    const size = buf.readUInt32LE(pos + 4);
+    if (pos + 8 + size > buf.length || pos + 8 + size > buf.readUInt32LE(4) + 8) return null;
+    tags.push(tag);
+    pos += 8 + size + (size & 1);
+  }
+  return tags;
+}
+
 /** Encode mono/stereo float channels as a 24-bit PCM WAV at the given rate. */
 export function encodeWav24(channels: Float32Array[], sampleRate: number): Buffer {
   const frames = channels[0].length;

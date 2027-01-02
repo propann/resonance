@@ -643,6 +643,8 @@ const MANIFEST_FILE = '_MANIFEST/resonance-library.json';
  * scoped to the authorized root and invalidated by external file changes.
  * Operations are serialized because the renderer shares a single bridge root.
  */
+import { computeJournalCheckpoint, parseJournalEntries, snapshotJournalCheckpoint, type JournalCheckpoint } from './manifestJournal';
+
 const MANIFEST_JOURNAL = '_MANIFEST/resonance-library.journal.ndjson';
 const JOURNAL_COMPACT_THRESHOLD = 5000;
 const manifestKey = (sample: Record<string, unknown>): string =>
@@ -688,38 +690,30 @@ async function manifestStamp(root: LibraryRoot) {
   return { stamp, snapshot, journal };
 }
 
-async function readSnapshotSamples(root: LibraryRoot, exists: boolean): Promise<Array<Record<string, unknown>>> {
-  if (!exists) return [];
+async function readSnapshotSamples(root: LibraryRoot, exists: boolean): Promise<{ samples: Array<Record<string, unknown>>; checkpoint: JournalCheckpoint | null }> {
+  if (!exists) return { samples: [], checkpoint: null };
   try {
     const parsed: unknown = JSON.parse(new TextDecoder().decode(await desktopFS().readFile(MANIFEST_FILE, root)));
     if (!parsed || typeof parsed !== 'object' || !('samples' in parsed) || !Array.isArray(parsed.samples)) throw new Error('schema');
     if (parsed.samples.some((item) => !item || typeof item !== 'object' || Array.isArray(item))) throw new Error('entrée');
-    return parsed.samples as Array<Record<string, unknown>>;
+    return { samples: parsed.samples as Array<Record<string, unknown>>, checkpoint: snapshotJournalCheckpoint(parsed) };
   } catch {
     throw new Error('Manifeste illisible ou dossier changé : aucune réécriture autorisée.');
   }
 }
 
-async function readJournalSamples(root: LibraryRoot, exists: boolean): Promise<Array<Record<string, unknown>>> {
+async function readJournalSamples(root: LibraryRoot, exists: boolean, checkpoint: JournalCheckpoint | null): Promise<Array<Record<string, unknown>>> {
   if (!exists) return [];
-  const text = new TextDecoder().decode(await desktopFS().readFile(MANIFEST_JOURNAL, root));
-  const entries: Array<Record<string, unknown>> = [];
-  for (const [index, line] of text.split('\n').entries()) {
-    if (!line.trim()) continue;
-    try {
-      const entry: unknown = JSON.parse(line);
-      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) throw new Error('entrée');
-      entries.push(entry as Record<string, unknown>);
-    } catch { throw new Error(`Journal de manifeste illisible à la ligne ${index + 1} : aucune réécriture autorisée.`); }
-  }
-  return entries;
+  const bytes = new Uint8Array(await desktopFS().readFile(MANIFEST_JOURNAL, root));
+  // N41 : only the journal bytes past the snapshot checkpoint are replayed.
+  return parseJournalEntries(bytes, checkpoint);
 }
 
 async function loadManifestState(root: LibraryRoot): Promise<ManifestState> {
   const before = await manifestStamp(root);
   if (manifestState?.root === root && manifestState.stamp === before.stamp) return manifestState;
-  const snapshot = await readSnapshotSamples(root, before.snapshot.exists);
-  const journal = await readJournalSamples(root, before.journal.exists);
+  const { samples: snapshot, checkpoint } = await readSnapshotSamples(root, before.snapshot.exists);
+  const journal = await readJournalSamples(root, before.journal.exists, checkpoint);
   const after = await manifestStamp(root);
   if (before.stamp !== after.stamp) throw new Error('Manifeste modifié pendant sa lecture : relancez le contrôle.');
   const index = new Map<string, Record<string, unknown>>();
@@ -732,7 +726,12 @@ async function loadManifestState(root: LibraryRoot): Promise<ManifestState> {
  * after an interruption is idempotent by manifest key. */
 async function compactManifest(root: LibraryRoot, index: Map<string, Record<string, unknown>>): Promise<ManifestState> {
   const fs = desktopFS();
-  const value = new TextEncoder().encode(JSON.stringify({ generatedAt: new Date().toISOString(), schemaVersion: 1, samples: [...index.values()] }, null, 2));
+  // N41 : record where the journal stood when this snapshot was folded in, so a
+  // crash before the journal is dropped cannot replay stale lines (ghosts).
+  const journalStat = await fs.stat(MANIFEST_JOURNAL, root);
+  const journalBytes = journalStat.exists ? new Uint8Array(await fs.readFile(MANIFEST_JOURNAL, root)) : new Uint8Array(0);
+  const journalCheckpoint = await computeJournalCheckpoint(journalBytes);
+  const value = new TextEncoder().encode(JSON.stringify({ generatedAt: new Date().toISOString(), schemaVersion: 2, journalCheckpoint, samples: [...index.values()] }, null, 2));
   if (!(await fs.mkdirp(dirName(MANIFEST_FILE), root))) throw new Error('Dossier du manifeste non créé.');
   // The new desktop bridge publishes the snapshot atomically. Legacy test
   // bridges keep the old write method for backward compatibility only.

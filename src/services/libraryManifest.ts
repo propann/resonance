@@ -1,6 +1,7 @@
 import type { SampleItem } from '../types/sample';
 import { folderIdForPath } from './libraryFolders';
 import { classifySampleForLibrary } from './proFolderOrganizer';
+import { snapshotJournalCheckpoint } from './manifestJournal';
 
 /**
  * Turns manifest entries into sample items the interface can show.
@@ -102,6 +103,12 @@ export function validateManifestSnapshot(snapshot: unknown): string[] {
   }
   const samples = (snapshot as { samples?: unknown }).samples;
   if (!Array.isArray(samples)) return ['snapshot: samples[] absent ou non tableau'];
+
+  // N41 : schemaVersion 2 adds an optional journalCheckpoint { offset, sha256 };
+  // schemaVersion 1 (legacy) has none and replays the whole journal.
+  const sv = (snapshot as { schemaVersion?: unknown }).schemaVersion;
+  if (sv !== undefined && sv !== 1 && sv !== 2) problems.push('snapshot: schemaVersion 1 ou 2 attendu');
+  try { snapshotJournalCheckpoint(snapshot); } catch { problems.push('snapshot: journalCheckpoint invalide'); }
   samples.forEach((entry, i) => {
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
       problems.push(`samples[${i}]: objet attendu`);

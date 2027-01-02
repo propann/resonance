@@ -262,3 +262,15 @@ N76 : fabrique --check ne régénère plus (lit les packs enregistrés). N77/DK0
 audit-kits-zones durci (schéma, pack illisible refusé, WAV décodé requis, PCM distincts
 ≥ 6, pochette avec vrai magic JPEG/PNG) — tests tools/lot04-audit-kits.test.mjs 3/3.
 Rapport : docs/RAPPORT-LOT04-CONTRE-RECETTE-2027-01-01.md.
+
+
+## LOT 05 — signal et source native (branche fix/qualite-conservation, 2027-01-02)
+
+Corrigés et prouvés :
+E01 (trim : seuil sur le max de tous les canaux, plus jamais canal 0 seul — tests lot05-e01-trim 5/5),
+E16 (taux réel du WAV conservé au décodage via OfflineAudioContext au taux fichier + taux cible envoyé explicitement à l’encodeur — wavHeader 3/3 + lot05-e16-decode 3/3),
+N32 (master WAV avec chunks ancillaires LIST/INFO/INAM jamais supprimé ; dérivé explicite journalisé avec masterKept + double SHA — lot05-machine-tri 4/4),
+N41 (checkpoint journal {offset, sha256} dans le snapshot schemaVersion 2 ; rejeu borné au-delà du checkpoint, crash idempotent, migration v1 testée — manifestJournal 7/7 + libraryManifestStorage 12/12 + CLI 4/4).
+Contrat partagé : snapshot schemaVersion 1 → 2 (journalCheckpoint optionnel), test de migration inclus.
+Restent ouverts : E12, N13/N14/N15, N19/N20, N07–N12, N16–N18, N21–N23, N24–N26… (lots suivants : transport/AIFF/micro/MIDI/rack).
+Rapport de lot : docs/RAPPORT-LOT05-SIGNAL-SOURCE-2027-01-02.md. Suites : vitest 420/420, node --test 7/7, typecheck 0 err, lint 0 err, build OK.

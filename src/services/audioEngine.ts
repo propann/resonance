@@ -4,6 +4,7 @@
  */
 
 import { audioGraph } from './audioGraph';
+import { readWavHeader } from './wavHeader';
 
 export interface PlaybackState {
   isPlaying: boolean;
@@ -145,6 +146,15 @@ class AudioEngine {
     const ctx = this.getAudioContext();
     // Use clone if needed to prevent detachment
     const copy = arrayBuffer.slice(0);
+    // E16: decodeAudioData silently resamples to the context clock (44.1 kHz on
+    // many machines). For a WAV whose real rate differs, decode at the
+    // file's own rate so the master's characteristics survive treatment; the
+    // export resamples explicitly towards its declared target instead.
+    const header = readWavHeader(new Uint8Array(copy));
+    if (header && header.sampleRate !== ctx.sampleRate) {
+      const offline = new OfflineAudioContext(Math.max(1, header.channels), 1, header.sampleRate);
+      return await offline.decodeAudioData(copy);
+    }
     return await ctx.decodeAudioData(copy);
   }
 

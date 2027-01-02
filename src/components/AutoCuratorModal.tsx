@@ -486,7 +486,9 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
           format: isOp1Patch ? 'aiff' : 'wav',
           size: 0,
           duration: buffer.duration,
-          sampleRate: targetSampleRate,
+          // E16: the source record keeps the REAL rate of the decoded master;
+          // targetSampleRate is the derivative's target, carried by the tags.
+          sampleRate: buffer.sampleRate,
           bitDepth: targetBitDepth,
           channels: buffer.numberOfChannels,
           bpm: detectedBpm || loopAnalysis.bpm,
@@ -528,6 +530,10 @@ export const AutoCuratorModal: React.FC<AutoCuratorModalProps> = ({
         const encodeStart = performance.now();
         const wavBlob = audioBufferToWavBlob(buffer, {
           bitDepth: targetBitDepth,
+          // E16: the target rate is sent to the encoder explicitly — the
+          // derivative is resampled towards it, never silently at the
+          // playback context clock.
+          sampleRate: targetSampleRate,
           normalize: true,
           loudnessMatch: autoNormalizeLufs,
           targetLufs: loopAnalysis.isLoop ? targetLufs : -18,

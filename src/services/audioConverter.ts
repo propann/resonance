@@ -76,14 +76,22 @@ export function audioBufferToWavBlob(
   // Optional micro-silence trimming at head and tail
   if (options?.trimSilence) {
     const thresh = Math.pow(10, (options.silenceThresholdDb ?? -48) / 20);
-    const c0 = sourceBuffer.getChannelData(0);
+    // E01: the threshold is decided on the max across ALL channels, never on
+    // channel 0 alone — an impulse present only on the right channel must not
+    // collapse the export to one silent frame.
+    const chans: Float32Array[] = [];
+    for (let c = 0; c < sourceBuffer.numberOfChannels; c++) chans.push(sourceBuffer.getChannelData(c));
+    const above = (i: number) => {
+      for (let c = 0; c < chans.length; c++) if (Math.abs(chans[c][i]) >= thresh) return true;
+      return false;
+    };
 
     // Find first sample above threshold
-    while (startSample < endSample && Math.abs(c0[startSample]) < thresh) {
+    while (startSample < endSample && !above(startSample)) {
       startSample++;
     }
     // Find last sample above threshold
-    while (endSample > startSample && Math.abs(c0[endSample - 1]) < thresh) {
+    while (endSample > startSample && !above(endSample - 1)) {
       endSample--;
     }
   }

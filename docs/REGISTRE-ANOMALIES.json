@@ -1,45 +1,24 @@
 {
   "schemaVersion": 1,
-  "asOf": "2027-01-01",
+  "asOf": "2027-01-02",
   "repository": "propann/resonance",
   "auditedSha": "1a5751e84f2123d6d8f7f2ebe51e75aee1422f79",
   "auditSha": "eb2ed9a4400988bd1f1ca4d0a39eae545a681858",
   "mainObserved": "8cf0b6adbbf824281a2df94cc21a2e706ab15cef",
   "counts": {
-    "OUVERT": 58,
-    "CORRIGE_CANDIDAT": 42,
+    "OUVERT": 54,
+    "CORRIGE_CANDIDAT": 46,
     "PARTIEL": 7,
     "A_QUALIFIER": 8,
     "HISTORIQUE": 9,
     "ROADMAP": 3
   },
   "openP0": [
-    "E01",
-    "E06",
-    "E07",
-    "E08",
-    "E09",
-    "E10",
-    "E14",
-    "E16",
-    "S01",
-    "S02",
-    "S05",
-    "N06",
     "N13",
     "N14",
     "N15",
     "N19",
-    "N20",
-    "N28",
-    "N30",
-    "N31",
-    "N32",
-    "N37",
-    "N38",
-    "N40",
-    "N41",
-    "N46"
+    "N20"
   ],
   "lots": {
     "0": "Historique et roadmap",
@@ -54,12 +33,14 @@
       "id": "E01",
       "priority": "P0",
       "lot": 3,
-      "status": "OUVERT",
-      "evidence": "reproduction sur fixture",
+      "status": "CORRIGE_CANDIDAT",
+      "evidence": "reproduction sur fixture + preuve rouge/verte LOT 05 (2027-01-02)",
       "problem": "`audioConverter.ts`: impulsion présente seulement à droite, 400 frames, pic .5 ; trim mono produit 1 frame nulle.",
       "closure": "Calculer le seuil sur la décision de mixage effective ou sur le maximum des canaux; tester droite seule, gauche seule, stéréo, opposition de phase et silence. Aucun export silencieux inattendu.",
       "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
-      "related": []
+      "related": [
+        "RAPPORT-LOT05-SIGNAL-SOURCE-2027-01-02.md"
+      ]
     },
     {
       "id": "E02",
@@ -227,12 +208,14 @@
       "id": "E16",
       "priority": "P0",
       "lot": 3,
-      "status": "OUVERT",
-      "evidence": "Chromium réel",
+      "status": "CORRIGE_CANDIDAT",
+      "evidence": "reproduction sur fixture + preuve rouge/verte LOT 05 (2027-01-02)",
       "problem": "Chromium réel : WAV 96 kHz → `audioEngine.decodeAudioData` 44,1 kHz (horloge context) → export 44,1 kHz sans rate explicite. Le curateur construit par ailleurs des noms/cibles 48 kHz mais n'envoie pas ce taux à l'encodeur. 0 pageerror.",
       "closure": "Conserver master et caractéristiques réelles avant traitement, convertir uniquement copie dérivée selon cible explicite, vérifier en-tête, durée et empreinte AVANT publication. Aucune suppression de la source de meilleure qualité; distinguer format source/playback/export.",
       "source": "https://github.com/propann/resonance/blob/eb2ed9a4400988bd1f1ca4d0a39eae545a681858/docs/AUDIT-CHAINE-INTEGRALE-2027-01-01.md",
-      "related": []
+      "related": [
+        "RAPPORT-LOT05-SIGNAL-SOURCE-2027-01-02.md"
+      ]
     },
     {
       "id": "S01",
@@ -1505,15 +1488,16 @@
       "id": "N32",
       "priority": "P0",
       "lot": 1,
-      "status": "OUVERT",
-      "evidence": "Reproduction CLI/codec/lecture sur fixture (audit 04)",
+      "status": "CORRIGE_CANDIDAT",
+      "evidence": "reproduction sur fixture + preuve rouge/verte LOT 05 (2027-01-02)",
       "problem": "WAV LIST/INFO/INAM perdu à la normalisation, source originale retirée.",
       "closure": "Master immutable avec chunks natifs, dérivé explicite et SHA, aucune suppression du master.",
       "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/tools/machine-tri.mts",
       "proof": "AUDIT-TRI-INTEGRITE-2027-01-01.md",
       "related": [
         "E16",
-        "S02"
+        "S02",
+        "RAPPORT-LOT05-SIGNAL-SOURCE-2027-01-02.md"
       ]
     },
     {
@@ -1646,8 +1630,8 @@
       "id": "N41",
       "priority": "P0",
       "lot": 2,
-      "status": "OUVERT",
-      "evidence": "Reproduction CLI/codec/lecture sur fixture (audit 04)",
+      "status": "CORRIGE_CANDIDAT",
+      "evidence": "reproduction sur fixture + preuve rouge/verte LOT 05 (2027-01-02)",
       "problem": "Arrêt après remplacement snapshot avant retrait journal : lecteur app ressuscite une entrée absente.",
       "closure": "Checkpoint journal dans snapshot, séquences idempotentes, crash à chaque étape.",
       "source": "https://github.com/propann/resonance/blob/1a5751e84f2123d6d8f7f2ebe51e75aee1422f79/tools/machine-tri.mts",
@@ -1655,7 +1639,8 @@
       "related": [
         "S03",
         "N30",
-        "N40"
+        "N40",
+        "RAPPORT-LOT05-SIGNAL-SOURCE-2027-01-02.md"
       ]
     },
     {
@@ -1783,5 +1768,9 @@
   "lot4": {
     "branch": "fix/qualite-conservation",
     "note": "Contre-recette LOT02 (4 contre-exemples) + N76/N77/DK05. Tests: lot02b 7/7, lot04 3/3, vitest 394/394."
+  },
+  "lot5": {
+    "branch": "fix/qualite-conservation",
+    "note": "E01 trim max-canaux, E16 taux réel conservé + cible explicite à l’encodeur, N32 master chunks ancillaires conservé, N41 checkpoint journal dans snapshot v2. Tests: lot05-e01 5/5, wavHeader 3/3, lot05-e16 3/3, manifestJournal 7/7, libraryManifestStorage 12/12, lot05-machine-tri 4/4, vitest 420/420, node --test 7/7, typecheck/lint 0 err, build OK."
   }
 }

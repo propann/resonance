@@ -38,7 +38,8 @@ import {
   generateStandardSampleName,
 } from '../src/services/sampleNamingConvention';
 import { classifySampleForLibrary } from '../src/services/proFolderOrganizer';
-import { asAudioBuffer, decodeWav, encodeWav24, type DecodedWav } from './wav-node.mts';
+import { asAudioBuffer, decodeWav, encodeWav24, wavChunkTags, type DecodedWav } from './wav-node.mts';
+import { computeJournalCheckpoint, parseJournalEntries, snapshotJournalCheckpoint } from '../src/services/manifestJournal';
 import type { SampleItem, SampleType, SampleCategory } from '../src/types/sample';
 
 /** approximate LUFS targets of the project convention (CONVENTION.md §8). */
@@ -200,16 +201,20 @@ async function main(): Promise<void> {
       if (!Array.isArray(parsed.samples)) throw new Error('Manifeste invalide, reconstruction refusée.');
       for (const entry of parsed.samples) existing.set(key(entry), entry);
     } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
+    let journalBytes = new Uint8Array(0);
     try {
-      for (const line of (await fsp.readFile(journalPath, 'utf8')).split('\n').filter((s) => s.trim())) {
-        const entry = JSON.parse(line); existing.set(key(entry), entry);
-      }
+      journalBytes = new Uint8Array(await fsp.readFile(journalPath));
+      for (const entry of await parseJournalEntries(journalBytes, null)) existing.set(key(entry), entry);
     } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
     const before = existing.size;
     const samples = relFiles.sort().map((rel) => existing.get(rel) ?? entryFromPath(rel));
     await fsp.mkdir(path.dirname(snapshotPath), { recursive: true });
+    // N41 : checkpoint the journal BEFORE publishing the snapshot; if the crash
+    // hits between the rename and the journal removal, the folded prefix is
+    // never replayed and no ghost entry comes back.
+    const journalCheckpoint = await computeJournalCheckpoint(journalBytes);
     const temporary = `${snapshotPath}.${process.pid}.part`;
-    await fsp.writeFile(temporary, JSON.stringify({ samples }, null, 1), { flag: 'wx' });
+    await fsp.writeFile(temporary, JSON.stringify({ generatedAt: new Date().toISOString(), schemaVersion: 2, journalCheckpoint, samples }, null, 1), { flag: 'wx' });
     await fsp.rename(temporary, snapshotPath);
     await fsp.rm(journalPath, { force: true });
     console.log(
@@ -229,6 +234,7 @@ async function main(): Promise<void> {
     }
   };
   // N31 : un snapshot/journal invalide est refusé AVANT toute mutation.
+  let snapshotCheckpoint = null;
   try {
     const snapshot = JSON.parse(await fsp.readFile(snapshotPath, 'utf8'));
     const { validateManifestSnapshot } = await import('../src/services/libraryManifest');
@@ -237,6 +243,7 @@ async function main(): Promise<void> {
       console.error(`Manifeste invalide (${problems.length} problème(s), ex: ${problems[0]}) — aucune mutation, --rebuild-manifest pour reconstruire depuis le disque.`);
       process.exit(2);
     }
+    snapshotCheckpoint = snapshotJournalCheckpoint(snapshot);
     for (const entry of snapshot.samples) addHistory(entry);
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === 'ENOENT') { /* pas de snapshot */ }
@@ -244,15 +251,13 @@ async function main(): Promise<void> {
     else throw error;
   }
   try {
-    for (const line of (await fsp.readFile(journalPath, 'utf8')).split('\n').filter((s) => s.trim())) {
-      const entry = JSON.parse(line);
-      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
-        console.error('Journal invalide (ligne non objet) — aucune mutation.');
-        process.exit(2);
-      }
-      addHistory(entry);
-    }
-  } catch (error) { if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error; }
+    // N41 : only journal bytes past the snapshot checkpoint are history.
+    const journalBytes = new Uint8Array(await fsp.readFile(journalPath));
+    for (const entry of await parseJournalEntries(journalBytes, snapshotCheckpoint)) addHistory(entry);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') { /* pas de journal */ }
+    else { console.error(`${(error as Error).message} — aucune mutation.`); process.exit(2); }
+  }
 
   const namingConfig = { ...DEFAULT_NAMING_CONFIG, preset: 'splice_pro' as const };
   const results: TriResult[] = [];
@@ -462,6 +467,11 @@ async function main(): Promise<void> {
       key: pitch.keyString, bpm, lufs: calculateAudioMetrics(asAudioBuffer({ ...reread, channels: [reread.channels[strongest]] })).lufs,
       machine: { from: path.relative(root, file).replace(/\\/g, "/"), sourceSha256: sourceSha, outputSha256: hash(written), lufsBefore: metrics.lufs, gainDb: Number(gainDb.toFixed(2)), truePeakDb: truePeakAfter, confidence: classification.acousticConfidence, details: classification.acousticDetails },
     };
+    // N32 : a master carrying ancillary metadata (LIST/INFO/INAM…) is never
+    // destroyed — the normalized file is an explicit derivative and the
+    // master stays on disk, with both SHA-256 recorded in the journal.
+    const ancillary = (wavChunkTags(original) ?? []).filter((t) => t !== 'fmt ' && t !== 'data');
+    if (ancillary.length) (entry.machine as Record<string, unknown>).masterKept = `ancillary-chunks:${ancillary.join(',')}`;
     try {
       const journal = await fsp.open(journalPath, 'a');
       const previousSize = (await journal.stat()).size;
@@ -471,7 +481,7 @@ async function main(): Promise<void> {
     } catch (error) { await fsp.rm(finalTo, { force: true }); throw error; }
     // A changed source is not the file that was analysed; keep it.
     if (!(await fsp.readFile(file)).equals(original)) throw new Error('Source modifiée pendant le tri : source conservée.');
-    await fsp.unlink(file);
+    if (!ancillary.length) await fsp.unlink(file);
     duplicates.set(sourceSha, { file: finalTo, sha: hash(written) });
 
     results.push({

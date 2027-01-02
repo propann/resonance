@@ -92,4 +92,46 @@ describe('manifeste : isolation, journal et durabilité', () => {
     await Promise.all([service.writeLibraryManifest('/fixture/A',[row('A2.wav')]), service.writeLibraryManifest('/fixture/A',[row('A3.wav')])]);
     expect((await service.readLibraryManifest('/fixture/A')).map(x=>x.name)).toEqual(['A.wav','A2.wav','A3.wav']);
   });
+  it('N41 : compactManifest écrit journalCheckpoint (schemaVersion 2) dans le snapshot', async () => {
+    const f=fixture(); f.write('/fixture/A',JOURNAL,`${JSON.stringify(row('A2.wav'))}
+`); const service=await import('./localLibrary');
+    await service.replaceLibraryManifest('/fixture/A',[row('replacement.wav')]);
+    const snap=JSON.parse(f.contents('/fixture/A',SNAPSHOT));
+    expect(snap.schemaVersion).toBe(2);
+    expect(snap.journalCheckpoint.offset).toBe(new TextEncoder().encode(`${JSON.stringify(row('A2.wav'))}
+`).byteLength);
+    expect(snap.journalCheckpoint.sha256).toMatch(/^[0-9a-f]{64}$/);
+  });
+  it('N41 : crash entre snapshot et retrait du journal — le préfixe replié n’est pas rejoué (pas de fantôme)', async () => {
+    const f=fixture(); const service=await import('./localLibrary');
+    const { computeJournalCheckpoint }=await import('./manifestJournal');
+    const folded=`${JSON.stringify(row('ghost.wav'))}
+`;
+    const cp=await computeJournalCheckpoint(new TextEncoder().encode(folded));
+    f.write('/fixture/A',SNAPSHOT,JSON.stringify({ schemaVersion: 2, journalCheckpoint: cp, samples: [row('A.wav')] }));
+    // crash : le journal existe encore, avec la ligne repliée + une nouvelle
+    f.write('/fixture/A',JOURNAL,folded+`${JSON.stringify(row('A2.wav'))}
+`);
+    const names=(await service.readLibraryManifest('/fixture/A')).map(x=>x.name);
+    expect(names).toContain('A.wav');
+    expect(names).toContain('A2.wav');
+    expect(names).not.toContain('ghost.wav');
+  });
+  it('N41 : snapshot legacy (schemaVersion 1, sans checkpoint) rejoue tout le journal', async () => {
+    const f=fixture(); const service=await import('./localLibrary');
+    f.write('/fixture/A',SNAPSHOT,JSON.stringify({ schemaVersion: 1, samples: [row('A.wav')] }));
+    f.write('/fixture/A',JOURNAL,`${JSON.stringify(row('A2.wav'))}
+`);
+    expect((await service.readLibraryManifest('/fixture/A')).map(x=>x.name)).toEqual(['A.wav','A2.wav']);
+  });
+  it('N41 : un préfixe de journal qui ne correspond plus au checkpoint est refusé', async () => {
+    const f=fixture(); const service=await import('./localLibrary');
+    const { computeJournalCheckpoint }=await import('./manifestJournal');
+    const cp=await computeJournalCheckpoint(new TextEncoder().encode(`${JSON.stringify(row('a.wav'))}
+`));
+    f.write('/fixture/A',SNAPSHOT,JSON.stringify({ schemaVersion: 2, journalCheckpoint: cp, samples: [row('A.wav')] }));
+    f.write('/fixture/A',JOURNAL,`${JSON.stringify(row('evil.wav'))}
+`);
+    await expect(service.readLibraryManifest('/fixture/A')).rejects.toThrow('checkpoint');
+  });
 });
