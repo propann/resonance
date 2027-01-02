@@ -1,5 +1,5 @@
 import React from 'react';
-import { Download, Pause, Play, Repeat, Scissors, Star, Trash2 } from 'lucide-react';
+import { AudioLines, Download, Pause, Play, Repeat, Scissors, Star, Trash2 } from 'lucide-react';
 import { SampleItem } from '../types/sample';
 import { MiniWaveform } from './MiniWaveform';
 import { openSlicerModal } from '../stores/sampleTargetStore';
@@ -19,6 +19,7 @@ interface SampleRowProps {
   onToggleSelectSample: (sampleId: string) => void;
   onPlaySample: (e: React.MouseEvent, sample: SampleItem) => void;
   onDownloadWav: (e: React.MouseEvent, sample: SampleItem) => void;
+  onShowSimilar: (sample: SampleItem) => void;
 }
 
 /**
@@ -38,6 +39,7 @@ export const SampleRow = React.memo(function SampleRow({
   onToggleSelectSample,
   onPlaySample,
   onDownloadWav,
+  onShowSimilar,
 }: SampleRowProps) {
   const badge = TYPE_BADGES[sample.type] || TYPE_BADGES.other;
 
@@ -207,6 +209,18 @@ export const SampleRow = React.memo(function SampleRow({
         style={{ width: `${colWidths.tools}px`, minWidth: `${colWidths.tools}px` }}
         className="px-2 py-1.5 flex items-center justify-end gap-1 flex-shrink-0"
       >
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            onShowSimilar(sample);
+          }}
+          className="p-1 rounded text-(--text-2) hover:bg-(--rail) hover:text-(--focus)"
+          title="Trouver les sons qui ressemblent à celui-ci"
+          aria-label={`Sons proches de ${sample.name}`}
+        >
+          <AudioLines className="w-3.5 h-3.5" />
+        </button>
+
         {/* Découpe Auto Button */}
         <button
           onClick={(e) => {

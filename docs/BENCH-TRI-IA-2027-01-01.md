@@ -123,3 +123,30 @@ Intégration UI proposée (contrat, sans remplacer la production) : `docs/CONTRA
 - IA et mesure d'accord : 90 % de justes pour kick (927) et charleston (474), 92 % pour percussion (52).
 - Caisse claire et clap : 16 réponses, 15 dans des boucles « BD Rock Beat » qui contiennent sans doute de vraies caisses claires. Aucun chiffre fiable.
 - Une boucle nommée « Kick » peut contenir autre chose : ces chiffres sont des repères, pas une écoute humaine.
+
+### Réseau v7 : sons seuls et boucles (02/01/2027)
+
+`tools/reseau_tri.py` remplace les têtes v5 et v6 : `reseau-small-resonance-types-v7.npz`, appris sur `appris-v7.npz`. Examen sur des collections jamais entendues.
+
+| Sons seuls | Tête v5 | Réseau v7 |
+|---|---|---|
+| Justes, sans choisir | 75 % | 77 à 78 % |
+| Part rangeable à 90 % de justes | 50 % | 63 % |
+| Même chose, nom muet | 11 % | 38 % |
+
+Boucles : 9 746 boucles nommées, 1 375 groupes, 85 % de justes sans choisir.
+
+| Boucles, certitude ≥ 90 % | Réponses | Justes |
+|---|---|---|
+| Batterie | 1 507 | 98 % |
+| Mélodie | 1 466 | 98 % |
+| Effet | 604 | 97 % |
+| Voix | 302 | 93 % |
+| Nappe | 170 | 82 % |
+
+Rangement fait dans la vraie bibliothèque, réversible : 3 982 sons seuls, puis 5 664 boucles et rythmes entiers. Les nappes ne bougent que si le nom est d'accord.
+
+- **Limite :** la vérité vient des noms. Une boucle sans nom est souvent un morceau complet, avec une basse : « batterie » y veut dire « surtout rythmique ». Aucune écoute humaine.
+- Clap, charleston et cymbale sans nom : jamais rangés par l'IA seule.
+- Environ 19 500 sons restent dans « À vérifier », surtout des découpes.
+- Le script d'examen des boucles et leur réseau ne sont pas dans le dépôt : ce tri a été fait une fois.

@@ -229,5 +229,20 @@ check("Tri : un groupe reste entier", all(len(set(part[group == g])) == 1 for g 
 check("Tri : famille peu sûre, seuil impossible", train.threshold(np.linspace(0, 1, 50), np.arange(50) % 2 == 0, 0.9) > 1)
 rows = train.choose([{"fichier": "%d.wav" % i, "type": "808", "collection": "X"} for i in range(500)])
 check("Tri : une collection ne domine pas", len(rows) == train.PER_COLLECTION and rows[0][1] == "bass")
+# Réseau v7 : même réponse relu sans torch, et refus d'un réseau d'un autre modèle
+import reseau_tri
+y = np.arange(60) % 3
+dsp = rng.normal(size=(60, len(reseau_tri.h.FEATURE_KEYS))).astype(np.float32)
+with tempfile.TemporaryDirectory() as tmp:
+    made, other = reseau_tri.learn(emb, dsp, y, ["a", "b", "c"], "cpu"), Path(tmp) / "autre.npz"
+    np.savez(Path(tmp) / "r.npz", **made)
+    np.savez(other, **{**made, "provenance": np.array("{}")})
+    proba = reseau_tri.probabilities(reseau_tri.load(Path(tmp) / "r.npz"), emb, dsp)
+    check("Réseau : apprend et se relit", np.allclose(proba.sum(1), 1) and (proba.argmax(1) == y).mean() > 0.9)
+    try:
+        reseau_tri.load(other)
+        check("Réseau : autre modèle refusé", False)
+    except ValueError:
+        check("Réseau : autre modèle refusé", True)
 print("Tout est bon." if not failures else "%d contrôle(s) en échec." % len(failures))
 sys.exit(bool(failures))

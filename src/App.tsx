@@ -15,6 +15,7 @@ import { entryFromPath } from './services/manifestRebuilder';
 import { updateLibraryEntry } from './services/localLibrary';
 import { hydrateManifestEntries, reconcileManifestSamples } from './services/libraryManifest';
 import { filterAndSortSamples } from './services/sampleFilter';
+import { parseSimilarIndex, SIMILAR_FILE, similarPaths, type SimilarIndex } from './services/similarSounds';
 import {
   cacheBuffer, cacheBlobUrl,
   getCachedBlobUrl,
@@ -202,10 +203,45 @@ export default function App() {
   // The typed query drives the input; the filter waits for it to settle.
   const searchQuery = useDebouncedValue(filterState.searchQuery, 200);
 
-  const filteredSamples = useMemo(
-    () => filterAndSortSamples(samples, folders, filterState, searchQuery),
-    [samples, folders, filterState, searchQuery]
-  );
+  const similar = useLibraryStore((s) => s.similar);
+  const setSimilar = useLibraryStore((s) => s.setSimilar);
+  const filteredSamples = useMemo(() => {
+    if (!similar) return filterAndSortSamples(samples, folders, filterState, searchQuery);
+    const wanted = new Set(similar.ids), byId = new Map(samples.filter((s) => wanted.has(s.id)).map((s) => [s.id, s]));
+    return similar.ids.flatMap((id) => byId.get(id) ?? []);
+  }, [samples, folders, filterState, searchQuery, similar]);
+
+  // La liste de l'IA est lue une fois par dossier de travail et par version du fichier.
+  const similarIndex = useRef<{ key: string; index: SimilarIndex } | null>(null);
+  const showSimilar = useCallback(async (sample: SampleItem) => {
+    try {
+      const fs = desktopFS();
+      const stat = libraryRoot ? await fs.stat(SIMILAR_FILE, libraryRoot) : null;
+      if (!libraryRoot || !stat?.exists) {
+        toast.info('Les sons proches ne sont pas encore préparés pour cette bibliothèque (outil « sons-proches »).');
+        return;
+      }
+      const key = `${libraryRoot}|${stat.mtimeMs}`;
+      if (similarIndex.current?.key !== key) {
+        similarIndex.current = { key, index: parseSimilarIndex(new TextDecoder().decode(await fs.readFile(SIMILAR_FILE, libraryRoot))) };
+      }
+      const paths = sample.diskPath ? similarPaths(similarIndex.current.index, sample.diskPath.replace(/^\//, '')) : null;
+      if (rootRef.current !== libraryRoot) return;
+      if (!paths) {
+        toast.info('Ce son n’a pas été écouté par l’IA : boucle, son nouveau ou « À vérifier ».');
+        return;
+      }
+      const wanted = new Set(paths);
+      const ids = new Map(useLibraryStore.getState().samples.flatMap((s) => {
+        const path = s.diskPath?.replace(/^\//, '');
+        return path && wanted.has(path) ? [[path, s.id] as [string, string]] : [];
+      }));
+      setSimilar({ name: sample.name, ids: [sample.id, ...paths.flatMap((p) => ids.get(p) ?? [])] });
+      setSelectedSampleId(sample.id);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Sons proches indisponibles.');
+    }
+  }, [libraryRoot, setSimilar, setSelectedSampleId]);
 
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
 
@@ -867,6 +903,9 @@ export default function App() {
                 onSelectAllSamples={handleSelectAllSamples}
                 onChooseFolder={chooseLibrary}
                 onImport={() => menuFileInputRef.current?.click()}
+                onShowSimilar={showSimilar}
+                similarTo={similar?.name}
+                onLeaveSimilar={() => setSimilar(null)}
               />
             </>
           ) : (

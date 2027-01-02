@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import {
+  ArrowLeft,
   Disc,
   RotateCcw,
 } from 'lucide-react';
@@ -36,6 +37,10 @@ interface SampleTableProps {
   onChooseFolder?: () => void;
   /** Appele depuis l'etat vide pour ouvrir l'import. */
   onImport?: () => void;
+  onShowSimilar: (sample: SampleItem) => void;
+  /** Nom du son dont la liste montre les voisins. */
+  similarTo?: string;
+  onLeaveSimilar: () => void;
 }
 
 export const SampleTable: React.FC<SampleTableProps> = ({
@@ -52,6 +57,9 @@ export const SampleTable: React.FC<SampleTableProps> = ({
   onSelectAllSamples,
   onChooseFolder,
   onImport,
+  onShowSimilar,
+  similarTo,
+  onLeaveSimilar,
 }) => {
   const [playingId, setPlayingId] = useState<string | null>(null);
   const [playbackProgress, setPlaybackProgress] = useState<number>(0);
@@ -224,9 +232,18 @@ export const SampleTable: React.FC<SampleTableProps> = ({
         className="bg-(--paper) border-b border-(--line) px-3 py-1 flex items-center justify-between text-xs text-(--text-2)"
       >
         <div className="flex items-center gap-3">
-          <span className="text-(--ink) font-semibold">
-            {samples.length.toLocaleString('fr-FR')} son{samples.length > 1 ? 's' : ''}
-          </span>
+          {similarTo ? (
+            <>
+              <button type="button" onClick={onLeaveSimilar} className="flex items-center gap-1 px-2 py-0.5 rounded border border-(--control) text-(--focus) font-semibold hover:bg-(--hover)">
+                <ArrowLeft className="w-3 h-3" /> Revenir à la liste
+              </button>
+              <span role="status" className="text-(--ink) font-semibold truncate">Sons proches de « {similarTo} », du plus au moins ressemblant</span>
+            </>
+          ) : (
+            <span className="text-(--ink) font-semibold">
+              {samples.length.toLocaleString('fr-FR')} son{samples.length > 1 ? 's' : ''}
+            </span>
+          )}
           {selectedSampleIds.length > 0 && (
             <span className="bg-(--sel) text-(--focus) px-1.5 rounded font-semibold">
               {selectedSampleIds.length} sélectionné{selectedSampleIds.length > 1 ? 's' : ''}
@@ -384,6 +401,7 @@ export const SampleTable: React.FC<SampleTableProps> = ({
                 onToggleSelectSample={onToggleSelectSample}
                 onPlaySample={handlePlaySample}
                 onDownloadWav={handleDownloadSingleWav}
+                onShowSimilar={onShowSimilar}
               />
             ))}
             <div style={{ height: `${(samples.length - lastVisible) * ROW_HEIGHT}px` }} />

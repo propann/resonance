@@ -21,8 +21,8 @@ import { classifySampleForLibrary } from '../src/services/proFolderOrganizer';
 import type { SampleItem, SampleType } from '../src/types/sample';
 import { entryKey, readManifest } from './library-safety.mts';
 
-export const folderOf = (type: SampleType): string =>
-  classifySampleForLibrary({ type, category: 'one-shot', isLoop: false, name: '', originalFileName: '' } as unknown as SampleItem).folderPath.slice(1);
+export const folderOf = (type: SampleType, loop = false): string =>
+  classifySampleForLibrary({ type, category: loop ? 'loop' : 'one-shot', isLoop: loop, name: '', originalFileName: '' } as unknown as SampleItem).folderPath.slice(1);
 
 /** La collection d'origine : deux sons d'une même collection ne servent jamais l'un à apprendre, l'autre à tester. */
 export function collectionOf(name: string): string {

@@ -7,6 +7,7 @@
  *   npx tsx tools/corriger-rangement.mts "C:\MaMusique" --apply                # pour de vrai
  *   npx tsx tools/corriger-rangement.mts "C:\MaMusique" --annuler <journal>    # tout remettre
  *   … --decisions <liste.json>    # au lieu du seul mot du nom : [{ fichier, type, raison, nom?, pack? }]
+ *                                 # `boucle` au lieu de `type` : batterie, melodie, voix ou texture
  *
  * Laissés en place et comptés : les sons utilisés par un kit (son chemin y est
  * écrit), les fichiers absents, les noms qui dépasseraient 64 caractères.
@@ -22,7 +23,12 @@ import { entryKey, freeRelName, moveJournaled, publishManifest, readManifest, wi
 const UNPITCHED = new Set<SampleType>(['kick', 'snare', 'hihat', 'clap', 'cymbal', 'percussion']);
 
 /** `pack` : le nom du pack d'origine, gardé en étiquette. Il redonne le style aux kits. Sans `type`, le son ne bouge pas. */
-interface Decision { fichier: string; type?: SampleType; raison: string; nom?: string; pack?: string }
+interface Decision { fichier: string; type?: SampleType; boucle?: keyof typeof BOUCLES; raison: string; nom?: string; pack?: string }
+/** Le type noté dans la fiche suffit ensuite à l'application pour ranger la boucle au même endroit. */
+const BOUCLES = {
+  batterie: { type: 'percussion', mot: 'loop' }, melodie: { type: 'lead', mot: 'loop' },
+  voix: { type: 'vocal', mot: 'vocal' }, texture: { type: 'pad', mot: 'pad' },
+} as const satisfies Record<string, { type: SampleType; mot: SampleType }>;
 const TYPES = new Set<SampleType>([...UNPITCHED, '808', 'bass', 'lead', 'pad', 'vocal', 'fx', 'other']);
 
 /** Une liste mal formée arrête tout avant le premier déplacement. */
@@ -31,7 +37,7 @@ async function readDecisions(file: string, known: Map<string, ManifestEntry>): P
   if (!Array.isArray(list)) throw new Error('Liste de décisions attendue.');
   const seen = new Set<string>();
   for (const d of list) {
-    const bad = !known.has(d?.fichier) ? 'son inconnu du catalogue' : !/^0[12]_/.test(d.fichier) ? 'dossier protégé' : (d.type ? !TYPES.has(d.type) : !d.pack) ? 'type inconnu'
+    const bad = !known.has(d?.fichier) ? 'son inconnu du catalogue' : !/^0[12]_/.test(d.fichier) ? 'dossier protégé' : (d.boucle !== undefined ? !Object.hasOwn(BOUCLES, d.boucle) || d.type !== undefined : d.type ? !TYPES.has(d.type) : !d.pack) ? 'type inconnu'
       : !d.raison ? 'raison absente' : seen.has(d.fichier) ? 'décidé deux fois' : d.nom !== undefined && !/^[\w#-]{1,50}$/.test(d.nom) ? 'nom refusé'
       : d.pack !== undefined && !/^[\w .&'-]{2,60}$/.test(d.pack) ? 'pack refusé' : '';
     if (bad) throw new Error(`Décision refusée (${bad}) : ${d?.fichier}`);
@@ -76,15 +82,16 @@ async function correct(root: string, apply: boolean, decisionsFile?: string): Pr
   const todo: Decision[] = decisionsFile ? await readDecisions(decisionsFile, entries)
     : auditFiling(entries.keys()).suspects.map(({ fichier, dit }) => ({ fichier, type: dit, raison: 'mot du fabricant' }));
   let labelled = 0;
-  for (const { fichier, type: dit, raison, nom, pack } of todo) {
+  for (const { fichier, type, boucle, raison, nom, pack } of todo) {
+    const loop = boucle && BOUCLES[boucle], dit = loop?.type ?? type;
     const entry = entries.get(fichier), tags = Array.isArray(entry?.tags) ? entry.tags as string[] : [];
     if (entry && pack && !tags.includes(pack)) { if (apply) entry.tags = [...tags, pack]; labelled++; }
     if (!dit) continue;
-    const conseille = folderOf(dit), bpm = entries.get(fichier)?.bpm;
+    const conseille = folderOf(dit, Boolean(loop)), bpm = entries.get(fichier)?.bpm;
     // Une fausse boucle perd le tempo inventé, dans la fiche et dans le nom.
-    const given = path.posix.basename(fichier), plain = fichier.startsWith('02_') && bpm ? given.replace(new RegExp(`_${bpm}(?=(?:_\\d+)?\\.[^.]+$)`), '') : given;
-    const wanted = correctedName(nom ? `${nom}${path.extname(given)}` : plain, dit);
-    if (path.posix.dirname(fichier) === conseille && wanted === given) continue;
+    const given = path.posix.basename(fichier), plain = !loop && fichier.startsWith('02_') && bpm ? given.replace(new RegExp(`_${bpm}(?=(?:_\\d+)?\\.[^.]+$)`), '') : given;
+    const wanted = correctedName(nom ? `${nom}${path.extname(given)}` : plain, loop?.mot ?? dit);
+    if (path.posix.dirname(fichier) === conseille && (loop || wanted === given)) continue;
     if (used.has(fichier)) { left['utilisés par un kit']++; continue; }
     if (!existsSync(path.join(root, fichier))) { left['fichiers absents']++; continue; }
     const target = freeRelName(root, conseille, wanted, promised);
@@ -94,9 +101,9 @@ async function correct(root: string, apply: boolean, decisionsFile?: string): Pr
       const before = entries.get(fichier) as ManifestEntry;
       try { await moveJournaled(root, path.join(root, journal), fichier, target, { entree: before, raison }); }
       catch (error) { failure = error; break; }
-      const after: ManifestEntry = { ...before, path: `/${conseille}`, fileName, name: stem, type: dit, category: 'one-shot' };
-      if (fichier.startsWith('02_')) delete after.bpm;
-      if (UNPITCHED.has(dit)) delete after.key;
+      const after: ManifestEntry = { ...before, path: `/${conseille}`, fileName, name: stem, type: dit, category: loop ? 'loop' : 'one-shot' };
+      if (!loop && fichier.startsWith('02_')) delete after.bpm;
+      if (!loop && UNPITCHED.has(dit)) delete after.key;
       entries.delete(fichier);
       entries.set(target, after);
     }

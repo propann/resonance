@@ -2766,7 +2766,7 @@
       "lot": 6,
       "status": "PARTIEL",
       "problem": "Des rythmes entiers (`BD_Rock_Beat`, `Housebeats`, `Fills`) sont rangés en sons seuls ; six kits refaits en contiennent.",
-      "note": "La fabrique les refuse et les six kits sont refaits. Reste à ranger ces 161 sons."
+      "note": "Rythmes entiers mesurés (3 frappes ou plus) : 205 trouvés, rangés en boucles sauf ceux qu'un kit utilise. 70 autres, trop courts ou douteux, restent à écouter."
     },
     {
       "id": "N111",

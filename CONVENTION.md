@@ -73,8 +73,18 @@ Le type n'est dit qu'une fois : « Kick Deep » rangé en kick devient `AZ_Kick_
 |---|---|---|
 | dit une famille | lui donne au moins 25 % | rangé |
 | dit une famille | entend autre chose | « À vérifier » |
-| muet | sûre à 90 %, hors charleston, percussion, effet | rangé |
+| muet | réseau v7 : kick, caisse claire, percussion à 70 % ; lead, voix à 80 % ; basse à 85 % ; effet à 90 % | rangé |
 | muet | moins sûre | « À vérifier » |
+
+Les seuils du réseau v7 voyagent dans son rapport (`alone`). Charleston, clap et cymbale sans nom vont toujours « À vérifier ».
+
+### Les boucles
+
+Une boucle va dans batterie, mélodie, voix ou texture. `corriger-rangement.mts --decisions` accepte `boucle` au lieu de `type`. Un balayage ou une montée (`sweep`, `riser`) n'est pas une boucle : il va dans les effets. Un rythme entier (`Housebeats`, `Fills`) n'est pas un son seul : il va dans les boucles de batterie.
+
+### Les sons proches
+
+`tools/sons-proches.py` écoute les sons seuls rangés et écrit `_MANIFEST/sons-proches.json`. Le bouton « Sons proches » de chaque ligne le lit. **À relancer après un rangement** (`--part 0/1`, puis `--assemble`) : seuls les sons nouveaux sont écoutés.
 
 ### Les frappes découpées dans une boucle
 

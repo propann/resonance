@@ -20,6 +20,9 @@ it('range quand le nom et l’IA sont d’accord, sinon demande une vérificatio
   expect(decide('Snares/a.wav', hearing([0, 0.9, 0.05, 0, 0.05]), 's')).toHaveProperty('review');
   expect(decide('a/B12.wav', hearing([0, 0, 0, 0.95, 0.05]), 's')).toMatchObject({ type: 'kick' });
   expect(decide('a/B12.wav', hearing([0, 0, 0, 0.7, 0.3]), 's')).toHaveProperty('review');
+  // Le réseau v7 dit lui-même à partir de quand il peut décider seul.
+  expect(decide('a/B12.wav', { ...hearing([0, 0, 0, 0.7, 0.3]), alone: { kick: 0.7 } }, 's')).toMatchObject({ type: 'kick' });
+  expect(decide('a/B12.wav', { ...hearing([0, 0, 0, 0.95, 0.05]), alone: { snare: 0.7 } }, 's')).toHaveProperty('review');
   // L'IA confond trop le charleston pour décider seule.
   expect(decide('a/B12.wav', hearing([0, 0, 0.99, 0, 0]), 's')).toHaveProperty('review');
   expect(decide('a/B12.wav', hearing([0, 0, 0, 1, 0]), 'inconnu')).toBeUndefined();

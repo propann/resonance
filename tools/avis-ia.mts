@@ -13,14 +13,15 @@ import { ROLE_FAMILIES, type Op1SoundFamily } from '../src/services/op1KitPlacem
 import { readableName } from '../src/services/nameTokens';
 import type { SampleType } from '../src/types/sample';
 
-export interface Hearing { classes: string[]; sounds: Record<string, number[]> }
+/** `alone` : par famille, ce qu'il faut à ce réseau pour décider sans nom ; famille absente : jamais. */
+export interface Hearing { classes: string[]; sounds: Record<string, number[]>; alone?: Partial<Record<SampleType, number>> }
 export type Verdict = { type: SampleType; confidence: number; details: string } | { review: string };
 
 /** Basse et 808, nappe et lead : même dossier, l'IA ne les départage pas. */
 const SHELF: Partial<Record<SampleType, string>> = { '808': 'bass', pad: 'lead' };
 /** Ce que l'IA doit accorder au mot du fabricant pour le confirmer. */
 export const MIN_AGREEMENT = 0.25;
-/** Ce qu'il lui faut pour décider seule. */
+/** Ce qu'il lui faut pour décider seule, quand son rapport ne le dit pas (têtes v4 à v6). */
 export const ALONE = 0.9;
 /** Jamais seule sur ces familles : trop de confusions à l'examen. */
 const NEVER_ALONE = new Set(['hihat', 'percussion', 'fx']);
@@ -109,7 +110,8 @@ export function decide(relative: string, hearing: Hearing, sha: string): Verdict
     if (share >= MIN_AGREEMENT) return { type: said, confidence: share, details: `nom « ${said} » confirmé par l'IA (${percent(share)})` };
     return { review: `le nom dit « ${said} », l'IA entend « ${best} » (${percent(heard[top])})` };
   }
-  if (heard[top] >= ALONE && !NEVER_ALONE.has(best)) return { type: best, confidence: heard[top], details: `nom muet, IA sûre (${percent(heard[top])})` };
+  const needed = hearing.alone ? hearing.alone[best] ?? Infinity : NEVER_ALONE.has(best) ? Infinity : ALONE;
+  if (heard[top] >= needed) return { type: best, confidence: heard[top], details: `nom muet, IA sûre (${percent(heard[top])})` };
   return { review: `nom muet, l'IA hésite : « ${best} » (${percent(heard[top])})` };
 }
 

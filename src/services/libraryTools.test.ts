@@ -219,6 +219,23 @@ describe('corriger le rangement', () => {
     expect((await readManifest(root)).entries.get(first.fichier)).toMatchObject({ bpm: 161, key: 'Fm', category: 'loop' });
   }, 60000);
 
+  it('range une boucle parmi les boucles sans perdre son tempo, et l’annule', async () => {
+    const r = row('02_LOOPS/02_MELODIC_LOOPS', 'AZ_808_Slice_16_Gm_66', { type: '808', category: 'loop', bpm: 66, key: 'Gm' });
+    const from = `02_LOOPS/02_MELODIC_LOOPS/${r.fileName}`, to = '02_LOOPS/01_DRUM_LOOPS/AZ_Loop_Slice_16_Gm_66.wav';
+    await put(from, kick());
+    await put(SNAPSHOT_REL, JSON.stringify({ samples: [r] }));
+    const list = path.join(root, 'decisions.json');
+    await fs.writeFile(list, JSON.stringify([{ fichier: from, boucle: 'toString', raison: 'x' }]));
+    expect((await tool('corriger-rangement.mts', '--decisions', list, '--apply')).code).toBe(1);
+    await fs.writeFile(list, JSON.stringify([{ fichier: from, boucle: 'batterie', raison: 'écoute IA' }]));
+    const real = await tool('corriger-rangement.mts', '--decisions', list, '--apply');
+    expect(real.code, real.out).toBe(0);
+    const { entries } = await readManifest(root);
+    expect(entries.get(to)).toMatchObject({ type: 'percussion', category: 'loop', bpm: 66, key: 'Gm' });
+    await tool('corriger-rangement.mts', '--annuler', /--annuler (\S+)/.exec(real.out)![1]);
+    expect((await readManifest(root)).entries.get(from)).toMatchObject({ type: '808', category: 'loop', bpm: 66 });
+  }, 60000);
+
   it('ne touche à rien si un kit est illisible', async () => {
     const r = row(CLAPS, 'AZ_Clap_VEH3_Percussion_120');
     await put(`${CLAPS}/${r.fileName}`, kick());

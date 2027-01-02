@@ -24,7 +24,7 @@ export const DEFAULT_COLUMN_WIDTHS: ColumnWidths = {
   key: 84,
   genre: 100,
   lufs: 78,
-  tools: 96,
+  tools: 120,
 };
 
 export const MIN_COLUMN_WIDTHS: ColumnWidths = {
@@ -35,7 +35,7 @@ export const MIN_COLUMN_WIDTHS: ColumnWidths = {
   key: 60,
   genre: 70,
   lufs: 65,
-  tools: 90,
+  tools: 114,
 };
 
 /** Colonnes sacrifiées quand la place manque, la moins utile d'abord. */
@@ -48,7 +48,7 @@ const OPTIONAL_COLUMNS = ['genre', 'lufs', 'key', 'wave'] as const;
  */
 export function fitColumns(widths: ColumnWidths, available: number): ColumnWidths {
   if (available <= 0) return widths;
-  const fitted = { ...widths };
+  const fitted = { ...widths, tools: Math.max(MIN_COLUMN_WIDTHS.tools, widths.tools) };
   const total = () => Object.values(fitted).reduce((sum, width) => sum + width, 0);
   for (const key of OPTIONAL_COLUMNS) {
     if (total() <= available) break;
