@@ -146,7 +146,8 @@ Boucles : 9 746 boucles nommées, 1 375 groupes, 85 % de justes sans choisir.
 
 Rangement fait dans la vraie bibliothèque, réversible : 3 982 sons seuls, puis 5 664 boucles et rythmes entiers. Les nappes ne bougent que si le nom est d'accord.
 
-- **Limite :** la vérité vient des noms. Une boucle sans nom est souvent un morceau complet, avec une basse : « batterie » y veut dire « surtout rythmique ». Aucune écoute humaine.
+- **Limite :** la vérité vient des noms. Une boucle sans nom est souvent un morceau complet, avec une basse : « batterie » y veut dire « surtout rythmique ».
 - Clap, charleston et cymbale sans nom : jamais rangés par l'IA seule.
 - Environ 19 500 sons restent dans « À vérifier », surtout des découpes.
 - Le script d'examen des boucles et leur réseau ne sont pas dans le dépôt : ce tri a été fait une fois.
+- **Écoute humaine :** 20 boucles sans nom, tirées au hasard parmi les 3 655 que l'IA dit « batterie » à 80-90 %. Résultat : 18 batterie, 2 batterie avec basse ou mélodie, 0 erreur. 3 640 boucles déplacées (15 servent à un kit). Sur 20 écoutes, jusqu'à 14 % d'erreurs restent possibles.
