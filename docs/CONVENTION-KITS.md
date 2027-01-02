@@ -148,6 +148,6 @@ Un son dont le nom ne dit pas la famille (« Oneshots_34 ») n'entre que si l'IA
 
 **AZ_FUTURE_HOUSE_KIT n'est pas refait** : sans découpes, il ne reste que 4 sons du style. Il garde l'ancien ordre et ne doit pas aller sur la machine.
 
-**10 kits non refaits** : moins de 12 sons du style. Ils gardent leur ancien contenu : Industriel, Garage, Trance, Toms, Salsa, Vinyle, Glitch, Dub, Synthwave, World. Pour les compléter : ajouter des sons de ce style, ou découper des boucles de batterie du style.
+**16 anciens kits ratés supprimés de la bibliothèque le 02/01/2027**, à la demande de l'utilisateur : Crackle, Cycdh, Dub, Garage, Glitch, Gospel, Industrial, Minimal, PO, Salsa, Synthwave, Toms, Trance, Vdx1, Venge, World. Leurs sons d'origine restent. Pour refaire un de ces styles : ajouter au moins 12 sons du style, puis lancer la fabrique.
 
 Un « fill » ou un « beat » de la bibliothèque n'est pas une frappe : 161 traînent encore dans `01_DRUMS`. La fabrique les refuse.
